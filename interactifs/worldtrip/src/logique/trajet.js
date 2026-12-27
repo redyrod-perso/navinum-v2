@@ -1,5 +1,5 @@
 /*
- * « Autour de moi » : le personnage marche seul jusqu'à un point d'intérêt, en contournant les obstacles. Sans DOM ni
+ * Lieu proche choisi dans la bulle de Lou (#709) : le personnage marche seul jusqu'à un point d'intérêt, en contournant les obstacles. Sans DOM ni
  * moteur 3D (testé par `npm test`).
  *
  * La place est découpée en cases de PAS m ; une case est libre si le personnage (cercle de RAYON m, avec une petite

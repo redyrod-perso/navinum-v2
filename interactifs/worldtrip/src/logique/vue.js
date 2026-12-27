@@ -8,7 +8,6 @@
  */
 import { distanceObstacle } from './camera.js';
 import { obstaclesDuSegment } from './grille.js';
-import { texteDistance } from './proximite.js';
 
 /** Hauteur (m) en dessous de laquelle un obstacle n'est pas un bâtiment (étal, caisse, charrette). */
 export const HAUTEUR_BATIMENT = 3;
@@ -51,25 +50,15 @@ export function suiviCaches() {
     };
 }
 
-/**
- * Le repère caché qui porte un texte : le plus proche, à toute distance (un seul, pour ne pas couvrir l'écran), ou null. `points` : du plus proche au plus loin (autourDeMoi()) ; `visible(point)` : à l'écran.
- */
-export function cacheANommer(points, caches, visible = () => true) {
-    return points.find((p) => caches.has(p.id) && visible(p))?.id ?? null;
-}
+/** Distance (m) à laquelle le repère de l'objectif montre son nom, avant d'être à portée. */
+export const PRES = 10;
 
 /**
- * Texte d'un repère ('' : aucun). `principal` (celui de l'objectif courant, #690) et point à portée : son nom et sa distance ; caché par un bâtiment
- * (#673), une seconde ligne le dit, pour tenir sur un écran de 375 px. `nomme` (cacheANommer()) : sans son nom, au joueur
- * de le découvrir.
+ * Texte d'un repère ('' : aucun) : le nom du point, seulement quand on est tout près (#709). La distance n'est que dans la ligne « À faire ».
+ * `principal` : celui de l'objectif courant (#690).
  */
-export function texteRepere({ libelle, distance, mission = null, principal = false, aPortee = false, cache = false, nomme = false }) {
-    const loin = texteDistance(distance);
-    if (aPortee || principal) {
-        const nom = `${mission === 'cible' ? 'Mission : ' : ''}${libelle}`;
-        return cache ? `${nom}\nderrière le bâtiment · ${loin}` : `${nom} · ${loin}`;
-    }
-    return nomme ? `Derrière le bâtiment · ${loin}` : '';
+export function texteRepere({ libelle, distance, principal = false, aPortee = false }) {
+    return aPortee || (principal && distance <= PRES) ? libelle : '';
 }
 
 /**

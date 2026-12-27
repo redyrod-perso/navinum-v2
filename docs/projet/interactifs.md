@@ -1416,7 +1416,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Cadrage (0.110.0, #713)** : toits et ciel visibles derrière le joueur comme pendant le tour, un seul tour par arrivée, en 14 s, et Lou à
   côté du joueur au lieu de derrière (détails : README du jeu).
 - **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
-  super course vers un endroit vide, une bulle partie de « Autour de moi » dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+  super course vers un endroit vide, une bulle partie du bouton de Lou dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+- **Un seul bouton pour Lou (0.111.0, #709)** : un appui la fait partir vers l'objectif et ouvre une bulle sans couper le jeu (« Arrête-toi », lieux
+  proches, indice) ; « Autour de moi » est retiré. La distance n'est plus que dans la ligne « À faire » (détails : README du jeu).
 - **Session expirée (0.88.0, #671)** : reprise en silence par la librairie ; si elle ne peut plus l'être, le voyage attend dans l'onglet et le
   joueur se reconnecte ou continue sans joueur (`sessionPerdue()`, `continuerSansJoueur()`).
 - **Trajet en véhicule et sons (0.87.0, #676)** : une barre fine du départ à l'arrivée (elle remplace « Continuer » et son rappel) ;
@@ -1431,11 +1433,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Partie 2/2** : Rosa, la marchande (une copie du personnage, à sa place derrière l'étal aux poissons) et son
   dialogue (réplique, 2 choix, 2 réponses) ; 2 objets à examiner (fiche : nom, dessin, texte) et à « Mettre dans le
   carnet » (`objets.glb`, un nœud par objet, caché une fois ramassé) ; repères jaunes en losange au-dessus des points
-  d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée (en contour, avec « Derrière ·
-  35 m » sur le plus proche, quand un bâtiment les cache : `src/logique/vue.js`) ; bouton d'action (« Parler »,
+  d'intérêt, qui grossissent à l'approche, avec leur nom tout près (en contour quand un bâtiment
+  les cache : `src/logique/vue.js` ; la distance est dans la ligne « À faire », #709) ; bouton d'action (« Parler »,
   « Examiner ») ; **carnet de voyage** (lieux visités, objets trouvés, cases « à trouver ») et réglages gardés par
-  **`api.memoire`** (sans joueur, il attend dans l'onglet jusqu'au pseudo demandé à la première mission ou au premier objet, #677) ; **« Autour de moi »**
-  (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
+  **`api.memoire`** (sans joueur, il attend dans l'onglet jusqu'au pseudo demandé à la première mission ou au premier objet, #677) ; **lieux proches**
+  (Tab, dans la bulle de Lou depuis #709) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
   testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
   les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; eau teintée par le thème (le ciel et la brume viennent de la scène depuis #616).
   Configuration : nom, métier et textes du PNJ, nom et texte de chaque objet.
@@ -1455,7 +1457,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   tout (`lireVoyage()`) et ignore un élément invalide. **Point de sortie** de chaque scène (« Prendre le bateau »,
   « Suivre le chemin ») vers la destination suivante, puis son écran de chargement. **Carnet** de tout le voyage,
   rangé par destination ; mémoire **version 2** (objets identifiés par destination et emplacement, reprise à la
-  destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet « Autour de moi » de plusieurs étapes
+  destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet vers un lieu proche en plusieurs étapes
   n'est plus abandonné 1,5 s après la première (`suivreTrajet()`, testé dans chaque scène pleine).
 - **Lot 3, partie 1/2 (#392) : missions**, réglées dans l'admin (`destinations[].missions`, 0 à 3 par destination ; 4 depuis #493).
   Une mission est confiée par un PNJ de la destination (titre, introduction, conclusion) et compte 1 à 5 étapes jouées
@@ -1480,7 +1482,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   dans l'admin : numéros de choix et emplacements d'objets). Un mauvais objet est rendu (il reste dans le carnet) avec
   la réaction du PNJ (`reaction` par défaut, `reactions` par objet, publiques : à tous ou à aucun). **Repères de
   mission** : « ! » corail au-dessus d'un PNJ qui a une mission à confier (sans mission en cours), cible de l'étape en
-  cours en corail avec son nom et sa distance toujours visibles ; « Autour de moi » le dit aussi (« mission à
+  cours en corail (son nom tout près, #709) ; la liste des lieux proches le dit aussi (« mission à
   confier », « étape de mission »). **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets), par
   destination : réussies (XP, « Choses apprises » repliées ; sans explication gardée, la réussite seule), en cours
   (étape, consigne), à découvrir. **Gamification** (règles du manifeste, `scoreSession`) : `mission.terminee`
@@ -1526,18 +1528,18 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
   (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
 - **Lot 5, partie 1/2 (#484)** : en voyage seul, un compagnon (`compagnon: { actif, nom }`, « Lou » par défaut,
-  manifeste 0.10.0) le suit, lui montre où aller (« Où aller ? », bouton du HUD ou touche C : étape en cours, mission
+  manifeste 0.10.0) le suit, lui montre où aller (bouton du HUD ou touche C, #709 : étape en cours, mission
   à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
   chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
   solution ; à plusieurs, chacun le sien (#691). Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
 - **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
   la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
-  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Repères :
-  « derrière le bâtiment · 35 m » (cible dans le dos : flèche de la ligne « À faire », #690). Le jeu de données `worldtrip` est à recharger après
+  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Cible dans
+  le dos : flèche de la ligne « À faire » (#690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions : sa tête et sa bulle en haut des panneaux
   d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture tant que l'objet ou le lieu reste à trouver, #708),
-  « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
+  « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans la bulle de son bouton),
   réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
   proposée au joueur immobile 45 s ; menu « Le compagnon parle de lui-même » (mémoire version 4). XP identiques avec
   ou sans compagnon (`JeuWorldTripGamificationTest`), `replique` sans solution (`JeuWorldTripMissionsTest`).
@@ -1552,7 +1554,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   catalogue (10 emplacements autour du quai des Belges, sortie au bord du quai ; manifeste 0.13.0). Les obstacles (près
   de 5 000 avec les terrains) sont rangés dans une grille de cases de 8 m (`src/logique/grille.js`) : déplacement,
   trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m ;
-  « Autour de moi » se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
+  la liste des lieux proches se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
   bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
   Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
   socle.

@@ -2,12 +2,12 @@
  * Écran d'exploration : la scène 3D en plein écran (sous l'en-tête commun de Navinum), avec par-dessus, en HTML, un
  * affichage « arcade » en éléments séparés (#513) : le titre de la destination en grand à l'arrivée seulement (4 s, puis
  * dans le Menu), la capsule des compteurs (objets, XP, monuments), la ligne « À faire » dépliable, les
- * pastilles de l'équipe, les boutons « Lou », « Autour de moi », « Carnet », ceux de la voix à plusieurs et « Menu » (icônes seules sur téléphone) ;
+ * pastilles de l'équipe, les boutons « Lou » (sa bulle : bulle-lou.js), « Carnet », ceux de la voix à plusieurs et « Menu » (icônes seules sur téléphone) ;
  * le bouton d'action quand un point d'intérêt est à portée, les repères des points d'intérêt, la barre de progression
  * du voyage (bord bas), le bouton « Touches » qui replie le rappel des touches
  * (ordinateur) et le joystick commun (tactile, en bas à droite, composant nv-joystick du thème ; hors de la scène pour
  * que son toucher ne tourne pas la caméra). Placement par format : styles.css. Le canvas est une image décrite ; les
- * repères, purement visuels, sont cachés aux lecteurs d'écran (« Autour de moi » et les annonces en tiennent lieu).
+ * repères, purement visuels, sont cachés aux lecteurs d'écran (les lieux proches de la bulle de Lou et les annonces en tiennent lieu).
  */
 import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
@@ -18,6 +18,7 @@ import { decalageEtiquette, descenteEtiquette, placeLibre, texteRepere } from '.
 import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { ligneAFaire } from './a-faire.js';
 import { carteAvis } from './avis.js';
+import { bulleLou } from './bulle-lou.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
 import { blocConsignes } from './consignes.js';
@@ -28,12 +29,12 @@ export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { autour(), carnet(), menu(), interagir(), compagnon(), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
+ * accessible du canvas). `actions` : { carnet(), menu(), interagir(), lou({ clavier }) (bouton de Lou, #709), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
  * objectif() et avis(avis) (ligne d'objectif et carte d'avis touchées, #685) }. `compagnon` (#484) : { nom }
- * du compagnon de voyage, ou null (absent : ni bouton ni bulle). `mini` (#492) : mini-carte d'une grande scène
+ * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
- * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, guide(texte), ferme(texte),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
@@ -45,8 +46,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // Rappel des touches (ordinateur, #513) : replié dans un bouton « Touches », déplié au premier lancement
     // (`touchesOuvertes`) ; caché sur écran tactile (styles.css)
     const listeTouches = el('p', { class: 'wt-touches__liste nv-petit', id: 'wt-touches-liste', hidden: !touchesOuvertes },
-        'ZQSD : se déplacer · Maj : courir · souris : caméra · molette, + − : zoom · E : interagir · J : carnet · Tab : autour de moi'
-        + `${compagnon ? ` · C : ${compagnon.nom}` : ''}${mini ? ' · M : carte' : ''} · Échap : menu`);
+        'ZQSD : se déplacer · Maj : courir · souris : caméra · molette, + − : zoom · E : interagir · J : carnet'
+        + ` · C ou Tab : ${compagnon?.nom ?? 'lieux proches'}${mini ? ' · M : carte' : ''} · Échap : menu`);
     const boutonTouches = el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton wt-touches__bouton', 'aria-expanded': String(touchesOuvertes),
         'aria-controls': 'wt-touches-liste', onpointerdown: (e) => e.preventDefault(), onclick: () => {
@@ -100,7 +101,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const bouton = (nom, texte, onclick, raccourci) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton', onclick, 'aria-keyshortcuts': raccourci, title: texte,
     }, icone(nom), el('span', { class: 'wt-hud__libelle' }, texte));
-    const boutonAutour = bouton('autour', 'Autour de moi', actions.autour, 'Tab');
+    // Un seul bouton pour être guidé et choisir un lieu proche (#709). Au clavier (`detail` 0), le focus va dans la bulle
+    const surLou = (e) => actions.lou({ clavier: e.detail === 0 });
+    const boutonLou = compagnon ? boutonCompagnon(compagnon.nom, surLou) : bouton('autour', 'Lieux proches', surLou, 'C Tab');
+    if (!compagnon) boutonLou.addEventListener('pointerdown', (e) => e.preventDefault());
     const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
     // Page de monument pas encore ouverte (#685) : pastille sur le carnet, lue avec son nom
     const nouveau = el('span', { class: 'wt-hud__nouveau', hidden: true }, el('span', { class: 'sr-only' }, ' : nouvelle page'));
@@ -144,11 +148,9 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         ecouter: vEcouter.noeud,
         parle: el('p', { class: 'wt-voix__parle nv-petit', hidden: true }),
     };
-    // Compagnon de voyage (#484) : bulle au-dessus de lui (dans le calque des repères), pastille « Lou te montre… »
-    // pendant « Où aller ? » (visuelle : l'annonce du départ et de l'arrivée en tient lieu)
+    // Compagnon de voyage (#484) : bulle au-dessus de lui (dans le calque des repères)
     const bulle = compagnon ? bulleCompagnon({ obstacles: () => [...elementsPoses(), ...noms.values()] }) : null;
     if (bulle) calque.append(bulle.noeud);
-    const guide = el('p', { class: 'wt-guide', hidden: true, 'aria-hidden': 'true' });
     // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier
     // passage : panneau au milieu, barre et Mo reçus (pas de zone aria-live : l'appelant annonce le début et la fin)
     const texteFerme = el('p', { class: 'wt-ferme__texte' });
@@ -170,19 +172,19 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     let noeudMini = mini?.noeud ?? null;
-    // Ligne « À faire », carte d'avis, guide et consignes d'équipe, sous la capsule
-    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, avis.noeud, guide, consignes, voix.parle, ips);
+    // Ligne « À faire », carte d'avis et consignes d'équipe, sous la capsule
+    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, avis.noeud, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
-        compagnon ? boutonCompagnon(compagnon.nom, actions.compagnon) : null,
-        boutonAutour,
+        boutonLou,
         boutonCarnet,
         voix.ecouter, voix.parler, voix.son,
         boutonSons,
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
-    const elementsPoses = () => [capsule, bandeau, avis.noeud, guide, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
-    const direction = bulleDirection({ ancre: boutonAutour, obstacles: elementsPoses });
+    const elementsPoses = () => [capsule, bandeau, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
+    const direction = bulleDirection({ ancre: boutonLou, obstacles: elementsPoses });
+    const lou = bulleLou({ ancre: boutonLou, obstacles: elementsPoses, quitter: () => zone.focus({ preventScroll: true }) });
     const conseil = bulleConseil({
         cibles: {
             personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
@@ -203,6 +205,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             infos,
             boutonsHud,
             equipe),
+        lou.noeud,
         boutonAction,
         ferme,
         chargementQuartier,
@@ -294,11 +297,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         voix,
         /** Bulle du compagnon (src/ecrans/compagnon.js), ou null. */
         bulle,
-        /** Pastille « Lou te montre Rosa · 9 m » pendant « Où aller ? » ; null : cachée. */
-        guide(texte) {
-            guide.hidden = !texte;
-            if (texte && guide.textContent !== texte) guide.textContent = texte;
-        },
+        /** Bulle du bouton de Lou (src/ecrans/bulle-lou.js, #709) : « Arrête-toi », lieux proches, indice. */
+        lou,
         /** Taille du calque des repères (bulle collée au bord quand le compagnon est hors champ). */
         taille() {
             return { largeur: calque.clientWidth, hauteur: calque.clientHeight };
@@ -487,19 +487,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             if (texte && boutonAction.textContent !== texte) boutonAction.textContent = texte;
         },
         /**
-         * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission, cache, nomme }]. L'étiquette
-         * « nom · distance » n'apparaît qu'à portée ; un point absent de la liste (objet ramassé) perd son repère.
+         * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission, cache }]. L'étiquette
+         * (le nom, sans distance, #709) n'apparaît que tout près ; un point absent de la liste (objet ramassé) perd son repère.
          * `mission` (#392) : 'offre' (« ! » : ce personnage confie une mission) ou 'cible' (lieu de l'étape en cours), en corail ;
-         * 'monument' (#685 : à découvrir), en turquoise ; null sinon. `principal` (#690) : l'objectif courant, étiquette et distance
-         * toujours visibles ; un seul.
-         * `cache` : un bâtiment le cache, losange en contour ; `nomme` : c'est le plus proche, « Derrière le bâtiment · 35 m »
-         * (texteRepere()).
+         * 'monument' (#685 : à découvrir), en turquoise ; null sinon. `principal` (#690) : l'objectif courant, un seul
+         * (texteRepere()). `cache` : un bâtiment le cache, losange en contour.
          */
         reperes(liste) {
             const vus = new Set();
             const ecran = calque.clientWidth;
             // Bas du HUD du haut : une étiquette lointaine, à l'horizon, passerait dessous
-            const hud = Math.max(...[capsule, aFaire.ligne, avis.noeud, guide].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
+            const hud = Math.max(...[capsule, aFaire.ligne, avis.noeud].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
             // Boutons des bords : une étiquette passerait dessous (#685)
             const cadre = calque.getBoundingClientRect();
             const bords = [boutonsHud, zooms, noeudMini].filter(Boolean).map((n) => n.getBoundingClientRect())

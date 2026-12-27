@@ -5,7 +5,7 @@
  * - Déplacement : les commandes communes de Navinum (`api.commandes`, #427) : ZQSD, WASD ou flèches au clavier,
  *   joystick translucide fixe en bas à droite sur un écran tactile (bouton poussé au bord : courir, #515).
  * - Clavier, en plus : Maj (gauche ou droite) pour courir ; raccourcis E ou Entrée (interagir), J (carnet), Tab
- *   (« Autour de moi »), Échap (menu), seulement quand aucun panneau n'est ouvert et qu'aucun bouton n'a le focus : Tab
+ *   (bulle de Lou, le focus sur ses choix, #709), Échap (menu), seulement quand aucun panneau n'est ouvert et qu'aucun bouton n'a le focus : Tab
  *   et Entrée gardent leur rôle dans les panneaux et sur les boutons.
  * - Souris : bouton enfoncé et glisser sur la scène pour tourner la caméra, molette pour le zoom.
  * - Pavé tactile : pincer zoome (événement `wheel` avec `ctrlKey`), glisser à deux doigts aussi (#517).
@@ -26,7 +26,7 @@ function focusSurUneSaisie(cible) {
  * communes (`api.commandes.ecouter(...)`, joystick compris) ; `joystick` : l'élément du joystick donné à la librairie
  * (son toucher dit que la direction vient du doigt et non du clavier, #515) ; `camera` : réglage de départ ; `options()` rend
  * { sensibilite, inverser, reculMax } (réglages du menu, recul maximal du cran, #521) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
- * `raccourcis` : { interagir, carnet, autour, menu }, fonctions appelées par E ou Entrée, J, Tab et Échap.
+ * `raccourcis` : { interagir, carnet, compagnon, lieux, carte, menu }, fonctions appelées par E ou Entrée, J, C, Tab, M et Échap.
  * `surGeste()` : un appui, une touche ou la molette, n'importe où dans la page (il passe le tour d'arrivée, #670).
  * Rend { direction(), course(), camera: { etat(), orienter(lacet) }, zoomer(sens), relacher(), arreter() } ; `zoomer(1)` recule d'un
  * pas, `zoomer(-1)` avance (boutons + / − de l'écran).

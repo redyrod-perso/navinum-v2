@@ -43,7 +43,7 @@ function suivre(depart, etapes, obstacles, limites) {
 }
 
 /**
- * Trajet « Autour de moi » marché comme dans le jeu (src/scene/monde.js) : 30 images par seconde, suivreTrajet() (abandon
+ * Trajet vers un lieu proche marché comme dans le jeu (src/scene/monde.js) : 30 images par seconde, suivreTrajet() (abandon
  * si coincé) et pasPersonnage(). Rend { fin, position }.
  */
 export function marcher(depart, cible, obstacles, limites, secondes = 60) {
@@ -118,7 +118,7 @@ for (const id of ids) {
     /**
      * Grande scène (#493) : les emplacements sont dans toute la ville, on n'y va pas d'un trait depuis le départ. Chacun
      * est atteint à pied depuis l'endroit le plus proche où l'on arrive autrement : le départ, un lieu de la mini-carte
-     * (voyage rapide, #492) ou l'arrivée d'un ferry-boat ; « Autour de moi » ne guide qu'entre points proches
+     * (voyage rapide, #492) ou l'arrivée d'un ferry-boat ; la liste des lieux proches ne guide qu'entre points proches
      * (RAYON_AUTOUR) : on ne vérifie les trajets d'un emplacement à l'autre qu'entre ceux-là.
      */
     const origines = scene.quartiers

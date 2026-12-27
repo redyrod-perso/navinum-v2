@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { indexer, obstaclesDuSegment } from '../src/logique/grille.js';
-import { CALCULS_PAR_IMAGE, DUREE_VUE, cacheANommer, estCache, decalageEtiquette, descenteEtiquette, suiviCaches, texteRepere } from '../src/logique/vue.js';
+import { CALCULS_PAR_IMAGE, DUREE_VUE, PRES, estCache, decalageEtiquette, descenteEtiquette, suiviCaches, texteRepere } from '../src/logique/vue.js';
 
 const immeuble = { min: [-10, -1000, 10], max: [10, 12, 20], polygone: [[-10, 10], [10, 10], [10, 20], [-10, 20]] };
 const etal = { min: [-2, 0, 4], max: [2, 2.3, 5] };
@@ -48,23 +48,13 @@ test('le suivi étale les calculs, garde le résultat puis le refait', () => {
     assert.equal(suivi.pas([points[0]], DUREE_VUE + 1, () => false).size, 0, 'revu : on le voit maintenant');
 });
 
-test('un seul repère caché porte un texte : le plus proche, à l’écran, même loin', () => {
-    const points = [{ id: 'vu', distance: 5 }, { id: 'hors', distance: 20 }, { id: 'a', distance: 35 }, { id: 'b', distance: 40 }];
-    const caches = new Set(['hors', 'a', 'b']);
-    assert.equal(cacheANommer(points, caches, (p) => p.id !== 'hors'), 'a');
-    assert.equal(cacheANommer([{ id: 'a', distance: 200 }], new Set(['a'])), 'a');
-    assert.equal(cacheANommer(points, new Set()), null);
-});
-
-test('texte d’un repère (#673) : « derrière le bâtiment » sur une seconde ligne, sans nom pour le plus proche', () => {
+test('texte d’un repère (#709) : le nom seulement tout près, jamais de distance', () => {
     const p = { libelle: 'Pierrot, gabarrier', distance: 35 };
-    assert.equal(texteRepere({ ...p, mission: 'cible', principal: true }), 'Mission : Pierrot, gabarrier · 35 m');
-    assert.equal(texteRepere({ ...p, mission: 'cible', principal: true, cache: true }), 'Mission : Pierrot, gabarrier\nderrière le bâtiment · 35 m');
-    assert.equal(texteRepere({ ...p, aPortee: true, distance: 2 }), 'Pierrot, gabarrier · 2 m');
-    assert.equal(texteRepere({ ...p, cache: true, nomme: true }), 'Derrière le bâtiment · 35 m');
-    assert.equal(texteRepere({ ...p, cache: true }), '');
-    assert.equal(texteRepere({ ...p, mission: 'offre' }), '');
-    assert.equal(texteRepere({ ...p, mission: 'offre', principal: true }), 'Pierrot, gabarrier · 35 m', 'mission conseillée (#690)');
+    assert.equal(texteRepere(p), '');
+    assert.equal(texteRepere({ ...p, principal: true }), '', 'l’objectif, loin : le losange suffit');
+    assert.equal(texteRepere({ ...p, principal: true, distance: PRES }), 'Pierrot, gabarrier');
+    assert.equal(texteRepere({ ...p, distance: PRES }), '', 'un autre point : à portée seulement');
+    assert.equal(texteRepere({ ...p, aPortee: true, distance: 2 }), 'Pierrot, gabarrier');
 });
 
 test('une étiquette au bord reste entière dans un écran de 375 px (#673)', () => {

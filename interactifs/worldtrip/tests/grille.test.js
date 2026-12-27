@@ -100,7 +100,7 @@ test('grille : la caméra est arrêtée par le même mur, avec ou sans grille', 
     }
 });
 
-test('« Autour de moi » : seuls les points à moins de RAYON_AUTOUR m, du plus proche au plus loin', () => {
+test('lieux proches : seuls les points à moins de RAYON_AUTOUR m, du plus proche au plus loin', () => {
     const points = [{ id: 'loin', x: RAYON_AUTOUR + 1, z: 0 }, { id: 'bord', x: 0, z: RAYON_AUTOUR }, { id: 'pres', x: 3, z: 4 }];
     assert.deepEqual(autourDeMoi({ x: 0, z: 0 }, points, RAYON_AUTOUR).map((p) => [p.id, p.distance]), [['pres', 5], ['bord', RAYON_AUTOUR]]);
     assert.deepEqual(autourDeMoi({ x: 0, z: 0 }, points).map((p) => p.id), ['pres', 'bord', 'loin'], 'sans rayon : tous');

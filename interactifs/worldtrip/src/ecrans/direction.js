@@ -1,5 +1,5 @@
 /*
- * Bulle de direction (#675) : une flèche et deux ou trois mots qui partent de l'icône « Autour de moi » pendant la super course.
+ * Bulle de direction (#675) : une flèche et deux ou trois mots qui partent du bouton de Lou pendant la super course.
  * Elle ne prend ni le focus ni les touchers. Quand, et de quel côté : src/logique/direction.js.
  */
 import { el } from '../affichage/dom.js';

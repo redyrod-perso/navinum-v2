@@ -103,10 +103,10 @@ test('page nouvelle : gardée en mémoire jusqu’à son ouverture, réunie à c
     assert.deepEqual(monumentsDuCarnet([d], vide).pages.filter((p) => p.nouveau), []);
 });
 
-test('repère d’un monument : son nom et sa distance, jamais sous les boutons de droite', () => {
+test('repère d’un monument : son nom tout près, jamais sous les boutons de droite', () => {
     const p = { libelle: 'La porte Cailhau', distance: 235, mission: 'monument', principal: true, ecran: null };
-    assert.equal(texteRepere(p), 'La porte Cailhau · 235 m');
-    assert.equal(texteRepere({ ...p, cache: true }), 'La porte Cailhau\nderrière le bâtiment · 235 m');
+    assert.equal(texteRepere(p), '', 'loin : la distance est dans la ligne « À faire » (#709)');
+    assert.equal(texteRepere({ ...p, distance: 8 }), 'La porte Cailhau');
     // Portrait, 375 px : colonne de boutons de 323 à 367 px
     const colonne = { gauche: 323, haut: 60, droite: 367, bas: 300 };
     const bord = (x, haut) => {

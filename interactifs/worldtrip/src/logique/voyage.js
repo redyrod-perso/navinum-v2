@@ -1,8 +1,8 @@
 /*
  * Voyage : la configuration de l'étape (`destinations`, réglées dans l'admin, #387) lue et revérifiée, sans DOM ni
  * moteur 3D (testé par `npm test`). Chaque destination est une scène du catalogue (src/scenes/) avec ses PNJ et ses
- * objets posés sur les emplacements nommés de la scène. Chaque élément devient un point d'intérêt (repère, « Autour de
- * moi », action) et un obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un). Une destination
+ * objets posés sur les emplacements nommés de la scène. Chaque élément devient un point d'intérêt (repère, lieu
+ * proche, action) et un obstacle (le personnage ne le traverse pas ; un objet ramassé n'en est plus un). Une destination
  * suivie d'une autre a en plus son point de sortie (« Prendre le bateau »), qui n'est pas un obstacle. Une scène avec
  * un ferry-boat (#492, src/logique/ferry.js) ou une ligne (#555, ligne.js) a en plus un passeur par quai ou par arrêt
  * (points « ferry », obstacles comme un PNJ).

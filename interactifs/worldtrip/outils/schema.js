@@ -162,16 +162,16 @@ export const ECRANS_PAR_DEFAUT = [
     }),
     ecranTutoriel({
         titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'toucher', image: 'images/tutoriel/reperes-toucher.webp',
-        reperes: [{ x: 46, y: 83 }, { x: 5, y: 74 }, { x: 77, y: 17 }, { x: 89, y: 17 }],
-        texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol'),
+        reperes: [{ x: 29, y: 86 }, { x: 5, y: 76 }, { x: 79, y: 27 }, { x: 95, y: 27 }],
+        texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol') + '<p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>',
     }),
     ecranTutoriel({
         titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'clavier', image: 'images/tutoriel/reperes-clavier.webp',
-        reperes: [{ x: 66, y: 89 }, { x: 11, y: 67 }, { x: 78, y: 13 }, { x: 89, y: 13 }],
+        reperes: [{ x: 68, y: 90 }, { x: 12, y: 69 }, { x: 69, y: 19 }, { x: 94, y: 19 }],
         texte: enForme([], [
             '<strong>Près d\'un habitant</strong> : E ou Entrée.', '<strong>Carte</strong> : M ou clic sur la mini-carte.',
             '<strong>Carnet</strong> : J ; objets, missions, monuments.', '<strong>Menu</strong> : Échap ; réglages, aide.',
-        ], 'ol') + '<p>Tab : les lieux autour de moi.</p>',
+        ], 'ol') + '<p><strong>Perdu ?</strong> C : on te montre le chemin et les lieux proches.</p>',
     }),
     ecranTutoriel({
         titre: 'À plusieurs', modele: 'grande-image', aPlusieurs: true, image: 'images/tutoriel/equipe.webp',
@@ -811,7 +811,7 @@ export function schema({ ressources } = {}) {
                 properties: {
                     actif: {
                         title: 'Compagnon présent',
-                        description: 'Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions.',
+                        description: 'Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions, et un bouton boussole pour les lieux proches.',
                         type: 'boolean',
                         default: COMPAGNON_PAR_DEFAUT.actif,
                     },

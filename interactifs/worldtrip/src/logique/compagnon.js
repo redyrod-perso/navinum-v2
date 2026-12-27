@@ -412,7 +412,7 @@ export function guider(c, cible, { obstacles, limites, maintenant }) {
     return true;
 }
 
-/** Fin du guide sans arriver (« Rien, merci », panneau de mission, autre destination). */
+/** Fin du guide sans arriver (« Arrête-toi », panneau de mission, autre destination). */
 export function arreterGuide(c) {
     if (c.mode !== 'guider') return;
     c.mode = 'suivre';

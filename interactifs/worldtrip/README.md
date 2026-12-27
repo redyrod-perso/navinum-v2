@@ -73,7 +73,7 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   clavier, **E** ou **Entrée**.
 - **Carnet de voyage** (**J** ou bouton « Carnet ») : lieux visités (le marché, noté à l'entrée), objets trouvés avec
   leur dessin, cases « À trouver » pour les autres ; compteur des objets dans la capsule du HUD (#513).
-- **« Autour de moi »** (**Tab** ou bouton) : les points d'intérêt et leur distance, du plus proche au plus loin ; en
+- **Lieux proches** (dans la bulle du bouton de Lou, **C** ou **Tab**, #709) : les points d'intérêt et leur distance, du plus proche au plus loin ; en
   choisir un fait marcher le personnage jusqu'à lui en contournant les obstacles (chemin A* sur une grille de 50 cm,
   `src/logique/trajet.js`) ; toute commande du joueur reprend la main. Au clavier seul, les 3 points sont atteints
   ainsi.
@@ -166,7 +166,7 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   16 PNJ et 24 objets (#488 ; une petite scène en accueille moins : un élément par emplacement). Un élément invalide est ignoré (message dans la console avec `?debug`) ; sans destination
   valable, le marché vide.
 - **Sortie** : chaque scène a un point de sortie (`sortie` du plan : « Prendre le bateau » au marché, « Suivre le
-  chemin » au village), point d'intérêt de toute destination suivie d'une autre (repère, « Autour de moi », action
+  chemin » au village), point d'intérêt de toute destination suivie d'une autre (repère, lieu proche, action
   « Partir »). Il est toujours actif (conditions : lot 3). Panneau « Prochaine destination : … », « Partir » ou
   « Rester ici » ; puis l'écran de chargement de la destination suivante (titre, accueil, barre), et « Entrer ».
 - **Carnet** : par destination, le lieu (visité ou non) et ses objets (trouvés, avec leur image ou leur dessin, ou « À
@@ -176,7 +176,7 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
   plus dans la configuration est ignoré. `destination` : on reprend là où l'on s'était arrêté. La version 1 du lot 1
   est relue (le marché et ses deux objets, si le marché est la première destination). 268 octets pour 2 destinations
   et 4 objets ; moins de 4 Ko avec 3 destinations pleines (test).
-- **Trajets « Autour de moi »** : la règle d'abandon (pas de progrès pendant 1,5 s) est dans `suivreTrajet()` de
+- **Trajets vers un lieu proche** : la règle d'abandon (pas de progrès pendant 1,5 s) est dans `suivreTrajet()` de
   `src/logique/trajet.js` ; elle repart à chaque étape atteinte (avant #387, un trajet de plusieurs étapes était
   abandonné 1,5 s après la première). Test : dans chaque scène pleine, d'un emplacement à n'importe quel autre et à la
   sortie, le personnage arrive.
@@ -292,9 +292,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
 - **Repères de mission** (`marquesDeMission()`) : « ! » corail au-dessus des PNJ qui ont une mission à confier (sans
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
-  ramassé) en corail, avec « Mission : nom · distance » toujours visible (les objets restent en or). « Autour de moi »
-  le dit aussi : « mission à confier », « étape de mission ». Textes (#673, `src/logique/vue.js`) : point caché, « derrière le
-  bâtiment · 35 m » (`texteRepere()`, seconde ligne pour la cible) ; cible dans le dos de la caméra : la flèche de la ligne
+  ramassé) en corail, (les objets restent en or). La liste des lieux proches
+  le dit aussi : « mission à confier », « étape de mission ». Son nom ne s'affiche que tout près, sans distance (#709, `texteRepere()`,
+  `src/logique/vue.js`) ; point caché par un bâtiment : losange en contour ; cible dans le dos de la caméra : la flèche de la ligne
   « À faire » (#690, à la place de « demi-tour »). L'étiquette reste entière dans l'écran, sous les éléments du haut
   (`decalageEtiquette()`, `descenteEtiquette()`).
 - **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets : flèches, Début, Fin ; seule la liste
@@ -420,10 +420,10 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   la prochaine mission conseillée, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
   vus (venus à portée, le temps de la visite de la destination). Lou marche devant, attend le joueur resté à plus de
   6 m (« Par ici ! », signe), ne repart que quand il est revenu à 4 m et ne redit pas une parole d'attente avant 20 s (#673 : son geste suffit), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
-  toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». Pastille « Lou te montre Rosa ·
-  9 m » sous le titre pendant le trajet. Sans joueur connecté (pas de mission), il guide l'exploration.
-- **Commandes** : bouton « Lou » (sa tête et son nom) en tête des boutons du HUD ; au clavier, **C**. Il ouvre
-  « Demander à Lou » : « Où aller ? » (gratuit), « Un indice · −5 XP » (partie 2, voir ci-dessous), « Rien, merci ».
+  toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». La distance est dans
+  la ligne « À faire ». Sans joueur connecté (pas de mission), il guide l'exploration.
+- **Commandes** : bouton « Lou » (sa tête et son nom) en tête des boutons du HUD ; au clavier, **C**. Un
+  appui fait partir Lou et ouvre sa bulle (#709, voir « Un seul bouton pour Lou »).
 - **Bulle** au-dessus de sa tête (HTML projeté, comme les noms du lot 4), une à la fois, affichée 4 s + 50 ms par
   caractère ; hors champ, collée au bord de l'écran, flèche de son côté. Au plus **une parole spontanée toutes les
   20 s** (`cadenceParoles()`) ; une réponse à une demande passe toujours.
@@ -452,7 +452,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Gestes dans la scène** : saut (étape juste), hochement `non` (erreur), danse (mission réussie) ; avec les
   mouvements réduits, saut et danse deviennent un signe de tête.
 - **Mission réussie** : sa tête et sa phrase en haut du panneau de réussite, aussi dans l'annonce « Mission réussie ».
-- **« Un indice · −5 XP »** dans « Demander à Lou », seulement pendant une étape (mission en cours), avec
+- **« Un indice · −5 XP »** dans la bulle du bouton de Lou, seulement pendant une étape (mission en cours), avec
   « indice n » (« sur N » quand le serveur l'a dit) : le même appel que le bouton du panneau, au même prix ; l'indice
   est dit dans sa bulle, annoncé et gardé dans la mission (le panneau d'étape le montre ensuite). Plus d'indice : il le
   dit, et le bouton disparaît.
@@ -522,7 +522,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   liste sans grille donne le même résultat, plus lentement (petites scènes, listes filtrées).
 - **Trajets** : `chemin()` cherche dans la boîte qui englobe le départ et la cible, élargie de `DETOUR` (40 m), avec
   une file de priorité en tas ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
-- **« Autour de moi »** limité à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
+- **Lieux proches** limités à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
   le trajet est calculé par le monde (`cheminVers()`), donc avec les bâtiments et la mer des terrains.
 - **Bornes** : `LIMITES` de `voyage.js` passent à 16 PNJ et 24 objets (grande scène) ; mémoire du pire cas (3
   destinations pleines) : 3,3 Ko sur 4.
@@ -579,7 +579,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   main (#490). Tracé **provisoire**, à valider par le musée.
 - **Quais** : kiosques, capitaineries et ombrière d'aujourd'hui retirés (3), clubs nautiques posés sur le bassin (7),
   pontons de la plaisance (98) : en 1880 les navires s'amarrent à quai.
-- **Trajets** : la marge d'« Autour de moi » et du compagnon passe de 0,1 à 0,35 m (`src/logique/trajet.js`) ; avec
+- **Trajets** : la marge du personnage qui marche seul et du compagnon passe de 0,1 à 0,35 m (`src/logique/trajet.js`) ; avec
   les ruelles étroites de 1880, le personnage restait coincé contre un angle de maison (marches de
   `tests/marseille.test.js`).
 - **Sources** (domaine public ou licence ouverte) : « Remonter le temps » (IGN) et plans du XIXe siècle de Gallica,
@@ -704,7 +704,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   quartier fermé**. Plan à gauche et liste à droite en paysage, l'un sous l'autre en portrait. Le plan est caché aux
   lecteurs d'écran : la liste en tient lieu.
 - **Voyage rapide** : le personnage est posé sur le lieu (`monde.teleporter()`, à côté selon son rang à plusieurs), Lou
-  à côté de lui ; trajet « Autour de moi » et guide de Lou abandonnés ; annonce « Voyage rapide : te voici à … ». Un
+  à côté de lui ; trajet vers un lieu proche et guide de Lou abandonnés ; annonce « Voyage rapide : te voici à … ». Un
   quartier dont le détail n'est pas chargé montre son écran de chargement (#488).
 - **Plaques de rue** : `plaques.json` (97 carrefours où se croisent au moins deux rues de 1880 de noms différents,
   regroupés à 12 m) ; à moins de 14 m, plaques émaillées empilées au coin, à 2,4 m du sol (HTML par-dessus la scène, aux
@@ -1061,7 +1061,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   sans total (destination sans objet, voyage sans monument) est caché. Texte lu : « Objets : 3 sur 6 ».
 - **Mission en cours** sur une ligne dépliable (voir « Missions »).
 - **Pastilles de l'équipe** (voyage à plusieurs), sous les boutons (sous la mission en portrait).
-- **Boutons du jeu** (« Lou », « Autour de moi », « Carnet », « Menu ») : icône + libellé sur ordinateur, **icône
+- **Boutons du jeu** (« Lou », « Carnet », « Sons du jeu », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
 - **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, puis la capsule, boutons en colonne à
   droite ; téléphone en paysage, une seule ligne (« À faire », capsule, boutons), la capsule dessous sur un petit écran ; les
@@ -1486,7 +1486,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   voyage.js       configuration du voyage revérifiée : destinations, PNJ et objets sur les emplacements, sortie, obstacles ;
                   formes et apparences
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
-  proximite.js    points d'intérêt présents, distances, point à portée, « Autour de moi », taille des repères
+  proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (toutes versions), par ville (#694), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
@@ -1546,8 +1546,8 @@ src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), ge
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
 src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (ligne « À faire », #690), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
-                  interactions (dialogue, fiche, carnet et ses onglets, autour de moi), missions (mission confiée, étape,
-                  réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle, « Demander à Lou »)
+                  interactions (dialogue, fiche, carnet et ses onglets), missions (mission confiée, étape,
+                  réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle), bulle-lou (bulle du bouton de Lou, #709)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
 src/partie.js     partie solo d'une mission (api.multijoueur.partie) : démarrer, vérifier, indice, reprendre, fin
                   (mission.terminee), quitter
@@ -2640,7 +2640,7 @@ Sur un écran du musée, « Toujours là ? » s'affiche après 45 s sans action 
 roule de 25 à 138 s : le message coupait 10 trajets sur 12, et la session se fermait 15 s plus tard.
 
 - **Le jeu signale le joueur** (`src/logique/activite.js`, `api.poste.signalerActivite()`) toutes les 10 s quand il avance seul : à bord
-  (ferry, tramway), en marche vers un point d'« Autour de moi », pendant le chargement du décor tant qu'il progresse.
+  (ferry, tramway), en marche vers un lieu proche, pendant le chargement du décor tant qu'il progresse.
 - **Il s'arrête** à l'arrivée, avec un panneau ouvert ou un chargement bloqué : un écran abandonné se libère.
 - **Rien pour les textes** (dialogues, fiches, tutoriel) : le jeu ne sait pas si quelqu'un lit.
 - **Tests** : `tests/activite.test.js`. Manifeste **0.69.4**. Socle et librairie : rien.
@@ -2716,8 +2716,8 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Le cap est gardé** tant que le joystick ou la touche ne changent pas, même en repassant à la marche sans lâcher.
 - **Si le joueur tourne la caméra**, elle lui obéit jusqu'à la course ou à la super course suivante. Un arrêt de moins de 0,5 s
   (`FIN_COURSE` : coin de mur frôlé) ne compte pas comme une nouvelle course.
-- **Bulle de direction**, en super course : « C’est à gauche », « C’est à droite » ou « Fais demi-tour », avec une flèche, part de l'icône
-  « Autour de moi » et reste 2,5 s. Elle montre le côté, vu de la caméra, de la cible de « Où aller ? » (`choisirCible()`).
+- **Bulle de direction**, en super course : « C’est à gauche », « C’est à droite » ou « Fais demi-tour », avec une flèche, part du bouton
+  de Lou et reste 2,5 s. Elle montre le côté, vu de la caméra, de la cible de « Où aller ? » (`choisirCible()`).
 - **Pas de bulle** si un point utile (étape, mission à confier, objet, lieu pas encore vu) est devant, à 45° de chaque côté et jusqu'à 80 m ;
   si la cible est déjà dans cette direction, même plus loin ; avec un panneau ou une autre bulle ; moins de 20 s après la précédente.
 - **Mouvements réduits** : la caméra ne tourne pas seule, la bulle s'affiche sans animation. Elle est lue une fois aux lecteurs d'écran.
@@ -3122,7 +3122,7 @@ le départ, après un rechargement, et reste quand le groupe s'arrête.
 - **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
   la ville, ni bravo, ni `replique`, ni joueur immobile. Elle se tait pendant un message vocal (joué ou enregistré), un départ à confirmer ou
   une mission proposée au leader ; l'objectif attend. Elle répond toujours quand on lui demande.
-- **Indices** : ceux de l'équipe, au même prix (−5 XP chacun), dans « Demander à Lou » et le panneau d'étape. Si un coéquipier vient d'en
+- **Indices** : ceux de l'équipe, au même prix (−5 XP chacun), dans la bulle du bouton de Lou et le panneau d'étape. Si un coéquipier vient d'en
   obtenir un, c'est celui-là qu'elle donne, sans en payer un autre (`indiceDeLEquipe()`).
 - **À bord** : `compagnonEquipe` du gabarit, entre les huit places des joueurs. Arrêtée sur un coéquipier, elle se pousse (`pointEcarte()`) ; sa
   bulle s'écarte des noms.
@@ -3405,3 +3405,25 @@ Cran « haute », 1920 × 1080, sans plafond d'écran :
 | Nantes, Graslin | 59,2 → 59,5 | 571 → 559 | 610 k → 605 k |
 
 Cran « basse », 812 × 375, densité 3 (30 images par seconde au plus) : 29,4 à 30 avant comme après, 4 appels de plus au pire, 4 k triangles au plus.
+
+## Un seul bouton pour Lou (#709)
+
+« Lou » et « Autour de moi » faisaient doublon. Il reste le bouton de Lou (**C**, ou **Tab** pour choisir au clavier).
+
+- **Un appui** (`boutonDeLou()`, `main.js`) : Lou part aussitôt vers l'objectif courant, et une bulle s'ouvre près du bouton **sans couper le
+  jeu** (`src/ecrans/bulle-lou.js`). Elle contient ce que dit Lou, « Arrête-toi » tant qu'elle guide, les lieux à moins de 60 m, et l'indice
+  pendant une étape (−5 XP ; « chacun » en équipe).
+- **Choisir un lieu** : le personnage y marche seul, toute commande l'arrête ; Lou cesse de guider ailleurs et l'accompagne.
+- **Endroit inconnu** (objet à trouver sans `ouChercher`), ou tout vu : Lou le dit, ne part pas, et la bulle propose les lieux proches.
+- **Elle se ferme** en touchant ailleurs, avec Échap (qui n'ouvre alors pas le menu), en rappuyant, quand un panneau s'ouvre ou quand
+  l'objectif change. Le guide continue : seul « Arrête-toi » l'arrête. À bord d'un véhicule, le bouton ne fait rien.
+- **Liste vivante** : l'ordre de l'ouverture est gardé (rien ne bouge sous le doigt), les distances suivent, un objet ramassé disparaît.
+- **Une seule bulle** : ouverte, elle porte aussi les paroles de Lou ; conseils, cartes d'avis et bulle de direction attendent.
+- **Clavier et lecteurs d'écran** : bouton avec `aria-expanded`, liste nommée « Lieux proches » ; Tab, ou Entrée sur le bouton, y mène le focus ; il
+  revient à la scène à la fermeture. Tab, bulle déjà ouverte par C, y entre.
+- **Compagnon désactivé** : le même bouton montre une boussole (« Lieux proches ») et n'ouvre que la liste.
+- **Distance** : seulement dans la ligne « À faire ». Les repères n'ont que leur losange, et leur nom tout près : à portée (3 m), ou à 10 m pour
+  celui de l'objectif (`PRES`, `texteRepere()`). « Derrière le bâtiment » a disparu : le losange en contour le dit. La pastille « Lou te
+  montre… » aussi.
+- **Tutoriel** : texte « Perdu ? » et cinq captures refaites. Une configuration déjà enregistrée garde ses anciens textes.
+- **Tests** : `tests/bulle-lou.test.js`, `tests/vue.test.js`. Manifeste **0.111.0**. Socle et librairie : rien.

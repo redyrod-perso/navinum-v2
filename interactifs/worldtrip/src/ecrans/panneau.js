@@ -1,5 +1,5 @@
 /*
- * Panneaux par-dessus la scène (dialogue, fiche, carnet, « Autour de moi », menu) : un <dialog> modal du navigateur,
+ * Panneaux par-dessus la scène (dialogue, fiche, carnet, menu) : un <dialog> modal du navigateur,
  * qui garde le focus à l'intérieur, se ferme par la croix (#592) ou Échap et rend le focus à l'élément d'avant. Un seul à
  * la fois.
  */

@@ -11,14 +11,14 @@ export function estToucheMaj(code) {
 
 /**
  * Raccourci d'une touche (KeyboardEvent), ou null : E (interagir), J (carnet), C (compagnon, #484), M (carte, #492), Échap (menu), + et − (zoomAvant, zoomArriere, #517), et, seulement quand le focus
- * n'est sur aucun bouton (`focusLibre`), Entrée (interagir) et Tab (« Autour de moi ») ; Maj+Tab reste la navigation.
+ * n'est sur aucun bouton (`focusLibre`), Entrée (interagir) et Tab (les lieux proches, dans la bulle de Lou, #709) ; Maj+Tab reste la navigation.
  * E, J, C et M sont lus par `key` (la lettre écrite, quelle que soit la disposition du clavier).
  */
 export function raccourciDe(e, focusLibre) {
     if (e.code === 'Escape') return 'menu';
     const zoom = zoomDeTouche(e);
     if (zoom) return zoom;
-    if (e.code === 'Tab') return focusLibre && !e.shiftKey ? 'autour' : null;
+    if (e.code === 'Tab') return focusLibre && !e.shiftKey ? 'lieux' : null;
     if (e.code === 'Enter' || e.code === 'NumpadEnter') return focusLibre ? 'interagir' : null;
     const lettre = (e.key ?? '').toLowerCase();
     if (lettre === 'e') return 'interagir';

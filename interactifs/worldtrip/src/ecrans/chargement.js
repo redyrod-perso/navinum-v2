@@ -15,7 +15,7 @@ const COMMANDES_CLAVIER = [
     ['Souris, bouton enfoncé', 'tourner la caméra'],
     ['Molette, pincer au pavé tactile, + et −', 'zoomer (de tout près à la vue de dessus)'],
     ['E', 'parler, examiner'],
-    ['J, Tab, Échap', 'carnet, autour de moi, menu'],
+    ['J, Tab, Échap', 'carnet, lieux proches, menu'],
 ];
 const COMMANDES_TACTILES = [
     ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],

@@ -1,0 +1,102 @@
+/*
+ * Bulle du bouton de Lou (#709) : ce qu'elle propose, ce qui la ferme, et la liste sans objet déjà ramassé.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import './faux-dom-images.js';
+import { distancesDes, pointsPresents } from '../src/logique/proximite.js';
+import { REPLIQUES } from '../src/logique/repliques.js';
+
+globalThis.window = Object.assign(new EventTarget(), { innerWidth: 375, innerHeight: 812 });
+const Noeud = globalThis.Node;
+Noeud.prototype.getBoundingClientRect = () => ({ left: 323, top: 68, right: 367, bottom: 112 });
+Noeud.prototype.getClientRects = () => [1];
+Object.defineProperty(Noeud.prototype, 'hidden', { get() { return 'hidden' in this.attributs; }, set(v) { if (v) this.attributs.hidden = ''; else delete this.attributs.hidden; } });
+const { bulleLou } = await import('../src/ecrans/bulle-lou.js');
+const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+
+function preparer(plus = {}) {
+    const fait = [];
+    const ancre = document.createElement('button');
+    const bulle = bulleLou({ ancre, obstacles: () => [], quitter: () => { fait.push('quitter'); document.activeElement = null; } });
+    for (const e of bulle.noeud.tous) e.style = { setProperty() {} };
+    bulle.noeud.style = {};
+    bulle.noeud.dataset = {};
+    const lieux = [{ id: 'tram', nom: 'Le tramway', mention: null, distance: 27, aller: () => fait.push('tram') }, { id: 'billet', nom: 'Un billet', mention: 'étape de mission', distance: 40, aller: () => fait.push('billet') }];
+    const ouvrir = () => bulle.ouvrir({ titre: 'Lou', lieux, arreter: () => fait.push('arret'), indice: { texte: 'Un indice', detail: '−5 XP', demander: () => fait.push('indice') }, ...plus });
+    const bouton = (texte) => bulle.noeud.tous.find((e) => e.nom === 'button' && !e.hidden && e.textContent.includes(texte));
+    const suivre = (guide, ids) => { bulle.dire('Suis-moi !'); bulle.suivre(() => ({ guide, distances: new Map(ids) })); };
+    return { fait, ancre, bulle, ouvrir, bouton, suivre };
+}
+const toucher = (cible) => window.dispatchEvent(Object.defineProperty(new Event('pointerdown'), 'target', { value: cible }));
+const clic = (b) => (b.onclick ?? b.ecoutes.click)();
+
+test('ce qu’elle montre : la phrase de Lou, « Arrête-toi » pendant le guide, les lieux et leur distance, l’indice', () => {
+    const { bulle, ouvrir, bouton, suivre, ancre } = preparer();
+    assert.equal(bulle.ouverte, false);
+    ouvrir();
+    assert.equal(ancre.getAttribute('aria-expanded'), 'true');
+    assert.equal(bouton('Arrête-toi'), undefined, 'elle ne guide pas encore');
+    suivre(true, [['tram', 12.2], ['billet', 40]]);
+    assert.ok(bulle.noeud.textContent.startsWith('Suis-moi\u00a0!'));
+    assert.ok(bouton('Arrête-toi'));
+    assert.match(bouton('Le tramway').textContent, /12 m$/);
+    assert.match(bouton('Un billet').textContent, /étape de mission/);
+    assert.match(bouton('Un indice').textContent, /−5 XP/);
+    suivre(false, [['tram', 12], ['billet', 40]]);
+    assert.equal(bouton('Arrête-toi'), undefined, 'arrivée : plus rien à arrêter');
+});
+
+test('un objet ramassé quitte la liste, même bulle ouverte ; le focus va au choix suivant', () => {
+    const { bulle, ouvrir, bouton, suivre } = preparer();
+    ouvrir();
+    bouton('Un billet').focus();
+    const points = pointsPresents([{ id: 'tram', type: 'pnj', x: 0, z: 3 }, { id: 'billet', type: 'objet', x: 0, z: 5 }], ['billet']);
+    suivre(false, distancesDes({ x: 0, z: 0 }, points));
+    assert.equal(bouton('Un billet'), undefined);
+    assert.equal(document.activeElement, bouton('Le tramway'));
+    suivre(false, []);
+    assert.match(bulle.noeud.tous.find((e) => !e.hidden && e.classes.includes('wt-lou__vide')).textContent, /à moins de 60 m/);
+});
+
+test('elle se ferme en touchant ailleurs, pas en touchant dedans ni son bouton ; chaque choix la ferme', () => {
+    const { bulle, ouvrir, bouton, suivre, ancre, fait } = preparer();
+    ouvrir();
+    suivre(true, [['tram', 12], ['billet', 40]]);
+    toucher(bouton('Le tramway'));
+    toucher(ancre);
+    assert.equal(bulle.ouverte, true);
+    toucher(document.createElement('div'));
+    assert.equal(bulle.ouverte, false);
+    assert.equal(ancre.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(fait, [], 'fermer n’arrête pas le guide');
+    for (const [texte, attendu] of [['Le tramway', 'tram'], ['Un indice', 'indice'], ['Arrête-toi', 'arret']]) {
+        ouvrir();
+        suivre(true, [['tram', 12], ['billet', 40]]);
+        clic(bouton(texte));
+        assert.equal(bulle.ouverte, false);
+        assert.equal(fait.pop(), attendu);
+    }
+    ouvrir();
+    bulle.focus();
+    bulle.fermer();
+    assert.deepEqual(fait, ['quitter'], 'le focus revient à la scène');
+});
+
+test('sans indice ni lieu : ni bouton vide, ni liste vide', () => {
+    const { ouvrir, bouton, bulle } = preparer({ indice: null, lieux: [] });
+    ouvrir();
+    assert.equal(bouton('Un indice'), undefined);
+    assert.equal(bulle.noeud.tous.find((e) => e.nom === 'ul').hidden, true);
+});
+
+test('branchements : Échap ferme la bulle avant d’ouvrir le menu, un panneau la ferme, un nouvel objectif aussi ; plus de bouton « Autour de moi »', () => {
+    assert.match(main, /menu: \(\) => \(jeu\.ecran\.lou\.ouverte \? jeu\.ecran\.lou\.fermer\(\) : menu\(\)\)/);
+    assert.match(main, /function avantPanneau\(\) \{\n\s+jeu\.ecran\?\.lou\.fermer\(\);/);
+    assert.match(main, /jeu\.objectif\?\.cle !== jeu\.bulleSur/);
+    for (const f of ['main.js', 'styles.css', 'ecrans/exploration.js', 'ecrans/interactions.js', 'ecrans/compagnon.js', 'ecrans/menu.js', 'logique/repliques.js']) {
+        assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), /Autour de moi|wt-guide|te montre…/, f);
+    }
+    assert.ok(REPLIQUES.rechercheSansLieu.every((r) => /lieux? proches?/.test(r)), 'endroit inconnu : elle propose les lieux proches');
+});

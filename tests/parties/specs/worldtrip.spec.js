@@ -23,7 +23,7 @@ test.use({
 });
 
 /** Scène 3D chargée et jouable : commandes de l'équipe affichées. */
-const enScene = (page) => page.getByRole('button', { name: 'Autour de moi' });
+const enScene = (page) => page.getByRole('button', { name: /^(Demander à|Lieux proches)/ });
 
 /** Le joueur a déjà réussi les deux missions du premier niveau de Marseille (#697) : sa mémoire le dit, avant d'ouvrir le jeu. */
 async function premiersPasFinis(joueur) {
@@ -195,7 +195,7 @@ test('#697 : le second niveau s\'ouvre quand plus de la moitié des joueurs pré
 /* ------------------------------------------------------------------------------------------------------------
  * Ferry-boat à deux (#547, suite de #535) : grande scène de Marseille, B en affichage téléphone (390 × 844, toucher
  * émulé, `pointer: coarse`). Les deux voyageurs sont posés au quai du passeur par `?debug` (window.worldtrip, le
- * quai est à 260 m du départ) ; tout le reste passe par l'interface : « Autour de moi », passeur, bulle.
+ * quai est à 260 m du départ) ; tout le reste passe par l'interface : la bulle de Lou, passeur, bulle.
  * ---------------------------------------------------------------------------------------------------------- */
 
 /** Étape WorldTrip du parcours de Marseille, avec `?debug` (état du jeu dans window.worldtrip). */
@@ -218,11 +218,11 @@ async function auQuai(joueur) {
 
 const position = (joueur) => joueur.page.evaluate(() => ({ x: window.worldtrip.personnage.x, z: window.worldtrip.personnage.z }));
 
-/** A va au passeur par « Autour de moi » et ouvre son panneau (bouton d'action « Monter à bord »). */
+/** A va au passeur par la bulle de Lou et ouvre son panneau (bouton d'action « Monter à bord »). */
 async function ouvrirPasseur(joueur) {
     const { page } = joueur;
-    await page.getByRole('button', { name: 'Autour de moi' }).tap();
-    await page.getByRole('dialog').getByRole('button', { name: /Le passeur du ferry-boat/ }).tap();
+    await page.getByRole('button', { name: /^(Demander à|Lieux proches)/ }).tap();
+    await page.locator('.wt-lou').getByRole('button', { name: /Le passeur du ferry-boat/ }).tap();
     const action = page.locator('.wt-action');
     await expect(action).toHaveText(/^Monter à bord/, { timeout: 20_000 }); // il y a marché seul
     await action.tap();

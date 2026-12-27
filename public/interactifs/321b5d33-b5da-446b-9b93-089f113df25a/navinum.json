@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.110.0",
+  "version": "0.111.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -2808,7 +2808,7 @@
         "properties": {
           "actif": {
             "title": "Compagnon présent",
-            "description": "Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions.",
+            "description": "Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions, et un bouton boussole pour les lieux proches.",
             "type": "boolean",
             "default": true
           },
@@ -2851,25 +2851,25 @@
             {
               "titre": "Parler, carte et carnet",
               "modele": "zoom",
-              "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
+              "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol><p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>",
               "texteVoix": "",
               "image": "images/tutoriel/reperes-toucher.webp",
               "reperes": [
                 {
-                  "x": 46,
-                  "y": 83
+                  "x": 29,
+                  "y": 86
                 },
                 {
                   "x": 5,
-                  "y": 74
+                  "y": 76
                 },
                 {
-                  "x": 77,
-                  "y": 17
+                  "x": 79,
+                  "y": 27
                 },
                 {
-                  "x": 89,
-                  "y": 17
+                  "x": 95,
+                  "y": 27
                 }
               ],
               "appareil": "toucher",
@@ -2878,25 +2878,25 @@
             {
               "titre": "Parler, carte et carnet",
               "modele": "zoom",
-              "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
+              "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p><strong>Perdu ?</strong> C : on te montre le chemin et les lieux proches.</p>",
               "texteVoix": "",
               "image": "images/tutoriel/reperes-clavier.webp",
               "reperes": [
                 {
-                  "x": 66,
-                  "y": 89
+                  "x": 68,
+                  "y": 90
                 },
                 {
-                  "x": 11,
-                  "y": 67
+                  "x": 12,
+                  "y": 69
                 },
                 {
-                  "x": 78,
-                  "y": 13
+                  "x": 69,
+                  "y": 19
                 },
                 {
-                  "x": 89,
-                  "y": 13
+                  "x": 94,
+                  "y": 19
                 }
               ],
               "appareil": "clavier",
@@ -2972,25 +2972,25 @@
               {
                 "titre": "Parler, carte et carnet",
                 "modele": "zoom",
-                "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
+                "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol><p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>",
                 "texteVoix": "",
                 "image": "images/tutoriel/reperes-toucher.webp",
                 "reperes": [
                   {
-                    "x": 46,
-                    "y": 83
+                    "x": 29,
+                    "y": 86
                   },
                   {
                     "x": 5,
-                    "y": 74
+                    "y": 76
                   },
                   {
-                    "x": 77,
-                    "y": 17
+                    "x": 79,
+                    "y": 27
                   },
                   {
-                    "x": 89,
-                    "y": 17
+                    "x": 95,
+                    "y": 27
                   }
                 ],
                 "appareil": "toucher",
@@ -2999,25 +2999,25 @@
               {
                 "titre": "Parler, carte et carnet",
                 "modele": "zoom",
-                "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
+                "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p><strong>Perdu ?</strong> C : on te montre le chemin et les lieux proches.</p>",
                 "texteVoix": "",
                 "image": "images/tutoriel/reperes-clavier.webp",
                 "reperes": [
                   {
-                    "x": 66,
-                    "y": 89
+                    "x": 68,
+                    "y": 90
                   },
                   {
-                    "x": 11,
-                    "y": 67
+                    "x": 12,
+                    "y": 69
                   },
                   {
-                    "x": 78,
-                    "y": 13
+                    "x": 69,
+                    "y": 19
                   },
                   {
-                    "x": 89,
-                    "y": 13
+                    "x": 94,
+                    "y": 19
                   }
                 ],
                 "appareil": "clavier",

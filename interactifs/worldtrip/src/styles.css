@@ -443,7 +443,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 .wt-repere__etiquette[hidden] { display: none; }
 .wt-jeu--reduit .wt-repere__losange { animation: none; }
 /* Repères de mission (#392) : « ! » au-dessus d'un personnage qui confie une mission ; cible de l'étape en cours en
-   corail (les objets restent en or), avec son étiquette et sa distance toujours visibles */
+   corail (les objets restent en or) ; son nom seulement tout près (#709) */
 .wt-repere--offre .wt-repere__losange, .wt-repere--cible .wt-repere__losange { background: var(--nv-corail); }
 .wt-repere__signe {
     position: absolute;
@@ -545,11 +545,6 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 }
 .wt-carnet__objet--a-trouver { border-style: dashed; color: var(--nv-texte-doux); }
 .wt-carnet__case { display: grid; place-items: center; width: 80px; height: 60px; font-size: var(--nv-taille-titre-2); }
-
-/* Autour de moi */
-.wt-autour { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--nv-esp-2); }
-.wt-autour__point { width: 100%; display: flex; justify-content: space-between; gap: var(--nv-esp-3); text-align: start; }
-.wt-autour__mission { color: var(--nv-corail-clair); font-weight: var(--nv-graisse-forte); }
 
 /* Menu */
 .wt-menu__groupe { border: none; margin: 0 0 var(--nv-esp-3); padding: 0; }
@@ -963,8 +958,6 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-niveaux__titre { margin-bottom: var(--nv-esp-1); }
     .wt-niveau__choix { padding-block: var(--nv-esp-1) 0; }
     .wt-niveau__texte { margin-top: 0; line-height: 1.3; }
-    /* Pastille « Lou te montre… » sur une ligne (#484) */
-    .wt-guide { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .wt-panneau { max-height: calc(100dvh - 2 * var(--nv-esp-2)); padding: var(--nv-esp-3); }
     .wt-panneau__titre { font-size: var(--nv-taille); margin-bottom: var(--nv-esp-1); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
@@ -998,7 +991,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-equipe { justify-self: start; }
 }
 
-/* Compagnon de voyage (#484) : tête dessinée, bouton du HUD, bulle, pastille « Lou te montre… », panneau « Demander à Lou » */
+/* Compagnon de voyage (#484) : tête dessinée, bouton du HUD, bulle au-dessus de lui (celle de son bouton : .wt-lou) */
 .wt-tete { width: 28px; height: 28px; flex: none; }
 .wt-tete--grande { width: 56px; height: 56px; }
 .wt-tete__visage { fill: var(--nv-sable-100); }
@@ -1069,24 +1062,6 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 }
 /* Les panneaux sont hors de .wt-jeu : mouvements réduits du menu portés par #app (main.js) */
 .wt-app--reduit .wt-etape__bulle { animation: none; }
-.wt-guide {
-    flex-basis: 100%;
-    margin: var(--nv-esp-1) 0 0;
-    padding: 2px var(--nv-esp-2);
-    max-width: 22rem;
-    width: fit-content;
-    border: 1px solid var(--wt-compagnon);
-    border-radius: var(--nv-rayon-rond);
-    background: color-mix(in srgb, var(--nv-fond-profond) 80%, transparent);
-    font-size: var(--nv-taille-petite);
-    font-variant-numeric: tabular-nums;
-}
-.wt-guide[hidden] { display: none; }
-.wt-demande__tete { display: flex; align-items: center; gap: var(--nv-esp-2); margin-top: 0; }
-.wt-demande__actions { display: flex; flex-wrap: wrap; gap: var(--nv-esp-2); }
-.wt-demande__bouton { min-height: 44px; }
-.wt-demande__detail { opacity: 0.85; }
-
 @media (prefers-reduced-motion: reduce) {
     .wt-titre, .wt-titre--cache, .wt-mission__chevron { transition: none; }
     .wt-mission--nouveau .wt-mission__pastille { animation: none; }
@@ -1497,9 +1472,9 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-conseil__compris { min-height: 44px; }
 .wt-conseil__couper { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--nv-taille-petite); color: var(--nv-lien); text-decoration: underline; cursor: pointer; }
 .wt-conseil__fleche { position: absolute; width: 14px; height: 14px; rotate: 45deg; background: inherit; border: 2px solid var(--nv-accent); }
-.wt-conseil[data-cote="dessus"] .wt-conseil__fleche { bottom: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 0 2px 2px 0; }
-.wt-conseil[data-cote="dessous"] .wt-conseil__fleche { top: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 2px 0 0 2px; }
-.wt-conseil[data-cote="gauche"] .wt-conseil__fleche { right: -9px; top: calc(var(--wt-fleche) - 9px); border-width: 2px 2px 0 0; }
+:is(.wt-conseil, .wt-lou)[data-cote="dessus"] .wt-conseil__fleche { bottom: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 0 2px 2px 0; }
+:is(.wt-conseil, .wt-lou)[data-cote="dessous"] .wt-conseil__fleche { top: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 2px 0 0 2px; }
+:is(.wt-conseil, .wt-lou)[data-cote="gauche"] .wt-conseil__fleche { right: -9px; top: calc(var(--wt-fleche) - 9px); border-width: 2px 2px 0 0; }
 .wt-halo { outline: 3px solid var(--nv-accent); outline-offset: 2px; animation: wt-tutoriel-halo 1.6s infinite; }
 /* Barre collée au bas de l'écran : son contour serait dehors, le halo monte au-dessus d'elle */
 .wt-progression.wt-halo { outline-offset: 0; box-shadow: 0 -2px 14px 5px var(--nv-accent); }
@@ -1508,7 +1483,52 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 @media (orientation: landscape) and (max-height: 500px) {
     .wt-conseil { font-size: var(--nv-taille-petite); padding-block: var(--nv-esp-1); }
 }
-/* Bulle de direction (#675) : part de l'icône « Autour de moi » (place et origine : src/ecrans/direction.js) */
+/* Bulle du bouton de Lou (#709), posée par src/ecrans/bulle-lou.js : seule la liste des lieux défile, le reste est toujours visible */
+.wt-lou {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--nv-esp-1);
+    width: min(19rem, calc(100% - 44px - 4 * var(--nv-esp-2)));
+    max-height: min(26rem, calc(100dvh - var(--nv-entete-place) - 44px - 5 * var(--nv-esp-2)));
+    padding: var(--nv-esp-2);
+    border: 2px solid var(--wt-compagnon);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-surface-haute);
+    color: var(--nv-texte);
+    box-shadow: var(--nv-ombre);
+    animation: wt-direction-entree var(--nv-duree) var(--nv-courbe-rebond);
+}
+.wt-lou[hidden], .wt-lou > [hidden] { display: none; }
+.wt-lou > * { flex: none; }
+.wt-lou .wt-conseil__fleche { border-color: var(--wt-compagnon); }
+.wt-lou :is(.wt-lou__parole, .wt-lou__vide) { margin: 0; padding-inline: var(--nv-esp-1); }
+.wt-lou__parole { font-weight: var(--nv-graisse-forte); font-size: var(--nv-taille-petite); line-height: 1.35; }
+.wt-lou > .wt-lou__lieux { flex: 0 1 auto; min-height: 44px; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: max-content; gap: var(--nv-esp-1); }
+.wt-lou > .wt-lou__lieux[hidden] { display: none; }
+.wt-lou :is(.wt-lou__lieu, .wt-lou__indice) { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-2); padding: var(--nv-esp-1) var(--nv-esp-2); text-align: start; font-size: var(--nv-taille-petite); }
+.wt-lou .wt-lou__indice[hidden] { display: none; }
+.wt-lou .wt-lou__arret { min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); white-space: nowrap; }
+.wt-lou__metres { flex: none; white-space: nowrap; color: var(--nv-texte-doux); font-variant-numeric: tabular-nums; }
+.wt-lou__mission { color: var(--nv-corail-clair); font-weight: var(--nv-graisse-forte); }
+.wt-jeu--reduit .wt-lou { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wt-lou { animation: none; } }
+/* Téléphone en paysage : « Arrête-toi » et l'indice côte à côte, la liste garde la hauteur */
+@media (orientation: landscape) and (max-height: 500px) {
+    .wt-lou { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; width: min(21rem, 47.5vw); max-height: calc(100dvh - var(--nv-entete-place) - 7.5rem); } /* sous la capsule, au-dessus du bouton d'action */
+    .wt-lou > * { grid-column: 1 / -1; }
+    .wt-lou:not(:has(> .wt-lou__arret[hidden])):not(:has(> .wt-lou__indice[hidden])) > .wt-lou__arret { grid-area: 3 / 1; }
+    .wt-lou:not(:has(> .wt-lou__arret[hidden])):not(:has(> .wt-lou__indice[hidden])) > .wt-lou__indice { grid-area: 3 / 2; flex-direction: column; justify-content: center; gap: 0; line-height: 1.2; }
+}
+/* À plusieurs sur un petit écran : entre les consignes de l'équipe et le joystick */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+    .wt-jeu:has(.wt-consignes:not([hidden])) .wt-lou { width: 14.5rem; }
+}
+/* Bulle de direction (#675) : part du bouton de Lou (place et origine : src/ecrans/direction.js) */
 .wt-direction {
     position: absolute;
     z-index: 2;

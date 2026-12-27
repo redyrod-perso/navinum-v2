@@ -1844,6 +1844,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
   la fonction qui traduit le joystick. Attendez une réponse stable (0,3 s) avant de l'afficher, puis ne la changez plus : elle clignoterait.
+- **Un menu qui ne coupe pas le jeu** (WorldTrip, #709) : une bulle près de son bouton, pas un `<dialog>` modal. Elle se ferme en touchant
+  ailleurs, avec Échap ou en rappuyant. Gardez l'ordre de la liste tant qu'elle est ouverte (rien ne bouge sous le doigt), retirez ce qui n'existe
+  plus, et ne donnez le focus à ses choix que si elle est ouverte au clavier.
 - **Accélérer une animation commune** (WorldTrip, #676) : écrivez une seule fois dans l'état partagé quand elle commence et quand elle finit, à
   `api.horloge` ; chacun calcule le reste. Une coupure de réseau ne laisse alors personne en route.
 - **Couper les sons** : un bouton visible, pas seulement un réglage du menu. Rendez le son muet (`muted`) au lieu de ne pas le jouer : il se

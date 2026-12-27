@@ -1,7 +1,7 @@
 /*
  * WorldTrip (#373) : voyage éducatif en 3D. Lot 1 : la destination « Le marché », le personnage, la caméra à la
  * 3e personne, les commandes (clavier, souris, tactile), la qualité automatique et le chargement (partie 1) ; la
- * marchande et son dialogue, deux objets à ramasser, le carnet de voyage, « Autour de moi » et le menu (partie 2).
+ * marchande et son dialogue, deux objets à ramasser, le carnet de voyage, les lieux proches et le menu (partie 2).
  * Lot 2 (#387) : catalogue de scènes et voyage réglé dans l'admin (1 à 3 destinations, leurs PNJ et leurs objets),
  * point de sortie vers la destination suivante, carnet de tout le voyage.
  * Lot 3 (#392) : missions confiées par les PNJ, étapes quiz et dialogue jugées par l'épreuve du serveur (une partie
@@ -12,7 +12,7 @@
  * communs de la librairie, partie de voyage, autres joueurs en 3D (couleur, nom), liste de l'équipe, départ ensemble
  * vers la destination suivante, reprise après un rechargement (src/groupe.js).
  * Lot 5 (#484, partie 1/2) : compagnon de voyage (« Lou » par défaut ; à plusieurs, chacun le sien, #691) : il suit le joueur, lui montre
- * où aller (« Où aller ? », bouton ou touche C), parle dans une bulle (src/logique/compagnon.js, src/ecrans/compagnon.js).
+ * où aller (son bouton ou touche C, #709), parle dans une bulle (src/logique/compagnon.js, src/ecrans/compagnon.js).
  * Partie 2/2 : il accompagne les missions (tête et bulle dans les panneaux, indices, réplique d'étape, réactions aux
  * verdicts et à la fin de mission), propose son aide au joueur immobile ; « Le compagnon parle de lui-même » au menu.
  *
@@ -42,7 +42,7 @@ import { apparenceAvatar, couleurTenue } from './logique/avatar3d.js';
 import { ecranChargement } from './ecrans/chargement.js';
 import { ecranExploration } from './ecrans/exploration.js';
 import {
-    libelle, ouvrirAutour, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirLigne, ouvrirSortie, verbe,
+    libelle, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirLigne, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
 import {
     accelerer, attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
@@ -55,7 +55,6 @@ import { ouvrirPhoto } from './ecrans/photo.js';
 import { ouvrirSequence } from './ecrans/sequence.js';
 import { ouvrirMenu } from './ecrans/menu.js';
 import { ouvrirRecommencer } from './ecrans/recommencer.js';
-import { ouvrirDemande } from './ecrans/compagnon.js';
 import { chargerImage } from './affichage/images.js';
 import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
 import {
@@ -93,9 +92,9 @@ import { sequenceA } from './logique/sequence.js';
 import PHOTOGRAPHE from './photographe1880.json';
 import { creerSons } from './affichage/sons.js';
 import { enFichier, tirer } from './affichage/tirage.js';
-import { cacheANommer, suiviCaches } from './logique/vue.js';
+import { suiviCaches } from './logique/vue.js';
 import { ecartAngle } from './logique/deplacement.js';
-import { PORTEE, RAYON_AUTOUR, aPortee, angleVers, autourDeMoi, distance, pointsPresents, texteDistance } from './logique/proximite.js';
+import { PORTEE, RAYON_AUTOUR, aPortee, angleVers, autourDeMoi, distance, distancesDes, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
     cadenceParoles, choisirCible, compagnonPresent, direCote, dureeBulle, lireCompagnon, reactionAuVerdict, suiviAide, veilleDetour, veilleImmobile,
 } from './logique/compagnon.js';
@@ -832,7 +831,7 @@ async function chargerDestination() {
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé derrière, invisible (styles.css)
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
-        const exploration = ecranExploration({ autour, carnet: () => carnet(), menu, interagir, compagnon: demanderAuCompagnon, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false), avis: ouvrirAvis }, destination,
+        const exploration = ecranExploration({ carnet: () => carnet(), menu, interagir, lou: boutonDeLou, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false), avis: ouvrirAvis }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
             { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile, sons: jeu.options.sons !== false });
         // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
@@ -1099,7 +1098,8 @@ function entrer(exploration, monde, place) {
         actif: () => !panneauOuvert(),
         surGeste: () => { if (!panneauOuvert()) jeu.monde?.passerTour(); },
         raccourcis: {
-            interagir, carnet: () => carnet(), autour, menu, ...(jeu.monde.compagnon ? { compagnon: demanderAuCompagnon } : {}), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
+            interagir, carnet: () => carnet(), compagnon: () => boutonDeLou(), lieux: () => boutonDeLou({ tab: true }),
+            menu: () => (jeu.ecran.lou.ouverte ? jeu.ecran.lou.fermer() : menu()), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
         },
     });
     jeu.monde.suivreAutres((maintenant) => passagersABord(autresJoueurs(maintenant)));
@@ -1151,8 +1151,8 @@ function entrer(exploration, monde, place) {
         jeu.interrompue ? `La mission « ${jeu.interrompue} » a été interrompue : elle reprendra au début.` : '',
         presentation,
         autourDuDepart,
-        'Tab : autour de moi.',
         jeu.monde.compagnon ? `C : demander à ${jeu.compagnon.reglage.nom}.` : '',
+        'Tab : lieux proches.',
     ].filter(Boolean).join(' '));
     jeu.interrompue = null;
     // Le groupe est parti pendant le chargement : on le suit
@@ -1423,10 +1423,7 @@ function annoncerObjectif(libre, conseil) {
         const { situation, valeurs } = jeu.aDire;
         const fait = situation && nouvelle.type !== 'etape' ? `${valeurs.joueur} a ${nouvelle.type === 'lieu' ? 'vu' : 'trouvé'} ${valeurs.quoi}. ` : '';
         jeu.ecran.nouvelObjectif(`${fait}À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`);
-        if (jeu.compagnon.guide) { // Lou menait à l'objectif d'avant
-            monde.compagnon?.arreterGuide();
-            jeu.compagnon.guide = null;
-        }
+        if (jeu.compagnon.guide && jeu.compagnon.guideSur !== o.cle) arreterLeGuide(); // Lou menait à l'objectif d'avant
     }
     // Pas pendant le tour de drone : « à gauche » ne vaudrait pas pour ce qu'on voit (#713)
     if (!jeu.aDire || monde.tour || !monde.compagnon || conseil || jeu.revoila || jeu.avisMontre || jeu.ecran.bulle.visible || compagnonSeTait()) return;
@@ -1511,8 +1508,7 @@ function rejoindre(nom) {
             return;
         }
         jeu.rejoint = performance.now();
-        jeu.monde.compagnon?.arreterGuide();
-        jeu.compagnon.guide = null;
+        arreterLeGuide();
         jeu.aPortee = null;
         jeu.carrefour = null;
         annoncer(`Te voici près de ${nom}.`);
@@ -1542,8 +1538,7 @@ function fondu(faire) {
 /** Voyage rapide vers `lieu` (découvert, quartier ouvert : la liste ne propose que ceux-là). */
 function voyagerVers(lieu) {
     if (!jeu.monde || enTraversee()) return;
-    jeu.monde.compagnon?.arreterGuide();
-    jeu.compagnon.guide = null;
+    arreterLeGuide();
     jeu.monde.teleporter(lieu);
     jeu.aPortee = null;
     jeu.carrefour = null;
@@ -1628,8 +1623,6 @@ function miseAJourInterface() {
         return { ...p, place, ecran: jeu.monde.projeter(place) };
     });
     const caches = vueDesReperes.pas(reperes.filter((p) => p.ecran), performance.now(), (p) => jeu.monde.cache(p.place));
-    const { largeur, hauteur } = jeu.ecran.taille();
-    const nomme = cacheANommer(reperes, caches, ({ ecran: e }) => e && e.x >= 0 && e.x <= largeur && e.y >= 0 && e.y <= hauteur);
     jeu.ecran.reperes(reperes.map((p) => ({
         id: p.id,
         distance: p.distance,
@@ -1639,17 +1632,17 @@ function miseAJourInterface() {
         principal: p.id === but?.id,
         ecran: p.ecran,
         cache: caches.has(p.id),
-        nomme: p.id === nomme,
     })));
     jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
-    const libre = !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme;
+    suivreLaBulle();
+    const libre = !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme && !jeu.ecran.lou.ouverte;
     // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil et d'une bulle (#685), pas celle du tour d'arrivée (#713)
     const conseil = majConseil(proche, libre && !jeu.avisMontre);
     majDirection(libre && !conseil);
     annoncerObjectif(libre && !jeu.finEnCours, conseil);
     jeu.avisMontre = jeu.avis.pas({
-        libre: !panneauOuvert() && !conseil && !(jeu.aDire && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible && !jeu.directionMontree, maintenant: performance.now(),
+        libre: !panneauOuvert() && !jeu.ecran.lou.ouverte && !conseil && !(jeu.aDire && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible && !jeu.directionMontree, maintenant: performance.now(),
     });
     jeu.ecran.avis(jeu.avisMontre);
     if (!jeu.avis.attend) jeu.revoila = false;
@@ -1678,7 +1671,9 @@ function direCompagnon(situation, valeurs = {}, options = {}) {
     if (!jeu.ecran?.bulle) return null;
     const phrase = phraseCompagnon(situation, valeurs, options);
     if (!phrase) return null;
-    jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
+    // Sa bulle de choix est ouverte (#709) : elle y parle
+    if (jeu.ecran.lou.ouverte) jeu.ecran.lou.dire(phrase);
+    else jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
     jeu.compagnon.spontanee = options.spontanee ? 'autre' : null;
     jeu.compagnon.sujet = parleDeLObjectif(situation) ? sujetDeLObjectif(jeu.objectif) : null;
     return `${jeu.compagnon.reglage.nom} : ${phrase}`;
@@ -1713,7 +1708,7 @@ function annoncerCompagnon(situation, valeurs, options) {
     if (texte) annoncer(texte);
 }
 
-/** Après chaque image : bulle au-dessus du compagnon, pastille « Lou te montre Rosa · 9 m ». */
+/** Après chaque image : bulle au-dessus du compagnon. */
 function placerCompagnon() {
     const lou = jeu.monde.compagnon;
     if (!lou) return;
@@ -1722,8 +1717,6 @@ function placerCompagnon() {
         if (jeu.compagnon.spontanee === 'objectif') jeu.aDire = { situation: null }; // il le redira après
     }
     jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille());
-    const point = lou.etat.mode === 'guider' ? jeu.compagnon.guide : null;
-    jeu.ecran.guide(point ? `${jeu.compagnon.reglage.nom} te montre ${point.type === 'recherche' ? 'où chercher' : libelle(point)} · ${texteDistance(distance(jeu.monde.etat, point))}` : null);
 }
 
 /**
@@ -1736,7 +1729,7 @@ function proposerAide(etat) {
     if (!lou) return;
     const { veille, detour, aide } = jeu.compagnon;
     const maintenant = performance.now();
-    const occupe = panneauOuvert() || enTraversee() || Boolean(jeu.monde.tour) || lou.etat.mode === 'guider';
+    const occupe = panneauOuvert() || enTraversee() || Boolean(jeu.monde.tour) || lou.etat.mode === 'guider' || jeu.ecran.lou.ouverte;
     const immobile = veille.pas(etat, maintenant, { occupe: occupe || enGroupe() });
     const perdu = detour.pas(etat, jeu.objectif, { occupe });
     if (!(immobile || perdu) || !aide.peut(maintenant)) return;
@@ -1760,22 +1753,20 @@ function surCompagnon(evenements) {
     }
 }
 
-/** « Où aller ? », ou « Lou, montre-moi » de la ligne « À faire » : le compagnon marche devant jusqu'à l'objectif courant. */
+/** Bouton de Lou (#709), ou « Lou, montre-moi » de la ligne « À faire » : le compagnon marche devant jusqu'à l'objectif courant. */
 function ouAller() {
     const lou = jeu.monde?.compagnon;
     if (!lou) return;
     jeu.compagnon.aide.acceptee();
     const choix = choisirCible({ position: jeu.monde.etat, points: pointsDuJeu(), objectif: jeu.objectif, vus: jeu.compagnon.vus });
     if (!choix) {
-        lou.arreterGuide();
-        jeu.compagnon.guide = null;
+        arreterLeGuide();
         annoncerCompagnon('toutVu');
         return;
     }
     // L'objet demandé reste à trouver, et la mission ne dit pas où (#673)
     if (!choix.point) {
-        lou.arreterGuide();
-        jeu.compagnon.guide = null;
+        arreterLeGuide();
         annoncerCompagnon('rechercheSansLieu');
         return;
     }
@@ -1784,7 +1775,7 @@ function ouAller() {
         annoncerCompagnon('pasDeChemin');
         return;
     }
-    jeu.compagnon.guide = point;
+    Object.assign(jeu.compagnon, { guide: point, guideSur: jeu.objectif?.cle });
     const situation = { recherche: 'guideRecherche', etape: 'guideEtape', rapport: 'guideEtape', offre: 'guideOffre' }[choix.raison] ?? 'guideDecouverte';
     annoncerCompagnon(situation, { pnj: libelle(point) });
 }
@@ -1813,7 +1804,7 @@ async function indiceDeLEquipeParLeCompagnon(demande) {
 }
 
 /**
- * « Un indice · −5 XP » du panneau « Demander à Lou » : demandé au serveur pour l'étape en cours (comme le bouton du
+ * « Un indice · −5 XP » de la bulle de Lou (#709) : demandé au serveur pour l'étape en cours (comme le bouton du
  * panneau d'étape, au même prix), dit dans la bulle et annoncé, gardé dans le suivi de la mission.
  */
 async function indiceParLeCompagnon() {
@@ -1846,29 +1837,93 @@ async function indiceParLeCompagnon() {
 /** Coût d'un indice : à plusieurs, chacun le paie (règle `indicesEquipe` de la mission). */
 const coutIndice = () => (enGroupe() ? '−5 XP chacun' : '−5 XP');
 
-/** Bouton « Lou » ou touche C : panneau « Demander à Lou ». */
-function demanderAuCompagnon() {
-    if (panneauOuvert() || !jeu.monde?.compagnon) return;
-    avantPanneau();
-    // Pendant une étape de mission : l'indice, s'il en reste (« indice n sur N » quand N est connu) ; à plusieurs, celui de l'équipe
+/** Lou ne montre plus le chemin : elle revient près du joueur. */
+function arreterLeGuide() {
+    jeu.monde.compagnon?.arreterGuide();
+    jeu.compagnon.guide = null;
+}
+
+/** Un lieu proche choisi dans la bulle : le personnage y marche seul (toute commande l'arrête) ; Lou l'accompagne au lieu de guider ailleurs. */
+function allerAuLieu(point) {
+    if (!pointsDuJeu().some((p) => p.id === point.id)) return; // ramassé entre-temps
+    const etapes = jeu.monde.cheminVers(point, PORTEE);
+    if (etapes === null) {
+        avertir(`Impossible d’aller jusqu’à ${libelle(point)}.`);
+        return;
+    }
+    arreterLeGuide();
+    annoncer(`En route vers ${libelle(point)}.`);
+    jeu.monde.allerVers(etapes, point, (arrive) => {
+        if (arrive) annoncer(`Tu es devant ${libelle(point)}. ${etatLocal.mobile ? `Bouton ${verbe(point)}` : `E : ${verbe(point).toLowerCase()}`}.`);
+    });
+    // L'annonce « à portée » est remplacée par celle de l'arrivée
+    jeu.aPortee = point.id;
+}
+
+/** « Un indice » de la bulle, pendant une étape de mission s'il en reste (« indice n sur N » quand N est connu) ; à plusieurs, celui de l'équipe. */
+function indiceDeLaBulle() {
+    const enCours = jeu.monde.compagnon && missionEnCours() ? jeu.missions.enCours : null;
     const equipe = indicesDeLEquipe();
-    const enCours = missionEnCours() ? jeu.missions.enCours : null;
     const reste = equipe ? equipe.reste : enCours ? resteIndices(enCours.etape) : null;
-    const vus = equipe ? equipe.vus : enCours?.indices.length ?? 0;
-    ouvrirDemande(jeu.compagnon.reglage.nom, {
-        ouAller,
-        indice: enCours && reste !== 0 ? { numero: vus + 1, total: reste === null ? null : vus + reste, cout: coutIndice() } : null,
-        demanderIndice: equipe ? () => indiceDeLEquipeParLeCompagnon(equipe) : indiceParLeCompagnon,
-        rien: () => {
+    if (!enCours || reste === 0) return null;
+    const numero = (equipe ? equipe.vus : enCours.indices.length) + 1;
+    return {
+        texte: reste === null ? 'Un indice' : `Indice ${numero} sur ${numero - 1 + reste}`,
+        detail: coutIndice(),
+        demander: equipe ? () => indiceDeLEquipeParLeCompagnon(equipe) : indiceParLeCompagnon,
+    };
+}
+
+/**
+ * Bouton de Lou, touche C ou Tab (#709) : elle part aussitôt vers l'objectif courant, et sa bulle s'ouvre sans couper le jeu. Rappuyer la
+ * ferme, le guide continue. `clavier` : le focus va à ses choix ; `tab` : pareil, et bulle déjà ouverte, il y va au lieu de la fermer.
+ * Sans compagnon : les lieux proches seulement.
+ */
+function boutonDeLou({ clavier = false, tab = false } = {}) {
+    const { lou, bulle } = jeu.ecran;
+    if (lou.ouverte) {
+        if (tab) lou.focus();
+        else lou.fermer();
+        return;
+    }
+    if (panneauOuvert() || enTraversee()) return;
+    bulle?.cacher();
+    const { marques } = jeu;
+    const mention = ({ id }) => (marques.cible === id ? 'étape de mission' : marques.offres.has(id) ? 'mission à confier' : null);
+    lou.ouvrir({
+        titre: jeu.monde.compagnon ? jeu.compagnon.reglage.nom : 'Lieux proches',
+        // À moins de RAYON_AUTOUR m (#488 : une grande scène en compte des dizaines, dans toute la ville)
+        lieux: autourDeMoi(jeu.monde.etat, pointsDuJeu(), RAYON_AUTOUR).map((p) => ({
+            id: p.id, nom: libelle(p), mention: mention(p), distance: p.distance, aller: () => allerAuLieu(p),
+        })),
+        arreter: () => {
+            arreterLeGuide();
             jeu.compagnon.aide.refusee(performance.now());
             annoncerCompagnon('rien');
         },
-        surFermer: apresPanneau,
+        indice: indiceDeLaBulle(),
     });
+    jeu.bulleSur = jeu.objectif?.cle;
+    if (jeu.monde.compagnon) ouAller();
+    else annoncer('Lieux proches : choisis où aller.');
+    suivreLaBulle();
+    if (clavier || tab) lou.focus();
+}
+
+/** À chaque image : distances et « Arrête-toi » de la bulle ouverte ; elle se ferme si l'objectif change (elle parlait de l'ancien). */
+function suivreLaBulle() {
+    const { lou } = jeu.ecran;
+    if (!lou.ouverte) return;
+    if (panneauOuvert() || enTraversee() || jeu.objectif?.cle !== jeu.bulleSur) {
+        lou.fermer();
+        return;
+    }
+    lou.suivre(() => ({ guide: jeu.monde.compagnon?.etat.mode === 'guider', distances: distancesDes(jeu.monde.etat, pointsDuJeu()) }));
 }
 
 /** Un panneau s'ouvre : commandes relâchées, joystick masqué. Il se ferme : le personnage reprend sa marche libre. */
 function avantPanneau() {
+    jeu.ecran?.lou.fermer();
     jeu.commandes.relacher();
     if (jeu.ecran?.joystick) jeu.ecran.joystick.hidden = true;
 }
@@ -2692,8 +2747,7 @@ function barreDuTrajet(secondes) {
  */
 function embarquer(ferry, depuis, vers, commun = null) {
     const tr = commun?.tr ?? traversee(ferry, depuis, vers);
-    jeu.monde.compagnon?.arreterGuide();
-    jeu.compagnon.guide = null;
+    arreterLeGuide();
     const fin = () => {
         sons.couper('elan');
         jeu.ecran.traversee(null);
@@ -2873,29 +2927,6 @@ function carnet({ onglet = null, depart = null } = {}) {
         // « Voir sur la carte » d'une page de monument : seulement dans sa destination, sur une scène qui a une carte
         voirSurLaCarte: (page) => (jeu.carte && page.destination === jeu.destination ? () => voirLaCarte({ centre: page.monument }) : null),
         surFermer: apresPanneau,
-    });
-}
-
-function autour() {
-    if (panneauOuvert()) return;
-    avantPanneau();
-    // Les points à moins de RAYON_AUTOUR m (#488 : une grande scène en compte des dizaines, dans toute la ville)
-    ouvrirAutour(autourDeMoi(jeu.monde.etat, pointsDuJeu(), RAYON_AUTOUR), {
-        marques: jeu.marques,
-        surFermer: apresPanneau,
-        surChoisir: (point) => {
-            const etapes = jeu.monde.cheminVers(point, PORTEE);
-            if (etapes === null) {
-                avertir(`Impossible d’aller jusqu’à ${libelle(point)}.`);
-                return;
-            }
-            annoncer(`En route vers ${libelle(point)}.`);
-            jeu.monde.allerVers(etapes, point, (arrive) => {
-                if (arrive) annoncer(`Tu es devant ${libelle(point)}. ${etatLocal.mobile ? `Bouton ${verbe(point)}` : `E : ${verbe(point).toLowerCase()}`}.`);
-            });
-            // L'annonce « à portée » est remplacée par celle de l'arrivée
-            jeu.aPortee = point.id;
-        },
     });
 }
 

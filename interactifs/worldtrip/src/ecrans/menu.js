@@ -18,8 +18,8 @@ export const AIDE_CLAVIER = [
     ['Molette, pincer au pavé tactile, + et −', 'zoomer (de tout près à la vue de dessus)'],
     ['E ou Entrée', 'parler, examiner'],
     ['J', 'carnet de voyage'],
-    ['Tab', 'autour de moi'],
-    ['C', 'demander à ton compagnon'],
+    ['C', 'être guidé, voir les lieux proches'],
+    ['Tab', 'pareil, et choisir au clavier'],
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [
@@ -111,7 +111,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
                 listeAide(AIDE_CLAVIER),
                 el('h4', { class: 'wt-panneau__sous-titre' }, 'Au doigt'),
                 listeAide(AIDE_TACTILE),
-                el('p', { class: 'nv-petit' }, 'Autour de moi : la liste des lieux proches ; en choisir un y fait marcher ton personnage.')),
+                el('p', { class: 'nv-petit' }, `${compagnon ? 'Le bouton de ton compagnon : il part te montrer le chemin, et une bulle propose les lieux proches' : 'Le bouton boussole : les lieux proches'} ; en choisir un y fait marcher ton personnage.`)),
             effacer ? el('h3', { class: 'wt-panneau__sous-titre' }, 'Ton voyage') : null,
             effacer ? el('p', {}, effacer) : null,
             el('div', { class: 'wt-panneau__actions' },

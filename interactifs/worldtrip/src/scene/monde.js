@@ -1007,7 +1007,7 @@ export async function creerMonde(canvas, {
     let derniere = null;
     let precedente = null;
     const plafond = plafondIps(mobile);
-    /** Trajet « Autour de moi » en cours : { etapes, cible, fin(arrive), progres } ; occupe : dialogue ou fiche. */
+    /** Trajet vers un lieu proche (#709) en cours : { etapes, cible, fin(arrive), progres } ; occupe : dialogue ou fiche. */
     let trajet = null;
     let occupe = false;
     /** Super course (src/logique/elan.js) ; `onElan('debut' | 'fin')` : le son. */
@@ -1508,7 +1508,7 @@ export async function creerMonde(canvas, {
         },
         /** Dialogue ou fiche ouverts : le personnage se tourne vers `point` et fait son geste ; null : fin. */
         occuper(point) {
-            // Un trajet lancé par « Autour de moi » continue après la fermeture du panneau (point null)
+            // Un trajet vers un lieu proche continue après la fermeture du panneau (point null)
             if (point && trajet) finTrajet(false);
             occupe = Boolean(point);
             if (point) etat.angle = angleVers(etat, point);

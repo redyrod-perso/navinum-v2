@@ -158,9 +158,9 @@ export const REPLIQUES = {
     ],
     /** « Où aller ? » : l'objet demandé reste à trouver, et rien ne dit où. */
     rechercheSansLieu: [
-        'L’objet qu’on nous demande reste à trouver. Ouvrons l’œil !',
-        'Il faut encore trouver le bon objet. Je ne sais pas où il est…',
-        'On n’a pas encore le bon objet. Explorons !',
+        'L’objet qu’on nous demande reste à trouver. Regardons les lieux proches !',
+        'Je ne sais pas où est le bon objet… Choisis un lieu proche, on ira voir.',
+        'On n’a pas encore le bon objet. Quel lieu proche veux-tu voir ?',
     ],
     /** Il est arrivé à l'endroit où chercher. */
     arriveRecherche: [
@@ -198,9 +198,9 @@ export const REPLIQUES = {
     ],
     /** Il ne trouve pas de chemin jusqu'à la cible. */
     pasDeChemin: [
-        'Hmm, je ne trouve pas le chemin. Essaie « Autour de moi ».',
-        'Je ne vois pas comment y aller d’ici… Essaie « Autour de moi ».',
-        'Je suis perdu ! Essaie « Autour de moi ».',
+        'Hmm, je ne trouve pas le chemin. Avec mon bouton, choisis un lieu proche.',
+        'Je ne vois pas comment y aller d’ici… Mon bouton montre les lieux proches.',
+        'Le chemin est bloqué ! Mon bouton montre les lieux proches.',
     ],
     /** Joueur immobile 45 s hors d'un panneau. */
     immobile: [
@@ -240,7 +240,7 @@ export const REPLIQUES = {
         'Plus d’indice, désolé… Relis bien la question.',
         'Je t’ai tout dit ! À toi de jouer.',
     ],
-    /** « Rien, merci ». */
+    /** « Arrête-toi » (#709) : elle ne montre plus le chemin. */
     rien: [
         'D’accord, je reste près de toi.',
         'Pas de souci, je te suis.',
