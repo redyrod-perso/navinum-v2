@@ -4,7 +4,8 @@
 
 - **On tutoie le visiteur partout** (#610) : pages du portail et de compte (`templates/compte`), e-mails (`templates/emails` et
   leurs objets), messages d'erreur de l'API, librairie et jeux. `tests/Unit/TutoiementTest.php` échoue si un « vous », un « votre » ou un
-  verbe en « -ez » y revient. L'admin vouvoie l'organisateur ; la page légale vouvoie aussi, tant que le porteur n'a pas tranché.
+  verbe en « -ez » y revient. L'admin vouvoie l'organisateur ; la page de confidentialité tutoie aussi (texte de Navinum ;
+  celui que le musée rédige dans l'admin reste libre).
 - **Portail visiteur (#88)** : pages de Navinum en **Twig + Stimulus** (AssetMapper) — `/` l'accueil (le
   chemin des expositions, plus bas), `/expositions/{exposition}` la page d'une exposition (un carrefour et une ligne par
   parcours, plus bas) (`AccueilController`, gabarits `templates/portail/`, styles `assets/styles/portail.css`, contrôleurs

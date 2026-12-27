@@ -13,7 +13,7 @@ use Symfony\Component\Yaml\Yaml;
  * On tutoie le visiteur partout (#610) : portail, pages de compte, e-mails, erreurs, librairie et jeux.
  *
  * Hors du test : l'admin (il s'adresse à l'organisateur, vouvoyé), les éditeurs et l'aperçu des jeux ouverts dans
- * l'admin, les titres et descriptions du schéma de configuration, et la page légale.
+ * l'admin, les titres et descriptions du schéma de configuration, et le texte des pages légales rédigé par le musée.
  */
 final class TutoiementTest extends TestCase
 {
@@ -29,7 +29,6 @@ final class TutoiementTest extends TestCase
         '/src/editeur/',
         '/src/logique/editeur.js',
         '/src/logique/apercu.js',
-        'templates/portail/page_legale.html.twig',
         // Erreurs d'un manifeste, lues par le développeur du jeu
         'src/Partie/Bots.php',
         'src/Partie/Difficultes.php',
