@@ -292,7 +292,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
 - **Repères de mission** (`marquesDeMission()`) : « ! » corail au-dessus des PNJ qui ont une mission à confier (sans
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
-  ramassé) en corail, (les objets restent en or). La liste des lieux proches
+  ramassé) en corail (les objets restent en or). La liste des lieux proches
   le dit aussi : « mission à confier », « étape de mission ». Son nom ne s'affiche que tout près, sans distance (#709, `texteRepere()`,
   `src/logique/vue.js`) ; point caché par un bâtiment : losange en contour ; cible dans le dos de la caméra : la flèche de la ligne
   « À faire » (#690, à la place de « demi-tour »). L'étiquette reste entière dans l'écran, sous les éléments du haut
@@ -1144,8 +1144,8 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   32 m en 1024 px en moyenne, bord adouci par PCF), qui avance par pas d'un texel (`pasOmbre()`) pour que le bord des
   ombres ne scintille pas. Portent une ombre : le joueur, le compagnon, les PNJ, les autres joueurs, les objets à
   ramasser et le ferry-boat ; le décor la reçoit (son ombre à lui reste l'occlusion cuite de la partie 1). Le disque
-  d'ombre peint sous les objets (`estDisqueOmbre()`) est caché quand les vraies ombres sont là, et reste dans les crans
-  légers ; sous les personnages, une ombre douce le remplace (#714, « Ombre douce sous les personnages »). Les passants (instances) n'en portent pas : leurs ombres coûtaient une quarantaine
+  d'ombre peint des modèles (`estDisqueOmbre()`) est toujours caché ; une ombre douce le remplace (#714, « Ombre douce sous les
+  personnages »). Les passants (instances) n'en portent pas : leurs ombres coûtaient une quarantaine
   d'appels de dessin.
 - **Post-traitement par cran** (`post` des `CRANS`, `reglagesRendu()` de `src/logique/qualite.js`) : correction
   tonale ACES (exposition 1,15, contraste 1,1, saturation +20, `TONS`) dans les deux crans ; anticrénelage MSAA × 4
@@ -3392,7 +3392,8 @@ L'en-tête du portail (accueil, retour, nom de l'étape, XP, profil) reste affic
   de Lou qui dit « à gauche » ou « à droite » (faux tant que la caméra tourne) et le conseil sur les monuments, à fermer d'un appui.
 - **Lou marche à côté** (`placeACote()`, `src/logique/compagnon.js`) : à 1 m à droite et 0,5 m devant, vu de la caméra ; à gauche si un mur ou un
   coéquipier prend la place, sinon plus près (`PLACES`). Derrière le joueur, l'écran le coupait. Il règle son pas sur celui du joueur, et revient à sa place si celui-ci,
-  arrêté, tourne la caméra. Séparé d'elle par un angle de mur, il y réapparaît au bout de 1,5 s.
+  arrêté, tourne la caméra. Quand la caméra tourne autour du joueur arrêté, tour d'arrivée compris, et qu'il la cache, elle s'écarte presque
+  aussitôt (`A_COTE.cache`, 0.115.1). Séparé d'elle par un angle de mur, il y réapparaît au bout de 1,5 s.
 - **Tests** : `tests/cadrage.test.js` (15° au-dessus de l'horizon au départ de chaque ville pendant tout le tour et derrière le joueur ; joueur et Lou
   entiers, debout et couché ; un seul tour), `tests/drone.test.js` (360°, vitesse). Manifeste **0.110.0**. Socle et librairie : rien.
 
@@ -3514,11 +3515,13 @@ les pavés.
   instance (`thinInstance`), posée juste avant chaque image. Un appel de dessin au lieu d'un disque par personnage.
 - **Couchée sur le sol dessiné** (`hauteurAffichee()`, `src/logique/terrain.js`) : le modèle coupe chaque case de 10 m du relief en deux
   triangles, par sa diagonale la plus courte ; `hauteurSol()`, lissée, s'en écarte jusqu'à 30 cm dans une rue en pente. Les personnages,
-  eux, marchent toujours sur `hauteurSol()` : leurs pieds s'y enfoncent un peu, à tous les crans. À bord, l'ombre suit le plancher.
-- **Crans « haute » et « moyenne »** : rien ne change, le disque des passants (qui ne portent pas de vraie ombre) compris ;
-  `regler()` de `src/scene/vie.js` le replie dans les crans légers.
-- **Pas concernés** : l'ombre peinte des objets à ramasser (encore couleur sable) et celle des groupes à leur poste (déjà sombre).
-- **Tests** : `tests/ombres.test.js`. Manifeste **0.114.1**.
+  les objets, les véhicules et la caméra s'y posent aussi, à tous les crans (0.115.1) : les pieds ne s'y enfoncent plus. `hauteurSol()` dit
+  seulement où commence la mer. À bord, l'ombre suit le plancher.
+- **Crans « haute » et « moyenne »** (0.115.1) : les passants, qui ne portent pas de vraie ombre (trop d'appels de dessin), ont cette ombre
+  douce ; un appel en plus pour tous. Leur disque n'entre plus dans la silhouette (`src/scene/vie.js`).
+- **Objets à ramasser** (0.115.1) : la même ombre dans les crans légers, de la taille de leur ancien disque (`rayonDisque()`). Les disques
+  couleur sable des modèles ne se montrent plus jamais. Les groupes à leur poste ont leur propre ombre peinte, déjà sombre.
+- **Tests** : `tests/ombres.test.js`, `tests/terrain.test.js`. Manifeste **0.114.1**, puis **0.115.1**.
 
 ## Quartiers éloignés sur téléphone (#715)
 

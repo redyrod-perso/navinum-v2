@@ -1716,7 +1716,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Affichage façon arcade, partie 1/2 (#513)** : le bloc d'en-tête devient des éléments séparés (variante B de la
   maquette) : titre en grand à l'arrivée seulement (4 s, puis dans le Menu), capsule des compteurs (objets, XP,
   monuments), mission sur une ligne dépliable, pastilles de l'équipe, boutons en icônes seules sur téléphone ;
-  mini-carte en bas à gauche sur ordinateur . Tests : `objetsDe()`,
+  mini-carte en bas à gauche sur ordinateur. Tests : `objetsDe()`,
   `xpDuVoyage()`. Manifeste 0.29.0. **Socle : rien.**
 - **Affichage façon arcade, partie 2/2 (#513)** : barre de progression du voyage au bord bas (un segment par mission,
   étiquette « 1/4 », pourcentage sur ordinateur), « +1 » doré sur un compteur qui augmente (contour seul en mouvements

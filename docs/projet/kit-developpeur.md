@@ -1842,7 +1842,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     à tout moment, sans saut ni direction fausse. Il attend que la scène soit visible et disparaît en mouvements réduits.
   - **Montrer le décor, pas le sol** (WorldTrip 0.110.0, #713) : une caméra qui vise le personnage de haut coupe les toits. Relevez son regard sans la
     déplacer : le personnage descend dans l'image. Testez les deux bords : haut de l'image à 15° au moins au-dessus de l'horizon, pieds visibles,
-    debout et couché. Un compagnon qui suit *derrière* le joueur sort alors de l'écran : faites-le marcher à côté.
+    debout et couché. Un compagnon qui suit *derrière* le joueur sort alors de l'écran : faites-le marcher à côté,
+    et s'écarter quand la caméra tourne et que le joueur le cache.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
@@ -2709,7 +2710,7 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     claire sur le premier sol plus sombre. Noir, sans lumière (`unlit`), opacité fondue dans les sommets ; une instance (`thinInstance`)
     par personnage dans un seul maillage : un appel de dessin pour tous.
   - **Sol lissé et sol dessiné** : une case de relief est dessinée en deux triangles ; l'interpolation bilinéaire s'en écarte jusqu'à 30 cm
-    en pente. Ce qu'on peint au sol se pose sur les triangles (`hauteurAffichee()` de WorldTrip).
+    en pente. Tout ce qui se voit se pose sur les triangles, les pieds comme les ombres (`hauteurAffichee()` de WorldTrip).
   - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
 - **Matières, eau et ambiances (#520, partie 3)** :
   - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par
