@@ -197,7 +197,8 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 .wt-jeu--reduit :is(.wt-avis, .wt-hud__bouton--nouveau) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wt-avis, .wt-hud__bouton--nouveau { animation: none; } }
 
-/* Capsule des compteurs : icône + nombre, séparés par un filet ; hauteur d'un bouton */
+/* Capsule des compteurs : icône + nombre, séparés par un filet (pas devant le premier visible : une ville sans objet cache le sien) ;
+   hauteur d'un bouton */
 .wt-score {
     display: flex;
     align-items: center;
@@ -214,7 +215,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 }
 .wt-score__compteur { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 var(--nv-esp-2); }
 .wt-score__compteur[hidden] { display: none; }
-.wt-score__compteur + .wt-score__compteur::before {
+.wt-score__compteur:not([hidden]) ~ .wt-score__compteur::before {
     content: '';
     position: absolute;
     left: 0;

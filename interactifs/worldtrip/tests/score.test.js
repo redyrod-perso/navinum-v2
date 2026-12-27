@@ -43,3 +43,9 @@ test('barre de progression (#525) : les segments à faire ont un liseré clair (
     assert.match(regle, /box-shadow: inset 0 0 0 1px color-mix\(in srgb, var\(--nv-/);
     assert.doesNotMatch(regle, /#[0-9a-f]{3,6}\b|rgba?\(/i, 'aucune couleur en dur');
 });
+
+test('capsule du HUD : pas de filet devant le premier compteur visible (ville sans objet à ramasser : il semblait coupé à gauche)', () => {
+    const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+    const filets = [...css.matchAll(/([^{}]*)\{[^{}]*border-left: 1px solid[^{}]*\}/g)].map(([, s]) => s.trim()).filter((s) => s.includes('.wt-score__compteur'));
+    assert.deepEqual(filets.map((s) => s.split('\n').at(-1)), ['.wt-score__compteur:not([hidden]) ~ .wt-score__compteur::before'], 'un compteur caché ne compte pas');
+});
