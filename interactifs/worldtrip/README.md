@@ -747,20 +747,17 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 ## Lot 7, partie 7/8 (1/2) : missions de Marseille vers 1880 (#493)
 
 - **Jeu de données** (`data/jeux/worldtrip`, parcours `marseille-1880`) : la destination `marseille`, 7 PNJ en
-  costumes de 1880, 6 objets et 4 missions (Explorateur ; deux plus courtes en Découverte depuis #573), uniquement avec les étapes existantes jugées par le serveur (socle : rien).
+  costumes de 1880, 6 objets et 2 missions au niveau 2 (les deux du niveau 1 : #573), uniquement avec les étapes existantes jugées par le serveur (socle : rien).
 
 | Mission | PNJ (emplacement) | Étapes |
 |---|---|---|
-| Le passeur de 1880 | Marco, patron du ferry-boat (`embarcadere-hotel-de-ville`) | dialogue ; traversée puis quiz devant les jarres de la place aux Huiles |
-| Les courses du restaurateur | Honoré, restaurateur (`devant-facades`) | dialogue ; collectes : poissons (halles Delacroix), légumes (halle des Capucins), oranges (quai) ; dialogue |
 | La patente de santé | Monsieur Lazare, officier de santé (`consigne-sanitaire`) | dialogue (peste de 1720) ; quiz : libre pratique ou quarantaine ; collecte du registre |
 | Une adresse dans le Panier | Titin, portefaix (`montee-des-accoules`) | dialogue ; collecte du cordage au coin de la rue du Panier et de la rue des Muettes (plaques de rue) ; quiz (Canebière et chanvre) |
 
 - Autres PNJ : **Rosa**, poissonnière des halles Delacroix ; **Fanny**, marchande de la halle des Capucins ;
   **Baptistin**, cordier en bas de la Canebière (ses répliques donnent les réponses des quiz). Chaque collecte a une
   seule réaction (`reaction`) pour tous les mauvais objets.
-- **Quartiers** : le Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e
-  (`ouvreApres` du plan, #488), quelle que soit la mission ; dès l'arrivée si Découverte est finie (#695).
+- **Quartiers** : tous ouverts dès l'arrivée au niveau 2 (#697) ; `ouvreApres` (#488) ne sert qu'au premier niveau d'une ville.
 - **Réglages du jeu** : 4 missions par destination (`BORNES_MISSIONS` ; 8 depuis #573, tous niveaux compris) ; 10 emplacements de plus sur la scène
   (embarcadères, halles de Noailles, Consigne, Panier), chacun à moins de 2 min à pied d'un lieu de la mini-carte ou
   d'une arrivée du ferry-boat, jamais sur l'un d'eux (`tests/scenes.test.js`) ; costumes de 1880 et formes `registre`,
@@ -2111,7 +2108,7 @@ Ce que le voyage demande à la scène ; les personnages, les objets et les missi
   (`etal_leger()` de `outils/blender/bordeaux.py`) : ceux de Marseille auraient fait passer `q3` au-dessus de son plafond.
 - **Carnet** : neuf pages de monuments (textes validés par le porteur, #557), quatre en Découverte ; `medailles` : « Premiers pas à
   Bordeaux » et « Bordeaux 1880 ». Le nom vient du plan depuis #574, rien n'est en dur dans `monuments.js`.
-- **Niveaux** : les quartiers `q2` à `q5` portent `niveaux: ["explorateur"]`. En Découverte, on reste au cœur du port.
+- **Niveaux** : les quartiers `q2` à `q5` portent `niveaux: ["explorateur"]`. Au niveau 1, on reste au cœur du port.
 - **Emplacements** : douze de plus, pour les deux niveaux. Deux ont été déplacés : `quai-amont` était à moins d'un mètre des rails
   du tramway ; `quai-de-la-douane` était devant la Bourse, il est maintenant sur le quai de ce nom.
 - **Formes d'objets** : `billet`, `baril`, `plan`, `fagot`, `barrique` (tableau des formes plus haut), dans `objets.glb`, commun à toutes
@@ -2121,20 +2118,18 @@ Ce que le voyage demande à la scène ; les personnages, les objets et les missi
 
 ## Lot 8, partie 7/8 (2/2) : Bordeaux, les missions (#557)
 
-Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 7 personnages, 6 objets et 6 missions, textes validés par
+Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 7 personnages, 6 objets et 4 missions (deux par niveau depuis #697), textes validés par
 le porteur le 23/12, repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
 |---|---|---|---|---|
-| Le premier tramway (`premier-tramway`) | Explorateur | Jules | dialogue, collecte (billet), quiz (colonnes) | q1 |
-| Le chai du négociant (`chai-du-negociant`) | Explorateur | Monsieur Delmas | dialogue, collectes (merrain, barrique), quiz | q2 |
-| Le gabarrier et le mascaret (`gabarrier-et-mascaret`) | Explorateur | Pierrot | dialogue, collecte (baril), quiz (pont) | q3, q1 |
-| La cloche de la ville (`cloche-de-la-ville`) | Explorateur | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
-| Le premier tramway (`premier-tramway-decouverte`) | Découverte | Jules | dialogue, quiz (colonnes) | q1 |
-| Le gabarrier et la marée (`gabarrier-decouverte`) | Découverte | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
+| Le chai du négociant (`chai-du-negociant`) | 2 | Monsieur Delmas | dialogue, collectes (merrain, barrique), quiz | q2 |
+| La cloche de la ville (`cloche-de-la-ville`) | 2 | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
+| Le premier tramway (`premier-tramway-decouverte`) | 1 | Jules | dialogue, quiz (colonnes) | q1 |
+| Le gabarrier et la marée (`gabarrier-decouverte`) | 1 | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
 
-- **Pierrot est déclaré deux fois**, un emplacement par niveau : `quai-amont` en Découverte, `pres-du-pont` en Explorateur.
-- **Pas de blocage** : chaque mission se fait avec les quartiers ouverts par les précédentes (`ouvreApres`).
+- **Pierrot est déclaré deux fois**, un emplacement par niveau : `quai-amont` au niveau 1, `pres-du-pont` au niveau 2, où il ne
+  confie plus de mission mais raconte toujours.
 - **Un événement par ville** : `evenementMonuments` du plan, `monuments.decouverts` pour Marseille (inchangé : rien à reporter dans
   l'admin d'un site installé) et `monuments.decouverts.bordeaux`. Les règles ne lisent pas `scene`, que le serveur ne contrôle pas
   (#477) : avec un seul événement, Bordeaux donnerait la médaille de Marseille. Une scène sans `evenementMonuments` n'envoie rien.
@@ -2142,7 +2137,7 @@ le porteur le 23/12, repris mot pour mot. La scène n'est plus `enPreparation` :
 - **Ville par ville** : l'événement part quand les monuments de **cette** ville sont complets, sans attendre le reste du voyage, et le
   carnet compte de même ce qui manque pour la médaille. Ville finie, d'autres non : « Tous les monuments de « … » sont dans
   ton carnet. »
-- **Médailles** : « Premiers pas à Bordeaux » (4 monuments, Découverte) et « Bordeaux 1880 » (9, Explorateur).
+- **Médailles** : « Premiers pas à Bordeaux » (4 monuments, niveau 1) et « Bordeaux 1880 » (9, niveau 2).
 - **Reste à faire** : la description et le détail des niveaux (`DIFFICULTES`, écran de chargement) ne parlent que de Marseille, durée
   comprise ; des textes valables pour les deux villes sont proposés dans #557.
 - **Tests** : `JeuWorldTripBordeauxMissionsTest` (chaque mission jouée contre le serveur, faisable quand vient son tour ; code commun avec
@@ -2215,8 +2210,12 @@ rend pas.
 
 ## Niveaux de difficulté, partie 1/2 : contenu de Marseille par niveau (#573)
 
-Deux niveaux déclarés dans `x-navinum.difficultes` (`DIFFICULTES` de `outils/schema.js`) : **Découverte** (par défaut) et
-**Explorateur**. **Chaque élément dit à quels niveaux il appartient**, là où il est déclaré : `niveaux: ["explorateur"]` ; absent
+> Depuis #697, `decouverte` s'appelle « 1 · Premiers pas » et `explorateur` « 2 · Toute la ville » : seuls les noms montrés ont changé.
+> Dans les sections plus anciennes, « Découverte » et « Explorateur » désignent ces deux identifiants. Comment ils se suivent :
+> « Deux niveaux en progression (#697) ».
+
+Deux niveaux déclarés dans `x-navinum.difficultes` (`DIFFICULTES` de `outils/schema.js`) : `decouverte` (par défaut) et
+`explorateur`. **Chaque élément dit à quels niveaux il appartient**, là où il est déclaré : `niveaux: ["explorateur"]` ; absent
 ou vide, il est de tous les niveaux.
 
 - **Dans le plan de la scène** : `quartiers`, `lieux`, `reperes`, `monuments`, `emplacements`, `ferry.embarcaderes`,
@@ -2232,7 +2231,7 @@ ou vide, il est de tous les niveaux.
 - **Code** : `contenuDuNiveau(destination, plan, niveau)` et `planDuNiveau(plan, niveau)` (`src/logique/niveaux.js`). `lireVoyage()`
   donne à chaque destination `scene` (plan complet : 3D, et mémoire, qui garde le **rang** des lieux) et `plan` (réduit au niveau :
   carte, lieux, monuments, véhicule). Un nouveau lieu s'ajoute donc **à la fin** de `lieux`, quel que soit son niveau. `ouvreApres`
-  ne compte que les missions du niveau (un niveau précédent fini ouvre tout, #695) ; l'épreuve d'une mission garde son rang dans la configuration.
+  ne compte que les missions du niveau, et ne ferme rien après le premier (#697) ; l'épreuve d'une mission garde son rang dans la configuration.
 - **Marseille, Découverte** : quartier q1 seul, 5 personnages, 4 objets, le ferry-boat, 4 monuments (halles de Noailles ; hôtel de
   ville, au lieu « Devant l'hôtel de ville » ; fort Saint-Jean et Notre-Dame-de-la-Garde vus de loin). **Explorateur** : le
   contenu d'avant, à l'identique.
@@ -2245,11 +2244,11 @@ ou vide, il est de tous les niveaux.
 ## Niveaux de difficulté, partie 2/2 : missions et médaille de Découverte (#573)
 
 Deux missions courtes dans le jeu de données (parcours `marseille-1880`), au niveau Découverte seulement, **3 indices par étape**, tout
-au fond du port. Explorateur garde ses quatre missions.
+au fond du port. Le niveau 2 n'a que des missions nouvelles (#697).
 
 | Mission (`id`) | PNJ | Étapes |
 |---|---|---|
-| Le passeur de 1880 (`passeur-de-1880-decouverte`) | Marco | celles d'Explorateur : dialogue, puis traversée et quiz devant les jarres |
+| Le passeur de 1880 (`passeur-de-1880-decouverte`) | Marco | dialogue, puis traversée et quiz devant les jarres |
 | Les courses du restaurateur (`courses-decouverte`) | Honoré | collecte de la caisse de poissons de roche ; dialogue (où vend-on le poisson à l'abri du soleil ?) |
 
 - **Ajouter une mission : toujours à la fin de `missions`**, quel que soit son niveau. L'épreuve suit son rang : en insérer une avant
@@ -2274,7 +2273,7 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
 
 | Qui | Ce qu'il voit | « Entrer » |
 |---|---|---|
-| Seul | une carte par niveau proposé (nom, durée, phrase, « Voir le détail ») ; coché : le dernier joué, sinon celui du musée | décor chargé : joue le niveau coché |
+| Seul | une carte par niveau proposé (nom, durée, phrase, « Voir le détail » ; fermé ou « Terminé », #697) ; coché : le premier niveau ouvert pas encore fini à partir du dernier joué, sinon celui du musée | décor chargé : joue le niveau coché |
 | Hôte | les mêmes cartes ; chaque choix part à l'équipe | fige le niveau pour toute la partie, puis entre |
 | Coéquipier | les cartes en lecture seule, le choix de l'hôte en direct (annoncé aux lecteurs d'écran) | une fois le niveau figé : « Niveau choisi par l'hôte : … » |
 | Un seul niveau proposé, destination suivante, page rechargée à plusieurs | une ligne : « Niveau : … » | comme avant |
@@ -2298,7 +2297,7 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
 ## Le niveau pendant le jeu, partie 2/2 (#574)
 
 - **Bord de la zone** : un quartier absent du niveau (`niveaux` du plan) reste visible, mais il est barré comme un quartier fermé, et
-  aucune mission ne l'ouvre. Bulle : « Au niveau Explorateur, le voyage continue par ici. », sans « Voir sur la carte ». Si le musée ne
+  aucune mission ne l'ouvre. Bulle : « Au niveau 2 · Toute la ville, le voyage continue par ici. », sans « Voir sur la carte ». Si le musée ne
   propose pas ce niveau : « Le voyage s'arrête ici. » `quartiersHorsNiveau()` (`src/logique/niveaux.js`) donne ces quartiers ;
   `quartiersIci()` (`main.js`) distingue `fermes` (une mission les ouvre : carte, véhicule) et `barres` (ceux-là et les absents :
   obstacles, barrières, bulle).
@@ -2310,7 +2309,7 @@ Le niveau se choisit sur l'écran de chargement, sous la barre, pendant que le d
   Une scène à monuments sans `medailles` : « Encore 2 monuments à découvrir. » Carnet complet : « Tous les monuments sont dans ton
   carnet. », sans dire la médaille gagnée, puisque des pages venues d'un autre niveau ne la donnent pas (#573). Elle est annoncée
   quand Navinum la rend.
-- **Menu** : « Niveau : Découverte », sans bouton pour en changer ; rien si le niveau ne change rien au voyage (marché, village).
+- **Menu** : « Niveau : 1 · Premiers pas », sans bouton pour en changer ; rien si le niveau ne change rien au voyage (marché, village).
 - **Mission jouée seul** : sa partie est réglée au niveau joué entre `creer()` et `demarrer()` (`commencerMission()`), pour que
   `mission.terminee` soit jugé à ce niveau. Un niveau que le musée ne propose pas (`?niveau=`) n'empêche pas de jouer : la mission
   compte alors au niveau par défaut.
@@ -2399,7 +2398,9 @@ contre un Navinum d'essai : toutes les missions, tous les monuments, les médail
 | Traversées en ferry-boat | 1 | 3 |
 | Étapes de mission | 4 | 13 |
 | **Durée calculée** : moyenne (pressé à flâneur) | **18 min** (12 à 28) | **48 min** (32 à 76) |
-| Durée annoncée (`DIFFICULTES`) | environ 20 min | environ 50 min |
+| Durée annoncée alors (`DIFFICULTES`) | environ 20 min | environ 50 min |
+
+Depuis #697, le niveau 2 a deux missions de moins : 15 à 20 min, puis 30 à 45 min annoncées. À remesurer avec des visiteurs.
 
 - **Mesuré** : les distances (chemins du jeu, avec ses obstacles) et les mots, relevés pendant la partie. **Calculé** : la durée, d'après
   des vitesses supposées. Ce n'est pas la durée d'un visiteur : à confirmer par une vraie recette.
@@ -2860,7 +2861,7 @@ Comme Bordeaux (#556), par les mêmes écrans et les mêmes scripts ; une seule 
   l'Erdre, l'île Feydeau, les ponts et la voie ferrée. La ligne du tramway et ses arrêts viennent de `vehicule`, selon le niveau.
 - **Voyage rapide** : 15 lieux, au moins deux par quartier, libres sur les vrais terrains et tous atteints à pied depuis le départ. Trois repères
   seulement nommés : gare de la Bourse, basilique Saint-Nicolas, cours de la République.
-- **Quartiers** (`ouvreApres`) : le quai de la Fosse après une mission ; Graslin et le château après deux. En **Découverte**, on reste au
+- **Quartiers** (`ouvreApres`) : le quai de la Fosse après une mission ; Graslin et le château après deux, au premier niveau d'une ville seulement (#697). Au niveau 1, on reste au
   cœur du port (`niveaux`). Sans mission dans la destination, tout est ouvert (#667 les apporte).
 - **Étiquette d'un quartier fermé** (cadenas et nom, toutes les villes) : posée dans la partie visible **du quartier** (`placeEtiquette()`), et non
   au milieu de sa boîte englobante. À Nantes, dont les quartiers sont en biais, « Le quai de la Fosse » s'écrivait sur la place du Commerce.
@@ -2944,17 +2945,16 @@ Point faible : de la Petite-Hollande vers la ville, en paysage, le **décor seul
 
 ## Lot 9, partie 9/9 : Nantes, missions, personnages, objets et carnet (#667)
 
-Le parcours **« Nantes vers 1880 »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 6 missions, 10 pages de carnet. Textes validés
+Le parcours **« Nantes vers 1880 »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 5 missions (deux au niveau 1, trois au niveau 2 depuis #697), 10 pages de carnet. Textes validés
 dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartiers |
 |---|---|---|---|---|
-| Le tramway sans chevaux (`tramway-sans-chevaux`) | Explorateur | Auguste | dialogue, collecte (billet), quiz (Bourse) | q1 |
-| La boîte de sardines (`boite-de-sardines`) | Explorateur | Perrine | dialogue, collectes (fer-blanc, sardines), quiz (escalier) | q2 |
-| Les visages de pierre (`visages-de-pierre`) | Explorateur | Anselme | dialogue, collecte (registre), quiz | q1 |
-| Le plus long chantier de Nantes (`chantier-de-la-cathedrale`) | Explorateur | Mathurin | dialogue, collecte (maillet), quiz (château), quiz (fontaine) | q4, q3 |
-| Le tramway sans chevaux (`tramway-decouverte`) | Découverte | Auguste | dialogue, quiz (Bourse) | q1 |
-| L'île au milieu de la ville (`ile-au-milieu-de-la-ville`) | Découverte | Jeanne | dialogue, collecte (plan) | q1 |
+| La boîte de sardines (`boite-de-sardines`) | 2 | Perrine | dialogue, collectes (fer-blanc, sardines), quiz (escalier) | q2 |
+| Les visages de pierre (`visages-de-pierre`) | 2 | Anselme | dialogue, collecte (registre), quiz | q1 |
+| Le plus long chantier de Nantes (`chantier-de-la-cathedrale`) | 2 | Mathurin | dialogue, collecte (maillet), quiz (château), quiz (fontaine) | q4, q3 |
+| Le tramway sans chevaux (`tramway-decouverte`) | 1 | Auguste | dialogue, quiz (Bourse) | q1 |
+| L'île au milieu de la ville (`ile-au-milieu-de-la-ville`) | 1 | Jeanne | dialogue, collecte (plan) | q1 |
 
 - **Ton** : aucune plaisanterie autour du registre et des « Visages de pierre ». Les phrases de Lou y sont celles de toutes les missions.
 - **Emplacements** : onze de plus, libres, atteints à pied, hors des rails, des passants et des fiacres. Le plan est au bas de la cale de la
@@ -2998,23 +2998,53 @@ Retour du porteur (26/12) : la photo de 1880 revenait après chaque mission, et 
 
 ## Niveau précédent fini : la ville est ouverte (#695)
 
+> La règle a été simplifiée par #697 : après le premier niveau, toute la ville est ouverte, seul ou à plusieurs, sans condition.
+> Restent de #695 la carte d'avis à l'arrivée et les lignes du carnet.
+
 Retour du porteur (27/12, Marseille) : Découverte finie, l'arrivée en Explorateur montrait des quartiers fermés et « Missions 0/4 »,
 comme si tout était perdu.
 
-- **Règle** (`niveauPrecedentFini()`, `src/logique/fin-niveau.js`) : si un niveau précédent, dans l'ordre du manifeste, est fini dans cette
-  ville, `ouvreApres` ne ferme plus rien. Commencé mais pas fini, ou niveau joué directement : une mission après l'autre, comme avant. Le
-  calcul se fait en un seul endroit (`quartiersIci()`, `src/main.js`), que lisent barrières, bulle, carte, voyage rapide et véhicule : le
-  chemin suivi (bouton « Passer au niveau … », choix du niveau, portail) ne change rien.
-- **À plusieurs** : les missions faites par l'équipe **dans cette partie** (`faites`), jamais celles du joueur, pour ce calcul comme pour
-  `ouvreApres` : tous ont les mêmes barrières. Une partie neuve en Explorateur commence donc avec ses quartiers fermés.
-- **Rien ne se referme** pendant une visite (`sansRefermer()`) : une mission de l'équipe peut manquer un instant de l'état partagé, et le
-  joueur se trouver dans le quartier.
-- **Arrivée** : carte d'avis « Tous les quartiers sont ouverts · Il reste 4 missions au niveau Explorateur » (la toucher ouvre le carnet), aussi
+- **Un seul calcul** : `quartiersIci()` (`src/main.js`), que lisent barrières, bulle, carte, voyage rapide et véhicule.
+- **Rien ne se referme** pendant une visite (`sansRefermer()`), au premier niveau : une mission de l'équipe peut manquer un instant de
+  l'état partagé, et le joueur se trouver dans le quartier.
+- **Arrivée** : carte d'avis « Tous les quartiers sont ouverts · Il reste 2 missions au niveau 2 · Toute la ville » (la toucher ouvre le carnet), aussi
   annoncée. Seulement si des quartiers seraient fermés sans cela, et s'il reste des missions.
-- **Carnet, « Missions »** : une ligne par niveau proposé qui a des missions dans la ville, « Découverte 2/2 · terminé » (à déplier pour relire ses
-  missions) et « Explorateur 0/4 · ton niveau », suivie du détail. Un niveau que le musée ne propose plus garde sa ligne s'il a des
+- **Carnet, « Missions »** : une ligne par niveau proposé qui a des missions dans la ville, « 1 · Premiers pas 2/2 · terminé » (à déplier pour relire ses
+  missions) et « 2 · Toute la ville 0/2 · ton niveau », suivie du détail. Un niveau que le musée ne propose plus garde sa ligne s'il a des
   missions à relire. Mêmes missions à tous les niveaux : pas de ligne.
 - **Tests** : `tests/fin-niveau.test.js` (toutes les villes à plusieurs niveaux du jeu de données). Manifeste **0.99.0**. Socle et librairie : rien.
+
+## Deux niveaux en progression (#697)
+
+Décision du porteur (27/12) : les niveaux ne sont plus deux difficultés au choix, mais deux étapes d'une visite. « 1 · Premiers pas », puis
+« 2 · Toute la ville », ouvert quand les missions du premier sont réussies.
+
+- **Règle** (`verrouDuNiveau()`, `src/logique/fin-niveau.js`, sans DOM) : un niveau est ouvert si toutes les missions du niveau **d'avant**, dans
+  l'ordre du manifeste, sont réussies **dans cette ville**. Les monuments ne comptent pas. Premier niveau, niveau d'avant que le musée ne
+  propose pas, ou sans mission ici : ouvert. Ni nom ni nombre de niveaux dans le code (essayé avec trois niveaux fictifs).
+- **Écran de chargement** : la carte fermée reste montrée, avec un cadenas et sa raison (« Termine d'abord Premiers pas (0/2 missions) ») ; ni le
+  doigt ni le clavier ne la cochent, et la raison est la description du groupe pour les lecteurs d'écran. Un niveau fini porte « Terminé » et
+  se rejoue.
+- **Au retour** (`niveauALArrivee()`) : le niveau suivant est coché quand le dernier joué est fini. Niveau gardé en mémoire mais fermé
+  (ville recommencée) : le premier niveau ouvert.
+- **À plusieurs** : ouvert si **plus de la moitié** des joueurs présents ont fini le niveau d'avant (deux sur deux, deux sur trois, trois sur
+  quatre). Chacun écrit ses niveaux finis dans l'état partagé (`finis`, `src/logique/equipe.js`) ; le compte est refait quand quelqu'un arrive
+  ou part avant le départ, et la carte dit ce qui manque (« 1 joueur sur 3 a fini Premiers pas : il en faut 2 »). Même règle pour « Passer
+  au niveau … » en fin de niveau et dans le menu. Un niveau lancé ne se referme pas : qui rejoint en cours de route joue avec les autres. Une
+  mission réussie en équipe compte pour chacun ; qui n'a pas fini le niveau 1 devra le finir pour jouer le 2 seul.
+- **Quartiers** : au premier niveau, `ouvreApres` comme avant ; ensuite toute la ville est ouverte dès l'arrivée, équipe neuve comprise.
+- **Missions** : le niveau 2 ne reprend plus celles du niveau 1 en plus long. Cinq missions retirées du jeu de données : `passeur-de-1880`,
+  `courses-du-restaurateur`, `premier-tramway`, `gabarrier-et-mascaret`, `tramway-sans-chevaux`. Reste au niveau 2 : deux à Marseille,
+  deux à Bordeaux, trois à Nantes. Leurs personnages et leurs objets sont gardés : ils parlent, ils remplissent le carnet.
+- **Durées annoncées** : 15 à 20 min, puis 30 à 45 min.
+- **Essais** : `?niveau=<id>` passe outre les verrous (bac à sable, recette, parties automatiques).
+- ⚠️ **Mise à jour d'un site installé** : recharger le jeu de données. Le rang des missions change : une mission en cours est à recommencer,
+  les missions réussies restent (reconnues par leur `id`). L'import du manifeste ne réécrit pas une médaille déjà en base : son texte se
+  reporte à la main.
+- **Poids** : le JavaScript du jeu était à 600 octets de sa limite. Les noms de rues répétés dans les plans ne sont plus écrits qu'une fois au
+  build (`plaquesCourtes()` de `vite.config.js`, relu par `lirePlaques()`) : 27 Ko de moins.
+- **Tests** : `tests/fin-niveau.test.js` (toutes les villes du jeu de données ; majorité de deux à six joueurs, arrivée et départ),
+  `tests/choix-niveau.test.js`, `tests/equipe.test.js`, `tests/carte.test.js`, partie à deux « #574 ». Manifeste **0.103.0**. Socle et librairie : rien.
 
 ## Monument découvert, et ce qu'il reste à faire (#685)
 

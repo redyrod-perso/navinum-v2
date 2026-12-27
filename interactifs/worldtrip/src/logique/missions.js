@@ -324,7 +324,7 @@ export function missionsDuCarnet(voyage, suivi, choix = null) {
     return { faites, total, destinations };
 }
 
-/** Lignes « Découverte 2/2 » de la destination `rang` : voir missionsDuCarnet(). */
+/** Lignes « 1 · Premiers pas 2/2 » de la destination `rang` : voir missionsDuCarnet(). */
 function niveauxDuCarnet(choix, rang, reussies, reussie) {
     if (!choix) return [];
     const { declares, proposes, voyages, actuel } = choix;

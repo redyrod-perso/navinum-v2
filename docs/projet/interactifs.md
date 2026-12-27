@@ -1658,8 +1658,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`configSchema`) : Marseille vers 1880, ses PNJ et ses objets, sans les missions (secrètes) ; jeu de données :
   Marseille premier parcours, le marché et le village restent. Textes provisoires, à relire par le musée. Tests :
   `tests/monuments.test.js`, `JeuWorldTripGamificationTest`. Manifeste 0.22.0. **Socle : rien.**
-- **Niveaux de difficulté** (#573, partie 1/2) : Découverte (par défaut : fond du port, 4 monuments) et Explorateur (le voyage
-  d'avant). `niveaux` sur les éléments du plan et de la configuration, monuments « vus de loin » (`vue`),
+- **Niveaux de difficulté** (#573, partie 1/2) : `decouverte` (par défaut : fond du port, 4 monuments) et `explorateur` (toute la
+  ville), nommés « 1 · Premiers pas » et « 2 · Toute la ville » depuis #697 (« Découverte » et « Explorateur » plus bas). `niveaux` sur les éléments du plan et de la configuration, monuments « vus de loin » (`vue`),
   `src/logique/niveaux.js` ; 8 missions par destination.
   Détail : `interactifs/worldtrip/README.md`, « Niveaux de difficulté ». Manifeste 0.49.0. **Socle : rien.**
 - **Niveaux de difficulté** (#573, partie 2/2) : deux missions courtes en Découverte (`passeur-de-1880-decouverte`,
@@ -1674,7 +1674,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   personnages et les objets sont posés ensuite. Détail : `interactifs/worldtrip/README.md`, « Choix du niveau ». Tests :
   `tests/choix-niveau.test.js`, partie à deux de `tests/parties`. Manifeste 0.51.0. **Socle : rien.**
 - **Le niveau pendant le jeu** (#574, partie 2/2) : capsule, carnet, carte et voyage rapide ne comptent que le contenu du niveau ; les
-  quartiers absents sont barrés, avec la bulle « Au niveau Explorateur, le voyage continue par ici. » (« Le voyage s'arrête ici. » si le
+  quartiers absents sont barrés, avec la bulle « Au niveau 2 · Toute la ville, le voyage continue par ici. » (« Le voyage s'arrête ici. » si le
   musée ne propose pas ce niveau) ; le menu rappelle le niveau ; la médaille citée dans le carnet vient du plan (`medailles`). Une
   mission jouée seul règle sa partie au niveau joué avant de démarrer : `mission.terminee` porte ce niveau. Détail :
   `interactifs/worldtrip/README.md`, « Le niveau pendant le jeu ». Manifeste 0.52.0. **Socle : rien.**
@@ -1898,7 +1898,12 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   changement du socle. Tests : `tests/memoire-villes.test.js` ; détail dans le README du jeu.
 - **Niveau précédent fini (#695)** : dans la même ville, il ouvre tous les quartiers du niveau joué (`ouvreApres` ne ferme plus rien) ; à
   plusieurs, d'après les missions de l'équipe dans la partie. Une phrase le dit à l'arrivée, et le carnet montre une ligne par niveau
-  (« Découverte 2/2 », « Explorateur 0/4 »). Tests : `tests/fin-niveau.test.js`. Manifeste 0.99.0. **Socle : rien.**
+  (« 1 · Premiers pas 2/2 », « 2 · Toute la ville 0/2 »). Tests : `tests/fin-niveau.test.js`. Manifeste 0.99.0. **Socle : rien.**
+- **Deux niveaux en progression (#697)** : « 1 · Premiers pas », puis « 2 · Toute la ville », ouvert ville par ville quand les missions du niveau
+  d'avant (ordre du manifeste) sont réussies ; carte grisée avec sa raison, sinon. À plusieurs, plus de la moitié des présents doivent l'avoir
+  fini. Après le premier niveau, tous les quartiers sont ouverts dès l'arrivée (remplace la règle de #695). Cinq missions du niveau 2 qui
+  répétaient le niveau 1 sont retirées du jeu de données (à recharger). `?niveau=` passe outre, pour les essais. Tests :
+  `tests/fin-niveau.test.js`, `tests/choix-niveau.test.js`. Manifeste 0.103.0. **Socle : rien.**
 - **Recommencer cette ville (#696)** : bouton du menu, confirmé dans un panneau. Efface la progression de la ville ouverte (tous niveaux) dans
   `api.memoire`, ou dans l'attente de l'onglet sans joueur ; autres villes, réglages, XP et médailles gardés. Absent à plusieurs et sur un
   appareil partagé. Une mission refaite rapporte à nouveau ses XP (nouvelle partie). Tests : `tests/recommencer.test.js`. Manifeste 0.100.0.

@@ -177,6 +177,6 @@
     `monuments.decouverts.bordeaux`, #557, `monuments.decouverts.nantes`, #667), chacun avec ses règles.
   - **Journal** (`LogVisite`), export et webhook `partie.terminee` : `difficulte` y a la valeur contrôlée.
   - **Condition d'une médaille** : quand sa règle dépend du niveau, la `condition` en clair du manifeste le nomme (« Niveau
-    Découverte : … ») : c'est elle que lisent l'admin (🏆) et le joueur (`api.gamification.medailles()`).
+    1 · Premiers pas : … ») : c'est elle que lisent l'admin (🏆) et le joueur (`api.gamification.medailles()`).
   - Test : `tests/Functional/GamificationDifficulteTest.php` (quiz fictif à trois niveaux, WorldTrip).
 - Webhooks n8n (#10) : `docs/projet/n8n.md`.

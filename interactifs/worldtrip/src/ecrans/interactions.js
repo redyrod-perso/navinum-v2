@@ -249,7 +249,7 @@ function listeMissions(missions) {
 
 const listeDesMissions = (missions) => el('ul', { class: 'wt-carnet__missions' }, missions.map(ligneMission));
 
-/** Un niveau de la ville (#695) : « Découverte 2/2 », à déplier pour relire ses missions réussies ; celui joué montre toutes les siennes. */
+/** Un niveau de la ville (#695) : « 1 · Premiers pas 2/2 », à déplier pour relire ses missions réussies ; celui joué montre toutes les siennes. */
 function niveauDuCarnet(n, missions) {
     const ligne = [el('span', {}, `${n.nom} ${n.faites}/${n.total}`),
         el('span', { class: 'nv-petit nv-doux' }, n.joue ? ' · ton niveau' : n.faites === n.total ? ' · terminé' : '')];

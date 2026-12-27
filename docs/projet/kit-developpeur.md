@@ -1419,6 +1419,12 @@ const surEntrer = () => partie.figerDifficulte();                // hôte : le n
   élément enregistré : écrire la liste vide dans les valeurs par défaut et les jeux de données. Pièges : garder le **rang** d'un élément dans la
   configuration (pointeur d'une épreuve), et relire la mémoire du joueur avec le contenu de **tous** les niveaux. Exemple :
   WorldTrip (#573), `src/logique/niveaux.js`.
+- **Niveaux qui se suivent** (WorldTrip, #697, `src/logique/fin-niveau.js`) : pour n'ouvrir un niveau qu'une fois le précédent fini, le jeu
+  s'en charge ; `api.difficultes` ne connaît que les niveaux proposés par le musée. Règle pure et testée, d'après l'ordre du manifeste, sans
+  nom de niveau. Points à prévoir : niveau précédent que le musée ne propose pas (ouvert, sinon le joueur est bloqué), niveau gardé en
+  mémoire mais refermé, joueurs qui arrivent ou partent avant le départ (chacun écrit ce qu'il a fini dans `etatPartage`). Montrer la carte
+  fermée avec sa raison, reliée au groupe par `aria-describedby` (un bouton inactif ne prend pas le focus), et garder un moyen de passer
+  outre pour les essais (`?niveau=`). Ce verrou guide la visite, il ne protège rien : le serveur accepte tout niveau proposé.
 - **Écran de choix** : retours de WorldTrip (#574, `src/logique/choix-niveau.js`, `src/ecrans/niveaux.js`).
   - Charger le décor **pendant** le choix, et ne poser qu'ensuite ce qui dépend du niveau : le joueur n'attend pas deux fois.
   - Hôte : afficher la carte cochée sans attendre le serveur, envoyer les choix un par un, et joindre `difficulte` à `figer: true` (le
