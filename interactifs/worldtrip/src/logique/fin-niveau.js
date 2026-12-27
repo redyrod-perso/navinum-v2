@@ -5,9 +5,9 @@
  * « Réussies » : seul, les missions du carnet ; à plusieurs, celles faites par l'équipe dans cette partie (état partagé). Les
  * monuments ne sont pas exigés.
  *
- * Un niveau fini ouvre aussi tous les quartiers des niveaux suivants, dans la même ville (#695).
+ * Les niveaux se suivent (#697) : finir l'un ouvre le suivant, ville par ville (verrouDuNiveau()).
  */
-import { niveauxDifferents } from './choix-niveau.js';
+import { niveauDeDepart, niveauxDifferents } from './choix-niveau.js';
 import { monumentsDuCarnet, texteMedaille } from './monuments.js';
 import { RienAEcrire } from './equipe.js';
 
@@ -36,19 +36,53 @@ export function niveauSuivant({ declares, proposes, voyages }, actuel, rang) {
     return suivant ? { id: suivant.id, nom: suivant.nom } : null;
 }
 
+/** « 1 · Premiers pas » dans une phrase qui n'a pas besoin du rang : « Premiers pas ». */
+export const nomCourt = (nom) => nom.replace(/^\d+ · /, '');
+
+/** Identifiants des niveaux finis dans la destination `rang`, d'après les missions `reussies`. */
+export const niveauxFinis = ({ declares, voyages }, rang, reussies) => declares.map((n) => n.id).filter((id) => niveauFini(voyages.get(id)?.[rang], reussies));
+
 /**
- * Niveau d'avant `actuel` (ordre du manifeste, proposé ou non) déjà fini dans la destination `rang` : { id, nom }, ou null. Il
- * ouvre tous les quartiers du niveau joué (#695). `reussies` : celles du joueur, ou de l'équipe dans cette partie.
+ * Ce qui ferme le niveau `id` dans la destination `rang` (#697), en une phrase ; '' : ouvert. Il s'ouvre quand le niveau d'avant (ordre
+ * du manifeste) est fini dans cette ville. Rien à finir avant : le premier niveau, un niveau d'avant que le musée ne propose pas, sans
+ * mission ici, ou qui n'y change rien. Seul : `reussies`, les missions du joueur. À plusieurs : `equipe`, les niveaux finis ici par chaque
+ * joueur présent ; il en faut plus de la moitié.
  */
-export function niveauPrecedentFini({ declares, voyages }, actuel, rang, reussies) {
-    const avant = declares.slice(0, Math.max(0, declares.findIndex((n) => n.id === actuel)));
-    const fini = avant.reverse().find((n) => niveauFini(voyages.get(n.id)?.[rang], reussies));
-    return fini ? { id: fini.id, nom: fini.nom } : null;
+export function verrouDuNiveau({ declares, proposes, voyages }, id, rang, { reussies = [], equipe = null }) {
+    const avant = declares[declares.findIndex((n) => n.id === id) - 1];
+    const [la, ici] = [voyages.get(avant?.id)?.[rang], voyages.get(id)?.[rang]];
+    if (!la?.missions.length || !ici || !proposes.niveaux.some((n) => n.id === avant.id) || !niveauxDifferents([[la], [ici]])) return '';
+    const nom = nomCourt(avant.nom);
+    const s = (n) => (n > 1 ? 's' : '');
+    if (equipe) {
+        const n = equipe.filter((finis) => finis.includes(avant.id)).length;
+        const faut = Math.floor(equipe.length / 2) + 1;
+        return n >= faut ? '' : `${n} joueur${s(n)} sur ${equipe.length} ${n > 1 ? 'ont' : 'a'} fini ${nom} : il en faut ${faut}`;
+    }
+    const total = la.missions.length;
+    const faites = la.missions.filter((m) => reussies.includes(m.id)).length;
+    return faites < total ? `Termine d’abord ${nom} (${faites}/${total} mission${s(total)})` : '';
 }
 
 /**
- * Phrase d'arrivée d'un niveau dont un précédent est fini (#695) : { titre, detail }, ou null s'il n'y a rien à en dire (aucun
- * quartier ne serait fermé sans cela, ou plus de mission à faire). `ouverts` : quartiers que le niveau fini a ouverts.
+ * Niveau coché à l'arrivée d'un joueur seul (#697) : le dernier joué s'il est ouvert, sinon celui du musée, sinon le premier ouvert ;
+ * une fois fini, le suivant. `avancer` faux (retour d'une connexion) : le joueur retrouve le niveau qu'il jouait.
+ */
+export function niveauALArrivee(niveaux, dernier, rang, reussies, avancer = true) {
+    const { proposes, voyages } = niveaux;
+    const ouvert = (n) => !verrouDuNiveau(niveaux, n.id, rang, { reussies });
+    let id = niveauDeDepart({ ...proposes, niveaux: proposes.niveaux.filter(ouvert) }, dernier);
+    while (avancer && niveauFini(voyages.get(id)?.[rang], reussies)) {
+        const suivant = niveauSuivant(niveaux, id, rang);
+        if (!suivant || !ouvert(suivant)) break;
+        id = suivant.id;
+    }
+    return id;
+}
+
+/**
+ * Phrase d'arrivée d'un niveau où toute la ville est ouverte (#695) : { titre, detail }, ou null s'il n'y a rien à en dire (aucun
+ * quartier ne serait fermé sans cela, ou plus de mission à faire). `ouverts` : ces quartiers.
  */
 export function avisQuartiersOuverts(destination, reussies, { ouverts, niveau }) {
     const reste = (destination?.missions ?? []).filter((m) => !reussies.includes(m.id)).length;

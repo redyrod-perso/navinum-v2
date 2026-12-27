@@ -74,8 +74,10 @@ import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
     traitDeLigne,
 } from './logique/carte.js';
-import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
-import { bilanDuNiveau, avisQuartiersOuverts, derniereDuNiveau, niveauFini, niveauPrecedentFini, niveauSuivant } from './logique/fin-niveau.js';
+import { niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
+import {
+    avisQuartiersOuverts, bilanDuNiveau, derniereDuNiveau, niveauALArrivee, niveauFini, niveauSuivant, niveauxFinis, verrouDuNiveau,
+} from './logique/fin-niveau.js';
 import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
@@ -117,7 +119,7 @@ import {
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
     afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, indiceDeLEquipe, indicesDeLEquipe, lectureDeLEquipe,
-    maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
+    finisDuGroupe, maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
     photoDuGroupe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, trouvaillesDeLEquipe, veillerAuDepart, voteEnCours,
 } from './groupe.js';
 
@@ -202,11 +204,11 @@ const jeu = {
     photoOuverte: false,
     /**
      * Fin du niveau (#684) : `finEnCours`, de la dernière mission réussie à la photo refermée (un changement de niveau de l'équipe
-     * attend) ; `bilanVu` : le panneau de fin a déjà été montré dans cette page ; `bilanOuvert` : il est à l'écran.
+     * attend) ; `bilanVu` : le panneau de fin a déjà été montré dans cette page ; `bilanOuvert` : ce panneau, tant qu'il est à l'écran.
      */
     finEnCours: false,
     bilanVu: false,
-    bilanOuvert: false,
+    bilanOuvert: null,
     /** « Recommencer cette ville » (#696) : effacement en cours, sauver() attend. */
     remise: false,
     debrancherVoix: null,
@@ -297,10 +299,10 @@ function couleursDuTheme() {
 
 /**
  * Quartiers fermés de la destination jouée (#488, grande scène) : selon ses missions réussies (`ouvreApres` du plan,
- * src/logique/quartiers.js), celles de l'équipe à plusieurs (#695 : les mêmes barrières pour tous). Aucun si un niveau précédent
- * est fini ici (#695). Recalculés seulement quand une mission est réussie (`cle`). `fermes` : ceux qu'une mission ouvre (carte,
+ * src/logique/quartiers.js), celles de l'équipe à plusieurs (#695 : les mêmes barrières pour tous). Aucun après le premier niveau
+ * (#697 : toute la ville est ouverte). Recalculés seulement quand une mission est réussie (`cle`). `fermes` : ceux qu'une mission ouvre (carte,
  * véhicule) ; `barres` : ceux-là et les quartiers absents du niveau joué (#574 : bord de la zone, barrières) ; `ouverts` : ceux
- * que seul le niveau précédent a ouverts.
+ * que le niveau joué a ouverts d'emblée.
  */
 function quartiersIci() {
     const d = ici();
@@ -309,7 +311,7 @@ function quartiersIci() {
     if (jeu.quartiers?.cle !== cle) {
         const quartiers = lireQuartiers(d.scene);
         const selonMissions = quartiersFermes(lireQuartiers(d.plan), { missions: d.missions ?? [], reussies, depart: d.scene.depart });
-        const toutOuvert = niveauPrecedentFini(jeu.niveaux, jeu.niveau, jeu.destination, reussies);
+        const toutOuvert = jeu.niveaux.declares.findIndex((n) => n.id === jeu.niveau) > 0;
         const fermes = toutOuvert ? [] : jeu.monde && jeu.quartiers ? sansRefermer(selonMissions, jeu.quartiers.fermes) : selonMissions;
         const ouverts = toutOuvert ? selonMissions : [];
         jeu.quartiers = { cle, quartiers, fermes, ouverts, barres: [...fermes, ...quartiersHorsNiveau(d.scene, jeu.niveau, jeu.niveaux.proposes.niveaux)] };
@@ -338,11 +340,10 @@ const lireSaMemoire = (m) => lireMemoire(m, jeu.complet, {
 
 /**
  * Mémoire relue avec le contenu de tous les niveaux (#574 : jouer un niveau n'efface rien d'un autre) ; niveau de départ :
- * `?niveau=` (essais), le dernier joué, ou celui par défaut du musée. Avant la version 6, tout le monde jouait au niveau
+ * `?niveau=` (essais), sinon niveauALArrivee(). Avant la version 6, tout le monde jouait au niveau
  * le plus complet, le dernier déclaré.
  */
 function relireMemoire(memoire) {
-    const { declares, proposes } = jeu.niveaux;
     // Voyage commencé sans joueur (#677) : retrouvé tel quel, ou réuni à celui du joueur qui vient d'arriver
     const attente = voyageEnAttente();
     jeu.reprise = estRecente(attente ?? memoire, jeu.complet, Date.now());
@@ -355,8 +356,8 @@ function relireMemoire(memoire) {
         sauver();
         api.memoire.oublierAttente();
     }
-    jeu.niveauFixe = declares.some((n) => n.id === etatLocal.niveau);
-    jouerAuNiveau(jeu.niveauFixe ? etatLocal.niveau : niveauDeDepart(proposes, jeu.dernierNiveau));
+    jeu.niveauFixe = niveauDEssai();
+    jouerAuNiveau(jeu.niveauFixe ? etatLocal.niveau : niveauALArrivee(jeu.niveaux, jeu.dernierNiveau, jeu.destination, reussiesSeul(), !jeu.retourConnexion));
 }
 
 /** Ce que la mémoire garde. À plusieurs, la mission en cours est celle de l'équipe (dans la partie) : le voyage seul. */
@@ -518,6 +519,8 @@ const branchements = {
     seul: () => chargerDestination(),
     niveau: () => majNiveau(),
     niveaux: () => [...jeu.niveaux.voyages.keys()],
+    finis: (id) => jeu.voyage.flatMap((d, rang) => niveauxFinis(jeu.niveaux, rang, [...reussiesSeul(), id]).map((n) => `${rang}/${n}`)),
+    verrous: () => majVerrou(),
     suivreNiveau: () => {
         if (jeu.monde) rattraperNiveau();
         else majNiveau(); // en chargement : pris en compte ici, ou à l'entrée
@@ -656,13 +659,21 @@ async function retrouverMission(etat) {
  * Niveau de difficulté sur l'écran de chargement (#574, src/logique/choix-niveau.js)
  * ---------------------------------------------------------------------------------------------------------- */
 
+/** `?niveau=` (essais) : ce niveau, sans condition. */
+const niveauDEssai = () => jeu.niveaux.declares.some((n) => n.id === etatLocal.niveau);
+
+/** Ce qui ferme le niveau `id` dans la ville ouverte (#697), pour ce joueur ou pour l'équipe présente ; '' : ouvert. */
+const verrouIci = (id) => (niveauDEssai() ? '' : verrouDuNiveau(jeu.niveaux, id, jeu.destination, { reussies: reussiesSeul(), equipe: finisDuGroupe(jeu.destination) }));
+
 /** Niveau à montrer et à jouer, d'après la partie de voyage (à plusieurs) ou le choix du joueur (seul). */
 function vueNiveauIci() {
     const groupe = niveauDuGroupe();
     // L'hôte voit la carte qu'il vient de cocher sans attendre la réponse du serveur
     if (groupe?.hote && !groupe.figee && jeu.choixHote) groupe.id = jeu.choixHote;
     const { declares, proposes, differents } = jeu.niveaux;
-    return vueDuNiveau({ declares, proposes, differents, choisi: jeu.niveau, fixe: jeu.niveauFixe, groupe });
+    const verrous = Object.fromEntries(declares.map(({ id }) => [id, verrouIci(id)]));
+    const finis = enGroupe() ? [] : niveauxFinis(jeu.niveaux, jeu.destination, reussiesSeul());
+    return vueDuNiveau({ declares, proposes, differents, choisi: jeu.niveau, fixe: jeu.niveauFixe, groupe, verrous, finis });
 }
 
 /** Mission en cours, seul, absente du niveau `id` : elle s'arrête si on y joue. Son titre, ou null. */
@@ -683,6 +694,15 @@ function majNiveau() {
     const avant = jeu.niveau;
     if (vue.id !== avant) jouerAuNiveau(vue.id);
     if (!choix) return;
+    if (vue.mode === 'choix') {
+        jeu.niveauFixe = false;
+        // Le niveau de la partie vient de se fermer (#697 : arrivée, départ) : l'équipe voit celui qui le remplace
+        const groupe = niveauDuGroupe();
+        if (groupe?.id && vue.id !== (jeu.choixHote ?? groupe.id)) {
+            choisirNiveau(vue.id);
+            return;
+        }
+    }
     choix.ecran.reprise(Boolean(positionGardee()));
     // L'hôte avait cliqué « Entrer », mais un autre de ses onglets a figé un autre niveau : il le voit avant d'entrer
     if (choix.entre && vue.pret && vue.id !== avant) {
@@ -1310,7 +1330,7 @@ function majObjectif(q) {
     jeu.monument = jeu.carte ? choisirMonument(jeu.restants, etat, { ...q, fermes: q.barres, actuel: jeu.monument?.monument?.id }) : null;
     const leader = !enGroupe() || suisLeader();
     // Refait seulement si ce dont il dépend a changé : la ligne ne se redessine pas à chaque image
-    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.objetsRestants, q.barres, leader];
+    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader];
     if (!jeu.objectif || depend.some((v, i) => v !== jeu.depend[i])) {
         jeu.depend = depend;
         const suivi = suiviDesOffres(jeu.missions, faitesEnGroupe());
@@ -1322,7 +1342,7 @@ function majObjectif(q) {
         jeu.ecran.objectif({
             texte: o.texte,
             etape: o.rang === undefined ? null : [o.rang + 1, o.mission.etapes.length],
-            icone: { monument: 'monuments', niveau: 'drapeau', sortie: 'drapeau', libre: 'coche' }[o.type],
+            icone: { monument: 'monuments', niveau: 'drapeau', ferme: 'cadenas', sortie: 'drapeau', libre: 'coche' }[o.type],
             detail: detailDeLObjectif(o, ici(), suivi, jeu.monument),
             actions: actionsDeLObjectif(o, leader),
         });
@@ -1335,7 +1355,7 @@ function majObjectif(q) {
 
 /** Boutons de la ligne « À faire » dépliée. */
 function actionsDeLObjectif({ type, cible }, leader) {
-    const suivant = jeu.suivant;
+    const { suivant } = jeu;
     return [
         type === 'niveau' && leader && { texte: texteNiveau(suivant.nom), faire: () => passerAuNiveau(suivant.id), principal: true },
         jeu.monde.compagnon && cible && { texte: `${jeu.compagnon.reglage.nom}, montre-moi`, faire: ouAller, principal: true },
@@ -2339,16 +2359,24 @@ const reussiesSeul = () => jeu.missions.reussies.map((r) => r.id);
 /** Missions qui comptent pour cette visite : celles de l'équipe dans cette partie, ou celles du joueur. */
 const missionsFaites = () => faitesEnGroupe() ?? reussiesSeul();
 
-/** Niveau à proposer ({ id, nom }), une fois celui-ci terminé ici (par l'équipe, à plusieurs) ; null sinon. */
+/** Niveau à proposer ({ id, nom, verrou }), une fois celui-ci terminé ici (par l'équipe, à plusieurs) ; null sinon. */
 function suivantAProposer() {
     if (!jeu.garde || jeu.missions.enCours || !niveauFini(ici(), missionsFaites())) return null;
-    return niveauSuivant(jeu.niveaux, niveauJoue(), jeu.destination);
+    const suivant = niveauSuivant(jeu.niveaux, niveauJoue(), jeu.destination);
+    return suivant && { ...suivant, verrou: verrouIci(suivant.id) };
+}
+
+/** À plusieurs, ce qui ferme le niveau suivant a pu changer (#697) : la ligne « À faire » (à l'image suivante) et le panneau de fin suivent. */
+function majVerrou() {
+    if (!jeu.monde || !jeu.suivant) return;
+    jeu.suivant = suivantAProposer();
+    if (jeu.suivant) jeu.bilanOuvert?.verrouiller(jeu.suivant.verrou);
 }
 
 /** Bouton du menu, ou null : à plusieurs, au leader seul. */
 function menuNiveauSuivant() {
     const suivant = !enGroupe() || suisLeader() ? suivantAProposer() : null;
-    return suivant && { texte: texteNiveau(suivant.nom), passer: () => passerAuNiveau(suivant.id) };
+    return suivant && !suivant.verrou && { texte: texteNiveau(suivant.nom), passer: () => passerAuNiveau(suivant.id) };
 }
 
 /** Voyage fait seul et terminé (#503) ; « Rejouer avec d'autres » n'a pas de sens en mode borne (seul). */
@@ -2366,7 +2394,7 @@ function finDuNiveau() {
     montrerFin({
         titre: `Niveau ${nom} terminé`,
         bilan: bilanDuNiveau(ici(), jeu.missions, jeu.carnet),
-        suivant: { nom: suivant.nom, passer: !enGroupe() || suisLeader() ? () => passerAuNiveau(suivant.id) : null },
+        suivant: { ...suivant, passer: !enGroupe() || suisLeader() ? () => passerAuNiveau(suivant.id) : null },
     });
 }
 
@@ -2385,13 +2413,13 @@ function montrerFin(contenu) {
     if (!jeu.monde || panneauOuvert()) return;
     avantPanneau();
     annoncer(`${contenu.titre}.`);
-    Object.assign(jeu, { bilanVu: true, bilanOuvert: true });
-    ouvrirFin({
+    jeu.bilanVu = true;
+    jeu.bilanOuvert = ouvrirFin({
         ...contenu,
         lieu: ici().titre || etatLocal.nom,
         ephemere: appareilPartage() && !contenu.rejouer, // pas pendant la saisie d'un code ; la fin de session, elle, le ferme
         surFermer: () => {
-            jeu.bilanOuvert = false;
+            jeu.bilanOuvert = null;
             apresPanneau();
         },
     });
@@ -2403,6 +2431,7 @@ async function passerAuNiveau(id) {
         changerDeNiveau(id);
         return;
     }
+    if (verrouIci(id)) return; // refermé pendant l'appui
     if (await passerAuNiveauEnGroupe(id) === 'echec') branchements.message('Niveau non changé', 'Vérifie la connexion, puis réessaie depuis le menu.');
 }
 
@@ -2871,7 +2900,7 @@ function villeRecommencee() {
     });
     jeu.conseils.objet = null;
     Object.assign(jeu.compagnon, { reste: null, detour: veilleDetour(), aide: suiviAide() });
-    jouerAuNiveau(niveauDeDepart(jeu.niveaux.proposes, null));
+    jouerAuNiveau(niveauALArrivee(jeu.niveaux, null, 0, []));
     annoncer('Ville effacée. Ton voyage recommence.');
     chargerDestination();
 }

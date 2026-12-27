@@ -13,8 +13,8 @@ import { annoncer } from './affichage/annonce.js';
 import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
-    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
-    departSiTousPrets, encoderPosition, estVoyage, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
+    AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecFinis, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
+    departSiTousPrets, encoderPosition, estVoyage, finisIci, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
     missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
@@ -55,6 +55,8 @@ const groupe = {
     suiviPhoto: null,
     /** Trouvaille en cours d'écriture (partagerTrouvailles()), ou null. */
     trouvaille: null,
+    /** Mes niveaux finis sont en cours d'écriture (annoncerFinis()). */
+    envoiFinis: false,
     /** Mission de l'équipe (`missionDuGroupe()`), ou null ; rangs des épreuves dont la fin a été traitée. */
     mission: null,
     finies: new Set(),
@@ -71,7 +73,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), tenue() (promesse, #653), apparence(reglages), seul(),
-     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), nouvelle({ type, joueur }) (un coéquipier a fait avancer la mission, #691), compagnon() (son nom, ou null), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), finis(id) (mes niveaux finis, et avec la mission `id`, #697), verrous() (les niveaux finis de l'équipe, ou ses présents, ont changé), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), nouvelle({ type, joueur }) (un coéquipier a fait avancer la mission, #691), compagnon() (son nom, ou null), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
@@ -154,6 +156,18 @@ export function niveauDuGroupe() {
 export function niveauPropose() {
     const { niveau } = groupe.commun;
     return groupe.actif && niveau && groupe.jeu.niveaux().includes(niveau) ? niveau : null;
+}
+
+/** À plusieurs : niveaux finis dans la destination `rang` par chaque joueur présent (#697) ; null hors groupe. */
+export const finisDuGroupe = (rang) => (groupe.actif ? finisIci(groupe.commun.finis, nomsPresents(membres()), rang) : null);
+
+/** Dit à l'équipe les niveaux que j'ai finis, avec la mission `finie` qui vient de l'être ; déjà dits, ou en route : aucun appel. */
+function annoncerFinis(finie = null) {
+    const [moi, finis] = [monNom(), groupe.jeu.finis(finie)];
+    const dits = groupe.commun.finis[moi] ?? [];
+    if (groupe.envoiFinis || finis.every((f) => dits.includes(f))) return;
+    groupe.envoiFinis = true;
+    ecrireCommun((b) => avecFinis(b, moi, finis)).then(() => { groupe.envoiFinis = false; });
 }
 
 /** Leader : toute l'équipe passe au niveau `id` ; chacun suit en voyant l'état partagé. Rend 'echec' si ce n'est pas écrit. */
@@ -267,9 +281,10 @@ function surChangement(etat, avant) {
             : 'La partie à plusieurs est terminée : tu continues le voyage seul.');
         return;
     }
-    groupe.jeu.niveau(); // avant la mission : elle se lit dans le voyage du niveau de la partie
     const { statuts, evenements } = suivreStatuts(groupe.statuts, etat);
     groupe.statuts = statuts;
+    groupe.jeu.niveau(); // après les présents (#697), avant la mission : elle se lit dans le voyage du niveau de la partie
+    groupe.jeu.verrous();
     if (evenements.length) {
         annoncer(evenements.map(texteEvenement).join(' '));
         // Un joueur est parti : les présents restants sont peut-être tous prêts (l'arbitre seul écrit)
@@ -280,6 +295,7 @@ function surChangement(etat, avant) {
     }
     groupe.jeu.equipe();
     suivreMission(etat);
+    annoncerFinis(); // d'ordinaire déjà dits : redit si l'écriture avait échoué
     majConsignes();
 }
 
@@ -309,6 +325,7 @@ function suivreMission(etat) {
     if (m?.fini && !groupe.finies.has(m.rang)) {
         groupe.finies.add(m.rang);
         groupe.envoiFin = Promise.resolve(groupe.jeu.missionFinie(m)).catch(() => null);
+        annoncerFinis(m.mission.id);
     }
     groupe.jeu.mission(m && !m.fini ? m : null);
 }
@@ -504,6 +521,7 @@ async function entrerEnGroupe() {
     } catch (e) {
         console.warn('État du voyage non lu :', e);
     }
+    annoncerFinis();
     // Mon avatar pour la liste de l'équipe des autres (#404 : la partie ne le porte pas)
     const reglages = groupe.jeu.avatar();
     const envoi = reglages ? ecrireCommun((b) => avecAvatar(b, groupe.partie.etat().moi, reglages)) : null;
@@ -536,6 +554,10 @@ function surCommun(brut) {
     groupe.commun = lireVoyageCommun(brut, groupe.jeu.voyage().length);
     groupe.suiviPhoto?.();
     if (JSON.stringify(avant.avatars) !== JSON.stringify(groupe.commun.avatars)) groupe.jeu.equipe();
+    if (JSON.stringify(avant.finis) !== JSON.stringify(groupe.commun.finis)) {
+        groupe.jeu.niveau();
+        groupe.jeu.verrous();
+    }
     // La proposition d'un autre joueur : annoncée (le leader la lance depuis le HUD)
     const p = groupe.commun.proposition;
     if (p && p.mission !== avant.proposition?.mission && p.par !== groupe.partie.etat().moi) {
@@ -739,6 +761,7 @@ function finirGroupe(message) {
     groupe.brut = null;
     groupe.sansIndice = null;
     groupe.trouvaille = null;
+    groupe.envoiFinis = false;
     groupe.mission = null;
     groupe.jeu.mission(null);
     groupe.jeu.consignes([]);

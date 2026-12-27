@@ -55,6 +55,20 @@ test('à plusieurs : l’hôte choisit, ses coéquipiers voient son choix, puis 
     assert.equal(vue({ groupe: { id: null, figee: false, hote: false } }).pret, true);
 });
 
+test('niveau fermé (#697) : montré avec sa raison, jamais coché par qui choisit ; un niveau lancé ne se referme pas', () => {
+    const verrous = { [LONG]: 'Termine d’abord' };
+    const v = vue({ choisi: LONG, verrous, finis: [] });
+    assert.deepEqual([v.mode, v.id, v.niveaux.map((n) => n.verrou), v.pret], ['choix', COURT, ['', 'Termine d’abord'], false]);
+    assert.deepEqual(vue({ choisi: LONG, finis: [COURT] }).niveaux.map((n) => [n.verrou, n.fini]), [['', true], ['', false]]);
+    const suite = vue({ choisi: LONG, fixe: true, verrous });
+    assert.deepEqual([suite.mode, suite.id], ['choix', COURT], 'destination suivante, où il est fermé : à choisir de nouveau');
+    const partie = (p) => vue({ verrous, groupe: { id: LONG, figee: false, hote: true, ...p } });
+    assert.deepEqual([partie({}).mode, partie({}).id], ['choix', COURT], 'l’hôte : le premier niveau ouvert');
+    assert.deepEqual([partie({ hote: false }).mode, partie({ hote: false }).id], ['attente', LONG], 'les autres voient celui de la partie');
+    assert.deepEqual([partie({ figee: true }).mode, partie({ figee: true }).id], ['ligne', LONG], 'niveau lancé, arrivée en cours : sans condition');
+    assert.equal(vue({ choisi: LONG, verrous, differents: false }).id, LONG, 'rien à choisir : rien de fermé');
+});
+
 test('rien à choisir : jeu sans niveaux, ou voyage que le niveau ne change pas', () => {
     const sans = vueDuNiveau({ declares: [], proposes: { niveaux: [], defaut: null, choix: false } });
     assert.deepEqual([sans.mode, sans.id, sans.pret], ['aucun', null, true]);
@@ -74,6 +88,7 @@ test('niveau coché au départ : le dernier joué s’il est encore proposé, si
     assert.equal(niveauDeDepart(proposer(COURT, LONG), null), COURT);
     assert.equal(niveauDeDepart(proposer(COURT), LONG), COURT);
     assert.equal(niveauDeDepart(proposer(COURT, LONG), 'inconnu'), COURT);
+    assert.equal(niveauDeDepart({ niveaux: proposer(COURT, LONG).niveaux.slice(0, 1), defaut: LONG }, null), COURT, 'celui du musée est fermé');
     assert.equal(niveauDeDepart({ niveaux: [], defaut: null }, LONG), null);
 });
 

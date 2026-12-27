@@ -152,11 +152,11 @@ test('bord de la zone du niveau (#574) : un quartier absent est barré, sa bulle
     assert.deepEqual(quartiersHorsNiveau({ ...PLAN, depart: { x: -10, z: 0 } }, 'court', proposes), []);
 });
 
-test('Marseille : en Découverte, le Panier et la rive sud sont barrés dès le départ et aucune mission ne les ouvre', () => {
+test('Marseille : au premier niveau, le Panier et la rive sud sont barrés dès le départ et aucune mission ne les ouvre', () => {
     const d = lireVoyage({ destinations: [{ ...DEFAUT, missions: [] }] }, SCENES, { parDefaut: 'marseille', niveau: 'decouverte' })[0];
     const missions = [{ id: 'a', titre: 'A' }, { id: 'b', titre: 'B' }];
     assert.deepEqual(quartiersFermes(lireQuartiers(d.plan), { missions, reussies: [], depart: d.scene.depart }), []);
-    assert.deepEqual(quartiersHorsNiveau(d.scene, 'decouverte', DIFFICULTES.niveaux).map((q) => [q.id, q.niveau]), [['q2', 'Explorateur'], ['q3', 'Explorateur']]);
+    assert.deepEqual(quartiersHorsNiveau(d.scene, 'decouverte', DIFFICULTES.niveaux).map((q) => [q.id, q.niveau]), [['q2', DIFFICULTES.niveaux[1].nom], ['q3', DIFFICULTES.niveaux[1].nom]]);
     assert.deepEqual(quartiersHorsNiveau(d.scene, 'explorateur', DIFFICULTES.niveaux), []);
 });
 

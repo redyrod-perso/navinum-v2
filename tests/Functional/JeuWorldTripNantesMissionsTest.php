@@ -7,10 +7,10 @@ use App\Tests\Traits\MissionsWorldTripTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * WorldTrip, Nantes vers 1880 (#667) : les missions du parcours `nantes-1880` du jeu de données, quatre au niveau
- * Explorateur et deux plus courtes en Découverte, jouées de bout en bout et jugées par le serveur, comme celles de
+ * WorldTrip, Nantes vers 1880 (#667) : les missions du parcours `nantes-1880` du jeu de données, deux courtes au
+ * premier niveau et trois nouvelles au second (#697), jouées de bout en bout et jugées par le serveur, comme celles de
  * Bordeaux. Le voyage est vérifié contre la scène (`interactifs/worldtrip/src/scenes/nantes/plan.json`) :
- * emplacements connus, et chaque mission faisable avec les seuls quartiers ouverts quand vient son tour.
+ * emplacements connus, et chaque mission faisable à son niveau.
  */
 class JeuWorldTripNantesMissionsTest extends WebTestCase
 {
@@ -19,7 +19,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
     private const PLAN = 'interactifs/worldtrip/src/scenes/nantes/plan.json';
 
     private const MISSIONS = [
-        'explorateur' => ['tramway-sans-chevaux', 'boite-de-sardines', 'visages-de-pierre', 'chantier-de-la-cathedrale'],
+        'explorateur' => ['boite-de-sardines', 'visages-de-pierre', 'chantier-de-la-cathedrale'],
         'decouverte' => ['tramway-decouverte', 'ile-au-milieu-de-la-ville'],
     ];
 
@@ -28,18 +28,9 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
         $this->preparerVoyage('nantes-1880');
     }
 
-    public function testLeTramwaySansChevaux(): void
-    {
-        $this->jouer(0, 'tramway-sans-chevaux', [
-            ['1', '3', 'réservoirs'],
-            ['nantes/quai-turenne', 'nantes/billet-commerce', '12 février 1879'],
-            ['2', '1', 'Cassard'],
-        ]);
-    }
-
     public function testLaBoiteDeSardines(): void
     {
-        $this->jouer(1, 'boite-de-sardines', [
+        $this->jouer(0, 'boite-de-sardines', [
             ['1', '2', 'Nicolas Appert'],
             ['nantes/caisse-de-sardines', 'nantes/caisse-de-fer-blanc', 'à la main'],
             ['nantes/caisse-de-fer-blanc', 'nantes/caisse-de-sardines', '200 000 boîtes'],
@@ -49,7 +40,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
 
     public function testLesVisagesDePierre(): void
     {
-        $this->jouer(2, 'visages-de-pierre', [
+        $this->jouer(1, 'visages-de-pierre', [
             ['1', '2', 'Pierre Rousseau'],
             ['nantes/billet-commerce', 'nantes/quai-turenne', 'connaître la vérité'],
             ['3', '1', 'un mémorial'],
@@ -58,7 +49,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
 
     public function testLePlusLongChantierDeNantes(): void
     {
-        $this->jouer(3, 'chantier-de-la-cathedrale', [
+        $this->jouer(2, 'chantier-de-la-cathedrale', [
             ['2', '3', '457 ans'],
             ['nantes/caisse-de-fer-blanc', 'nantes/chantier-de-la-cathedrale', 'style gothique'],
             ['3', '2', 'Anne de Bretagne'],
@@ -68,7 +59,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
 
     public function testDecouverteLeTramwaySansChevaux(): void
     {
-        $this->jouer(4, 'tramway-decouverte', [
+        $this->jouer(3, 'tramway-decouverte', [
             ['1', '3', 'pas de crottin'],
             ['3', '1', 'tout vient de la mer'],
         ]);
@@ -76,7 +67,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
 
     public function testDecouverteLIleAuMilieuDeLaVille(): void
     {
-        $this->jouer(5, 'ile-au-milieu-de-la-ville', [
+        $this->jouer(4, 'ile-au-milieu-de-la-ville', [
             ['2', '1', 'plusieurs bras'],
             ['nantes/billet-commerce', 'nantes/cale-de-la-petite-hollande', 'cinquantaine de kilomètres'],
         ]);
@@ -108,8 +99,8 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
         }
     }
 
-    /** Chaque niveau se joue seul, et aucune mission ne demande un quartier que les précédentes n'ont pas ouvert. */
-    public function testChaqueMissionEstFaisableQuandVientSonTour(): void
+    /** Chaque niveau se joue seul, avec ses personnages, ses objets et ses quartiers. */
+    public function testChaqueMissionEstFaisableASonNiveau(): void
     {
         [$destination] = $this->voyage['destinations'];
         $quartiers = $this->quartiers();
@@ -123,7 +114,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
             $this->assertSame('decouverte' === $niveau ? [2, 3] : [7, 6], [\count($pnj), \count($objets)], $niveau);
             $noms = array_column($duNiveau('pnj', $niveau), 'nom');
             $this->assertSame($noms, array_unique($noms), "$niveau : un nom, une personne");
-            foreach ($missions as $rang => $mission) {
+            foreach ($missions as $mission) {
                 foreach ($mission['etapes'] as $k => $etape) {
                     $ici = "$niveau, {$mission['id']}, étape ".($k + 1);
                     $devant = $etape['emplacement'] ?? $mission['pnj'];
@@ -132,10 +123,9 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
                     $aRapporter = 'collecte' === $etape['type'] ? $etape['solution'] : [];
                     $this->assertSame([], array_diff($aRapporter, $objets), "$ici : un objet du niveau");
                     foreach ([$mission['pnj'], $devant, ...$aRapporter] as $emplacement) {
-                        ['id' => $quartier, 'ouvreApres' => $apres] = $quartiers[$emplacement];
-                        $this->assertLessThanOrEqual($rang, $apres, "$ici : $emplacement ($quartier) encore fermé");
+                        // Au second niveau, toute la ville est ouverte dès l'arrivée (#697)
                         if ('decouverte' === $niveau) {
-                            $this->assertSame('q1', $quartier, "$ici : $emplacement hors du cœur du port");
+                            $this->assertSame('q1', $quartiers[$emplacement], "$ici : $emplacement hors du cœur du port");
                         }
                     }
                 }
@@ -153,7 +143,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
         $this->assertContains('parcours:nantes-1880', [...$rapport['crees'], ...$rapport['misAJour']]);
     }
 
-    /** @return array<string, array{id: string, ouvreApres: int}> quartier de chaque emplacement de la scène */
+    /** @return array<string, string> quartier de chaque emplacement de la scène */
     private function quartiers(): array
     {
         $plan = json_decode((string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/'.self::PLAN), true);
@@ -169,7 +159,7 @@ class JeuWorldTripNantesMissionsTest extends WebTestCase
                     }
                 }
                 if ($dedans) {
-                    $trouves['nantes/'.$e['id']] = ['id' => $q['id'], 'ouvreApres' => $q['ouvreApres'] ?? 0];
+                    $trouves['nantes/'.$e['id']] = $q['id'];
                     break;
                 }
             }

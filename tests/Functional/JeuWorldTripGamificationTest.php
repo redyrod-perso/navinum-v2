@@ -244,7 +244,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
     {
         $this->assertSame(['Marseille 1880'], self::medailles($this->monuments(8, 8, 'explorateur')));
 
-        $passeur = $this->commencer('marseille', 'passeur-de-1880-decouverte', 4);
+        $passeur = $this->commencer('marseille', 'passeur-de-1880-decouverte', 2);
         $this->assertTrue($this->repondre('marseille', $passeur, 0, '2'));
         $this->assertTrue($this->repondre('marseille', $passeur, 1, '2'));
         $gains = $this->fin('marseille', $passeur);
@@ -252,7 +252,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
         $this->assertSame(['Première mission', 'Mission sans indice'], self::medailles($gains));
 
         // Trois indices par étape : le plancher de 10 XP n'est jamais percé
-        $courses = $this->commencer('marseille', 'courses-decouverte', 5);
+        $courses = $this->commencer('marseille', 'courses-decouverte', 3);
         foreach (['marseille/etal-delacroix', '2'] as $etape => $reponse) {
             for ($i = 0; $i < 3; ++$i) {
                 $this->appel('marseille', $courses, 'indice', ['element' => $etape]);

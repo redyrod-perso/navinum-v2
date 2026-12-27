@@ -34,7 +34,8 @@ function partie(d, { equipe = false } = {}) {
     p.marques = () => marquesDeMission(d, suiviDesOffres(p.suivi, equipe ? p.faites : null), p.ramasses, decouvertsDe(p.carnet, d));
     p.objectif = (plus = {}) => {
         const reussies = p.suivi.reussies.map((r) => r.id);
-        const fermes = quartiersFermes(quartiers, { missions: d.missions, reussies, depart: d.scene.depart });
+        // Après le premier niveau, toute la ville est ouverte (#697)
+        const fermes = NIVEAUX.indexOf(niveau) > 0 ? [] : quartiersFermes(quartiers, { missions: d.missions, reussies, depart: d.scene.depart });
         const monument = lieux.length ? choisirMonument(monumentsRestants(d, p.carnet), p.position, { quartiers, fermes }) : null;
         return objectifCourant({ destination: d, suivi: suiviDesOffres(p.suivi, equipe ? p.faites : null), marques: p.marques(), monument, lieux, quartiers, fermes, ...plus });
     };

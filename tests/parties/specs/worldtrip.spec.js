@@ -25,6 +25,9 @@ test.use({
 /** Scène 3D chargée et jouable : commandes de l'équipe affichées. */
 const enScene = (page) => page.getByRole('button', { name: 'Autour de moi' });
 
+/** Essais : le second niveau se choisit sans avoir fini le premier (#697). À plusieurs, le niveau reste celui de la partie. */
+const ESSAI = '&niveau=decouverte';
+
 /** Carte d'un niveau de difficulté sur l'écran de chargement (#574). */
 const carteNiveau = (page, nom) => page.getByRole('radio', { name: new RegExp(nom) });
 
@@ -136,30 +139,31 @@ test('#532 : B quitte le groupe par le menu ; il continue seul, et ne revient pa
 
 test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct et n\'entre qu\'une fois le niveau figé', async ({ browser }) => {
     const [a, b] = [await creerJoueur(browser, 'Alice'), await creerJoueur(browser, 'Bruno')];
-    for (const j of [a, b]) await lancerEtape(j, ETAPE, sansTutoriel(MARSEILLE));
+    for (const j of [a, b]) await lancerEtape(j, ETAPE, sansTutoriel({ ...MARSEILLE, query: `${MARSEILLE.query}${j === a ? ESSAI : ''}` }));
     await rejoindreParCode(b, await creerPartie(a), a);
     await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
     // Décor chargé chez les deux : l'hôte peut entrer, pas son coéquipier
     await expect(a.page.getByRole('button', { name: 'Entrer' })).toBeEnabled({ timeout: 30_000 });
     await expect(b.page.getByText('En attente du choix de l’hôte')).toBeVisible({ timeout: 30_000 });
-    await expect(carteNiveau(b.page, 'Découverte')).toBeChecked();
-    await expect(carteNiveau(b.page, 'Explorateur')).toBeDisabled();
-    await carteNiveau(a.page, 'Explorateur').check();
-    await expect(carteNiveau(b.page, 'Explorateur')).toBeChecked({ timeout: 3_000 });
+    await expect(carteNiveau(b.page, 'Premiers pas')).toBeChecked();
+    await expect(carteNiveau(b.page, 'Toute la ville')).toBeDisabled();
+    await expect(b.page.getByText('0 joueur sur 2 a fini Premiers pas : il en faut 2')).toBeVisible(); // #697 : deux nouveaux joueurs
+    await carteNiveau(a.page, 'Toute la ville').check();
+    await expect(carteNiveau(b.page, 'Toute la ville')).toBeChecked({ timeout: 3_000 });
     await expect(b.page.getByRole('button', { name: 'Entrer' })).toBeDisabled();
     await entrer(a);
-    await expect(b.page.getByText('Niveau choisi par l’hôte : Explorateur')).toBeVisible({ timeout: 5_000 });
+    await expect(b.page.getByText('Niveau choisi par l’hôte : 2 · Toute la ville')).toBeVisible({ timeout: 5_000 });
     await entrer(b);
     for (const j of [a, b]) expect(await j.page.evaluate(() => window.worldtrip.jeu.niveau), j.pseudo).toBe('explorateur');
     // Rappelé dans le menu, sans rien pour en changer
     await b.page.getByRole('button', { name: 'Menu' }).click();
     const menu = b.page.getByRole('dialog');
-    await expect(menu.getByText('Niveau : Explorateur')).toBeVisible();
-    await expect(menu.getByRole('radio', { name: /Découverte|Explorateur/ })).toHaveCount(0);
+    await expect(menu.getByText('Niveau : 2 · Toute la ville')).toBeVisible();
+    await expect(menu.getByRole('radio', { name: /Premiers pas|Toute la ville/ })).toHaveCount(0);
     await menu.getByRole('button', { name: 'Reprendre', exact: true }).click();
     // Page rechargée : le niveau de la partie, sans choix
     await b.page.reload();
-    await expect(b.page.getByText('Niveau choisi par l’hôte : Explorateur')).toBeVisible({ timeout: 30_000 });
+    await expect(b.page.getByText('Niveau choisi par l’hôte : 2 · Toute la ville')).toBeVisible({ timeout: 30_000 });
     expect([...a.erreurs, ...b.erreurs]).toEqual([]);
     await fermer(a, b);
 });
@@ -289,7 +293,7 @@ const LIGNES = [
 
 for (const LIGNE of LIGNES) {
     test(`tramway à deux (${LIGNE.scene}) : A choisit l'arrêt, B (téléphone) monte par le panneau du cocher, tous descendent à l'arrêt de A`, async ({ browser }, testInfo) => {
-        const { a, b } = await ensemble(browser, testInfo, { etape: { query: `debug&scene=${LIGNE.scene}` }, mesures: false, niveau: 'Explorateur' }); // tous les arrêts
+        const { a, b } = await ensemble(browser, testInfo, { etape: { query: `debug&scene=${LIGNE.scene}${ESSAI}` }, mesures: false, niveau: 'Toute la ville' }); // tous les arrêts
         await verifierTelephone(b);
         const capture = async (j, nom) => {
             if (process.env.RECETTE_DIR) await j.page.screenshot({ path: `${process.env.RECETTE_DIR}/worldtrip-tramway-${LIGNE.scene}-${nom}.png` });

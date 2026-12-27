@@ -3,11 +3,11 @@
 # - « Le marché méditerranéen » : le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) et la mission de Rosa,
 #   une étape de chaque type : un quiz devant les citrons, un dialogue avec elle, puis l'amphore à lui rapporter ;
 # - « Le village côtier » : Marco le pêcheur et sa mission (un dialogue, puis son filet à lui rapporter) ;
-# - « Marseille vers 1880 » (#493) : la grande scène et ses missions (quatre au niveau Explorateur, deux en Découverte, #573 ;
+# - « Marseille vers 1880 » (#493) : la grande scène et ses missions (deux au niveau « 1 · Premiers pas », deux autres au niveau « 2 · Toute la ville », #573, #697 ;
 #   voir plus bas), le premier parcours (ordre 1) et le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
 #   configuration ;
-# - « Bordeaux vers 1880 » (#557) : l'autre grande scène, mêmes niveaux, quatre missions en Explorateur et deux en Découverte ;
-# - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux ; textes validés avec le ticket, sources dans #658.
+# - « Bordeaux vers 1880 » (#557) : l'autre grande scène, mêmes niveaux, deux missions à chacun ;
+# - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658.
 # La bonne réponse, les indices et l'explication de chaque étape sont des champs secrets : ils restent sur le serveur
 # (jamais dans le manifeste public ni dans la configuration envoyée au navigateur), le serveur juge chaque réponse. XP et
 # médailles : règles du manifeste (événements `mission.terminee`, et un événement de monuments par ville). Format : data/jeux/README.md.
@@ -326,9 +326,9 @@ parcours:
                       explication: "Un filet rincé à l'eau douce et séché au soleil ne pourrit pas : c'est pour ça que les pêcheurs les étendent sur le quai."
 
   # Marseille vers 1880 (#486, #493) : le voyage pilote, sur la grande scène `marseille` (quartiers, ferry-boat,
-  # mini-carte). Quatre missions au niveau Explorateur, deux plus courtes en Découverte (étapes existantes : quiz, dialogue, collecte), jugées par l'épreuve du serveur ; le
-  # Panier et l'entrée du port s'ouvrent après la 1re mission réussie, la rive sud après la 2e (`ouvreApres` du plan).
-  # `niveaux` (#573) : niveaux de difficulté où l'élément est là ([] ou absent : tous) ; au niveau Découverte, le joueur reste
+  # mini-carte). Deux missions courtes au niveau `decouverte` (« 1 · Premiers pas »), deux nouvelles au niveau `explorateur` (« 2 · Toute la ville »), qui s'ouvre une fois le premier fini (#697) (étapes existantes : quiz, dialogue, collecte), jugées par l'épreuve du serveur. Le
+  # Panier, l'entrée du port et la rive sud sont ouverts dès l'arrivée au second niveau.
+  # `niveaux` (#573) : niveaux de difficulté où l'élément est là ([] ou absent : tous) ; au premier niveau, le joueur reste
   # au fond du port : ni la Consigne ni le Panier, et d'autres missions, plus courtes.
   # Textes historiques provisoires (anecdotes de #486), à relire par le musée. Choix provisoire en attendant sa réponse
   # (#486, question 1) : le poisson se vend aux halles Delacroix (Rosa, poissonnière) ; le quai a les marchandises du
@@ -467,116 +467,6 @@ parcours:
                   texte: "Un cordage de chanvre, tressé par les cordiers de la ville. Le chanvre (« canebe » en provençal) poussait autrefois là où passe aujourd'hui la Canebière."
                   forme: cordage
               missions:
-                - id: passeur-de-1880
-                  niveaux: [explorateur]
-                  pnj: marseille/embarcadere-hotel-de-ville
-                  titre: Le passeur de 1880
-                  introduction: "Mon ferry-boat fait sa première saison ! Réponds à ma question, puis monte à bord : de l'autre côté, sur la place aux Huiles, tu en apprendras plus sur son histoire."
-                  conclusion: "Bravo, tu as fait la traversée ! Va donc saluer l'officier de santé de la Consigne sanitaire, à l'entrée du port."
-                  etapes:
-                    - type: dialogue
-                      consigne: Réponds à la question de Marco
-                      replique: "Marco a l'air fier de son bateau… Écoute-le bien."
-                      texte: "À ton avis, à quoi sert mon ferry-boat ?"
-                      choix:
-                        - texte: "À faire le tour des îles du Frioul"
-                          reaction: "Les îles ? Elles sont bien trop loin pour mon petit bateau !"
-                        - texte: "À traverser le port sans en faire tout le tour"
-                          reaction: "Hmm… regarde bien où nous sommes, et ce qu'il y a en face."
-                        - texte: "À remorquer les grands voiliers"
-                          reaction: "Remorquer un trois-mâts ? Il me faudrait cent rameurs !"
-                      solution: ['2']
-                      indices:
-                        - Regarde de l'autre côté du bassin.
-                        - Sans bateau, pour aller en face, il faut passer par le quai des Belges.
-                      explication: "Pour aller d'un quai à l'autre, il fallait faire tout le tour du port à pied, par le quai des Belges. Le ferry-boat traverse le bassin en quelques minutes : il le fait toujours aujourd'hui !"
-                    - type: quiz
-                      emplacement: marseille/place-aux-huiles
-                      consigne: Traverse en ferry-boat et examine les jarres de la place aux Huiles
-                      replique: "Le ferry-boat nous attend au bout du quai. Lis bien la fiche des jarres, de l'autre côté !"
-                      texte: Depuis quand traverse-t-on le Vieux-Port en ferry-boat ?
-                      choix:
-                        - texte: "Depuis les Grecs de l'Antiquité"
-                          reaction: "Les Grecs fondèrent Marseille, mais pas le ferry-boat !"
-                        - texte: "Depuis cette année, 1880"
-                          reaction: "Hmm… relis bien la fiche des jarres."
-                        - texte: "Depuis la construction du fort Saint-Jean"
-                          reaction: "Le fort est bien plus ancien que le ferry-boat."
-                      solution: ['2']
-                      indices:
-                        - Relis la fiche des jarres de la place aux Huiles.
-                        - Marco dit que son bateau fait sa première saison.
-                      explication: "Le ferry-boat est créé en juin 1880 entre l'hôtel de ville et la place aux Huiles, par un ancien marin. Plus d'un siècle plus tard, il traverse toujours le Vieux-Port."
-                - id: courses-du-restaurateur
-                  niveaux: [explorateur]
-                  pnj: marseille/devant-facades
-                  titre: Les courses du restaurateur
-                  introduction: "Ce soir, bouillabaisse ! Il me faut, dans l'ordre : des poissons de roche, des légumes et des aromates, et des oranges pour le dessert. Les halles de Noailles sont en haut de la Canebière ; les oranges, sur le quai."
-                  conclusion: "Tout y est ! Grâce à toi, ma bouillabaisse sera la meilleure du port."
-                  etapes:
-                    - type: dialogue
-                      consigne: Écoute la liste d'Honoré
-                      replique: "Une bouillabaisse, ça commence par le poisson… Où le trouver ?"
-                      texte: "D'abord le poisson. Où l'achète-t-on, à Marseille ?"
-                      choix:
-                        - texte: "Au fort Saint-Jean"
-                          reaction: "Au fort ? On y trouve des soldats, pas des poissons !"
-                        - texte: "Aux halles Delacroix, à Noailles"
-                          reaction: "Hmm… réfléchis : où vend-on à l'abri du soleil ?"
-                        - texte: "Sur la colline de la Bonne Mère"
-                          reaction: "Là-haut ? Le poisson n'y monterait pas tout seul !"
-                      solution: ['2']
-                      indices:
-                        - On le vend dans un marché couvert, à Noailles.
-                      explication: "Les halles Delacroix, à Noailles, sont le marché couvert du poisson ; la halle des Capucins, tout près, celui des fruits et légumes."
-                    - type: collecte
-                      consigne: Rapporte à Honoré les poissons de roche
-                      aChercher: les poissons de roche
-                      ouChercher: marseille/halles-delacroix
-                      replique: "Les poissons d'abord. Lequel de tes objets ira dans la soupe ?"
-                      texte: "Tu as trouvé mes poissons de roche ?"
-                      reaction: "Merci, mais ce n'est pas ce que je t'ai demandé en premier."
-                      solution: [marseille/etal-delacroix]
-                      indices:
-                        - Rosa la poissonnière en vend aux halles Delacroix.
-                      explication: "Rascasses, rougets et girelles, pêchés près des rochers, donnent son goût à la bouillabaisse : c'était la soupe des pêcheurs, faite avec les poissons qu'ils ne vendaient pas."
-                    - type: collecte
-                      consigne: Rapporte à Honoré les légumes et les aromates
-                      aChercher: les légumes et les aromates
-                      ouChercher: marseille/halle-des-capucins
-                      replique: "Maintenant, de quoi parfumer le bouillon."
-                      texte: "Et pour le bouillon, tu as ce qu'il faut ?"
-                      reaction: "Ce n'est pas ce qu'il me faut pour le bouillon."
-                      solution: [marseille/etal-des-capucins]
-                      indices:
-                        - Fanny en vend à la halle des Capucins.
-                      explication: "Ail, fenouil, tomates, safran : les légumes et aromates de Provence parfument la bouillabaisse. On les achète à la halle des Capucins, bâtie en 1837."
-                    - type: collecte
-                      consigne: Rapporte à Honoré les oranges du quai
-                      aChercher: les oranges du quai
-                      ouChercher: marseille/milieu-du-quai
-                      replique: "Il reste le dessert, débarqué ce matin sur le quai."
-                      texte: "Et pour le dessert ?"
-                      reaction: "Pour le dessert ? Je ne crois pas, non."
-                      solution: [marseille/milieu-du-quai]
-                      indices:
-                        - Cherche une cagette au milieu du quai des Belges.
-                      explication: "Les navires débarquent sur le quai des marchandises du monde entier : oranges d'Espagne, café, épices venues d'Orient par le canal de Suez."
-                    - type: dialogue
-                      consigne: Raconte tes courses à Honoré
-                      replique: "Honoré veut savoir si tu as bien regardé les halles."
-                      texte: "Tu as vu la halle des Capucins ? Elle n'est plus toute neuve. Depuis quand existe-t-elle ?"
-                      choix:
-                        - texte: "Depuis 1837"
-                          reaction: "Hmm… relis la fiche du panier de fenouil."
-                        - texte: "Depuis 1720"
-                          reaction: "En 1720 ? C'est l'année de la grande peste !"
-                        - texte: "Depuis cette année, 1880"
-                          reaction: "Non, ça, c'est le ferry-boat qui est tout neuf !"
-                      solution: ['1']
-                      indices:
-                        - Relis la fiche du panier de fenouil et d'ail.
-                      explication: "La halle des Capucins est bâtie en 1837 pour abriter les marchands. En 1887, elle deviendra la Bourse du travail : en 1880, c'est encore un marché."
                 - id: patente-de-sante
                   niveaux: [explorateur]
                   pnj: marseille/consigne-sanitaire
@@ -674,8 +564,8 @@ parcours:
                         - Relis la fiche du rouleau de cordage.
                         - Baptistin le cordier, en bas de la Canebière, le sait.
                       explication: "Canebière vient de « canebe », le chanvre en provençal : là poussaient les champs de chanvre et travaillaient les cordiers qui fabriquaient les cordages des navires. La « can of beer » des marins anglais n'est qu'une légende."
-                # Niveau Découverte (#573) : deux missions courtes, 3 indices par étape, tout au fond du port. Toujours après
-                # celles d'Explorateur : l'épreuve d'une mission suit son rang dans cette liste
+                # Premier niveau (#573) : deux missions courtes, 3 indices par étape, tout au fond du port. Toujours après
+                # celles du second : l'épreuve d'une mission suit son rang dans cette liste
                 - id: passeur-de-1880-decouverte
                   niveaux: [decouverte]
                   pnj: marseille/embarcadere-hotel-de-ville
@@ -894,64 +784,12 @@ parcours:
                   texte: "Un chou, des poireaux et des carottes, préparés pour Baptiste le sonneur. Louise les vend aux Capucins, le grand marché du quartier. À partir de 1881, une halle en métal y abritera les marchands. Une partie de cette halle a d'abord servi à Paris, dans un pavillon de l'Exposition universelle de 1878."
                   forme: panier
               missions:
-                - id: premier-tramway
-                  niveaux: [explorateur]
-                  pnj: bordeaux/quinconces
-                  titre: Le premier tramway
-                  introduction: "Mon tramway roule depuis le mois de mai ! Dis-moi d'abord si tu sais comment il avance. Ensuite, rapporte-moi un billet, et va regarder de près les deux grandes colonnes, au bord du fleuve."
-                  conclusion: "Bravo, tu as l'œil ! Au nord des Quinconces commence le quartier des Chartrons. Monsieur Delmas, un négociant en vins, y cherche de l'aide. Vas-y à pied, c'est tout près."
-                  etapes:
-                    - type: dialogue
-                      consigne: Réponds à la question de Jules
-                      replique: "Jules est fier de sa voiture. Regarde bien comment elle est faite."
-                      texte: "À ton avis, comment avance mon tramway ?"
-                      choix:
-                        - texte: "Grâce à une machine à vapeur"
-                          reaction: "Tu vois une cheminée, toi ? Moi, non !"
-                        - texte: "Sur des rails, tiré par des chevaux"
-                          reaction: "Hmm… regarde par terre, puis devant la voiture."
-                        - texte: "Sur l'eau, comme un bateau"
-                          reaction: "Sur l'eau ? Mes voyageurs auraient les pieds mouillés !"
-                      solution: ['2']
-                      indices:
-                        - Regarde le sol, le long du trajet.
-                        - Ce qui tire la voiture mange de l'avoine.
-                      explication: "Une roue de fer glisse bien mieux sur un rail que sur des pavés. Avec le même effort, les chevaux avancent plus vite, et les voyageurs sont moins secoués. L'idée venait de New York : on parlait de « chemin de fer américain »."
-                    - type: collecte
-                      consigne: Rapporte à Jules un billet de tramway
-                      aChercher: un billet de tramway
-                      ouChercher: bordeaux/billet-quinconces
-                      replique: "Un billet, ça s'envole vite… Cherchons sur l'esplanade."
-                      texte: "Alors, tu as un billet pour monter ?"
-                      reaction: "Avec ça ? Non, ce n'est pas un billet !"
-                      solution: [bordeaux/billet-quinconces]
-                      indices:
-                        - Il est tombé près du départ du tramway.
-                        - Cherche sur l'esplanade des Quinconces.
-                      explication: "La première ligne de Bordeaux est inaugurée le 4 mai 1880 par le maire, Albert Brandenburg. Onze ans plus tard, la ville a huit lignes et 39 kilomètres de rails."
-                    - type: quiz
-                      consigne: Va voir les deux colonnes au bord du fleuve, puis réponds à Jules
-                      aVoir: bordeaux/quinconces
-                      replique: "Approche-toi des colonnes : leur page entrera dans ton carnet."
-                      texte: "Tu as vu les deux grandes colonnes ? Que célèbrent-elles ?"
-                      choix:
-                        - texte: "Une victoire de Napoléon"
-                          reaction: "Napoléon a voulu le pont de pierre, mais il n'a rien à voir avec ces colonnes."
-                        - texte: "Les deux tours d'un château fort"
-                          reaction: "Il y avait bien une forteresse ici, mais elle a été démolie avant."
-                        - texte: "Le commerce et la navigation"
-                          reaction: "Hmm… regarde bien ce qui dépasse des colonnes, et ce qu'il y a tout en haut."
-                      solution: ['3']
-                      indices:
-                        - On dirait que des avants de bateaux sortent des colonnes.
-                        - Relis la page des colonnes dans ton carnet.
-                      explication: "Les colonnes sont élevées en 1828-1829. Les avants de navires s'appellent des « rostres » : c'est pour cela qu'on dit « colonnes rostrales ». En haut, une statue représente le Commerce, l'autre la Navigation."
                 - id: chai-du-negociant
                   niveaux: [explorateur]
                   pnj: bordeaux/quai-des-chartrons
                   titre: Le chai du négociant
                   introduction: "Un navire part bientôt pour l'Angleterre et il me manque une barrique ! Firmin, mon tonnelier, n'a plus de bois. Et pour ne rien arranger, mes vignes sont malades. Tu veux bien m'aider ?"
-                  conclusion: "Grâce à toi, mon navire partira à l'heure ! Tu peux maintenant aller vers le pont de pierre et Saint-Michel. Demande Pierrot : il connaît le fleuve mieux que personne."
+                  conclusion: "Grâce à toi, mon navire partira à l'heure ! Va donc saluer Baptiste, à la Grosse Cloche : il ne peut pas quitter sa tour, et il a un service à te demander."
                   etapes:
                     - type: dialogue
                       consigne: Écoute les soucis de Monsieur Delmas
@@ -1008,58 +846,6 @@ parcours:
                         - Un homme doit pouvoir la rouler.
                         - La réponse est dans la fiche de la barrique.
                       explication: "Quatre barriques font un « tonneau » de 900 litres. Dans la marine aussi, on a compté en tonneaux : c'est de là que vient le mot « tonnage », la mesure de ce qu'un navire peut transporter."
-                - id: gabarrier-et-mascaret
-                  niveaux: [explorateur]
-                  pnj: bordeaux/pres-du-pont
-                  titre: Le gabarrier et le mascaret
-                  introduction: "Ma gabare descend la Garonne depuis Agen. Mais ici, le fleuve monte et descend deux fois par jour : il faut savoir le lire ! Aide-moi, et je t'apprendrai ses secrets."
-                  conclusion: "Tu ferais un bon gabarrier ! Et si un jour tu vois une vague remonter la Garonne, mets-toi à l'abri : c'est le mascaret."
-                  etapes:
-                    - type: dialogue
-                      consigne: Réponds à la question de Pierrot
-                      replique: "Regarde l'eau contre le quai : elle n'est pas toujours à la même hauteur."
-                      texte: "Pourquoi l'eau de la Garonne monte-t-elle et descend-elle deux fois par jour ?"
-                      choix:
-                        - texte: "Parce qu'il pleut dans les montagnes"
-                          reaction: "La pluie fait des crues, mais elle n'est pas si régulière !"
-                        - texte: "Parce qu'on ouvre les écluses du pont"
-                          reaction: "Le pont de pierre n'a pas d'écluse, regarde bien !"
-                        - texte: "Parce que la marée remonte depuis l'océan"
-                          reaction: "Hmm… où as-tu déjà vu l'eau faire cela ?"
-                      solution: ['3']
-                      indices:
-                        - Au bord de la mer, c'est pareil.
-                        - Relis la fiche du plan du bassin à flot.
-                      explication: "Bordeaux est à une centaine de kilomètres de l'océan, et la marée remonte encore plus loin. Aux grandes marées, elle peut former une vague qui remonte le fleuve : le mascaret. Son nom vient du gascon."
-                    - type: collecte
-                      consigne: Rapporte à Pierrot le baril resté quai de la Douane
-                      aChercher: le baril de Pierrot
-                      ouChercher: bordeaux/quai-de-la-douane
-                      replique: "Le quai de la Douane, c'est vers la place de la Bourse. Et si on prenait le tramway ?"
-                      texte: "J'ai oublié un baril sur le quai de la Douane. Tu me le rapportes ?"
-                      reaction: "Ça ne vient pas de ma gabare, ça !"
-                      solution: [bordeaux/quai-de-la-douane]
-                      indices:
-                        - Il est au bord du fleuve, du côté de la place de la Bourse.
-                        - Il est plein de prunes séchées.
-                      explication: "Les pruneaux partaient du port d'Agen, d'où leur nom. En 1851-1852, plus de 2 700 tonnes de pruneaux sont descendues vers Bordeaux par la vallée du Lot. Au XIXe siècle, les bateaux à vapeur remplacent peu à peu les gabares."
-                    - type: quiz
-                      consigne: Va voir le pont de pierre, puis réponds à Pierrot
-                      aVoir: bordeaux/pont-de-pierre
-                      replique: "Du quai, on voit le pont d'un bout à l'autre. Prends le temps de compter."
-                      texte: "Un gabarrier doit connaître son pont ! Combien d'arches compte le pont de pierre ?"
-                      choix:
-                        - texte: "3"
-                          reaction: "Si peu, pour un fleuve si large ?"
-                        - texte: "17"
-                          reaction: "Hmm… recompte depuis le quai, sans te presser."
-                        - texte: "100"
-                          reaction: "Ma gabare ne passerait plus entre les piles !"
-                      solution: ['2']
-                      indices:
-                        - Il y en a un peu moins de vingt.
-                        - Relis la page du pont de pierre dans ton carnet.
-                      explication: "On raconte que ces 17 arches rappellent les 17 lettres de « Napoléon Bonaparte ». C'est une légende : le projet en prévoyait 19, et on en a retiré deux en 1819."
                 - id: cloche-de-la-ville
                   niveaux: [explorateur]
                   pnj: bordeaux/grosse-cloche
@@ -1112,7 +898,7 @@ parcours:
                         - C'est une collègue de ma Grosse Cloche.
                         - Relis la page de la flèche Saint-Michel dans ton carnet.
                       explication: "Le sol est marécageux : en bâtissant le clocher à part, on évite que les cloches fassent trembler l'église. La tour Pey-Berland, près de la cathédrale, est séparée pour la même raison."
-                # Niveau Découverte : deux missions courtes, 3 indices par étape, au cœur du port. Toujours après celles d'Explorateur :
+                # Premier niveau : deux missions courtes, 3 indices par étape, au cœur du port. Toujours après celles du second :
                 # l'épreuve d'une mission suit son rang dans cette liste
                 - id: premier-tramway-decouverte
                   niveaux: [decouverte]
@@ -1324,57 +1110,6 @@ parcours:
                   texte: "Un maillet de bois et un ciseau de fer. Le tailleur de pierre frappe le ciseau avec le maillet pour enlever la pierre petit à petit. Au chantier de la cathédrale, on se sert de ces outils depuis des siècles."
                   forme: maillet
               missions:
-                - id: tramway-sans-chevaux
-                  niveaux: [explorateur]
-                  pnj: nantes/place-du-commerce
-                  titre: Le tramway sans chevaux
-                  introduction: "Tout le monde me demande où sont mes chevaux ! Dis-moi d'abord ce qui fait avancer mon tramway. Ensuite, rapporte-moi un billet, et va regarder le palais de la Bourse, juste à côté."
-                  conclusion: "Bravo, tu ferais un bon conducteur ! Suis maintenant le quai de la Fosse, vers la mer. Perrine y travaille dans une conserverie, et elle a besoin d'un coup de main."
-                  etapes:
-                    - type: dialogue
-                      consigne: Réponds à la question d'Auguste
-                      replique: "Pas de chevaux, pas de fumée… Regardons cette voiture de près."
-                      texte: "À ton avis, qu'est-ce qui fait avancer mon tramway ?"
-                      choix:
-                        - texte: "Une machine à vapeur"
-                          reaction: "Tu vois de la fumée ? Moi, je n'en fais pas !"
-                        - texte: "De l'électricité"
-                          reaction: "Pas encore ! Il n'y a aucun fil au-dessus de ma voiture."
-                        - texte: "De l'air comprimé"
-                          reaction: "Hmm… lis bien le billet avant de monter."
-                      solution: ['3']
-                      indices:
-                        - C'est quelque chose que tu respires.
-                        - Relis la fiche du billet de tramway.
-                      explication: "L'air est serré très fort dans des réservoirs. Quand on le libère, il pousse les pistons du moteur, comme l'air d'un ballon qu'on lâche. On le réchauffe avec de l'eau très chaude, sinon il gèlerait en se détendant."
-                    - type: collecte
-                      consigne: Rapporte à Auguste un billet de tramway
-                      aChercher: un billet de tramway
-                      replique: "Un billet, ça s'envole vite, au bord de l'eau !"
-                      texte: "Alors, tu as un billet pour monter ?"
-                      reaction: "Avec ça ? Non, ce n'est pas un billet !"
-                      solution: [nantes/billet-commerce]
-                      indices:
-                        - Il est tombé tout près de l'arrêt.
-                        - Cherche sur la place du Commerce.
-                      explication: "La première ligne ouvre le 12 février 1879. Ce jour-là, environ 5 000 personnes la prennent. En 1880, elle est prolongée jusqu'à Chantenay."
-                    - type: quiz
-                      consigne: Va voir le palais de la Bourse, puis réponds à Auguste
-                      aVoir: nantes/bourse
-                      replique: "Approche-toi du palais : sa page entrera dans ton carnet."
-                      texte: "Tu as vu les quatre hommes de pierre, au-dessus de l'entrée ? Qui sont-ils ?"
-                      choix:
-                        - texte: "Des marins célèbres"
-                          reaction: "Hmm… demande-toi pourquoi un port voudrait les honorer."
-                        - texte: "Des rois de France"
-                          reaction: "Tu leur vois une couronne ? Moi, non."
-                        - texte: "Des ducs de Bretagne"
-                          reaction: "Les ducs avaient leur château, un peu plus loin au bord de l'eau."
-                      solution: ['1']
-                      indices:
-                        - Leur métier les emmenait loin de la terre.
-                        - Relis la page du palais de la Bourse dans ton carnet.
-                      explication: "Ce sont Jean Bart, Duguay-Trouin, Duquesne et Cassard, un marin né à Nantes. Au palais de la Bourse, les négociants se retrouvent pour parler de leurs affaires : ici, tout vient de la mer."
                 - id: boite-de-sardines
                   niveaux: [explorateur]
                   pnj: nantes/salorges

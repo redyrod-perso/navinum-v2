@@ -266,7 +266,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
                 }
             }
         }
-        $this->assertSame(9, $avec);
+        $this->assertSame(4, $avec);
         $this->assertSame(2, $avant);
         $this->assertEqualsCanonicalizing([
             'etal-de-rosa, étape 3', // devinette : quel objet garde l'huile ?
@@ -275,7 +275,6 @@ class JeuWorldTripMissionsTest extends WebTestCase
             'adresse-dans-le-panier, étape 2', // trouver l'adresse en lisant les plaques est l'exercice
             'chai-du-negociant, étape 2', // « par le fleuve » seulement ; le quai est donné par un indice payant
             // Nantes (#667) : l'endroit n'est dit que par les indices payants, jamais par la mission
-            'tramway-sans-chevaux, étape 2',
             'boite-de-sardines, étape 2',
             'boite-de-sardines, étape 3',
             'visages-de-pierre, étape 2',
