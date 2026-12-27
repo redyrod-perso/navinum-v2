@@ -73,6 +73,36 @@ for (const [nom, ratio] of Object.entries(ECRANS)) {
     });
 }
 
+test('la caméra tourne autour du joueur arrêté (tour d’arrivée, regard) : il ne cache Lou qu’un instant, et elle ne tourne pas sans cesse', () => {
+    const joueur = { x: 0, z: 0, angle: 0, vitesse: 0, allure: 'repos' };
+    const dt = 1 / 30;
+    /** { cachee: plus long moment caché (s), marche: part du temps où elle marche } */
+    const suivre = (lacetA, duree) => {
+        const lou = nouveauCompagnon(joueur, vide);
+        let [cachee, pire, pas] = [0, 0, 0];
+        for (let t = 0; t < duree; t += dt) {
+            const lacet = lacetA(t);
+            pasCompagnon(lou, joueur, { ...vide, dt, maintenant: t * 1000, lacet });
+            const devant = lou.x * Math.sin(lacet) + lou.z * Math.cos(lacet);
+            const large = Math.abs(lou.x * Math.cos(lacet) - lou.z * Math.sin(lacet));
+            cachee = devant > 0 && large < 0.35 ? cachee + dt : 0;
+            pire = Math.max(pire, cachee);
+            if (lou.allure !== 'repos') pas += dt;
+        }
+        return { cachee: pire, marche: pas / duree };
+    };
+    for (const sens of [1, -1]) {
+        const tour = suivre((t) => sens * Math.min(1, t / 13) * 2 * Math.PI, 15);
+        assert.ok(tour.cachee < 0.8, `tour : cachée ${tour.cachee.toFixed(2)} s`);
+        assert.ok(tour.marche < 0.4, `tour : elle marche ${(100 * tour.marche).toFixed(0)} % du temps`);
+        for (let quart = 0.2; quart < 3.1; quart += 0.2) {
+            const regard = suivre((t) => sens * Math.min(quart, t * 3), 4);
+            assert.ok(regard.cachee < 1, `regard tourné de ${quart.toFixed(1)} : cachée ${regard.cachee.toFixed(2)} s`);
+        }
+    }
+    assert.match(readFileSync(new URL('../src/scene/monde.js', import.meta.url), 'utf8'), /etat\(\)\.lacet \+ \(arrivee\?\.vue\.ecart \?\? 0\)/, 'le tour compte');
+});
+
 test('Lou accompagne sans à-coup : sa vitesse suit celle du joueur, et il ne tourne pas en rond à l’arrêt', () => {
     let joueur = { x: 0, z: 0, angle: 0, vitesse: 0, allure: 'repos' };
     const lou = nouveauCompagnon(joueur, vide);

@@ -40,8 +40,9 @@ export const SUIVI = {
 /**
  * Sa place à côté du joueur, vue de la caméra (#713) : de côté et un peu devant (m), pour rester entier à l'écran, debout comme couché.
  * À l'arrêt, plus de `derriere` m derrière lui pendant `delai` ms, il y revient ; après `coince` ms sans pouvoir y aller, il y réapparaît.
+ * Caché par le joueur (derrière lui vu de la caméra, à moins de `cache` m de côté) : il y revient presque aussitôt (`delaiCache` ms).
  */
-export const A_COTE = { cote: 1, devant: 0.5, derriere: 0.6, delai: 600, coince: 1500, arrive: 0.2 };
+export const A_COTE = { cote: 1, devant: 0.5, derriere: 0.6, delai: 600, coince: 1500, arrive: 0.2, cache: 0.5, delaiCache: 150 };
 /** Il est plus mince que le joueur : pour s'y tenir, il lui faut 30 cm autour de lui (ligneLibre(), `marge`). */
 const MARGE_PLACE = -0.05;
 /** Ses places, [de côté, devant] (m), de la meilleure à la plus serrée : dans un angle de mur, il se range à la hauteur du joueur. */
@@ -146,6 +147,8 @@ export function nouveauCompagnon(joueur, contexte) {
         /** Côté où il se tient (1 : à droite de l'écran), et depuis quand il est resté derrière le joueur arrêté (ms), ou null (#713). */
         cote: p.cote ?? 1,
         derriere: null,
+        /** Depuis quand le joueur le cache à la caméra (ms), ou null. */
+        cache: null,
         /** Trajet en cours (trajet.js), vers le joueur ou la cible ; `vers` : point visé quand il a été calculé. */
         trajet: null,
         vers: null,
@@ -235,6 +238,15 @@ function resteDerriere(c, joueur, lacet, maintenant, delai) {
     return c.derriere !== null && maintenant - c.derriere >= delai;
 }
 
+/** La caméra a tourné autour du joueur arrêté (tour d'arrivée, regard du joueur) : il est entre elle et lui, depuis A_COTE.delaiCache ms ? */
+function resteCache(c, joueur, lacet, maintenant) {
+    const [dx, dz] = [c.x - joueur.x, c.z - joueur.z];
+    const devant = dx * Math.sin(lacet) + dz * Math.cos(lacet);
+    const large = Math.abs(dx * Math.cos(lacet) - dz * Math.sin(lacet));
+    c.cache = !(joueur.vitesse > 0.2) && devant > 0 && large < A_COTE.cache ? c.cache ?? maintenant : null;
+    return c.cache !== null && maintenant - c.cache >= A_COTE.delaiCache;
+}
+
 /**
  * Rejoint sa place `place` à côté du joueur (#713), ou l'y accompagne : il vise un peu devant et règle son pas sur le sien. Rend sa vitesse,
  * ou null s'il n'a pas à bouger.
@@ -243,7 +255,8 @@ function rejoindreSaPlace(c, joueur, place, lacet, contexte) {
     const { maintenant, dt } = contexte;
     const ecart = distance(c, place);
     const allant = joueur.vitesse > 0.2;
-    if (allant || distance(c, joueur) > SUIVI.loin || resteDerriere(c, joueur, lacet, maintenant, A_COTE.delai)) c.enMarche = true;
+    const malPlace = [resteDerriere(c, joueur, lacet, maintenant, A_COTE.delai), resteCache(c, joueur, lacet, maintenant)];
+    if (allant || distance(c, joueur) > SUIVI.loin || malPlace.includes(true)) c.enMarche = true;
     if (!allant && ecart <= A_COTE.arrive) c.enMarche = false;
     if (!c.enMarche) return null;
     c.cote = place.cote;
