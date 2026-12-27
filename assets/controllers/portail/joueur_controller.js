@@ -5,7 +5,7 @@ import { api, progressionDuJoueur } from '../../portail/navinum.js';
 /*
  * Joueur du portail (#88) : en-tête (XP, avatar dessiné #404 ou « Se connecter ») et salutation de l'accueil. Le joueur
  * est celui conservé sur l'appareil par @navinum/api ; sans joueur, la page reste celle d'un visiteur non connecté,
- * déjà rendue par le serveur.
+ * déjà rendue par le serveur. L'en-tête est aussi sur la présentation d'un jeu (#704) : chaque cible peut y être deux fois.
  */
 /** Au retour d'une partie (#602), l'XP monte quand la médaille est tombée : attente, puis durée (ms). */
 const ATTENTE_XP = 1600;
@@ -18,15 +18,15 @@ export default class extends Controller {
         const joueur = api.auth.joueur();
         const progression = joueur ? await progressionDuJoueur() : null;
         if (!joueur || !progression) return;
-        this.menuTarget.hidden = false;
+        for (const menu of this.menuTargets) menu.hidden = false;
 
         if (this.hasSalutTarget) this.salutTarget.textContent = `Bonjour ${joueur.pseudo}`;
         this.afficherXp(progression);
-        this.xpTarget.hidden = false;
+        for (const xp of this.xpTargets) xp.hidden = false;
         this.afficherAvatar(joueur);
         // Avatar ou pseudo changés depuis « Mon profil » (#404) : l'en-tête suit
         this.desabonner = api.auth.onChange((j) => { if (j) this.afficherAvatar(j); });
-        if (this.hasConnexionTarget) this.connexionTarget.hidden = true; // absent de l'écran de connexion (#688)
+        for (const lien of this.connexionTargets) lien.hidden = true; // absent de l'écran de connexion (#688)
     }
 
     disconnect() {
@@ -40,7 +40,8 @@ export default class extends Controller {
         const depart = performance.now() + ATTENTE_XP;
         const image = (heure) => {
             const part = borner((heure - depart) / DUREE_XP);
-            this.xpTarget.textContent = `${Math.round(melanger(avant, totalXp, part))} XP`;
+            const texte = `${Math.round(melanger(avant, totalXp, part)).toLocaleString('fr-FR')} XP`;
+            for (const xp of this.xpTargets) xp.textContent = texte;
             if (part < 1) this.montee = requestAnimationFrame(image);
         };
         const direct = avant === totalXp || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,16 +50,15 @@ export default class extends Controller {
 
     /** Avatar de l'en-tête : dessiné d'après ses réglages (#404), sinon l'avatar de la galerie, sinon l'initiale. */
     afficherAvatar(joueur) {
-        this.menuNomTarget.textContent = `Connecté : ${joueur.pseudo}`;
-        if (joueur.avatarReglages) {
-            this.avatarTarget.innerHTML = window.NavinumAPI.avatar.dessinerAvatar(joueur.avatarReglages);
-        } else if (joueur.avatar) {
-            const image = document.createElement('img');
-            image.src = `/theme/avatars/${joueur.avatar}.svg`;
-            image.alt = '';
-            this.avatarTarget.replaceChildren(image);
-        } else {
-            this.avatarTarget.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
+        for (const nom of this.menuNomTargets) nom.textContent = `Connecté : ${joueur.pseudo}`;
+        for (const bouton of this.avatarTargets) {
+            if (joueur.avatarReglages) {
+                bouton.innerHTML = window.NavinumAPI.avatar.dessinerAvatar(joueur.avatarReglages);
+            } else if (joueur.avatar) {
+                bouton.replaceChildren(Object.assign(document.createElement('img'), { src: `/theme/avatars/${joueur.avatar}.svg`, alt: '' }));
+            } else {
+                bouton.textContent = (joueur.pseudo || '?').charAt(0).toUpperCase();
+            }
         }
     }
 

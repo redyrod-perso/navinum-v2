@@ -26,6 +26,7 @@ import { BORNES_MISSIONS, RAYON_RECHERCHE, TYPES_ETAPES } from '../src/logique/m
 import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES, MOMENTS } from '../src/logique/tutoriel.js';
 import { CONSIGNE, PLANS } from '../src/logique/sequence.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
+import { fiches } from './fiches.js';
 
 const racine = new URL('../', import.meta.url);
 const dossier = new URL('src/scenes/', racine);
@@ -44,7 +45,8 @@ const choixParmi = (title, valeurs, libelles, extra = {}) => ({
 /**
  * Niveaux de difficulté (#544, #573), du plus léger au plus complet : ils se suivent, chacun s'ouvre quand le précédent est fini dans la
  * ville (#697, src/logique/fin-niveau.js). Les identifiants ne changent pas (mémoire des joueurs, règles d'XP et de médailles). Textes montrés au musée (fiche de
- * l'interactif) et au joueur. Les mêmes pour toutes les villes (Marseille, Bordeaux #557, Nantes #667) : rien n'y est propre à une seule.
+ * l'interactif) et au joueur. Les mêmes pour toutes les villes : aucune n'y est nommée. Au joueur, la phrase de sa ville (outils/fiches.js) et
+ * le contenu réel (src/logique/programme.js) remplacent `description` et `details` (#706).
  * Durées : calculées (#575, #697 ; méthode dans le README, « Recette des niveaux et durées »), à confirmer avec de vrais visiteurs.
  */
 export const DIFFICULTES = {
@@ -58,7 +60,7 @@ export const DIFFICULTES = {
                 'Carte : le cœur du port et ses abords, ouverts dès le départ',
                 'Missions : 2, de 2 étapes chacune, 3 indices par étape',
                 'Monuments : 4 pages du carnet',
-                'Médaille : Premiers pas à Marseille, Premiers pas à Bordeaux ou Premiers pas à Nantes',
+                'Médaille : les premiers pas dans la ville',
             ],
         },
         {
@@ -69,9 +71,9 @@ export const DIFFICULTES = {
             details: [
                 'Il s’ouvre, ville par ville, quand les missions du niveau 1 sont réussies',
                 'Carte : toute la ville, tous les quartiers ouverts',
-                'Missions : 2 nouvelles à Marseille et à Bordeaux, 3 à Nantes, de 3 ou 4 étapes',
-                'Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux, 10 à Nantes',
-                'Médaille : Marseille 1880, Bordeaux 1880 ou Nantes 1880',
+                'Missions : 2 ou 3 nouvelles selon la ville, de 3 ou 4 étapes',
+                'Monuments : toutes les pages du carnet, de 8 à 10 selon la ville',
+                'Médaille : celle de la ville',
             ],
         },
     ],
@@ -162,16 +164,16 @@ export const ECRANS_PAR_DEFAUT = [
     }),
     ecranTutoriel({
         titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'toucher', image: 'images/tutoriel/reperes-toucher.webp',
-        reperes: [{ x: 46, y: 83 }, { x: 5, y: 74 }, { x: 77, y: 17 }, { x: 89, y: 17 }],
-        texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol'),
+        reperes: [{ x: 29, y: 86 }, { x: 5, y: 76 }, { x: 79, y: 27 }, { x: 95, y: 27 }],
+        texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol') + '<p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>',
     }),
     ecranTutoriel({
         titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'clavier', image: 'images/tutoriel/reperes-clavier.webp',
-        reperes: [{ x: 66, y: 89 }, { x: 11, y: 67 }, { x: 78, y: 13 }, { x: 89, y: 13 }],
+        reperes: [{ x: 80, y: 90 }, { x: 12, y: 69 }, { x: 69, y: 19 }, { x: 94, y: 19 }],
         texte: enForme([], [
             '<strong>Près d\'un habitant</strong> : E ou Entrée.', '<strong>Carte</strong> : M ou clic sur la mini-carte.',
             '<strong>Carnet</strong> : J ; objets, missions, monuments.', '<strong>Menu</strong> : Échap ; réglages, aide.',
-        ], 'ol') + '<p>Tab : les lieux autour de moi.</p>',
+        ], 'ol') + '<p><strong>Perdu ?</strong> C : on te montre le chemin et les lieux proches.</p>',
     }),
     ecranTutoriel({
         titre: 'À plusieurs', modele: 'grande-image', aPlusieurs: true, image: 'images/tutoriel/equipe.webp',
@@ -434,7 +436,8 @@ const etape = () => ({
             format: 'textarea',
         }),
         replique: chaine('Réplique du compagnon (facultative)', 0, 200, {
-            description: 'Dite par le compagnon de voyage quand l\'étape commence (pas à plusieurs). Visible par le joueur : n\'y mettez '
+            description: 'Dite par le compagnon de voyage à l\'ouverture de l\'étape (pas à plusieurs), tant que l\'objet demandé reste à trouver ou le lieu '
+                + 'à voir ; ensuite, il dit de lui-même ce qui est fait et la suite. Visible par le joueur : n\'y mettez '
                 + 'jamais la réponse.',
         }),
         choix: {
@@ -789,7 +792,7 @@ export function schema({ ressources } = {}) {
         // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
         // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie) ; onglet « Compagnon » (#484 : tout
         // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php) ; niveaux de difficulté (#573)
-        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] }, apercu: { page: 'apercu.html', onglets: ['tutoriel', 'destinations'] }, difficultes: DIFFICULTES },
+        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] }, apercu: { page: 'apercu.html', onglets: ['tutoriel', 'destinations'] }, difficultes: DIFFICULTES, fiche: fiches(plans, DIFFICULTES.niveaux.map((n) => n.id)) },
         properties: {
             destinations: {
                 title: 'Destinations',
@@ -810,7 +813,7 @@ export function schema({ ressources } = {}) {
                 properties: {
                     actif: {
                         title: 'Compagnon présent',
-                        description: 'Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions.',
+                        description: 'Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions, et un bouton boussole pour les lieux proches.',
                         type: 'boolean',
                         default: COMPAGNON_PAR_DEFAUT.actif,
                     },

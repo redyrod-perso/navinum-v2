@@ -338,7 +338,7 @@ export function ouvrirCarte(carte, url, {
         tactile ? 'Glisse pour déplacer, pince pour zoomer.' : 'Glisse pour déplacer, molette pour zoomer.');
     const panneau = ouvrirPanneau({
         titre: `Carte · ${titre}`,
-        classe: 'wt-panneau--carte',
+        classe: 'wt-panneau--grand wt-panneau--carte',
         contenu: [
             el('div', { class: 'wt-carte' },
                 el('div', { class: 'wt-carte__gauche' }, aide, zone,
@@ -348,7 +348,6 @@ export function ouvrirCarte(carte, url, {
                     el('h3', { class: 'wt-panneau__sous-titre' }, 'Voyage rapide'),
                     libres ? null : el('p', { class: 'nv-petit nv-doux' }, 'Découvre des lieux à pied : tu pourras y revenir d’ici.'),
                     liste)),
-            el('div', { class: 'wt-panneau__actions' }, el('button', { type: 'button', class: 'nv-bouton', onclick: () => panneau.fermer() }, 'Fermer')),
         ],
         focus: voyageDabord ? undefined : zone,
         surFermer: () => {
@@ -357,7 +356,7 @@ export function ouvrirCarte(carte, url, {
             if (rejoint) surRejoindre(rejoint);
         },
     });
-    if (voyageDabord) (liste.querySelector('button') ?? panneau.racine.querySelector('.wt-panneau__actions button')).focus();
+    if (voyageDabord) (liste.querySelector('button') ?? panneau.racine.querySelector('.wt-panneau__croix')).focus();
     // Le cadre dépend de la taille du plan à l'écran, connue une fois le panneau affiché
     c = cadreInitial();
     poser();

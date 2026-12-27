@@ -27,7 +27,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { placeLibre } from '../logique/position.js';
 import { PAS_MAX, VITESSE_COURSE, degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
-    DISTANCE_MAX, PLAN_PROCHE, TANGAGE_MAX, cameraDepart, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardReleve, reculLibre, suivreRecul, tangageVue,
+    DISTANCE_MAX, PLAN_PROCHE, RECUL_JOUEUR, TANGAGE_MAX, cameraDepart, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardTotal, reculLibre, suivreRecul, tangageVue,
     visee,
 } from '../logique/camera.js';
 import {
@@ -38,7 +38,7 @@ import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/tr
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
-import { fusionnerReliefs, hauteurSol, lireRampes, lireTerrain } from '../logique/terrain.js';
+import { fusionnerReliefs, hauteurAffichee, lireRampes, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
 import { estCache } from '../logique/vue.js';
 import { RECUL_DRONE, RACCORD_MAX, cercleDuTour, creerDrone, creerRaccord, creerTour, versLeDrone, vueDeDrone, vueDegagee } from '../logique/drone.js';
@@ -46,9 +46,10 @@ import { VITESSE_ELAN, pasElan, sansElan, voieLibre } from '../logique/elan.js';
 import {
     ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
 } from '../logique/ferry.js';
+import { champHorizontal } from '../logique/dalles.js';
 import { eclat, homothetie, monumentDeSilhouette, opacitePied, silhouette } from '../logique/lointain.js';
 import {
-    DELAI_LOINTAIN, PART_VISIBLE, ajouterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
+    DELAI_LOINTAIN, PART_VISIBLE, ajouterLointain, limiterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
 } from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon,
@@ -57,8 +58,10 @@ import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde
 import { creerVie } from './vie.js';
 import { imageVue, souffler } from './souffle.js';
 import { creerFigurants } from './figurants.js';
+import { creerOmbresDouces, rayonDisque } from './ombres.js';
 import { construireVehicule } from './vehicule.js';
 import { creerCiel } from './ciel.js';
+import { creerDalles } from './dalles.js';
 import { creerRendu } from './rendu.js';
 import { creerPhoto } from './photo.js';
 import { reglagesCiel } from '../logique/ciel.js';
@@ -234,7 +237,8 @@ export async function creerMonde(canvas, {
     const plan = relief
         ? { ...planDeBase, obstacles: [...planDeBase.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }] }
         : planDeBase;
-    const sol = (x, z) => hauteurSol(relief, x, z);
+    /** Le sol tel qu'il est dessiné : personnages, objets, véhicules et caméra s'y posent, les pieds ne s'enfoncent pas dans une rue en pente. */
+    const sol = (x, z) => hauteurAffichee(relief, x, z);
 
     /** Matières qui ne changent plus : sans cela, le moteur les revérifie toutes à chaque image (1 à 4 ms avec la foule, #666). */
     const figerMatieres = (liste) => {
@@ -307,6 +311,10 @@ export async function creerMonde(canvas, {
         return h;
     };
 
+    // Personnages et objets à ramasser qui ont une ombre douce dans les crans légers (#714) : { racine, rayon, estompe }
+    const ombrages = [];
+    const ombrager = (racine, maillages) => ombrages.push({ racine, rayon: rayonDisque(maillages), estompe: false }) && ombrages.at(-1);
+
     // Vie de la ville (#494, src/scene/vie.js) : passants, bateaux qui tanguent, pavillons, vapeurs, mouettes
     // `sansVie` (`?sansvie`, essais) : sans elle, pour mesurer son coût
     const vieVille = plan.vie && !sansVie ? await creerVie(scene, {
@@ -334,6 +342,7 @@ export async function creerMonde(canvas, {
     const racine = perso.meshes[0];
     racine.rotationQuaternion = null;
     rendu.porter(perso.meshes);
+    ombrager(racine, perso.meshes);
     for (const m of perso.meshes) {
         m.isPickable = false;
         // Sa coupe et ses accessoires (#519), jamais le tablier (#493), ni la version allégée (le joueur est toujours
@@ -385,13 +394,14 @@ export async function creerMonde(canvas, {
             racineAutre.rotationQuaternion = null;
             const maillages = racineAutre.getChildMeshes();
             rendu.porter(maillages);
+            const ombrage = ombrager(racineAutre, maillages);
             for (const m of maillages) {
                 m.isPickable = false;
                 m.material?.unfreeze(); // copie d'une matière figée : sa couleur, son avatar et son estompe changent
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
             // Son avatar (#519) : relu à chaque image, il peut arriver après sa première position (état partagé)
-            const a = { racine: racineAutre, maillages, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
+            const a = { racine: racineAutre, maillages, ombrage, groupes: null, allure: null, estompe: false, apparence: null, cle: 'null' };
             a.detail = detaillable(racineAutre, (m) => Boolean(m.material) && !enMoins(nomCopie(m)) && pieceDuJoueur(a.apparence, nomCopie(m)));
             a.detail.equipe = true;
             a.groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
@@ -429,6 +439,7 @@ export async function creerMonde(canvas, {
             }
             if (Boolean(p.estompe) !== a.estompe) {
                 a.estompe = Boolean(p.estompe);
+                a.ombrage.estompe = a.estompe;
                 for (const m of a.maillages) m.visibility = a.estompe ? 0.4 : 1;
             }
         }
@@ -443,6 +454,7 @@ export async function creerMonde(canvas, {
         racineLou.rotationQuaternion = null;
         for (const m of modeleCompagnon.meshes) m.isPickable = false;
         rendu.porter(modeleCompagnon.meshes);
+        ombrager(racineLou, modeleCompagnon.meshes);
         const veste = modeleCompagnon.materials.find((m) => m.name === 'vetement');
         if (veste && compagnon.couleur) veste.albedoColor = lineaire(compagnon.couleur);
         figerPersonnage(modeleCompagnon.meshes);
@@ -607,16 +619,19 @@ export async function creerMonde(canvas, {
         vieVille?.retirerDecor(conteneur);
         conteneur.dispose();
     };
-    /** Petits objets des quartiers en détail (#683, tropPetit()) : invisibles de loin, un appel de dessin de moins chacun. */
+    /**
+     * Petits objets des quartiers en détail (#683, tropPetit()) : invisibles de loin, un appel de dessin de moins chacun. `d.voir` (#715,
+     * reglerDalles()) : maillages des deux versions du quartier à montrer ou non, carreau par carreau.
+     */
     const trierPetits = () => {
         const c = camera.position;
         for (const [id, d] of Object.entries(decorQuartiers)) {
             if (d.montre !== 'detail' || !d.detail) continue;
             const part = voulus.has(id) ? PART_VISIBLE.proche : PART_VISIBLE.loin;
-            for (const m of d.detail.meshes) {
+            for (const m of d.voir ? [...d.detail.meshes, ...d.allege.meshes] : d.detail.meshes) {
                 if (!m.getTotalVertices()) continue;
                 const { centerWorld, radiusWorld } = m.getBoundingInfo().boundingSphere;
-                const visible = !tropPetit(radiusWorld, Vector3.Distance(centerWorld, c), part);
+                const visible = (d.voir?.get(m) ?? true) && !tropPetit(radiusWorld, Vector3.Distance(centerWorld, c), part);
                 if (m.isVisible !== visible) m.isVisible = visible;
             }
         }
@@ -625,6 +640,38 @@ export async function creerMonde(canvas, {
         const d = decorQuartiers[id];
         for (const v of ['detail', 'allege']) for (const n of d[v]?.rootNodes ?? []) n.setEnabled(v === version);
         d.montre = version;
+        oublierDalles(id);
+    };
+    // Carreaux en détail ou en allégé, dans le budget du cran « basse » (#715)
+    const dalles = creerDalles();
+    /** Le quartier n'est plus partagé entre ses deux versions : l'allégé est de nouveau entier, et caché si le détail est montré. */
+    const oublierDalles = (id) => {
+        const d = decorQuartiers[id];
+        dalles.oublier(id);
+        if (!d.voir) return;
+        d.voir = null;
+        for (const m of d.allege.meshes) m.isVisible = true;
+        if (d.montre === 'detail') for (const n of d.allege.rootNodes) n.setEnabled(false);
+    };
+    const reglerDalles = () => {
+        const budget = cranCourant.dalles;
+        const montres = quartiers.map((q) => ({ id: q.id, d: decorQuartiers[q.id] })).filter(({ d }) => d[d.montre]);
+        const partage = ({ d }) => d.montre === 'detail' && d.detail && d.allege;
+        if (!budget) {
+            for (const { id, d } of montres) if (d.voir) oublierDalles(id);
+            return;
+        }
+        dalles.regler({
+            mixtes: montres.filter(partage).map(({ id, d }) => ({
+                id, detail: d.detail, allege: d.allege, proche: voulus.has(id),
+                poser: (voir) => {
+                    if (!d.voir) for (const n of d.allege.rootNodes) n.setEnabled(true);
+                    d.voir = voir;
+                },
+            })),
+            entiers: montres.filter((m) => !partage(m)).map(({ id, d }) => ({ id, version: d.montre, conteneur: d[d.montre] })),
+            position: etat, champ: champHorizontal(CHAMP, engine.getAspectRatio(camera)), budget,
+        });
     };
     /** Après un échec de chargement, nouvel essai au bout de ESSAI ms. */
     const ESSAI = 10000;
@@ -678,11 +725,17 @@ export async function creerMonde(canvas, {
             montres[q.id] = d.montre;
         }
         debutLointain ??= maintenant + DELAI_LOINTAIN;
-        loin = cranCourant.lointain ? quartiersEnDetail(quartiers, etat, loin, affichage.debut) : new Set();
+        const portee = Math.min(affichage.debut, cranCourant.porteeLointain ?? Infinity);
+        loin = cranCourant.lointain
+            ? limiterLointain(quartiers, quartiersEnDetail(quartiers, etat, loin, portee), voulus, etat, cranCourant.quartiersMax, loin) : new Set();
         const enCours = Object.values(decorQuartiers).some((d) => Object.keys(d.charge).length);
         const p = ajouterLointain(planAffichage(quartiers, voulus, prets, montres, quartierDe(quartiers, etat)),
             quartiers, loin, prets, etat, enCours || maintenant < debutLointain);
-        if (p.fond) p.charger.push([p.fond, 'detail']);
+        // Budget par carreau (#715) : il faut aussi l'allégé des quartiers proches, demandé avant le détail des autres, un à la fois
+        const sansAllege = cranCourant.lointain && cranCourant.dalles && !enCours && !p.charger.length && maintenant >= debutLointain
+            && quartiers.find(({ id }) => prets[id].detail && !prets[id].allege && !prets[id].echec.allege);
+        if (sansAllege) p.charger.push([sansAllege.id, 'allege']);
+        else if (p.fond) p.charger.push([p.fond, 'detail']);
         for (const [id, version] of p.charger) lancer(quartiers.find((q) => q.id === id), version, maintenant);
         for (const [id, version] of Object.entries(p.montrer)) if (version !== decorQuartiers[id].montre) montrerVersion(id, version);
         // Détail au loin retiré : sa mémoire est rendue, un quartier à la fois
@@ -691,6 +744,12 @@ export async function creerMonde(canvas, {
             if (d) libererDetail(d);
             else if (!enCours && !p.charger.length) lointainRetire = false; // les quartiers visités ensuite restent en mémoire
         }
+        // Téléphone (#715) : le détail d'un quartier laissé loin derrière est rendu aussi, la mémoire reste bornée
+        if (cranCourant.lointain && cranCourant.porteeLointain) {
+            const d = quartiers.filter((q) => !loin.has(q.id) && !voulus.has(q.id)).map((q) => decorQuartiers[q.id]).find((x) => x.detail && x.montre === 'allege');
+            if (d) libererDetail(d);
+        }
+        reglerDalles();
         trierPetits();
         const avant = attente;
         attente = p.attente;
@@ -733,6 +792,11 @@ export async function creerMonde(canvas, {
     // Avant l'appui aussi (#689) : post-traitement, reflets et foule du cran, matières compilées ; appliquer() les retrouve faits
     await souffler();
     rendu.regler(reglagesRendu(debit.cran, mouvementsReduits));
+    let supportOmbres = null; // véhicule qui porte des personnages, une fois posé
+    // Crans à ombres portées : les passants seulement, qui n'en portent pas
+    creerOmbresDouces(scene, {
+        sol, porteurs: () => [...(rendu.ombres ? [] : ombrages), ...(vieVille?.ombrages ?? [])], support: () => supportOmbres?.() ?? null,
+    });
     await souffler();
     eau.regler(reglagesEau(debit.cran, mouvementsReduits));
     await souffler();
@@ -759,6 +823,7 @@ export async function creerMonde(canvas, {
         copie.rotation.y = p.angle;
         copie.setEnabled(true);
         noeudsObjets[p.id] = copie;
+        ombrager(copie, copie.getChildMeshes());
     }
     const immobiles = Object.values(noeudsObjets).flatMap((n) => [n, ...n.getChildMeshes()]);
     immobiliserMaillages(immobiles);
@@ -849,6 +914,7 @@ export async function creerMonde(canvas, {
         const racinePnj = pnj.rootNodes[0];
         racinePnj.rotationQuaternion = null;
         rendu.porter(racinePnj.getChildMeshes());
+        ombrager(racinePnj, racinePnj.getChildMeshes());
         for (const m of racinePnj.getChildMeshes()) {
             m.isPickable = false;
             const matiere = m.material?.name.split('-').pop();
@@ -906,6 +972,7 @@ export async function creerMonde(canvas, {
     if (bateau) {
         const [a, b] = ferry.embarcaderes;
         eloignables.push(bateau);
+        supportOmbres = () => ({ pente: assise.pente, angle: bateau.rotation.y });
         figerPersonnage(bateau.getChildMeshes());
         rendu.porter(bateau.getChildMeshes());
         rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
@@ -998,16 +1065,16 @@ export async function creerMonde(canvas, {
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
     /** Recul affiché (src/logique/camera.js suivreRecul, #518) et montée de la caméra quand un mur le raccourcit trop. */
-    let recul = reculDepart(5);
+    let recul = reculDepart(RECUL_JOUEUR);
     let montee = 0;
     /** Recul voulu par le joueur, lissé (#517) : la molette et le pincement par à-coups donnent un zoom fluide. */
-    let zoom = 5;
+    let zoom = RECUL_JOUEUR;
     let commandes = null;
     let reglagesCamera = null;
     let derniere = null;
     let precedente = null;
     const plafond = plafondIps(mobile);
-    /** Trajet « Autour de moi » en cours : { etapes, cible, fin(arrive), progres } ; occupe : dialogue ou fiche. */
+    /** Trajet vers un lieu proche (#709) en cours : { etapes, cible, fin(arrive), progres } ; occupe : dialogue ou fiche. */
     let trajet = null;
     let occupe = false;
     /** Super course (src/logique/elan.js) ; `onElan('debut' | 'fin')` : le son. */
@@ -1082,7 +1149,7 @@ export async function creerMonde(canvas, {
         camera.minZ = planProche(recul.recul, voulu);
         // Vue de dessus (#525) : la brume et la distance d'affichage reculent avec la caméra au-delà du recul net
         poserBrume(decalageBrume(recul.recul, cranCourant, plan.vue ?? 1, ambiance.brume));
-        const { position, cible } = placerCamera(vise, cam, recul.recul, Math.max(regardReleve(montee), plane.regard));
+        const { position, cible } = placerCamera(vise, cam, recul.recul, regardTotal(plane.regard, montee, { tangage: cam.tangage, recul: recul.recul }));
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
     }
@@ -1161,7 +1228,8 @@ export async function creerMonde(canvas, {
             lou.racine.rotation.y = etat.angle;
             jouerLou('repos');
         } else if (lou) {
-            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins });
+            const lacet = reglagesCamera.etat().lacet + (arrivee?.vue.ecart ?? 0); // ce que montre la caméra, tour d'arrivée compris
+            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet });
             lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);
@@ -1354,7 +1422,7 @@ export async function creerMonde(canvas, {
             const fin = performance.now() + CHAUFFE_MAX;
             for (let duree = Infinity; duree > IMAGE_CALME && performance.now() < fin && !document.hidden;) {
                 const debut = performance.now();
-                recul = reculDepart(5);
+                recul = reculDepart(RECUL_JOUEUR);
                 placer();
                 vieVille?.image(debut / 1000, camera.position, porteeProche());
                 eau.image(debut / 1000);
@@ -1508,7 +1576,7 @@ export async function creerMonde(canvas, {
         },
         /** Dialogue ou fiche ouverts : le personnage se tourne vers `point` et fait son geste ; null : fin. */
         occuper(point) {
-            // Un trajet lancé par « Autour de moi » continue après la fermeture du panneau (point null)
+            // Un trajet vers un lieu proche continue après la fermeture du panneau (point null)
             if (point && trajet) finTrajet(false);
             occupe = Boolean(point);
             if (point) etat.angle = angleVers(etat, point);
@@ -1524,6 +1592,8 @@ export async function creerMonde(canvas, {
         retirerObjets,
         /** Pour les essais (`?debug`) : version montrée de chaque quartier, et son détail en mémoire (#683). */
         get quartiers() { return Object.fromEntries(quartiers.map(({ id }) => [id, `${decorQuartiers[id].montre}${decorQuartiers[id].detail ? ' +' : ''}`])); },
+        /** Pour les essais (`?debug`) : carreaux montrés en détail (#715). */
+        get dalles() { return [...dalles.choix]; },
         /** Quartiers fermés posés (#488). */
         get fermes() { return fermes; },
         /** Quartiers fermés (#488, quartiersFermes()) : obstacles et barrières mis à jour (une mission réussie en ouvre). */

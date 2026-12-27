@@ -37,6 +37,7 @@ Navinum ouvre `<url>?nv=<jeton>` (jeton : 48 caractères hexadécimaux, valable 
 {
   "interactif": { "id": "uuid", "libelle": "Quiz", "version": "1.0.0" },
   "parcours":   { "id": "uuid", "libelle": "…" } | null,
+  "etape":      { "id": "uuid", "titre": "…", "adresse": "/expositions/…/…/…" | null } | null,  // #704 : nom de l'en-tête, page du retour
   "exposition": { "id": "uuid", "libelle": "…", "mode": "en_ligne" | "sur_place" } | null,
   "config":     { "…": "config effective = défauts du schéma ⊕ configuration de l'interactif (admin, #97) ⊕ config du parcours" },
   "medias":     { "<identifiant>": "https://<navinum>/medias/… (images citées par les textes mis en forme de config, #578 ; {} sinon)" },
@@ -160,7 +161,7 @@ toujours un objet. Une indisponibilité du hub ne fait jamais échouer une requ�
 | `/navinum/parties/{sha256 du nom du groupe}` | privé | `partie.etat` → `{ session }` à chaque changement (lobby, démarrage, scores, départ) ; `session.debut` = début absolu (ms) ; `partie.signal` → `{ joueur, type, donnees }` (signal éphémère d'un joueur, #255) | joueurs du groupe, jeton remis par `create`/`join` |
 | `/navinum/parcours/{id}/events` | privé | `interactif.evenement` → `{ interactif, placement, type, score, session, at }` (sans identité visiteur) | page du parcours dans l'admin (jeton remis à la page, suivi par la librairie) |
 | `/navinum/poste/{id}` | privé | `session.fermee` → `{ motif }`, `autre_ecran` ou `terminee`, sans identité (#5) | pages et jeux ouverts sur cet écran du musée, jeton de `ctx.poste.mercure` ou de `POST /api/poste/session` |
-| `/navinum/presence` | privé | `presence.nombres` → `{ musee, expositions: { id: n }, interactifs: { id: n }, parties, partiesParEtape: { id: n } }` quand les nombres changent (lus toutes les 15 s), jamais de donnée personnelle (#400) | pages du portail et des jeux, jeton de `POST /api/portail/presence/abonnement` (qui porte le visiteur et le lieu : la page compte parmi les présents) |
+| `/navinum/presence` | privé | `presence.nombres` → `{ musee, expositions: { id: n }, interactifs: { id: n }, etapes: { id: n }, parties, partiesParEtape: { id: n } }` quand les nombres changent (lus toutes les 15 s), jamais de donnée personnelle (#400) | pages du portail et des jeux, jeton de `POST /api/portail/presence/abonnement` (qui porte le visiteur et le lieu ; l'étape vient du jeton de lancement, `lancement` dans le corps, #703 : la page compte parmi les présents) |
 
 **Canaux privés.** Les publications privées ne vont qu'aux abonnés munis d'un jeton d'abonnement (JWT signé par
 Navinum, limité aux topics de l'abonnement, sans droit de publication). L'API le remet dans un bloc `mercure` :
@@ -285,6 +286,10 @@ l'admin, jamais `config`.
 
 Scène du portail (#597) : `x-navinum.scene`, à la racine du `configSchema`, est lue par le portail seulement ; elle ne change
 rien au lancement ni à `config`. Format et contrôles : `docs/projet/kit-developpeur.md`, « Le manifeste ».
+
+Niveaux de difficulté (#706) : le contexte porte `niveaux`, `{ "<id du niveau>": { "texte": "…", "image": { … } | null } }`, la phrase et
+l'image de chaque niveau pour cette étape (phrase du musée, sinon `x-navinum.fiche.niveaux` du jeu) ; vide si rien n'est réglé. La
+librairie les rend dans `api.difficultes`.
 
 Éditeur du jeu (#411) : `x-navinum.editeur` (`{ "page": "editeur/index.html" }`, à la racine du `configSchema`)
 (`"secrets": true` facultatif, #412 : la page reçoit les secrets en clair) déclare une page du build ouverte par

@@ -33,7 +33,8 @@ l'autre et fonctionne en mode borne, où rien n'est conservé sur l'appareil.</p
 <ul>
 <li>L'état est un <strong>objet JSON de 32 Ko au plus</strong> (32 768 octets) ; <code>ecrire()</code> le <strong>remplace</strong> en entier. Il reste un petit
 état, relu et réécrit d'un bloc : pas un stockage de contenu.</li>
-<li>Navinum n'en lit pas le contenu : chaque interactif y met ce qu'il veut.</li>
+<li>Navinum n'en lit pas le contenu : chaque interactif y met ce qu'il veut. Seule exception, facultative : <code>niveauxFinis</code>
+(#706, <code>{ contenu: [id des niveaux finis] }</code>), pour que la fiche du portail sache quelle étape est ouverte.</li>
 <li>Il est exporté et effacé avec les données du joueur (RGPD).</li>
 <li>Sans joueur connecté (ou sans interactif connu), rien n'est lu ni écrit : <code>lire()</code> rend <code>null</code>.</li>
 <li>Un jeu qui s'ouvre sans joueur garde ce qui a déjà été fait avec <code>mettreEnAttente()</code>, le temps de l'onglet.</li>

@@ -1,11 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 import { api, estUnCompte, publierPresence, textesPresence } from '../../portail/navinum.js';
-import { phrasePresence } from '../../portail/presence.js';
+import { nombreAu, phrasePresence } from '../../portail/presence.js';
+import { jeuxOuverts } from '../../portail/retour.js';
 
 /*
  * « En ce moment » (#400) : la page compte parmi les présents (api.presence.suivre, avec son exposition) et affiche
  * les nombres reçus dans ses cibles `nombre` :
- *   data-lieu="musee" | "exposition:<id>" | "interactif:<id>" ; un enfant [data-n] reçoit le nombre, un enfant
+ *   data-lieu="musee" | "exposition:<id>" | "etape:<id>" (les autres joueurs, jamais soi-même, #703) ; un enfant [data-n] reçoit le nombre, un enfant
  *   [data-phrase] « 12 joueurs ici » dans les mots du musée (#504), dans le mode de la page ou celui de son exposition
  *   (`data-mode`, à l'accueil, #313). La cible est cachée quand personne n'est là ou que le serveur ne
  *   sait pas (disponible: false).
@@ -21,7 +22,7 @@ export default class extends Controller {
 
     connect() {
         this.lu = 0;
-        this.arreter = api.presence.suivre({ exposition: this.expositionValue || null }, (nombres) => {
+        this.arreter = api.presence.suivre({ exposition: this.expositionValue || null, lancements: () => jeuxOuverts() }, (nombres) => {
             this.afficherNombres(nombres);
             publierPresence({ nombres });
             this.lireVisibles();
@@ -36,7 +37,7 @@ export default class extends Controller {
     afficherNombres(nombres) {
         this.nombreTargets.forEach((el) => {
             const [type, id] = (el.dataset.lieu || 'musee').split(':');
-            const n = !nombres.disponible ? 0 : type === 'musee' ? nombres.musee : (nombres[`${type}s`] || {})[id] || 0;
+            const n = nombreAu(nombres, type, id);
             el.hidden = n === 0;
             const nombre = el.querySelector('[data-n]');
             if (nombre) nombre.textContent = String(n);

@@ -21,11 +21,13 @@ use Symfony\Contracts\Cache\ItemInterface;
  * « En ce moment » (#400) : présence des visiteurs dans le musée, tirée des abonnements Mercure, sans rien enregistrer.
  *
  * - Chaque page (portail, jeu) s'abonne au canal TOPIC avec un jeton remis par {@see abonnement()} ; le jeton porte,
- *   signé par le serveur, le visiteur (null s'il n'est pas connecté) et où il est (exposition, interactif). Le hub sait
+ *   signé par le serveur, le visiteur (null s'il n'est pas connecté) et où il est (exposition, interactif, étape). Le hub sait
  *   qui est abonné ; quand la page se ferme, l'abonnement disparaît : rien n'est gardé après le départ.
  * - Le serveur lit ces abonnements (API des abonnements du hub, {@see Presence}) au plus toutes les RAFRAICHISSEMENT
  *   secondes (cache), et n'en publie que des **nombres** sur le même canal (`presence.nombres`) : visiteurs au musée, par
- *   exposition, par interactif, et le nombre de parties ouvertes (#498). Tâche planifiée : `src/Schedule.php`.
+ *   exposition, par interactif, par étape (#703), et le nombre de parties ouvertes (#498). Tâche planifiée : `src/Schedule.php`.
+ * - Les nombres publiés comptent tout le monde, les mêmes pour tous. Lus par {@see nombres()}, ceux des étapes ne comptent
+ *   **jamais le demandeur** : « 1 joueur » veut dire quelqu'un d'autre (#703).
  * - Pseudos et avatars ({@see visibles()}) : seulement les comptes qui ont coché « Me montrer aux autres visiteurs », et
  *   seulement pour un visiteur connecté. Jamais le nom ni l'e-mail ; un invité ne compte que dans les nombres.
  */
@@ -41,7 +43,7 @@ final class EnCeMoment
     public const LIMITE = 50;
 
     /** Clés du cache : présence agrégée, empreinte des derniers nombres publiés. */
-    public const CACHE = 'portail.en_ce_moment';
+    public const CACHE = 'portail.en_ce_moment.agrege';
     public const CACHE_PUBLIE = 'portail.en_ce_moment.publie';
     /** Nombres de parties ouvertes (#498, #500), relus en base au plus toutes les RAFRAICHISSEMENT_PARTIES secondes. */
     public const CACHE_PARTIES = 'portail.en_ce_moment.parties_par_etape';
@@ -52,6 +54,14 @@ final class EnCeMoment
      * un plafond large ; au-delà, les pages de cette adresse ne comptent plus. Adresse IPv6 : son réseau /64.
      */
     public const ANONYMES_PAR_ADRESSE = 100;
+
+    /**
+     * Début du jeton de lancement (sur 48 caractères) qui désigne une page de jeu (#703) : le navigateur qui l'a ouverte
+     * reconnaît la sienne, même sans joueur. Trop court pour servir de jeton ; jamais publié.
+     */
+    public const REPERE = 16;
+    /** Repères acceptés au plus par lecture des nombres. */
+    public const REPERES_MAX = 20;
 
     public function __construct(
         private readonly Presence $presence,
@@ -70,10 +80,12 @@ final class EnCeMoment
      * Seuls comptent les lieux du musée (#497) : une exposition enregistrée et pas finie, un interactif enregistré ;
      * sinon le lieu est ignoré (la page compte alors au musée seulement). Sans visiteur connecté, le jeton porte
      * `source`, empreinte de l'adresse (jamais l'adresse) qui sert au plafond {@see ANONYMES_PAR_ADRESSE}.
+     * `$lancement` : jeton de lancement d'une page de jeu ; l'étape vient de lui, jamais de l'appelant (#703). Sans lui, ou
+     * s'il ne vaut plus, la page compte pour l'interactif seulement.
      *
      * @return array{hub: string, jeton: string, expire: string, topic: string}
      */
-    public function abonnement(?Visiteur $visiteur, mixed $exposition, mixed $interactif, ?string $adresse = null): array
+    public function abonnement(?Visiteur $visiteur, mixed $exposition, mixed $interactif, ?string $adresse = null, mixed $lancement = null): array
     {
         $exposition = self::uuid($exposition);
         $interactif = self::uuid($interactif);
@@ -82,6 +94,9 @@ final class EnCeMoment
             'exposition' => null !== $exposition && $this->expositionOuverte($exposition) ? $exposition : null,
             'interactif' => null !== $interactif && $this->interactifConnu($interactif) ? $interactif : null,
         ];
+        if (null !== $etape = $this->etapeDuLancement($lancement, $payload['interactif'])) {
+            $payload += ['etape' => $etape, 'lancement' => substr((string) $lancement, 0, self::REPERE)];
+        }
         if (null === $visiteur) {
             $payload['source'] = $this->source($adresse);
         }
@@ -92,19 +107,22 @@ final class EnCeMoment
     /**
      * Agrège les abonnés (payloads des jetons) : un visiteur connecté compte une fois, quel que soit son nombre de pages ;
      * une page sans visiteur compte pour un, ANONYMES_PAR_ADRESSE pages au plus par `source` (#497). Pure, sans appel.
+     * `presents` : pages de jeu de chaque étape (visiteur ou null, repère du lancement), pour {@see autres()}.
      *
      * @param list<array<string, mixed>> $abonnes
      *
-     * @return array{musee: int, expositions: array<string, int>, interactifs: array<string, int>, lieux: array<string, array{expositions: list<string>, interactifs: list<string>}>}
+     * @return array{musee: int, expositions: array<string, int>, interactifs: array<string, int>, lieux: array<string, array{expositions: list<string>, interactifs: list<string>, etapes: list<string>}>, presents: array<string, list<array{visiteur: ?string, lancement: string}>>}
      */
     public static function agreger(array $abonnes): array
     {
         $lieux = [];
         $anonymes = ['musee' => 0, 'expositions' => [], 'interactifs' => []];
         $parSource = [];
+        $presents = [];
         foreach ($abonnes as $p) {
             $exposition = self::uuid($p['exposition'] ?? null);
             $interactif = self::uuid($p['interactif'] ?? null);
+            $etape = self::uuid($p['etape'] ?? null);
             $visiteur = self::uuid($p['visiteur'] ?? null);
             if (null === $visiteur) {
                 $source = \is_string($p['source'] ?? null) ? $p['source'] : '';
@@ -112,6 +130,11 @@ final class EnCeMoment
                 if ($parSource[$source] > self::ANONYMES_PAR_ADRESSE) {
                     continue;
                 }
+            }
+            if (null !== $etape) {
+                $presents[$etape][] = ['visiteur' => $visiteur, 'lancement' => \is_string($p['lancement'] ?? null) ? $p['lancement'] : ''];
+            }
+            if (null === $visiteur) {
                 ++$anonymes['musee'];
                 if (null !== $exposition) {
                     $anonymes['expositions'][$exposition] = ($anonymes['expositions'][$exposition] ?? 0) + 1;
@@ -121,12 +144,15 @@ final class EnCeMoment
                 }
                 continue;
             }
-            $lieux[$visiteur] ??= ['expositions' => [], 'interactifs' => []];
+            $lieux[$visiteur] ??= ['expositions' => [], 'interactifs' => [], 'etapes' => []];
             if (null !== $exposition && !\in_array($exposition, $lieux[$visiteur]['expositions'], true)) {
                 $lieux[$visiteur]['expositions'][] = $exposition;
             }
             if (null !== $interactif && !\in_array($interactif, $lieux[$visiteur]['interactifs'], true)) {
                 $lieux[$visiteur]['interactifs'][] = $interactif;
+            }
+            if (null !== $etape && !\in_array($etape, $lieux[$visiteur]['etapes'], true)) {
+                $lieux[$visiteur]['etapes'][] = $etape;
             }
         }
         $expositions = $anonymes['expositions'];
@@ -141,14 +167,44 @@ final class EnCeMoment
         }
         ksort($expositions);
         ksort($interactifs);
+        ksort($presents);
 
-        return ['musee' => \count($lieux) + $anonymes['musee'], 'expositions' => $expositions, 'interactifs' => $interactifs, 'lieux' => $lieux];
+        return ['musee' => \count($lieux) + $anonymes['musee'], 'expositions' => $expositions, 'interactifs' => $interactifs, 'lieux' => $lieux, 'presents' => $presents];
+    }
+
+    /**
+     * Joueurs par étape (#703), sans ceux du demandeur : ses pages (`$moi`, son identifiant) et celles que son navigateur a
+     * ouvertes (`$reperes`, voir REPERE). Un visiteur compte une fois par étape. Sans demandeur : tout le monde. Pure.
+     *
+     * @param array<string, list<array{visiteur: ?string, lancement: string}>> $presents
+     * @param list<string>                                                     $reperes
+     *
+     * @return array<string, int>
+     */
+    public static function autres(array $presents, ?string $moi = null, array $reperes = []): array
+    {
+        $nombres = [];
+        foreach ($presents as $etape => $pages) {
+            $visiteurs = [];
+            $anonymes = 0;
+            foreach ($pages as ['visiteur' => $visiteur, 'lancement' => $lancement]) {
+                if ((null !== $moi && $visiteur === $moi) || \in_array($lancement, $reperes, true)) {
+                    continue;
+                }
+                null === $visiteur ? ++$anonymes : $visiteurs[$visiteur] = true;
+            }
+            if (0 < $n = \count($visiteurs) + $anonymes) {
+                $nombres[$etape] = $n;
+            }
+        }
+
+        return $nombres;
     }
 
     /**
      * Présence agrégée, relue au hub au plus toutes les RAFRAICHISSEMENT secondes ; null si le hub ne répond pas.
      *
-     * @return array{musee: int, expositions: array<string, int>, interactifs: array<string, int>, lieux: array<string, array{expositions: list<string>, interactifs: list<string>}>}|null
+     * @return array{musee: int, expositions: array<string, int>, interactifs: array<string, int>, lieux: array<string, array{expositions: list<string>, interactifs: list<string>, etapes: list<string>}>, presents: array<string, list<array{visiteur: ?string, lancement: string}>>}|null
      */
     public function etat(bool $relire = false): ?array
     {
@@ -168,11 +224,12 @@ final class EnCeMoment
     /**
      * Nombres seulement, pour tout le monde (connecté ou non, borne comprise) : aucune donnée personnelle. `parties` :
      * nombre de parties ouvertes (#498, {@see PartiesOuvertes::nombres()}), `partiesParEtape` : le même par étape (#500) ;
-     * lus en base (cache de quelques secondes) même si le hub ne répond pas.
+     * lus en base (cache de quelques secondes) même si le hub ne répond pas. `etapes` : joueurs par étape, jamais le
+     * demandeur (#703) : ni `$demandeur`, ni les pages de jeu ouvertes par son navigateur (`$reperes`, voir REPERE).
      *
-     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object, parties: int, partiesParEtape: array<string, int>|object}
+     * @return array{disponible: bool, musee: int, expositions: array<string, int>|object, interactifs: array<string, int>|object, etapes: array<string, int>|object, parties: int, partiesParEtape: array<string, int>|object}
      */
-    public function nombres(): array
+    public function nombres(?Visiteur $demandeur = null, mixed $reperes = null): array
     {
         $etat = $this->etat();
         $parties = $this->cache->get(self::CACHE_PARTIES, function (ItemInterface $item): array {
@@ -187,6 +244,7 @@ final class EnCeMoment
             // Objets JSON même vides (identifiant → nombre)
             'expositions' => (object) ($etat['expositions'] ?? []),
             'interactifs' => (object) ($etat['interactifs'] ?? []),
+            'etapes' => (object) self::autres($etat['presents'] ?? [], $demandeur?->getId()->toRfc4122(), self::reperes($reperes)),
             'parties' => $parties['total'],
             'partiesParEtape' => (object) $parties['parEtape'],
         ];
@@ -250,6 +308,7 @@ final class EnCeMoment
                 'avatarReglages' => $profil['avatarReglages'],
                 'expositions' => $etat['lieux'][$id]['expositions'],
                 'interactifs' => $etat['lieux'][$id]['interactifs'],
+                'etapes' => $etat['lieux'][$id]['etapes'],
                 'enPartie' => \array_key_exists($id, $enPartie),
                 'partie' => $enPartie[$id] ?? null, // interactif de la partie en cours
             ];
@@ -333,6 +392,31 @@ final class EnCeMoment
     private function interactifConnu(string $id): bool
     {
         return false !== $this->em->getConnection()->fetchOne('SELECT 1 FROM interactif WHERE id = ?', [$id]);
+    }
+
+    /** Étape d'un lancement qui vaut encore, pour cet interactif ; null sinon (aperçu de l'admin, sans étape, compris). */
+    private function etapeDuLancement(mixed $lancement, ?string $interactif): ?string
+    {
+        if (null === $interactif || !\is_string($lancement) || 1 !== preg_match('/^[0-9a-f]{48}$/', $lancement)) {
+            return null;
+        }
+
+        return self::uuid($this->em->getConnection()->fetchOne(
+            'SELECT parcours_interactif_id FROM launch_token WHERE token = ? AND interactif_id = ? AND expires_at > ?',
+            [$lancement, $interactif, (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
+        ));
+    }
+
+    /**
+     * Repères séparés par des virgules ; ce qui n'en est pas un est ignoré.
+     *
+     * @return list<string>
+     */
+    private static function reperes(mixed $liste): array
+    {
+        $reperes = \is_string($liste) ? \array_slice(explode(',', $liste), 0, self::REPERES_MAX) : [];
+
+        return array_values(array_filter($reperes, static fn (string $r) => 1 === preg_match('/^[0-9a-f]{'.self::REPERE.'}$/', $r)));
     }
 
     /** Empreinte de l'adresse (IPv6 : son réseau /64), courte et sans retour possible à l'adresse. */

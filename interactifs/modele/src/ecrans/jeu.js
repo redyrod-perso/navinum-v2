@@ -64,7 +64,7 @@ export function ecranJeu(etat) {
     const formulaire = attendBadge(enigme) ? panneauBadge(enigme, total) : panneauReponse(enigme, total);
     afficher(
         formulaire,
-        // Commandes générales du jeu : dans le jeu (#427), les coins Navinum ne gardent que portail, plein écran et profil
+        // Commandes générales du jeu : dans le jeu (#427), pas dans l'en-tête commun
         el('button', { class: 'nv-bouton nv-bouton--discret', 'aria-pressed': String(etatLocal.regles), onclick: basculerRegles }, 'Règles'),
         panneauRegles(etat),
         // Score façon arcade (#427) : chiffres à largeur fixe, sans bloc qui prend de la place

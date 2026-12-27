@@ -1,0 +1,94 @@
+/*
+ * Fiches des destinations (#706) : `x-navinum.fiche` du manifeste (format : docs/projet/kit-developpeur.md, « Fiche du portail »), lue par le portail
+ * avant la partie, et phrase et image de chaque niveau au choix du niveau. Une version par scène ; une étape qui réunit plusieurs
+ * destinations garde la fiche commune.
+ *
+ * Textes écrits par le lead et validés par le porteur (27/12/2026) : ne pas les changer sans lui. Ce qui se compte ou porte un nom dans le
+ * plan de la scène (nombre de monuments, médaille) y est pris, jamais recopié. Une scène sans texte ici n'a pas de version : elle montre
+ * la fiche commune, sans rien d'une autre ville.
+ *
+ * Images : public/fiche/<scène>-<sujet>.webp, vues provisoires en attendant celles de #707. `sujets` : [affiche, étape 1, étape 2] ; celles
+ * des étapes servent aussi aux niveaux 1 et 2.
+ */
+import { lireMonuments, medailleDuPlan } from '../src/logique/monuments.js';
+import { planDuNiveau } from '../src/logique/niveaux.js';
+
+const DUREE = 'Dès 15 min';
+const BUT = 'Aide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.';
+const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix', 'Onze', 'Douze'];
+/** « Neuf monuments » ; en chiffres au-delà de douze. */
+export const compterMonuments = (n) => `${NOMBRES[n] ?? n} monument${n > 1 ? 's' : ''}`;
+
+/** `etapes` : une par niveau, [titre, texte] ; `du` : d'où à où vont les monuments ; `niveaux` : une phrase par niveau. */
+export const TEXTES = {
+    bordeaux: {
+        affiche: 'La Garonne dessine un croissant devant la ville : on l\'appelle le port de la Lune. Sur les quais, on roule des barriques, et un tramway tout neuf vient d\'arriver.',
+        etapes: [
+            ['Le tramway de Jules', 'Un billet est tombé sur l\'esplanade. Trouve-le : il t\'aidera à répondre à Jules, le cocher. Plus loin sur les quais, Pierrot a perdu un baril.'],
+            ['La Grosse Cloche', 'Baptiste veille sur la cloche et ne peut pas quitter sa tour. Aux Chartrons, un navire va partir, et il manque une barrique à Monsieur Delmas.'],
+        ],
+        du: 'du Grand-Théâtre à la gare d\'Orléans',
+        niveaux: ['Autour de la place de la Bourse, avec un cocher et un batelier.', 'Des Chartrons à la flèche Saint-Michel, et jusqu\'à l\'autre rive.'],
+        images: ['La place de la Bourse et la Garonne', 'Jules et les chevaux du tramway, sur l\'esplanade des Quinconces', 'La Grosse Cloche'],
+        sujets: ['bourse', 'tramway', 'grosse-cloche'],
+    },
+    marseille: {
+        affiche: 'Le Vieux-Port est plein de voiliers, de vapeurs et de marchands. Entre les deux quais, un ferry-boat fait sa toute première saison.',
+        etapes: [
+            ['Le ferry-boat de Marco', 'Réponds à Marco, puis monte à bord pour traverser le port. Honoré, lui, prépare une bouillabaisse, et il lui manque les poissons.'],
+            ['Les ruelles du Panier', 'Un cordage a été laissé à la mauvaise porte : aide Titin à le retrouver. À la Consigne sanitaire, un navire arrive d\'Orient. Peut-il accoster ?'],
+        ],
+        du: 'du fort Saint-Jean à Notre-Dame-de-la-Garde',
+        niveaux: ['Autour du Vieux-Port, avec le patron du ferry-boat et un restaurateur.', 'Du Panier au chantier de la Major, et jusqu\'à l\'abbaye Saint-Victor.'],
+        images: ['Le Vieux-Port et Notre-Dame-de-la-Garde', 'Marco et son ferry-boat, devant l\'hôtel de ville', 'La montée des Accoules'],
+        sujets: ['vieux-port', 'ferry-boat', 'accoules'],
+    },
+    nantes: {
+        affiche: 'La Loire se partage en plusieurs bras, et l\'eau passe au milieu de la ville. Sur les quais, un drôle de tramway avance sans chevaux et sans fumée.',
+        etapes: [
+            ['Le tramway d\'Auguste', 'Où sont passés les chevaux ? À toi de le découvrir. Au marché de la Petite-Hollande, Jeanne cherche le plan perdu d\'un voyageur.'],
+            ['Le chantier de la cathédrale', 'Commencée en 1434, elle n\'est toujours pas finie, et Mathurin a perdu son maillet. Sur le port, Perrine attend ses sardines. Sur l\'île Feydeau, Anselme te raconte d\'où vient la richesse des belles maisons.'],
+        ],
+        du: 'du palais de la Bourse au château des ducs',
+        niveaux: ['De la place du Commerce à la pointe de l\'île Feydeau.', 'De l\'escalier Sainte-Anne à la cathédrale, par le passage Pommeraye.'],
+        images: ['L\'île Feydeau entourée par la Loire', 'Le tramway, place du Commerce', 'La cathédrale en travaux'],
+        sujets: ['ile-feydeau', 'tramway', 'cathedrale'],
+    },
+    marche: {
+        affiche: 'Le marché va bientôt ouvrir, au bord de la mer. Rosa a besoin d\'un coup de main derrière son étal.',
+        images: ['Le marché, au bord de la mer'],
+        sujets: ['etals'],
+    },
+    village: {
+        affiche: 'Le jour se lève sur le petit port. Marco veut reprendre la mer, mais son filet a disparu.',
+        images: ['Le petit port du village'],
+        sujets: ['port'],
+    },
+};
+
+/** Fiche d'une scène : `plan`, `textes` (TEXTES) et `niveaux` (identifiants, dans l'ordre : le dernier est toute la ville). */
+export function ficheDeLaScene(plan, textes, niveaux) {
+    const image = (rang) => ({ fichier: `fiche/${plan.id}-${textes.sujets[rang]}.webp`, texteAlternatif: textes.images[rang] });
+    const fiche = { texte: `${textes.affiche}\n${BUT}`, image: image(0) };
+    if (!textes.etapes) return fiche;
+    const complet = planDuNiveau(plan, niveaux.at(-1));
+    return {
+        sousTitre: 'vers 1880',
+        ...fiche,
+        etapes: textes.etapes.map(([titre, texte], i) => ({ titre, texte, image: image(i + 1), niveau: niveaux[i], ...(i ? { apres: niveaux[i - 1] } : {}) })),
+        arrivee: {
+            titre: 'Ton carnet complet',
+            texte: `${compterMonuments(lireMonuments(complet).length)}, ${textes.du}, et la médaille « ${medailleDuPlan(complet)} ».`,
+            niveau: niveaux.at(-1),
+        },
+        niveaux: Object.fromEntries(textes.niveaux.map((texte, i) => [niveaux[i], { texte, image: image(i + 1) }])),
+    };
+}
+
+/** `x-navinum.fiche` pour les scènes du catalogue. */
+export const fiches = (plans, niveaux) => ({
+    duree: DUREE,
+    texte: BUT,
+    champ: 'destinations.scene',
+    versions: Object.fromEntries(plans.filter((p) => TEXTES[p.id]).map((p) => [p.id, ficheDeLaScene(p, TEXTES[p.id], niveaux)])),
+});

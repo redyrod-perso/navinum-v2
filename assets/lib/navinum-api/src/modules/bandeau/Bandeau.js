@@ -57,6 +57,9 @@ export const DUREE_MAINTIEN_PORTAIL = 1500;
  * @property {boolean} creerCompte - « Créer un compte » proposé : pas de joueur, ou un invité ; appareil personnel
  * @property {boolean} profilOuvert - Popin du profil ouverte au-dessus du jeu (#542)
  * @property {string} urlProfilJeu - Page du profil chargée dans la popin (`/profil/jeu`)
+ * @property {boolean} entete - En-tête commun (#704) au lieu des deux coins
+ * @property {string} nom - Nom montré dans l'en-tête : celui de l'étape
+ * @property {boolean} confirmer - Accueil et retour demandent un appui maintenu : une partie est en cours
  * @property {string|null} urlCredits - Crédits du jeu sur le portail (#614) ; null : lien masqué (borne partagée)
  */
 
@@ -88,6 +91,10 @@ export const NOTIFICATIONS_MAX = 5;
  * - **Écran du musée** (#5, `api.poste.actif`) : « Terminer », toujours visible près du retour au portail, ferme la session du joueur et
  *   ramène à l'accueil de l'écran. Ni « Mon profil » ni « Ce n'est pas moi » : l'écran est public.
  *
+ * **En-tête commun** (#704, `afficher({ entete: true })`) : à la place des deux coins, une barre en haut de la page, la même que sur
+ * le portail : accueil, retour, nom de l'étape, XP et profil. Le jeu commence dessous (`--nv-entete-place` du thème) et dit où
+ * il en est par {@link Bandeau#ecran}. Sans cette option (jeu construit avant), les deux coins ne changent pas.
+ *
  * Chaque nouvelle médaille est célébrée brièvement sous l'avatar, et un « +N XP » s'envole de l'avatar (animations
  * réduites si le visiteur le demande). Les notifications sont annoncées aux lecteurs d'écran (`aria-live`).
  *
@@ -100,7 +107,7 @@ export const NOTIFICATIONS_MAX = 5;
  *
  * @class
  * @example
- * api.bandeau.afficher();                       // une fois la configuration chargée (sauf `bandeau: false`)
+ * api.bandeau.afficher({ entete: true });       // une fois la configuration chargée (sauf `bandeau: false`)
  * api.bandeau.notifier({ texte: 'Bonus débloqué', type: 'recompense', icone: '★' });
  * api.bandeau.afficher({ avantPortail: () => api.memoire.ecrire(etat) }); // avant le retour au portail
  * api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // jeu qui s'ouvre sans joueur
@@ -127,8 +134,12 @@ export class Bandeau {
             notifications: [], annonce: null, nouveau: false, animer: [], gains: { xp: 0 }, celebration: null, deconnexion: false,
             portail: true, depart: false, pleinEcranPossible: false, pleinEcranActif: false, panneauOuvert: false, urlProfil: '',
             profilOuvert: false, urlProfilJeu: '', urlCredits: null, terminer: false, pasMoi: true,
-            choisirPseudo: false, seConnecter: false, creerCompte: false,
+            choisirPseudo: false, seConnecter: false, creerCompte: false, entete: false,
         };
+        /** Ce que le jeu dit de son écran (#704). @private */
+        this.ecranDuJeu = { nom: null, enPartie: null, retour: null };
+        /** Retour propre à un écran d'entrée en partie (saisie du code, salle…), posé par sa vue. @private */
+        this.retourEntree = null;
         this.fenetre = options.fenetre || null;
         this.celebrations = [];
         this.minuteurCelebration = null;
@@ -153,6 +164,9 @@ export class Bandeau {
             notifications: this.courant.notifications.map(n => ({ ...n })),
             animer: [...this.courant.animer],
             gains: { ...this.courant.gains },
+            nom: this.nom(),
+            urlLogo: `${this.base()}/theme/logo.svg`,
+            confirmer: this.confirmer(),
         };
     }
 
@@ -164,6 +178,8 @@ export class Bandeau {
      * @param {Document} [options.document] - Document (tests, iframe)
      * @param {function(): void} [options.apresPasMoi] - Après « Ce n'est pas moi » (joueur déconnecté) : par défaut
      *        l'interactif est rechargé, ce qui le fait repartir de zéro (pseudo à saisir en borne, connexion sinon)
+     * @param {boolean} [options.entete=false] - En-tête commun (#704) au lieu des deux coins : le jeu lui laisse `--nv-entete-place`
+     *        en haut de la page
      * @param {boolean} [options.portail=true] - Bouton « retour au portail » (maintenir 1,5 s pour confirmer)
      * @param {boolean} [options.pleinEcran=true] - Bouton plein écran (masqué si l'appareil ne le permet pas)
      * @param {function(): (void|Promise<void>)} [options.avantPortail] - Appelé avant le retour au portail (enregistrer
@@ -178,6 +194,7 @@ export class Bandeau {
         this.avantPortail = typeof options.avantPortail === 'function' ? options.avantPortail : null;
         this.avantConnexion = typeof options.avantConnexion === 'function' ? options.avantConnexion : this.avantPortail;
         this.courant.portail = options.portail !== false;
+        this.courant.entete = options.entete === true;
         const surPoste = this.api.poste?.actif === true;
         this.courant.pasMoi = !surPoste;
         this.courant.urlProfil = surPoste ? null : this.urlProfil();
@@ -191,6 +208,9 @@ export class Bandeau {
         this.api.theme?.completer(doc);
         this.vue = this.fabriqueVue({
             document: doc,
+            entete: this.courant.entete,
+            accueil: () => this.partir(`${this.base()}/`),
+            retour: () => this.retour(),
             pasMoi: () => this.pasMoi(),
             terminer: () => this.api.poste.terminer(),
             portail: () => this.retourPortail(),
@@ -211,6 +231,10 @@ export class Bandeau {
             const recevoir = (event) => this.recevoirMessage(event);
             fenetre.addEventListener('message', recevoir);
             this.arrets.push(() => fenetre.removeEventListener('message', recevoir));
+            // Page retrouvée telle quelle par Précédent : les boutons de départ servent de nouveau
+            const revenir = (event) => { if (event.persisted) this.changer({ depart: false }); };
+            fenetre.addEventListener('pageshow', revenir);
+            this.arrets.push(() => fenetre.removeEventListener('pageshow', revenir));
         }
         this.parties.forEach((_, partie) => this.brancherPartie(partie));
         this.rendre();
@@ -335,11 +359,73 @@ export class Bandeau {
      * (`avantPortail`, attendu 2 s au plus, jamais bloquant), puis ouvre {@link Bandeau#urlPortail}.
      * @returns {Promise<void>}
      */
-    async retourPortail() {
+    retourPortail() {
+        return this.partir(this.urlPortail());
+    }
+
+    /** Quitte le jeu pour `url`, une fois le jeu prévenu. @private */
+    async partir(url) {
         if (this.courant.depart) return;
         this.changer({ depart: true });
         await this.prevenirJeu(this.avantPortail);
-        this.naviguer(this.urlPortail());
+        this.naviguer(url);
+    }
+
+    /**
+     * Ce que montre le jeu, pour l'en-tête commun (#704). Chaque champ absent garde sa valeur ; `null` rend celle par défaut.
+     *
+     * @param {Object} ecran
+     * @param {string|null} [ecran.nom] - Nom affiché (par défaut, celui de l'étape, sinon de l'interactif)
+     * @param {boolean|null} [ecran.enPartie] - Vrai : accueil et retour demandent un appui maintenu. Par défaut, d'après les parties
+     *        `api.multijoueur` de la page ; sans aucune partie, vrai par prudence
+     * @param {function(): (void|boolean)} [ecran.retour] - Retour à l'écran précédent du jeu (choix du niveau…) ; par défaut, ou
+     *        si elle rend `false`, la page du jeu sur le portail
+     *
+     * @example
+     * api.bandeau.ecran({ enPartie: false, retour: null });               // choix du niveau
+     * api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() }); // en jeu
+     */
+    ecran(ecran = {}) {
+        const { nom, enPartie, retour } = { ...this.ecranDuJeu, ...ecran };
+        this.ecranDuJeu = {
+            nom: typeof nom === 'string' && nom.trim() ? nom.trim() : null,
+            enPartie: typeof enPartie === 'boolean' ? enPartie : null,
+            retour: typeof retour === 'function' ? retour : null,
+        };
+        this.changer({});
+    }
+
+    /** Nom montré dans l'en-tête. @private */
+    nom() {
+        return this.ecranDuJeu.nom || this.api.contexte?.etape?.titre || this.api.contexte?.interactif?.libelle
+            || this.api.configuration?.manifest?.libelle || '';
+    }
+
+    /** Accueil et retour à confirmer ? Toujours avec les deux coins. @private */
+    confirmer() {
+        if (!this.courant.entete) return true;
+        if (this.ecranDuJeu.enPartie !== null) return this.ecranDuJeu.enPartie;
+        const parties = [...this.parties.keys()];
+        return parties.length === 0 || parties.some(p => p.etat().etape === 'en_cours');
+    }
+
+    /**
+     * Page du jeu sur le portail (#704), d'où il a été lancé ; à défaut {@link Bandeau#urlPortail}.
+     * @returns {string}
+     */
+    urlFiche() {
+        const adresse = String(this.api.contexte?.etape?.adresse ?? '');
+        return /^(\/[\w-]+){4}$/.test(adresse) ? `${this.base()}${adresse}` : this.urlPortail();
+    }
+
+    /**
+     * Bouton « retour » de l'en-tête (#704) : écran d'avant dans le jeu ({@link Bandeau#ecran}), sinon la page du jeu sur le portail.
+     * @returns {void|Promise<void>}
+     */
+    retour() {
+        const local = this.retourEntree || this.ecranDuJeu.retour;
+        if (local && local() !== false) return undefined;
+        return this.partir(this.urlFiche());
     }
 
     /** Prévient le jeu avant de quitter la page : attendu 2 s au plus, jamais bloquant. @private */
@@ -504,7 +590,10 @@ export class Bandeau {
      */
     suivrePartie(partie) {
         if (!this.parties.has(partie)) this.parties.set(partie, null);
-        if (this.vue) this.brancherPartie(partie);
+        if (this.vue) {
+            this.brancherPartie(partie);
+            this.changer({}); // l'appui maintenu dépend des parties (#704)
+        }
         return () => {
             const arret = this.parties.get(partie);
             if (arret) arret();

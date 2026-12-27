@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
-    TANGAGE_MAX, TANGAGE_MIN, directionRecul, lisserMontee, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, reculDepart, reculLibre, suivreRecul, visee,
+    RECUL_JOUEUR, TANGAGE_JOUEUR, TANGAGE_MAX, TANGAGE_MIN, directionRecul, lisserMontee, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, reculDepart, reculLibre, suivreRecul, visee,
 } from '../src/logique/camera.js';
 import { ecartAngle, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { RACCORD_MAX, TANGAGE_DRONE, cercleDuTour, creerDrone, vueDeDrone } from '../src/logique/drone.js';
@@ -67,7 +67,7 @@ for (const ville of villes) {
             const drone = creerDrone();
             let lacet = 0;
             let montee = 0;
-            let recul = reculDepart(5);
+            let recul = reculDepart(RECUL_JOUEUR);
             let images = 0;
             let bonnes = 0;
             let avant = null;
@@ -77,8 +77,8 @@ for (const ville of villes) {
                 const joueur = { ...aBord(b, placeABord(0, gabarit.places)), y: y + gabarit.plancher, angle: b.angle };
                 const pas = drone.pas({ reste: 0, aBord: true, commande: { x: 0, y: 0, intensite: 0 }, lacet, angle: b.angle, dt, degagee: () => false });
                 lacet = pas.lacet;
-                const vue = { lacet, tangage: 0.35 };
-                const plane = vueDeDrone(vue, 5, pas.part);
+                const vue = { lacet, tangage: TANGAGE_JOUEUR };
+                const plane = vueDeDrone(vue, RECUL_JOUEUR, pas.part);
                 vue.tangage = plane.tangage;
                 const mobiles = [toitDuBateau({ ...b, y }, gabarit.toit)];
                 montee = lisserMontee(montee, monteeVoulue(visee(joueur), vue, plane.distance, obstacles, mobiles), dt);

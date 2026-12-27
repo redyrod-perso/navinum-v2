@@ -122,7 +122,11 @@
     --nv-coins-marge: 8px;
     --nv-joystick-taille: 128px;
 
+    /* En-tête commun (#704) : la page d'un interactif commence dessous */
+    --nv-entete-hauteur: 60px;
+    --nv-entete-place: calc(var(--nv-entete-hauteur) + env(safe-area-inset-top));
 }
+@media (orientation: landscape) and (max-height: 500px) { :root { --nv-entete-hauteur: 52px; } }
 
 /* Schéma de couleurs (contrôles, barres de défilement) : seulement pour ce qui utilise le thème (`.nv`), pour qu'une
    page qui charge la feuille sans l'activer (coins #427 dans un interactif au design propre) garde ses couleurs. */
@@ -376,6 +380,40 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
     background: var(--nv-recompense); border: 2px solid var(--nv-fond);
 }
 .nv-coin__pastille[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- En-tête commun (#704)
+   La même barre sur le portail (page d'un jeu) et dans les interactifs (`api.bandeau.afficher({ entete: true })`) : accueil, retour,
+   nom (coupé par « … »), plein écran (page couchée), XP, profil. Les boutons sont ceux des coins, sans leur fond. */
+.nv-tete {
+    position: fixed; z-index: 1000; inset: 0 0 auto; box-sizing: border-box; height: var(--nv-entete-place);
+    display: flex; align-items: center; gap: var(--nv-esp-1);
+    padding: env(safe-area-inset-top) calc(var(--nv-esp-2) + env(safe-area-inset-right)) 0 calc(var(--nv-esp-2) + env(safe-area-inset-left));
+    background: linear-gradient(color-mix(in srgb, var(--nv-fond-profond) 95%, transparent), color-mix(in srgb, var(--nv-fond-profond) 80%, transparent));
+    color: var(--nv-texte); font-family: var(--nv-police); line-height: 1.2;
+}
+.nv-tete__nom { flex: 1; min-width: 0; padding-inline: var(--nv-esp-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--nv-graisse-forte); }
+.nv-tete__xp { flex: none; white-space: nowrap; }
+.nv-tete__connexion {
+    flex: none; min-height: 44px; padding: 0 var(--nv-esp-3); border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon);
+    background: transparent; color: var(--nv-texte); font: inherit; font-size: var(--nv-taille-petite); font-weight: var(--nv-graisse-forte); white-space: nowrap; cursor: pointer;
+}
+.nv-tete__connexion:hover { background: var(--nv-surface-haute); }
+.nv-tete__connexion:focus-visible { outline: none; box-shadow: var(--nv-focus); }
+.nv-tete [hidden] { display: none; }
+.nv-tete > .nv-coins { position: relative; inset: auto; z-index: auto; flex: none; flex-direction: row; align-items: center; }
+.nv-tete .nv-coin { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.nv-tete .nv-coin:not(.nv-coin--avatar, .nv-coin--retour, :hover, :focus-visible, .nv-coin--maintenu) { background: transparent; }
+.nv-tete .nv-coin--retour { background: var(--nv-surface); }
+.nv-tete .nv-coin:focus-visible { box-shadow: var(--nv-focus); }
+.nv-coin__logo { width: 28px; height: 28px; pointer-events: none; }
+/* Le même bouton plein écran : dans la barre sur une page couchée, dans le panneau du profil debout */
+.nv-tete .nv-coin--terminer:not([hidden]) ~ .nv-coin--plein-ecran:not([hidden]) { display: grid; }
+@media (orientation: portrait) {
+    .nv-tete .nv-coin.nv-coin--plein-ecran.nv-coin--plein-ecran.nv-coin--plein-ecran.nv-coin--plein-ecran { display: none; }
+    .nv-tete:has(.nv-coin--terminer:not([hidden])) .nv-tete__xp { display: none; } /* reste dans le panneau */
+}
+@media (orientation: landscape) { .nv-profil .nv-profil__plein-ecran { display: none; } }
+/* Écrans communs d'entrée : sous l'en-tête, dont le retour remplace le leur */
 
 /* Panneau du profil, sous l'avatar */
 .nv-profil {
@@ -794,6 +832,21 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
     .nv-entree__qr { width: min(45%, 100dvh - 4 * var(--nv-esp-4)); }
     .nv-entree__qr-texte { flex: 1; min-width: 0; justify-content: center; }
     .nv-entree__pastille--grande { width: 52px; height: 52px; font-size: 1.4rem; }
+}
+/* Sous l'en-tête commun (#704) : plus de bandes sur les côtés, et son retour remplace celui de l'écran */
+/* `--nv-entree-haut: 0px` : le jeu a déjà laissé la place de l'en-tête au-dessus de l'écran */
+.nv-avec-entete .nv-entree {
+    --nv-entree-place: var(--nv-entree-haut, var(--nv-entete-place));
+    min-height: calc(100dvh - var(--nv-entete-place) + var(--nv-entree-place)); padding-top: calc(var(--nv-entree-place) + var(--nv-esp-3));
+}
+.nv-avec-entete .nv-entree__retour { display: none; }
+.nv-avec-entete .nv-entree__ligne-titre { margin-left: 0; }
+@media (orientation: landscape) and (max-height: 500px) {
+    .nv-avec-entete .nv-entree {
+        padding: calc(var(--nv-entree-place) + var(--nv-esp-2)) calc(var(--nv-esp-4) + env(safe-area-inset-right))
+            var(--nv-esp-2) calc(var(--nv-esp-4) + env(safe-area-inset-left));
+    }
+    .nv-avec-entete .nv-entree__col--joueurs { max-height: calc(100dvh - var(--nv-entete-place) - 2 * var(--nv-esp-2)); }
 }
 @media (orientation: landscape) and (max-height: 380px) {
     .nv-entree--choix .nv-entree__texte, .nv-entree--reprise .nv-entree__texte, .nv-entree--ailleurs .nv-entree__texte { font-size: var(--nv-taille-petite); }

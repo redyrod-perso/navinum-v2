@@ -3,7 +3,7 @@
 {# La page est elle-même la fenêtre de connexion : pas de popin par-dessus #}
 {% block popin_connexion %}{% endblock %}
 {# Ni « Se connecter » dans l'en-tête : il y ramènerait (#688). Écran du musée : l'invitation à passer son badge reste #}
-{% block bouton_connexion %}{% if poste_courant() %}{{ parent() }}{% endif %}{% endblock %}
+{% block outils_entete %}{% include 'portail/_entete_outils.html.twig' with { poste: poste_courant(), connexion: poste_courant() is not null } only %}{% endblock %}
 {% block contenu %}
 {# Présentée comme la popin (#317) : une fenêtre avec un bouton Fermer qui ramène à la page d'où l'on vient #}
 <section class="portail-feuille" aria-labelledby="portail-connexion-titre">

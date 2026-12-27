@@ -84,7 +84,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Session du joueur expirée, page restée ouverte | rien à faire : la librairie la reprend en silence et rejoue l'appel (0.106.0, #671). Si c'est impossible, elle affiche « Ta session a expiré » : voir « Session expirée » |
 | Joueur connecté par le portail, en place sur un écran du musée, ou pseudo saisi sur une borne | `api.auth.exigerJoueur()` / `api.auth.joueurDeBorne()` / `api.auth.connecter({ pseudo, memoriser: false })` |
 | Fin de partie d'un joueur de l'écran du musée : « Rejouer » et « Terminer » | `api.poste.terminer()` (`src/ecrans/fin.js`, #5) |
-| Coins Navinum (portail et plein écran à gauche ; avatar, profil, « Ce n'est pas moi » à droite) | `api.bandeau.afficher()` |
+| En-tête commun (accueil, retour, nom de l'étape, XP, profil) | `api.bandeau.afficher({ entete: true })` |
 | Commande générale du jeu (bascule « Règles ») dans l'écran du jeu ; score façon arcade | bouton du jeu ; classes `nv-arcade`, `api.arcade.formaterScore()` |
 | Mémoire du joueur d'une partie à l'autre (record) | `api.memoire.lire()` / `ecrire()` |
 | Partie de groupe : créateur, démarrage commun, temps réel ; retour après un rechargement | `api.multijoueur.partie()`, `demarrer`, `partie.reprendre()` |
@@ -113,7 +113,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.texte` | **Textes mis en forme** écrits par le musée (#578, 0.85.0) : gras, italique, listes, images de la médiathèque, mots variables | `afficher(element, texte, { variables })`, `rendre(texte, options)` ; jamais `innerHTML` ; voir [ci-dessous](#textes-mis-en-forme-apitexte-0850-578) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `joueurDeBorne()` (0.98.0), sinon `connecter({ pseudo, memoriser: false })` et `deconnecter()` en fin de partie ; `genre()` (0.103.0) : voir « Genre du joueur » ; `allerSeConnecter()` (0.104.0) : voir « Un jeu qui s'ouvre sans joueur » |
 | `api.poste` | **Écran du musée** (#5, 0.98.0), où un joueur est peut-être déjà en place (badge) | `actif`, `terminer()`, `surFermeture(rappel)`, `signalerActivite()` ; voir [ci-dessous](#écran-du-musée-apiposte-0980-5) |
-| `api.bandeau` | **Coins Navinum** (#427), en surimpression : retour au portail et plein écran à gauche ; à droite l'avatar, qui ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi », « Crédits ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ avantPortail })`, `notifier({ texte })` ; le jeu garde libres les coins du haut |
+| `api.bandeau` | **En-tête commun** (#704), le même que sur le portail : accueil, retour, nom de l'étape, XP et avatar (« Se connecter » sans joueur) ; l'avatar ouvre le panneau du profil (XP, médailles, dernières notifications, « Mon profil » en popin au-dessus du jeu, « Ce n'est pas moi », « Crédits ») ; pastille dorée quand il y a du nouveau ; gains animés | `afficher({ entete: true, avantPortail })`, `ecran({ nom, enPartie, retour })`, `notifier({ texte })` ; le jeu commence sous l'en-tête (`--nv-entete-place`) |
 | `api.commandes` | **Clavier et joystick communs** (#427) : flèches, ZQSD, WASD, Entrée ; joystick tactile à droite, sous le pouce | `ecouter({ actif, onAction })` → `direction()`, `onChange()`, `arreter()` ; `NavinumAPI.commandes.directionCardinale(d)` |
 | `api.accessibilite` | **Lecteurs d'écran et clavier** (#454) : annonces `aria-live`, y compris sous un `<dialog>` modal ; focus gardé dans un panneau puis rendu | `annoncer(texte)`, `pieger(panneau, { echap })` → `liberer()` ; liste de contrôle : [Accessibilité](#accessibilité--liste-de-contrôle-de-la-recette-454) |
 | `api.arcade` | **Score façon arcade dans le jeu** (#427) : chiffres à largeur fixe, vies en cœurs | `creer(parent, { vies })` → `score(n)`, `vies(r)` ; `formaterScore(n)` |
@@ -129,7 +129,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 | `api.erreurs` | Messages d'erreur prêts à afficher | `decrire(err)` → `{ titre, message, action }` |
 | `api.incidents` | **Erreurs remontées au serveur** (#546, 0.76.0) : les erreurs de la librairie (API, temps réel) partent **sans rien faire** ; une erreur propre au jeu se signale | `signaler(err, { module, code })`, `ignorer(code)` ; page quittée, partie finie relancée et débit dépassé ne remontent pas (0.99.0, #628) ; voir ci-dessous |
 | **`NavinumAPI.avatar`** | **Avatar dessiné du joueur** (#404), sans image ni ressource en ligne | voir ci-dessous |
-| `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité). Un jeu qui affiche lui-même les nombres (`api.presence.suivre(lieu, callback)`) les reçoit aussi au retour sur l'onglet puis chaque minute (#537) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
+| `api.presence` | **« En ce moment »** du portail (#400, 0.59.0) : le jeu compte parmi les « joueurs en ce moment » **sans rien faire** (dès `api.configuration.charger()`, jusqu'à la fermeture de la page ; la déconnexion le recompte sans identité), à l'**étape** de son lancement. Page cachée plus de 2 minutes : il ne compte plus, puis recompte dès qu'elle redevient visible ; la partie en cours n'est pas touchée (#703, 0.113.0). `nombres.etapes` ne compte jamais le visiteur lui-même. Un jeu qui affiche lui-même les nombres (`api.presence.suivre(lieu, callback)`) les reçoit aussi au retour sur l'onglet puis chaque minute (#537) | rien à appeler ; `new NavinumAPI({ presence: false })` pour ne pas compter (page de test, écran d'attente) |
 
 ### Entrée en partie à plusieurs : écrans communs (`api.multijoueur.entree`, 0.58.0, #426)
 
@@ -1066,7 +1066,7 @@ joueur = await api.auth.connecter({ pseudo });              // « Jouer » : inv
 api.auth.allerSeConnecter({ rubrique: 'compte' });          // « J'ai déjà un compte » : portail, puis retour ici
 
 // Panneau du profil (0.105.0) : le même panneau du jeu, et l'état gardé avant de partir se connecter
-api.bandeau.afficher({ avantConnexion: sauver });
+api.bandeau.afficher({ entete: true, avantConnexion: sauver });
 api.bandeau.proposerPseudo(() => ouvrirMonPanneauPseudo()); // quand le jeu est prêt ; null pour le retirer
 ```
 
@@ -1188,15 +1188,25 @@ jeu sans lecteur : `new NavinumAPI({ lecteurBadge: false })`. Un visiteur ne voi
 
 **Exemple** : la dernière énigme du modèle (`interactifs/modele/src/jeu/reponse.js` et `src/ecrans/jeu.js`).
 
-### Coins Navinum, score et commandes du jeu (`api.bandeau`, 0.60.0, #427)
+### En-tête commun, score et commandes du jeu (`api.bandeau`, 0.114.0, #704)
 
-Objectif : **la plus grande place possible pour le plateau**, en portrait comme en paysage. Navinum ne garde que
-deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
+Le visiteur garde le **même en-tête** de l'exposition au jeu : accueil, retour, nom de l'étape, XP, profil. Tout ce qui concerne la partie est
+**dans le jeu**, dessous.
 
-- **Coin gauche** : retour au portail (appui maintenu) et plein écran (masqué sur iPhone, qui ne le permet pas).
-  Au retour (ce bouton, `api.bandeau.retourPortail()` ou Précédent), le portail montre lui-même les XP et médailles de la
+```javascript
+api.bandeau.afficher({ entete: true });
+api.bandeau.ecran({ enPartie: false, retour: null });                 // écran de choix : un appui ramène à la page du jeu
+api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() }); // en jeu : appui maintenu, retour au choix du niveau
+```
+
+- **Rien à dire** pour un jeu en parties (`api.multijoueur`) : l'en-tête sait si la partie est en cours, et le retour des écrans d'entrée est
+  fait. `ecran()` sert à un jeu qui a un écran avant le jeu (niveau, scène) ou qui se joue sans partie. Exemple : WorldTrip 0.109.0. Une
+  fonction `retour` qui rend `false` laisse l'en-tête ouvrir la page du jeu.
+- **Nom** : celui de l'étape (Admin › Parcours), coupé par « … » s'il est long. Ne répétez pas un autre titre juste dessous.
+- **Accueil et retour** : pendant une partie, appui maintenu 1,5 s ; ailleurs, un appui.
+  Au retour (`api.bandeau.retour()`, `api.bandeau.retourPortail()` ou Précédent), le portail montre lui-même les XP et médailles de la
   partie sur la scène du jeu (#602) : rien à faire dans le jeu, sinon envoyer ses événements **avant** de quitter la page.
-- **Coin droit** : l'avatar du joueur. Il ouvre le panneau du profil : pseudo, XP, médailles et niveau, les 5 dernières
+- **XP et avatar** du joueur (« Se connecter » sans joueur). L'avatar ouvre le panneau du profil : pseudo, XP, médailles et niveau, les 5 dernières
   notifications (gains, arrivées et départs, points des autres, fin de partie), lien « Mon profil », « Ce n'est pas
   moi », « Crédits ». Une **pastille dorée** signale du nouveau ; rien ne s'affiche en bulle par-dessus le jeu (les notifications
   sont annoncées aux lecteurs d'écran). Échap ou un toucher ailleurs referme le panneau.
@@ -1221,13 +1231,14 @@ deux coins flottants ; tout ce qui concerne la partie est **dans le jeu**.
 
 **Ce que fait le jeu** :
 
-- **Laisser libres les deux coins du haut** : `--nv-coins-taille` (44 px) + `--nv-coins-marge` (8 px), encoche comprise
-  (`env(safe-area-inset-*)`) ; sur téléphone en paysage, le coin gauche est en colonne : laisser libre une bande à
-  gauche. Exemple complet (score arcade, progression sous le plateau, joystick, places réservées, portrait et
+- **Commencer sous l'en-tête** : `padding-top: var(--nv-entete-place)` sur la page du jeu (60 px, 52 px sur un téléphone couché, encoche
+  comprise), et `100dvh - var(--nv-entete-place)` dans les calculs de hauteur. Rien à réserver sur les côtés. Un écran d'entrée commun
+  placé dans une page qui a déjà cette marge : `--nv-entree-haut: 0px`. Exemple complet (score arcade, progression sous le plateau, joystick, places réservées, portrait et
   paysage) : Dévoilement 1.14.0 ; jeux qui déplacent un personnage (joystick placé par le jeu) : Archives oubliées
   0.14.0, WorldTrip 0.7.0, La malle à ranger 0.9.0 ; jeu riche en texte (cartel, réponses et zone de retour à hauteur fixe) : Quiz 1.6.0 ;
-  outils rangés dans la bande des coins en paysage : 7 différences 1.6.0. Plus aucune marge n'est réservée sur `body` :
-  le plateau prend toute la page (`100dvh`).
+  outils rangés dans une bande à gauche en paysage : 7 différences 1.15.0. Aucune marge n'est réservée sur `body`.
+- **Jeu construit avant 0.114.0** : sans `entete: true`, il garde ses deux coins flottants (`--nv-coins-taille`, `--nv-coins-marge`) et sa
+  mise en page. Pour passer à l'en-tête : l'option, puis remplacer les réserves des coins par `--nv-entete-place`.
 - **Afficher son score façon arcade**, dans le jeu et sans bloc : chiffres à largeur fixe (`012480`), vies en cœurs.
   La largeur ne bouge pas quand le score monte.
 
@@ -1285,8 +1296,8 @@ Un jeu qui déclare une pause s'engage à ce qu'elle **arrête tout** et ne **do
   (un compte à rebours de quiz compris). Un temps mesuré à l'heure réelle (`performance.now()`) doit donc pouvoir être
   figé. Dévoilement le fait avec un petit module pur testé (`src/logique/chrono.js` : `pause()`, `reprendre()`,
   `restant()`).
-- **Voile opaque commun du thème**, `nv-voile-pause` : il couvre toute la page, sous les coins Navinum qui restent
-  utilisables. Il est opaque pour qu'on ne puisse pas mettre en pause et lire la question en
+- **Voile opaque commun du thème**, `nv-voile-pause` : il couvre toute la page, sous l'en-tête commun qui reste
+  utilisable. Il est opaque pour qu'on ne puisse pas mettre en pause et lire la question en
   attendant. Il porte un grand bouton ▶ (`nv-voile-pause__reprendre`, 56 px au moins), qui prend le focus. Le reste de
   l'écran devient `inert` : Tab n'atteint rien derrière le voile.
 - **Reprendre** : le bouton ▶, la touche **Échap**, ou le bouton Pause du jeu (tenu à jour : ▶ ou ⏸).
@@ -1371,7 +1382,7 @@ l'`id` des niveaux : ce qu'ils changent (contenu, indices, temps) est l'affaire 
 
 ```js
 const { config, manifest } = await api.configuration.charger();  // d'abord : lit le manifeste et les réglages
-const { niveaux, defaut, choix } = api.difficultes.proposes();   // niveaux : [{ id, nom, description, duree, details }]
+const { niveaux, defaut, choix } = api.difficultes.proposes();   // niveaux : [{ id, nom, description, duree, details, image? }]
 
 // Seul
 const niveau = choix ? await ecranNiveaux(niveaux, defaut) : defaut;
@@ -1807,7 +1818,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,
   compilez ses matières (`material.forceCompilationAsync(mesh)`) avant de la montrer et gardez l'ancienne à l'écran
   jusque-là : la bascule ne fige pas l'image. Compilez-les quelques-unes par image. Les morceaux éloignés peuvent passer en détail eux aussi, un
-  par un, une fois le joueur entré ; c'est la première chose à retirer si l'image ralentit (#683) (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
+  par un, une fois le joueur entré ; c'est la première chose à retirer si l'image ralentit (#683). Sur téléphone, découpez les
+  deux versions sur la même grille et choisissez carreau par carreau, les plus proches d'abord, jusqu'à un budget de triangles et d'appels de dessin
+  valable dans toutes les directions : rien ne change quand la caméra tourne (#715, `src/logique/dalles.js`). Ne chargez rien de plus si
+  `navigator.deviceMemory` est faible, si `navigator.connection.saveData` est vrai ou si la connexion est lente (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
   `interactifs/worldtrip`, #488).
 - **Des milliers d'obstacles** (#488) : rangez-les dans une grille (cases de quelques mètres) et ne testez, à chaque
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
@@ -1826,10 +1840,23 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     tenue, sinon le personnage court en rond (`src/logique/drone.js`). Et si le joueur la tourne, elle lui obéit.
   - **Un mouvement de caméra d'ambiance** (tour d'arrivée, #670) s'ajoute au réglage du joueur au lieu de le remplacer : un geste le passe
     à tout moment, sans saut ni direction fausse. Il attend que la scène soit visible et disparaît en mouvements réduits.
+  - **Montrer le décor, pas le sol** (WorldTrip 0.110.0, #713) : une caméra qui vise le personnage de haut coupe les toits. Relevez son regard sans la
+    déplacer : le personnage descend dans l'image. Testez les deux bords : haut de l'image à 15° au moins au-dessus de l'horizon, pieds visibles,
+    debout et couché. Un compagnon qui suit *derrière* le joueur sort alors de l'écran : faites-le marcher à côté,
+    et s'écarter quand la caméra tourne et que le joueur le cache.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
   la fonction qui traduit le joystick. Attendez une réponse stable (0,3 s) avant de l'afficher, puis ne la changez plus : elle clignoterait.
+- **Donner un fond à ses `<dialog>`** (WorldTrip, #710) : sans `background`, le navigateur met le sien, noir ou blanc, hors du thème. Une seule
+  fonction ouvre toutes les fenêtres, une seule règle CSS les habille, et un test le vérifie. Volet collé en bas avec un champ de saisie : le
+  clavier du téléphone le couvre, le remonter avec `visualViewport`.
+- **Enchaîner dans la même fenêtre** (WorldTrip, #712) : remplacez le contenu du `<dialog>` au lieu de le fermer et de le rouvrir. Mettez le
+  focus au titre, annoncez le nouveau contenu, et ignorez les touchers pendant une demi-seconde : un double toucher répondrait à la question
+  suivante. Un script de test doit attendre ce délai.
+- **Un menu qui ne coupe pas le jeu** (WorldTrip, #709) : une bulle près de son bouton, pas un `<dialog>` modal. Elle se ferme en touchant
+  ailleurs, avec Échap ou en rappuyant. Gardez l'ordre de la liste tant qu'elle est ouverte (rien ne bouge sous le doigt), retirez ce qui n'existe
+  plus, et ne donnez le focus à ses choix que si elle est ouverte au clavier.
 - **Accélérer une animation commune** (WorldTrip, #676) : écrivez une seule fois dans l'état partagé quand elle commence et quand elle finit, à
   `api.horloge` ; chacun calcule le reste. Une coupure de réseau ne laisse alors personne en route.
 - **Couper les sons** : un bouton visible, pas seulement un réglage du menu. Rendez le son muet (`muted`) au lieu de ne pas le jouer : il se
@@ -2154,6 +2181,39 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
+- **Fiche du portail** (`x-navinum.fiche`, #705, facultatif) : à la racine du `configSchema`, ce que le visiteur lit avant de jouer, une affiche
+  puis un chemin en pointillés. Le modèle en donne un exemple.
+
+  ```json
+  "x-navinum": { "fiche": {
+    "sousTitre": "vers 1880",
+    "duree": "De 15 à 45 min",
+    "texte": "Deux ou trois phrases.",
+    "image": { "fichier": "fiche/affiche.webp", "texteAlternatif": "Le port au lever du jour" },
+    "etapes": [{ "titre": "Le port", "texte": "Ce qu'on y fait.", "image": { "fichier": "fiche/port.webp", "texteAlternatif": "…" } }],
+    "arrivee": { "titre": "Ton carnet complet", "texte": "Ce que l'on gagne.", "image": { "fichier": "fiche/medaille.webp" } },
+    "niveaux": { "facile": { "texte": "Autour du port.", "image": { "fichier": "fiche/port.webp", "texteAlternatif": "…" } } },
+    "champ": "lieux.nom",
+    "versions": { "bordeaux": { "texte": "…", "etapes": [] } }
+  } }
+  ```
+
+  - Tout est facultatif, mais une étape et l'arrivée ont un `titre` (60 caractères) et un `texte` (240). `sousTitre` et `duree` : 40 ;
+    `texte` : 500, un retour à la ligne est gardé. 4 étapes au plus. **Texte simple** : une balise HTML est refusée.
+  - **Plusieurs contenus** : `champ` désigne le champ de la configuration qui dit lequel est joué (`theme`, ou `lieux.nom` à travers une liste ; jamais un champ `secret`, la fiche est publique) ;
+    `versions` donne une fiche par valeur. Ce qu'une version ne dit pas vient de la fiche commune ; ses `etapes` remplacent toute la liste.
+    Une étape de parcours qui réunit plusieurs contenus montre la fiche commune.
+  - **Niveaux de difficulté** (#706, si le jeu en déclare) : `niveaux` donne une phrase (200 caractères) et une image par niveau, pour le
+    contenu joué ; `api.difficultes.declaration()` et `proposes()` les rendent dans `description` et `image`. Sur une étape ou
+    l'arrivée, `niveau` la retire si le musée ne propose pas ce niveau, et `apres` y affiche « S'ouvre quand le niveau N est fini »
+    (N : rang de ce niveau dans la déclaration). Un identifiant inconnu : import refusé.
+  - **Retirer « S'ouvre quand… »** : garder `niveauxFinis: { "bordeaux": ["facile"] }` dans `api.memoire` (clé : la valeur du `champ`, `""`
+    sans `champ`). C'est la seule clé de la mémoire que Navinum lit ; facultative.
+  - Images : fichiers de `public/` du jeu, en chemin relatif, 600 Ko au plus (visez 200 Ko, WebP). Affiche : au moins 1 200 px de large, sujet au
+    centre, elle est coupée debout comme couchée. Un jeu externe (`url`) ne peut pas en livrer.
+  - Elle est lue avant la partie : pas de réponse dedans. Le musée peut remplacer chaque champ ; un nouvel import met à jour vos textes, jamais
+    les siens. Sans fiche : `synopsis`, `description` et image du jeu.
+  - Fiche mal formée ou fichier absent : import refusé, avec le champ en cause (`x-navinum.fiche.etapes[0].titre : …`).
 - **Scène du portail** (`x-navinum.scene`, #597, facultatif) : à la racine du `configSchema`, ce que le portail dessine
   pour les étapes de ce jeu. C'est une donnée : ni HTML, ni script, ni position.
 
@@ -2646,6 +2706,11 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
   - **Ombres d'instances** (`createInstance`, passants) : coûteuses en appels de dessin dans la carte d'ombre ;
     WorldTrip ne les fait pas porter.
   - Un disque d'ombre peint sous un personnage (crans légers) doit disparaître quand les vraies ombres sont là.
+  - **Ombre peinte = mélange, jamais une couleur de sol** (#714) : un disque opaque « un peu plus foncé que le sol » devient une tache
+    claire sur le premier sol plus sombre. Noir, sans lumière (`unlit`), opacité fondue dans les sommets ; une instance (`thinInstance`)
+    par personnage dans un seul maillage : un appel de dessin pour tous.
+  - **Sol lissé et sol dessiné** : une case de relief est dessinée en deux triangles ; l'interpolation bilinéaire s'en écarte jusqu'à 30 cm
+    en pente. Tout ce qui se voit se pose sur les triangles, les pieds comme les ombres (`hauteurAffichee()` de WorldTrip).
   - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
 - **Matières, eau et ambiances (#520, partie 3)** :
   - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par
@@ -2734,6 +2799,8 @@ mesurés à l'écran, et pas seulement les bords de l'écran.
 DOM, et le donner à tout ce qui guide (ligne à l'écran, repère, carte, personnage d'aide) : ils ne se contredisent plus. La phrase commence
 par un verbe et tient en deux lignes à 360 px : tester chaque étape des vraies données, et mesurer les phrases les plus longues au
 navigateur. Un texte qui guide est public : jamais plus précis que la consigne. Une aide proposée d'elle-même s'espace après chaque refus.
+Une phrase écrite dans la configuration (« Cherchons d'abord ce billet ») n'est dite que si l'objectif courant le demande encore, et une bulle
+disparaît quand son objectif change (#708) ; tester « déjà fait » sur chaque étape des vraies données.
 
 **Un guide à plusieurs** (WorldTrip, #691) : un personnage d'aide se calcule chez chaque joueur, sans rien envoyer. Seul ce qui fait avancer
 l'équipe va dans l'état partagé (`partie.etatPartage`), rattaché à l'épreuve et à l'étape en cours pour qu'une vieille information ne compte
@@ -2982,21 +3049,17 @@ hauteur manque le plus.
   - cartel et quiz, dont les boutons doivent rester atteignables en paysage ;
   - écran de fin ;
   - pause.
-- **Coins Navinum** (#427, autrefois bandeau #197) :
-  - deux coins flottants en haut, en portrait comme en paysage ; aucune marge réservée sur `body` ;
-  - sur téléphone en paysage, le coin gauche passe **en colonne** (0.61.0) : le jeu garde libre une bande à gauche de
-    `--nv-coins-taille` + 2 × `--nv-coins-marge` ;
-  - le jeu laisse libres ces deux coins (`--nv-coins-taille` + `--nv-coins-marge`, encoche comprise) ;
-  - **un jeu ne déplace pas les coins** (#538) : en paysage, portail en haut à gauche et plein écran juste dessous,
-    pendant la partie aussi ; le jeu range ses propres boutons (zoom, outils) ailleurs. Le modèle (1.5.1) laisse leur
-    bande en haut de l'écran de jeu (portrait, ordinateur) et sur les côtés en paysage ;
-  - le bouton **plein écran** du coin gauche est masqué là où l'appareil ne le permet pas (iPhone).
+- **En-tête commun** (#704, remplace les deux coins de #427) :
+  - une barre en haut, en portrait comme en paysage : le jeu commence dessous, avec `--nv-entete-place` (encoche comprise) ;
+  - **un jeu ne déplace pas l'en-tête** et ne le recouvre pas pendant la partie ; un panneau ou une popin modale peut passer devant ;
+  - **plein écran** : dans l'en-tête quand la page est couchée, dans le menu du profil debout ; masqué là où l'appareil ne le permet pas (iPhone) ;
+  - vérifier avec un nom d'étape très long, avec et sans compte.
 - **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
   812 × 375) et un vrai téléphone, au doigt.
 - **Exemples à reprendre** (#199) :
   - **modèle** (`interactifs/modele/src/styles.css`) : les deux media queries commentées ; en paysage, « Valider » à
     côté du champ, pour rester visible au-dessus du clavier du téléphone ;
-  - **7 différences** (1.6.0, #427 : score arcade, ligne d'annonce réservée, outils dans la bande des coins en
+  - **7 différences** (1.6.0, #427 : score arcade, ligne d'annonce réservée, outils dans une bande à gauche en
     paysage) : deux images qui se partagent la place restante, côte à côte en paysage et l'une sous l'autre
     en portrait, grâce aux *container queries*
     (`container-type: size` puis `width: min(100cqw, 100cqh * ratio)`). Le zoom agrandit l'image dans son cadre, qui
@@ -3007,16 +3070,16 @@ hauteur manque le plus.
     paysage, cartel à gauche et réponses en 2 × 2 à droite ; les longueurs de texte sont bornées dans le schéma
     (`maxLength`) pour tenir sur téléphone.
   - **Archives oubliées** (#321) : la salle et les actions d'équipe (indices, signaux, voix) sont deux zones d'une
-    grille, jamais l'une par-dessus l'autre : colonne opaque à droite en paysage (sous l'avatar des coins Navinum),
-    barre en bas en portrait, boutons de 56 px ; seuls le HUD (entre les coins, une ligne en paysage), le joystick
+    grille, jamais l'une par-dessus l'autre : colonne opaque à droite en paysage,
+    barre en bas en portrait, boutons de 56 px ; seuls le HUD (en haut de la salle, une ligne en paysage), le joystick
     commun (en bas à droite de la salle) et « Examiner » (en bas à gauche au toucher) restent en surimpression. En portrait sur téléphone, un écran « Tourne ton téléphone » qu'on peut
     ignorer (« Jouer quand même ») ; en plein écran, l'orientation est verrouillée en paysage par
     `api.pleinEcran.verrouillerOrientation('landscape')` là où l'appareil le permet (Android).
   - **La malle à ranger** (#346) : plateau en DOM (grille de cases, pions placés par variables CSS), qui tient dans
     la place restante grâce à deux *container queries* : le plateau (`container-type: size`) donne au cadre
     `width: min(100cqw, 100cqh * 8 / 11)`, et le cadre (`container-type: inline-size`) règle ses tailles de texte en
-    `cqw`. Portrait : une colonne, joystick commun dans sa zone à droite des messages et des outils ; paysage : bande des
-    coins Navinum, outils à gauche, plateau au centre, joystick à droite (colonne `auto`). Score de l'équipe façon
+    `cqw`. Portrait : une colonne, joystick commun dans sa zone à droite des messages et des outils ; paysage :
+    outils à gauche, plateau au centre, joystick à droite (colonne `auto`). Score de l'équipe façon
     arcade dans l'en-tête, un seul compteur déplacé entre le jeu et la pause (#427, 0.9.0). Les noms trop longs pour une case (pays des zones) passent dans une légende.
 - **Orientation** : un jeu qui se joue mieux en paysage le **propose** en portrait sans l'imposer, et peut verrouiller
   le paysage en plein écran (`api.pleinEcran.onChange(actif => actif && api.pleinEcran.verrouillerOrientation())`) ;

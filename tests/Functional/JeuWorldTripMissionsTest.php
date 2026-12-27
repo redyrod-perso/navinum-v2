@@ -102,7 +102,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $this->assertSame([
             'Les citrons de Menton ! Lis bien leur fiche avant de répondre.',
             'Rosa a l\'air inquiète… Écoute-la bien.',
-            'Un objet de ton carnet pourrait l\'aider. Lequel ?',
+            'Cherchons autour des étals : quelque chose doit pouvoir l\'aider.',
         ], array_column($mission['etapes'], 'replique'));
         foreach ($this->voyage['destinations'][0]['missions'][0]['etapes'] as $etape) {
             $bonnes = array_map(static fn (string $n): string => $etape['choix'][(int) $n - 1]['texte'] ?? $n, $etape['solution']);

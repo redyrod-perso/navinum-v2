@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    AIDE, CADENCE, COMPAGNON_PAR_DEFAUT, DUREE_REGARD, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
+    AIDE, A_COTE, CADENCE, COMPAGNON_PAR_DEFAUT, DUREE_REGARD, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
     faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition, reactionAuVerdict,
     direCote, ecarterBulle, montrerDirection, suiviAide, veilleDetour, veilleImmobile,
 } from '../src/logique/compagnon.js';
@@ -43,11 +43,11 @@ test('présent quand il est actif, seul comme à plusieurs (#691)', () => {
     assert.equal(compagnonPresent(null), false);
 });
 
-test('il apparaît derrière le joueur, sur un endroit libre, de préférence hors du champ de la caméra', () => {
+test('il apparaît à côté du joueur, ou derrière lui, sur un endroit libre, de préférence hors du champ de la caméra', () => {
     const joueur = { ...plan.depart, allure: 'repos' };
     const c = nouveauCompagnon(joueur, contexte);
     const d = distance(c, joueur);
-    assert.ok(d >= SUIVI.pres - 1e-6 && d <= SUIVI.loin + 1e-6, `à ${d} m`);
+    assert.ok(d >= Math.hypot(A_COTE.cote, A_COTE.devant) - 1e-6 && d <= SUIVI.loin + 1e-6, `à ${d} m`);
     assert.ok(!obstacles.some((o) => touche(c.x, c.z, 0.25, o)));
     // Derrière : à l'opposé de sa direction (angle 0 = vers +z)
     const p = pointDeReapparition({ x: 0, z: 8, angle: 0 }, contexte);
@@ -163,7 +163,7 @@ test('« Où aller ? » : il marche devant jusqu’à la cible, attend le joueur
     assert.equal(c.mode, 'suivre');
 });
 
-test('« Où aller ? » : cible inaccessible refusée ; « Rien, merci » arrête le guide', () => {
+test('« Où aller ? » : cible inaccessible refusée ; « Arrête-toi » arrête le guide', () => {
     const joueur = { x: 0, z: 8, angle: 0, allure: 'repos' };
     const c = nouveauCompagnon(joueur, contexte);
     // Au milieu de la fontaine, jamais à portée d'un endroit libre… si la portée est petite : on teste hors des limites

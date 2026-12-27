@@ -7,6 +7,7 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
 use App\Entity\Media;
+use App\Entity\MemoireJoueur;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
@@ -34,6 +35,7 @@ final class Portail
         private readonly AdressesMedias $adresses,
         private readonly XpService $xp,
         private readonly Scenes $scenes,
+        private readonly Fiches $fiches,
     ) {
     }
 
@@ -91,7 +93,7 @@ final class Portail
     }
 
     /**
-     * Textes alternatifs des images propres aux étapes (#650), pris dans la médiathèque en une seule requête.
+     * Textes alternatifs des images propres aux étapes (#650) et de leur fiche (#705), pris dans la médiathèque en une seule requête.
      *
      * @param list<Exposition> $expositions
      *
@@ -103,8 +105,10 @@ final class Portail
         foreach ($expositions as $exposition) {
             foreach ($exposition->getParcours() as $parcours) {
                 foreach ($parcours->getParcoursInteractifs() as $etape) {
-                    if (str_starts_with((string) $etape->getImage(), Media::DOSSIER_PUBLIC)) {
-                        $fichiers[] = substr($etape->getImage(), \strlen(Media::DOSSIER_PUBLIC));
+                    foreach ([(string) $etape->getImage(), ...array_values(Fiches::images($etape->getFiche()))] as $image) {
+                        if (str_starts_with($image, Media::DOSSIER_PUBLIC)) {
+                            $fichiers[] = substr($image, \strlen(Media::DOSSIER_PUBLIC));
+                        }
                     }
                 }
             }
@@ -140,31 +144,104 @@ final class Portail
                 'slug' => $p->getSlug(),
                 'libelle' => $p->getLibelle(),
                 'image' => $this->adresses->absolue($p->getImage()),
-                'etapes' => array_map(fn (ParcoursInteractif $pi) => [
-                    'id' => $pi->getId()->toRfc4122(),
-                    'slug' => $pi->getSlug(),
-                    'ordre' => $pi->getOrdre(),
-                    'titre' => self::titre($pi),
-                    'image' => $this->imageDEtape($pi, $textes),
-                    'scene' => $this->scenes->pourEtape($pi),
-                    'interactif' => [
-                        'id' => $pi->getInteractif()->getId()->toRfc4122(),
-                        'libelle' => $pi->getInteractif()->getLibelle(),
-                        'categorie' => $pi->getInteractif()->getCategorie(),
-                        'image' => $this->adresses->absolue($pi->getInteractif()->getLogo()),
-                        // Présentation au visiteur (#317) : texte court, texte complet et images de l'interactif
-                        'synopsis' => $pi->getInteractif()->getSynopsis(),
-                        'description' => $pi->getInteractif()->getDescription(),
-                        'images' => array_values(array_filter(array_map(
-                            fn (?string $image) => $this->adresses->absolue($image),
-                            [$pi->getInteractif()->getImage1(), $pi->getInteractif()->getImage2(), $pi->getInteractif()->getImage3()],
-                        ))),
-                    ],
-                    'joueurs' => self::joueurs($pi),
-                    'lancable' => null !== $pi->getInteractif()->getAdresseLancement(),
-                ], $etapes),
+                'etapes' => array_map(fn (ParcoursInteractif $pi) => $this->etape($pi, $textes), $etapes),
             ];
         }, $parcours);
+    }
+
+    /**
+     * Une étape, comme dans le catalogue.
+     *
+     * @param array<string, string> $textes voir `textesDesImages()`
+     *
+     * @return array<string, mixed>
+     */
+    public function etape(ParcoursInteractif $pi, array $textes = []): array
+    {
+        return [
+            'id' => $pi->getId()->toRfc4122(),
+            'slug' => $pi->getSlug(),
+            'ordre' => $pi->getOrdre(),
+            'titre' => self::titre($pi),
+            'image' => $this->imageDEtape($pi, $textes),
+            'scene' => $this->scenes->pourEtape($pi),
+            'interactif' => [
+                'id' => $pi->getInteractif()->getId()->toRfc4122(),
+                'libelle' => $pi->getInteractif()->getLibelle(),
+                'categorie' => $pi->getInteractif()->getCategorie(),
+                'image' => $this->adresses->absolue($pi->getInteractif()->getLogo()),
+                // Présentation au visiteur (#317) : texte court, texte complet et images de l'interactif
+                'synopsis' => $pi->getInteractif()->getSynopsis(),
+                'description' => $pi->getInteractif()->getDescription(),
+                'images' => array_values(array_filter(array_map(
+                    fn (?string $image) => $this->adresses->absolue($image),
+                    [$pi->getInteractif()->getImage1(), $pi->getInteractif()->getImage2(), $pi->getInteractif()->getImage3()],
+                ))),
+            ],
+            // Affiche et chemin de sa fiche (#705), déjà choisis entre le musée et le jeu
+            'fiche' => $this->fiches->pourEtape($pi, $textes),
+            'joueurs' => self::joueurs($pi),
+            'lancable' => null !== $pi->getInteractif()->getAdresseLancement(),
+        ];
+    }
+
+    /**
+     * De quoi présenter une étape du catalogue (`etape()`) sur la page de son exposition (#602, #705), sans nouvel appel.
+     * `titre` est coupé en deux pour l'affiche s'il finit par le sous-titre ; `longueur` et `mot` (son plus long mot) en règlent la
+     * taille. `description` est vide si elle répète `synopsis`, ou si la fiche a son texte. `affiche` : image de la fiche, sinon la
+     * première du jeu ; `images` : les autres images du jeu, quand il n'y a pas de chemin.
+     *
+     * @param array<string, mixed> $etape
+     *
+     * @return array{titre: string, affiche: array{titre: string, sousTitre: ?string, longueur: int, mot: int, image: ?array{adresse: string, texteAlternatif: string}}, parcours: ?string, lancable: bool, joueurs: ?string, duree: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>, chemin: array{etapes: list<array<string, mixed>>, arrivee: ?array<string, mixed>}}
+     */
+    public static function presentation(array $etape, ?string $parcours): array
+    {
+        $fiche = $etape['fiche'];
+        $synopsis = $fiche['texte'] ?? trim((string) $etape['interactif']['synopsis']);
+        $description = null === $fiche['texte'] ? trim((string) $etape['interactif']['description']) : '';
+        $images = null === $fiche['image'] && [] !== $etape['interactif']['images']
+            ? array_map(static fn (string $image): array => ['adresse' => $image, 'texteAlternatif' => ''], $etape['interactif']['images'])
+            : array_values(array_filter([$fiche['image'] ?? $etape['image']]));
+        $chemin = ['etapes' => $fiche['etapes'], 'arrivee' => $fiche['arrivee']];
+        [$titre, $sousTitre] = self::couperTitre($etape['titre'], $fiche['sousTitre']);
+
+        return [
+            'titre' => $etape['titre'],
+            'affiche' => [
+                'titre' => $titre,
+                'sousTitre' => $sousTitre,
+                'longueur' => mb_strlen($titre),
+                'mot' => max(array_map(mb_strlen(...), preg_split('/[\s-]+/u', $titre))),
+                'image' => $images[0] ?? null,
+            ],
+            'parcours' => $parcours,
+            'lancable' => $etape['lancable'],
+            'joueurs' => self::texteJoueurs($etape['joueurs']),
+            'duree' => $fiche['duree'],
+            'synopsis' => $synopsis ?: null,
+            'description' => $description === $synopsis ? null : ($description ?: null),
+            'images' => [] === $chemin['etapes'] ? \array_slice($images, 1) : [],
+            'chemin' => $chemin,
+        ];
+    }
+
+    /**
+     * Titre et sous-titre de l'affiche : le sous-titre n'est pas répété si le titre finit par lui.
+     *
+     * @return array{string, ?string}
+     */
+    private static function couperTitre(string $titre, ?string $sousTitre): array
+    {
+        if (null === $sousTitre || mb_strtolower($titre) === mb_strtolower($sousTitre)) {
+            return [$titre, null];
+        }
+        $debut = mb_substr($titre, 0, -mb_strlen($sousTitre));
+        if (mb_strtolower($debut.$sousTitre) === mb_strtolower($titre) && 1 === preg_match('/^(.*[^\s,:(–-])[\s,:–-]+$/u', $debut, $m)) {
+            return [$m[1], mb_substr($titre, -mb_strlen($sousTitre))];
+        }
+
+        return [$titre, $sousTitre];
     }
 
     /**
@@ -405,6 +482,9 @@ final class Portail
             $reprendre = null; // rejouée et terminée depuis
         }
 
+        $finis = array_map(static fn (MemoireJoueur $m): array => Fiches::niveauxFinis($m->getInteractif()->getId()->toRfc4122(), $m->getEtat()),
+            $this->em->getRepository(MemoireJoueur::class)->findBy(['visiteur' => $joueur]));
+
         return [
             'totalXp' => $totalXp,
             'xpParTypologie' => $this->xp->parTypologie($joueur->getId()),
@@ -413,6 +493,7 @@ final class Portail
             'etapesJouees' => \count($etapes),
             'etapes' => (object) $etapes,
             'reprendre' => $reprendre,
+            'niveauxFinis' => array_merge(...$finis), // étapes du chemin d'une fiche à ouvrir (#706)
         ];
     }
 

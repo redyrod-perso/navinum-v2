@@ -37,7 +37,7 @@ export const sansArticle = ({ nom }) => nom.replace(articleDe(nom)[0], '');
 
 /** Mots de l'interface pour un bateau d'un quai à l'autre ; ceux d'une ligne : MOTS_LIGNE (ligne.js). */
 export const MOTS_FERRY = Object.freeze({
-    monter: 'Monter à bord', rester: 'Rester à quai', passer: 'Passer la traversée', trajet: 'la traversée',
+    monter: 'Monter à bord', passer: 'Passer la traversée', trajet: 'la traversée',
     vehicule: 'Le bateau', complet: 'est complet', retour: 'attends son retour à quai', attend: 'attend à quai',
 });
 

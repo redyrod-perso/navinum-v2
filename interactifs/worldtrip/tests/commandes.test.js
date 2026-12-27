@@ -118,7 +118,7 @@ test('raccourcis : E, J, Échap partout ; Entrée et Tab seulement quand aucun b
     assert.equal(raccourciDe(touche('Escape', 'Escape'), false), 'menu');
     assert.equal(raccourciDe(touche('Enter', 'Enter'), true), 'interagir');
     assert.equal(raccourciDe(touche('Enter', 'Enter'), false), null); // Entrée active le bouton qui a le focus
-    assert.equal(raccourciDe(touche('Tab', 'Tab'), true), 'autour');
+    assert.equal(raccourciDe(touche('Tab', 'Tab'), true), 'lieux');
     assert.equal(raccourciDe(touche('Tab', 'Tab'), false), null); // Tab passe au bouton suivant
     assert.equal(raccourciDe(touche('Tab', 'Tab', { shiftKey: true }), true), null);
     assert.equal(raccourciDe(touche('KeyW', 'z'), true), null);

@@ -51,7 +51,7 @@ d'une œuvre (papier, typographie à empattements du système ; champs facultati
 de chaque question), les réponses de grandes étiquettes, minuteur circulaire, anecdote « Le savais-tu ? » après la
 réponse (champ **secret** `anecdote`, révélé avec le verdict), podium de fin (le premier au centre) ; paysage : cartel
 à gauche, réponses à droite. Détails et tailles : `interactifs/quiz/README.md`. **Ergonomie téléphone (1.6.0, #427,
-partie 3/4, maquette validée du 12/12)** : score façon arcade entre les coins Navinum (score, question, rang à
+partie 3/4, maquette validée du 12/12)** : score façon arcade sous l'en-tête commun (score, question, rang à
 plusieurs), temps en barre fine sous le score (à la place de l'anneau), et **places réservées** : le cartel prend la
 place restante (une ligne pour le surtitre, l'œuvre et la légende, l'énoncé coupé à 3 lignes), quatre réponses de
 hauteur fixe (2 lignes au plus ; 3 en 2 × 2 en paysage, l'une sous l'autre sous 700 px), une zone de retour toujours là
@@ -60,8 +60,10 @@ de l'image (mêmes dimensions) ou la place libre sous l'énoncé : après la ré
 Longueurs limitées par le schéma : énoncé 150 caractères, réponse 60.
 - Lobby multi-joueurs en temps réel (Mercure)
 - Sélection de thème
-- **Coins Navinum** (#427, autrefois bandeau #150, `api.bandeau`) : portail et plein écran en haut à gauche, avatar en
-  haut à droite (panneau du profil : XP, médailles, notifications du groupe ; « Mon profil » ouvre une popin au-dessus
+- **En-tête commun** (#704, `api.bandeau.afficher({ entete: true })`, à la place des deux coins de #427), dans tous les jeux et comme sur le
+  portail : accueil, retour, nom de l'étape (`etape.titre` du lancement), XP, avatar ou « Se connecter ». Le retour va à l'écran d'avant : jeu →
+  choix du niveau (WorldTrip, seul) → page du jeu → exposition ; pendant une partie, accueil et retour demandent un appui maintenu. Un jeu
+  construit avec une librairie plus ancienne garde ses deux coins. Avatar (panneau du profil : XP, médailles, notifications du groupe ; « Mon profil » ouvre une popin au-dessus
   du jeu, #542 ; « Crédits » ouvre la page des crédits du portail dans un nouvel onglet, #614) ; le score est affiché par le jeu (façon
   arcade, `api.arcade`) ; réglage `bandeau` (booléen, vrai par défaut) dans le manifeste du quiz et des 7 différences pour le
   désactiver. Le quiz (#234) et les 7 différences activent le thème sur `<body class="nv">`.
@@ -243,7 +245,7 @@ perdue quand plusieurs joueurs marquent en même temps. Parties sans activité d
 `/navinum/parties/{hachage interactif + nom}` (type `partie.etat`). Le module `Partie` le suit avec le jeton remis par
 `create`/`join`, relit l'état à chaque (re)connexion et suit la présence (`etat.presents`). Il n'y a plus de flux SSE
 tenu par PHP : aucun thread PHP n'est bloqué pendant une partie. **Présence du portail** (#400) : tout interactif
-chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/presence` avec son identifiant, pour les
+chargé par `api.configuration.charger()` s'abonne aussi au canal `/navinum/presence` avec son identifiant et son lancement (d'où l'étape, #703), pour les
 « joueurs en ce moment » du portail (voir `portail.md`, « En ce moment ») ; option `presence: false`. Les fichiers `public/interactifs/*`, `public/exemples/*`, `public/build/*` et `/config.js` sont servis avec
 `Cache-Control: no-cache` (revalidation par ETag) pour que les navigateurs prennent la nouvelle version après un
 déploiement ; seuls les fichiers à empreinte du build Vite (`assets/<nom>-<hash>.<ext>`) sont gardés un an
@@ -513,6 +515,8 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
   - `options.difficulte` reste une option libre : ni contrôlée, ni liée à ce niveau.
 - **Gamification** (#571) : variable `difficulte` des règles, niveau de la partie pour un événement de `scoreSession`,
   valeur déclarée et bornée aux niveaux du placement pour les autres. Détail : `docs/projet/gamification.md`.
+- **Phrase et image par contenu** (#706) : `x-navinum.fiche.niveaux`, réglable par étape ; transmises au lancement (`niveaux`), voir `kit-developpeur.md`,
+  « Fiche du portail ».
 - **Librairie** (#572) : `api.difficultes` applique à la configuration chargée les mêmes règles que `proposes()` et
   `defaut()` ci-dessus (à changer des deux côtés) ; `partie.regler({ difficulte, figer })`, `partie.figerDifficulte()`
   et `etat.difficulte`. Tests : `library.test.cjs` (#572).
@@ -880,9 +884,9 @@ sources React + Vite dans `interactifs/sept-differences/` (`npm run build`, voir
 construit : React est embarqué par Vite (plus d'unpkg ni de Babel dans le navigateur), la librairie et le thème restent
 servis par Navinum. La CI reconstruit et vérifie que le build publié correspond aux sources.
 
-- **Ergonomie téléphone** (1.6.0, #427, partie 3/4) : score façon arcade entre les coins Navinum (trouvées, temps qui
+- **Ergonomie téléphone** (1.6.0, #427, partie 3/4) : score façon arcade sous l'en-tête commun (trouvées, temps qui
   rougit sous 20 s, mauvais clics), une ligne d'annonce réservée (aucun saut quand un résultat s'affiche), outils (zoom,
-  indice) en boutons-icônes ronds : sous les images en portrait, dans la bande des coins à gauche en paysage. Le titre de
+  indice) en boutons-icônes ronds : sous les images en portrait, dans une bande à gauche en paysage. Le titre de
   la scène n'est plus affiché pendant la partie sur téléphone (il reste lu par les lecteurs d'écran).
 - **Écran de fin** (1.8.0, #453) : posé sur les images depuis la 1.14.0, après 1,5 s où elles restent seules ; « Revoir les
   différences » le replie (images et repères, zoom), « Voir mon résultat » le ramène (pas de
@@ -1152,8 +1156,8 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
 
 - **Ergonomie téléphone** (0.14.0, #427, partie 4/4) : déplacement par les commandes communes (`api.commandes`) ; le
   joystick du thème est placé par le jeu dans la salle, en bas à droite (la colonne d'actions reste libre) ;
-  « Examiner » passe en bas à gauche sur un écran tactile. HUD et « ? » entre les coins Navinum (en portrait,
-  « Objets : 2 / 5 ») ; en paysage, bande des coins à gauche et colonne d'actions sous l'avatar. Commandes propres au
+  « Examiner » passe en bas à gauche sur un écran tactile. HUD et « ? » en haut de la salle, sous l'en-tête commun (en portrait,
+  « Objets : 2 / 5 ») ; en paysage, colonne d'actions à droite. Commandes propres au
   jeu retirées (`src/interface/commandes.js`, `src/monde/commandes.js`).
 
 - Escape game coopératif en vue isométrique (spécifications : #254). **Phase 1** : une salle jouable en solo,
@@ -1278,8 +1282,8 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
 - **Ergonomie téléphone** (0.9.0, #427, partie 4/4) : la croix de 4 flèches laisse la place au joystick commun
   (`api.commandes`), placé par le jeu dans une zone réservée (à droite des messages et des outils en portrait, colonne
   de droite en paysage) : il ne couvre jamais le plateau. Un pas tout de suite, puis 5 par seconde tant qu'une
-  direction est tenue (`pasImmediat`, testé). Score de l'équipe façon arcade (`api.arcade`) dans l'en-tête, entre les
-  coins Navinum, un seul compteur pour la partie (jeu et pause) ; écrans d'accueil et de fin sous les coins.
+  direction est tenue (`pasImmediat`, testé). Score de l'équipe façon arcade (`api.arcade`) dans l'en-tête du jeu, sous
+  l'en-tête commun, un seul compteur pour la partie (jeu et pause).
 
 - `src/logique/monde.js` : grille, caisses, dockers ; règles de déplacement (marcher, échelles, chute, marche,
   poussée, chute des caisses, caisse lourde à deux dockers dans la seconde, heure du serveur en paramètre).
@@ -1401,7 +1405,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Ergonomie téléphone** (0.7.0, #427, partie 4/4) : déplacement par les commandes communes (`api.commandes`,
   Entrée laissée aux raccourcis du jeu) ; joystick fixe en bas à droite, hors de la scène, masqué pendant un
   panneau ; glisser n'importe où sur la scène tourne la caméra (avant : joystick sous le pouce dans la moitié gauche).
-  Bouton d'action en bas à gauche au toucher ; HUD entre les coins Navinum.
+  Bouton d'action en bas à gauche au toucher ; HUD sous l'en-tête commun (#704).
 - **Courir** (0.25.2, #515) : Maj au clavier ; au toucher, joystick poussé au-delà de 0,6 d'intensité (bouton presque
   à son arrêt), course à pleine vitesse (4,6 m/s contre 2,2 m/s en marche, animation `course`). Avant, l'intensité 1
   du clavier dépassait le seuil du joystick (0,95) : on courait toujours à l'ordinateur, et jamais au doigt sans sortir
@@ -1411,8 +1415,16 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   drone (0.71.0, `src/logique/drone.js`).
 - **Tour d'arrivée et véhicules (0.85.0, #670)** : à l'arrivée dans une ville, tour de drone à 360° qu'un geste passe ; à bord de tout
   véhicule, vue de drone derrière le joueur. Même module, rien en mouvements réduits (détails : README du jeu).
+- **Cadrage (0.110.0, #713)** : toits et ciel visibles derrière le joueur comme pendant le tour, un seul tour par arrivée, en 14 s, et Lou à
+  côté du joueur au lieu de derrière (détails : README du jeu).
 - **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
-  super course vers un endroit vide, une bulle partie de « Autour de moi » dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+  super course vers un endroit vide, une bulle partie du bouton de Lou dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+- **Conversation continue (0.113.0, #712)** : tant que la suite se passe avec le même personnage ou devant le même objet, elle glisse dans le
+  volet déjà ouvert ; sinon « J'y vais » le ferme et Lou part devant (`src/logique/conversation.js`, détails : README du jeu).
+- **Fenêtres en volet (0.112.0, #710)** : toutes passent par `ouvrirPanneau()` ; fond du thème, trait doré, volet du bas (écran debout) ou de la
+  droite (écran couché, ordinateur) ; carte, photo et tutoriel en grand. À l'écran, la croix est la seule façon de fermer.
+- **Un seul bouton pour Lou (0.111.0, #709)** : un appui la fait partir vers l'objectif et ouvre une bulle sans couper le jeu (« Arrête-toi », lieux
+  proches, indice) ; « Autour de moi » est retiré. La distance n'est plus que dans la ligne « À faire » (détails : README du jeu).
 - **Session expirée (0.88.0, #671)** : reprise en silence par la librairie ; si elle ne peut plus l'être, le voyage attend dans l'onglet et le
   joueur se reconnecte ou continue sans joueur (`sessionPerdue()`, `continuerSansJoueur()`).
 - **Trajet en véhicule et sons (0.87.0, #676)** : une barre fine du départ à l'arrivée (elle remplace « Continuer » et son rappel) ;
@@ -1427,11 +1439,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Partie 2/2** : Rosa, la marchande (une copie du personnage, à sa place derrière l'étal aux poissons) et son
   dialogue (réplique, 2 choix, 2 réponses) ; 2 objets à examiner (fiche : nom, dessin, texte) et à « Mettre dans le
   carnet » (`objets.glb`, un nœud par objet, caché une fois ramassé) ; repères jaunes en losange au-dessus des points
-  d'intérêt, qui grossissent à l'approche, avec l'étiquette « nom · distance » à portée (en contour, avec « Derrière ·
-  35 m » sur le plus proche, quand un bâtiment les cache : `src/logique/vue.js`) ; bouton d'action (« Parler »,
+  d'intérêt, qui grossissent à l'approche, avec leur nom tout près (en contour quand un bâtiment
+  les cache : `src/logique/vue.js` ; la distance est dans la ligne « À faire », #709) ; bouton d'action (« Parler »,
   « Examiner ») ; **carnet de voyage** (lieux visités, objets trouvés, cases « à trouver ») et réglages gardés par
-  **`api.memoire`** (sans joueur, il attend dans l'onglet jusqu'au pseudo demandé à la première mission ou au premier objet, #677) ; **« Autour de moi »**
-  (Tab) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
+  **`api.memoire`** (sans joueur, il attend dans l'onglet jusqu'au pseudo demandé à la première mission ou au premier objet, #677) ; **lieux proches**
+  (Tab, dans la bulle de Lou depuis #709) : liste des points avec leur distance, le personnage marche seul jusqu'à celui choisi (chemin A* sur une grille,
   testé) ; menu (Échap : qualité, vitesse de la caméra, axe vertical, mouvements réduits, couleur du personnage parmi
   les 6 `--nv-joueur-*`, aide). Panneaux en `<dialog>` modal ; eau teintée par le thème (le ciel et la brume viennent de la scène depuis #616).
   Configuration : nom, métier et textes du PNJ, nom et texte de chaque objet.
@@ -1451,7 +1463,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   tout (`lireVoyage()`) et ignore un élément invalide. **Point de sortie** de chaque scène (« Prendre le bateau »,
   « Suivre le chemin ») vers la destination suivante, puis son écran de chargement. **Carnet** de tout le voyage,
   rangé par destination ; mémoire **version 2** (objets identifiés par destination et emplacement, reprise à la
-  destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet « Autour de moi » de plusieurs étapes
+  destination en cours ; la version 1 du lot 1 est relue). Correctif : un trajet vers un lieu proche en plusieurs étapes
   n'est plus abandonné 1,5 s après la première (`suivreTrajet()`, testé dans chaque scène pleine).
 - **Lot 3, partie 1/2 (#392) : missions**, réglées dans l'admin (`destinations[].missions`, 0 à 3 par destination ; 4 depuis #493).
   Une mission est confiée par un PNJ de la destination (titre, introduction, conclusion) et compte 1 à 5 étapes jouées
@@ -1476,7 +1488,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   dans l'admin : numéros de choix et emplacements d'objets). Un mauvais objet est rendu (il reste dans le carnet) avec
   la réaction du PNJ (`reaction` par défaut, `reactions` par objet, publiques : à tous ou à aucun). **Repères de
   mission** : « ! » corail au-dessus d'un PNJ qui a une mission à confier (sans mission en cours), cible de l'étape en
-  cours en corail avec son nom et sa distance toujours visibles ; « Autour de moi » le dit aussi (« mission à
+  cours en corail (son nom tout près, #709) ; la liste des lieux proches le dit aussi (« mission à
   confier », « étape de mission »). **Carnet** : onglets « Objets » et « Missions n/N » (motif ARIA des onglets), par
   destination : réussies (XP, « Choses apprises » repliées ; sans explication gardée, la réussite seule), en cours
   (étape, consigne), à découvrir. **Gamification** (règles du manifeste, `scoreSession`) : `mission.terminee`
@@ -1522,18 +1534,18 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
   (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
 - **Lot 5, partie 1/2 (#484)** : en voyage seul, un compagnon (`compagnon: { actif, nom }`, « Lou » par défaut,
-  manifeste 0.10.0) le suit, lui montre où aller (« Où aller ? », bouton du HUD ou touche C : étape en cours, mission
+  manifeste 0.10.0) le suit, lui montre où aller (bouton du HUD ou touche C, #709 : étape en cours, mission
   à confier, puis ce qui reste à découvrir) et parle dans une bulle (une parole spontanée toutes les 20 s au plus,
   chacune annoncée). Personnage du jeu, pas un bot Navinum : il ne joue pas, n'envoie rien, ne connaît aucune
   solution ; à plusieurs, chacun le sien (#691). Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
 - **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
   la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
-  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Repères :
-  « derrière le bâtiment · 35 m » (cible dans le dos : flèche de la ligne « À faire », #690). Le jeu de données `worldtrip` est à recharger après
+  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Cible dans
+  le dos : flèche de la ligne « À faire » (#690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions : sa tête et sa bulle en haut des panneaux
-  d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture),
-  « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans « Demander à Lou »),
+  d'étape et de réussite, `replique` facultative et **publique** par étape (manifeste 0.11.0, dite à l'ouverture tant que l'objet ou le lieu reste à trouver, #708),
+  « Demander un indice à Lou · −5 XP » (même appel `partie.indice`, même prix ; aussi dans la bulle de son bouton),
   réactions aux verdicts (bravo, encouragement, « Tu veux un indice ? » à la 2e erreur) et danse à la fin, aide
   proposée au joueur immobile 45 s ; menu « Le compagnon parle de lui-même » (mémoire version 4). XP identiques avec
   ou sans compagnon (`JeuWorldTripGamificationTest`), `replique` sans solution (`JeuWorldTripMissionsTest`).
@@ -1548,7 +1560,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   catalogue (10 emplacements autour du quai des Belges, sortie au bord du quai ; manifeste 0.13.0). Les obstacles (près
   de 5 000 avec les terrains) sont rangés dans une grille de cases de 8 m (`src/logique/grille.js`) : déplacement,
   trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m ;
-  « Autour de moi » se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
+  la liste des lieux proches se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
   bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
   Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
   socle.
@@ -1704,7 +1716,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Affichage façon arcade, partie 1/2 (#513)** : le bloc d'en-tête devient des éléments séparés (variante B de la
   maquette) : titre en grand à l'arrivée seulement (4 s, puis dans le Menu), capsule des compteurs (objets, XP,
   monuments), mission sur une ligne dépliable, pastilles de l'équipe, boutons en icônes seules sur téléphone ;
-  mini-carte en bas à gauche sur ordinateur ; en paysage, colonne des coins Navinum à droite. Tests : `objetsDe()`,
+  mini-carte en bas à gauche sur ordinateur. Tests : `objetsDe()`,
   `xpDuVoyage()`. Manifeste 0.29.0. **Socle : rien.**
 - **Affichage façon arcade, partie 2/2 (#513)** : barre de progression du voyage au bord bas (un segment par mission,
   étiquette « 1/4 », pourcentage sur ordinateur), « +1 » doré sur un compteur qui augmente (contour seul en mouvements
@@ -1893,6 +1905,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Lou, qui l'annonce et propose son aide. Champs d'étape facultatifs et publics `aChercher`, `aVoir`, et `ouChercher` pour les quiz et
   dialogues ; jeu de données à recharger. README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`. Manifeste 0.95.0.
   **Socle : rien.**
+- **Lou sait ce qui est fait (#708)** : la `replique` d'une étape n'est dite que tant que l'objet reste à trouver ou le lieu à voir ; ensuite
+  Lou dit ce qui est fait, puis la suite, d'après le même objectif que la ligne « À faire ». Une bulle dont l'objectif change disparaît ; une
+  mission proposée montre ce qui en est « déjà trouvé » ou « déjà vu ». Jeu de données à recharger. Tests : `tests/lou-sait.test.js`.
+  Manifeste 0.108.0. **Socle : rien.**
 - **Mémoire ville par ville (#694)** : toutes les villes sont le même interactif, donc une seule `api.memoire` ; sa version 7 y range une
   progression par ville (désignée par ses scènes), réglages communs, et réécrit telles quelles les villes non ouvertes. Aucun
   changement du socle. Tests : `tests/memoire-villes.test.js` ; détail dans le README du jeu.
@@ -1917,8 +1933,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   à la ville et au niveau suivants. Tests : `tests/entree-visible.test.js`. Manifeste 0.102.0. **Librairie 0.111.0** : `api.boutons`
   (kit, « Boutons « en cours » »), posé aussi sur le portail, l'entrée en partie et la saisie du nom en borne des autres jeux.
 - **Vue nette au loin (#683)** : dans les trois villes, la brume commence à 900 m (`brume` du plan, par cran) et les quartiers éloignés passent en
-  détail sur ordinateur, un par un, après l'entrée ; premier effet retiré si l'image ralentit. Sur téléphone, brume repoussée seulement ;
-  `?lointain=1` essaie le détail. Modèles des trois villes refaits (normales justes) : 27 ressources à publier au déploiement. Tests :
+  détail sur ordinateur, un par un, après l'entrée ; premier effet retiré si l'image ralentit. Sur téléphone aussi
+  depuis #715 (manifeste 0.115.0), dans un budget réparti par carreaux ; rien de plus sur un petit téléphone ou une connexion lente. Modèles des trois villes refaits (normales justes) : 27 ressources à publier au déploiement. Tests :
   `tests/qualite.test.js`, `tests/quartiers.test.js`, `tests/quantifier.test.js`. Manifeste 0.105.0. **Socle : rien** (limite de JavaScript hors
   moteur relevée à 1 000 000 d'octets).
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour

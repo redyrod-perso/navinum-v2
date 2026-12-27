@@ -41,6 +41,16 @@
     (formulaire) et `scene-apercu.js` (aperçu, aux couleurs de `public/theme/navinum.css`). Les
     noms des places viennent du moteur du portail (`nomDePlace()`). Droits : ceux de l'exposition ou du parcours.
     Tests : `AdminSceneTest`, `tests/Portail/scene-admin.test.mjs`.
+- **Fiche du portail (#705)** : onglet d'une étape (`/admin/parcours/<id>/interactifs/<étape>/fiche`) : sous-titre, durée et texte de
+  l'affiche, 4 étapes du chemin et l'arrivée (titre, texte, image de la médiathèque, « Ne pas montrer »).
+  - **Un champ vide suit le jeu** : le texte livré est montré dessous. « Reprendre » vide un champ ; « Revenir à la fiche du jeu » les vide
+    tous. Un nouvel import du manifeste change les textes du jeu, jamais ceux du musée.
+  - **Phrase de chaque niveau** (#706, jeu à niveaux de difficulté) : montrée au choix du niveau dans le jeu ; vide, celle du jeu.
+  - Titre et image de l'affiche : ceux de l'étape, onglet Réglages.
+  - **Contrôles** (`App\Portail\Fiches`) : longueurs, pas de balise HTML, image dans la médiathèque, un titre et un texte par étape montrée (du
+    musée ou du jeu). Une erreur : rien n'est enregistré. Image de plus de 600 Ko : enregistrée, avec un avertissement.
+  - **Aperçu** (téléphone, couché, ordinateur) : le gabarit du portail dans un cadre (`…/fiche/apercu`), envoyé avec la saisie et jamais
+    enregistré. Il suit la saisie (`assets/admin/fiche.js`) ; sans script, bouton « Actualiser l'aperçu ».
 - **Titre, image et adresse d'une étape (#464, #650, #399)** : en haut de la page de configuration d'une étape
   (`/admin/parcours/<id>/interactifs/<étape>/config`), un formulaire « Titre de l'étape » (colonne `titre` de
   `ParcoursInteractif`, 255 caractères au plus ; vide : nom de l'élément unique, sinon libellé de l'interactif, montré

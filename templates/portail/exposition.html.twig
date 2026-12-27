@@ -53,14 +53,14 @@
                 <ol class="portail-scenes">
                     {% for etape in parcours.etapes %}
                     <li class="portail-scene" id="jeu-{{ etape.id }}" data-portail--exposition-target="scene" data-scene="{{ etape.scene|json_encode }}"
-                        data-etape="{{ etape.id }}" data-interactif="{{ etape.interactif.id }}"
+                        data-etape="{{ etape.id }}"
                         data-action="pointerenter->portail--exposition#designer pointerleave->portail--exposition#oublier focusin->portail--exposition#designer focusout->portail--exposition#oublier">
                         <a class="portail-scene-lien" href="{{ path('portail_etape', { exposition: expo.slug, parcours: parcours.slug, etape: etape.slug }) }}" aria-haspopup="dialog"
                            data-portail--presentation-target="lien" data-etape-id="{{ etape.id }}" data-action="portail--exposition#approcher portail--presentation#choisir">
                             <span class="portail-scene-compte">
                                 <span data-portail--exposition-target="etat"{{ etape.lancable ? ' hidden' }}>{{ etape.lancable ? '' : 'Bientôt disponible' }}</span>
                                 {# Joueurs en ce moment (#400), caché quand personne n'y joue #}
-                                <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="interactif:{{ etape.interactif.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n aria-hidden="true"></span><span class="nv-lecteur" data-phrase></span></span>
+                                <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="etape:{{ etape.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n aria-hidden="true"></span><span class="nv-lecteur" data-phrase></span></span>
                             </span>
                             <span class="portail-scene-nom">{{ etape.titre }}</span>
                             <span class="portail-scene-entrer"><span data-portail--exposition-target="action">{{ etape.lancable ? 'Jouer' }}</span></span>
@@ -85,6 +85,10 @@
     <p class="portail-accueil-erreur" role="alert" data-portail--exposition-target="erreur" hidden></p>
     {% include 'portail/_chemin_bas.html.twig' with { controleur: 'portail--exposition', lieu: 'exposition:' ~ expo.id } %}
     {% include 'portail/_presentation.html.twig' with { fermer: path('portail_exposition', { exposition: expo.slug }) } %}
+    {# Chemins des fiches (#705), posés dans la présentation à son ouverture : leurs images ne se chargent qu'alors #}
+    {% for id in expo.etapeIds %}{% set chemin = index[id].chemin %}{% if chemin.etapes or chemin.arrivee %}
+    <template data-portail--presentation-target="modele" data-jeu="{{ id }}">{% include 'portail/_fiche_chemin.html.twig' with { chemin: chemin } only %}</template>
+    {% endif %}{% endfor %}
     <dialog class="portail-popin portail-popin--liste" data-portail--exposition-target="liste" aria-labelledby="portail-liste-titre" data-action="click->portail--exposition#clicFond">
         <button type="button" class="portail-bulle-fermer" data-action="portail--exposition#fermerListe" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
         <div class="portail-popin-contenu">

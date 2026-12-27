@@ -4,6 +4,7 @@
  */
 import { decouvertsDe } from './carnet.js';
 import { RAYON_DECOUVERTE } from './carte.js';
+import { marquesDeMission } from './missions.js';
 import { monumentsDuCarnet } from './monuments.js';
 import { distance, texteDistance } from './proximite.js';
 import { quartierDe } from './quartiers.js';
@@ -105,6 +106,9 @@ function objectifDeLEtape(destination, mission, rang, marques) {
     }
     const cible = pointDe(marques.cible) ?? chez;
     const { nom } = cible.donnees;
+    // Objet à examiner déjà mis dans le carnet (#708) : il a quitté la scène, il ne reste qu'à répondre au personnage
+    const examine = pointDe(etape.point)?.type === 'objet' && etape.point !== cible.id ? pointDe(etape.point).donnees.nom : null;
+    if (examine) return { ...commun, type: 'etape', action: `Réponds ${aQui(nom)}`, cible, examine };
     if (cible.type !== 'pnj') return { ...commun, type: 'voir', action: quiTient(etape.consigne, `Examine ${dansLaPhrase(nom)}`), cible };
     if (etape.type === 'collecte') {
         // Endroit connu : l'objet ramassé là est sûrement le bon. Sinon, le jeu ne sait pas : au personnage de le dire
@@ -133,7 +137,8 @@ export function missionConseillee(destination, offres, { quartiers = [], fermes 
  * - `monument` : choisirMonument(), ou null ; `suivant` : { nom, verrou } du niveau à proposer, ou null, `leader` : ce joueur peut le lancer ;
  * - `lieux` : lieux de la carte (ils disent où est la cible) ; `objets` : objets restant à trouver.
  * Rend { type, cle (change quand il faut faire autre chose : jamais pour un pas de plus), action, texte (l'action, et où si la ligne le
- * permet), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang? }.
+ * permet), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang?, examine? (nom de
+ * l'objet à examiner, déjà dans le carnet) }.
  */
 export function objectifCourant({
     destination, suivi, marques, monument = null, suivant = null, leader = true, lieux = [], objets = 0, quartiers = [], fermes = [],
@@ -223,3 +228,60 @@ export function paroleDeLaNouvelle({ type, joueur }, { mission, rang }) {
     if (type === 'objet' && etape?.ouChercher) return { situation: 'nouvelleObjet', valeurs: { joueur, quoi: etape.aChercher ?? 'l’objet demandé' } };
     return { situation: null };
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Le compagnon sait ce qui est fait (#708) : tout se déduit de l'objectif courant, il ne peut pas contredire la ligne « À faire ».
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** L'étape de cet objectif attend encore qu'on trouve un objet ou qu'on voie un lieu. */
+const resteAFaire = ({ type, cible }) => type === 'recherche' || (type === 'voir' && cible.type === 'voir');
+
+/** Ce qui est déjà fait pour l'étape de cet objectif : { type: 'objet' | 'lieu', quoi }, ou null (rien, ou le jeu ne peut pas le savoir). */
+export function faitDeLObjectif(objectif) {
+    const etape = objectif.mission?.etapes[objectif.rang];
+    if (!etape || objectif.type === 'recherche') return null;
+    if (etape.aVoir && !resteAFaire(objectif)) return { type: 'lieu', quoi: dansLaPhrase(etape.aVoir.nom) };
+    if (etape.ouChercher) return { type: 'objet', quoi: etape.aChercher ?? 'l’objet demandé' };
+    return objectif.examine ? { type: 'lieu', quoi: dansLaPhrase(objectif.examine) } : null;
+}
+
+/** Phrase qui dit ce qui est fait, avant la suite : { situation (src/logique/repliques.js), valeurs }, situation null : rien. `equipe` : à plusieurs. */
+export function paroleDuFait(objectif, { equipe = false } = {}) {
+    const fait = faitDeLObjectif(objectif);
+    if (!fait) return { situation: null };
+    return { situation: fait.type === 'objet' ? 'faitObjet' : 'faitLieu', valeurs: { quoi: fait.quoi, avoir: equipe ? 'on a' : 'tu as' } };
+}
+
+/**
+ * Ce que le compagnon dit quand le panneau de l'étape en cours s'ouvre : { texte } (la `replique` de la configuration, ou '') tant que ce
+ * qu'elle suppose reste à faire, ou si l'étape ne demande rien avant de répondre ; sinon { situation, valeurs, avant } : ce qui est fait, puis la suite.
+ */
+export function paroleDeLEtape(objectif) {
+    const etape = objectif.mission?.etapes[objectif.rang];
+    if (!etape) return { texte: '' };
+    const avant = paroleDuFait(objectif);
+    const nom = objectif.cible?.donnees.nom;
+    if (resteAFaire(objectif)) return avant.situation ? { situation: 'suiteVoir', valeurs: { pnj: dansLaPhrase(nom) }, avant } : { texte: etape.replique ?? '' };
+    // Endroit inconnu : le jeu ne sait pas si l'objet du carnet est le bon
+    if (etape.type === 'collecte' && !avant.situation) return { situation: 'suiteCarnet', valeurs: { pnj: dansLaPhrase(nom) }, avant };
+    if (!avant.situation) return { texte: etape.replique ?? '' };
+    return { situation: etape.type === 'collecte' ? 'suiteRapport' : 'suiteEtape', valeurs: { a: aQui(nom) }, avant };
+}
+
+/**
+ * Mission proposée : ce que le joueur a déjà fait pour chacune de ses étapes, dans l'ordre (faitDeLObjectif(), ou null). `ramasses`,
+ * `decouverts` : objets et lieux de la destination dans son carnet.
+ */
+export function dejaFaitPour(destination, mission, { ramasses = [], decouverts = [] } = {}) {
+    return mission.etapes.map((_, etape) => {
+        const suivi = { reussies: [], enCours: { id: mission.id, etape, essais: [] } };
+        const objectif = objectifCourant({ destination, suivi, marques: marquesDeMission(destination, suivi, ramasses, decouverts) });
+        return resteAFaire(objectif) ? null : faitDeLObjectif(objectif);
+    });
+}
+
+/** Une bulle de cette situation parle de l'objectif courant : elle disparaît avec lui. */
+export const parleDeLObjectif = (situation) => /^(objectif|guide)[A-Z]|^(detour|immobile|attente|rechercheSansLieu|arriveRecherche)$/.test(situation);
+
+/** Ce dont parle une bulle d'objectif : la clé de l'objectif et le monument montré (la clé seule ne change pas de l'un à l'autre). */
+export const sujetDeLObjectif = (objectif) => (objectif ? `${objectif.cle}|${objectif.cible?.monument ?? ''}` : null);

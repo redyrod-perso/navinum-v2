@@ -54,6 +54,7 @@ class LaunchApiTest extends WebTestCase
         $this->assertStringStartsWith('Quiz test', $data['interactif']['libelle']);
         $this->assertStringStartsWith('Parcours test', $data['parcours']['libelle']);
         $this->assertNull($data['visiteur']);
+        $this->assertNull($data['etape']['adresse'], 'parcours hors d\'une exposition : pas de page (#704)');
         $this->assertFalse($data['apercu'], 'outils d\'essai jamais montrés à un visiteur (#619)');
         $this->assertStringContainsString('/navinum/parcours-interactif/', $data['mercure']['topics']['config']);
 

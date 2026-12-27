@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Portail\Fiches;
 use App\Portail\Slugs;
 use App\Repository\ParcoursInteractifRepository;
 use App\Service\ConfigSchema;
@@ -65,6 +66,15 @@ class ParcoursInteractif
     #[SceneValide]
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $scene = null;
+
+    /**
+     * Fiche du portail réglée par le musée (#705), champ par champ, format décrit par `App\Portail\Fiches`. Un champ absent
+     * suit la fiche livrée par le jeu ; null : elle entière.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $fiche = null;
 
     /**
      * Adresse lisible dans le portail (#399), unique dans son parcours : calculée depuis le titre de
@@ -156,6 +166,20 @@ class ParcoursInteractif
     public function setScene(?array $scene): self
     {
         $this->scene = [] === $scene ? null : $scene;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getFiche(): ?array
+    {
+        return $this->fiche;
+    }
+
+    /** @param array<string, mixed>|null $fiche contrôlée par `Fiches::erreurs()` ; ses champs vides sont retirés */
+    public function setFiche(?array $fiche): self
+    {
+        $this->fiche = Fiches::nettoyer($fiche);
 
         return $this;
     }

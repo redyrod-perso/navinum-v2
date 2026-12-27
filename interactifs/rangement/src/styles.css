@@ -1,7 +1,7 @@
 /* Styles du jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur). */
 .en-page { padding-block: var(--nv-esp-5) var(--nv-esp-6); }
-/* Accueil, salon, bilan et fin : rien sous les coins Navinum (#427) */
-.en-page { padding-top: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-top)); }
+/* Accueil, salon, bilan et fin : sous l'en-tête commun de Navinum (#704) */
+.en-page { padding-top: calc(var(--nv-entete-place) + var(--nv-esp-2)); }
 .en-page .nv-bouton { min-height: 44px; }
 
 /* --- Accueil, intro, bilan, fin ----------------------------------------------------------------------------------- */
@@ -36,22 +36,21 @@
 /* --- Écran de jeu : tient dans l'écran, sans défilement ----------------------------------------------------------
    Le plateau prend la place qui reste (ligne en 1fr) : toutes les autres lignes ont une hauteur fixe pendant un
    entrepôt (#360), sinon un message qui apparaît le rétrécit. Messages, blocage, équipe et fiche sont dans une zone
-   réservée de hauteur fixe (--en-infos) ; les outils tiennent sur une ligne. Les coins Navinum (#427) flottent en
-   haut : l'en-tête (lieu, score arcade, temps, annulations) se place entre eux ; le joystick commun (écran tactile)
+   réservée de hauteur fixe (--en-infos) ; les outils tiennent sur une ligne. L'en-tête commun
+   (#704) est en haut ; celui du jeu (lieu, score arcade, temps, annulations) juste dessous ; le joystick commun (écran tactile)
    occupe sa zone réservée, à droite des infos et des outils. */
 .en-page:has(.en-jeu) { padding: 0; margin: 0; width: auto; max-width: none; }
 body:has(.en-jeu) { overflow: hidden; }
 /* Zone des annonces (lecteurs d'écran) : hors du flux, pour ne pas allonger la page d'un pixel */
 body > #annonce { position: fixed; }
 .en-jeu {
-    --en-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* un coin Navinum et sa marge */
     --en-infos: 6.5rem;
     box-sizing: border-box;
     height: 100dvh;
-    padding: env(safe-area-inset-top) max(var(--nv-esp-2), env(safe-area-inset-right)) max(var(--nv-esp-2), env(safe-area-inset-bottom)) max(var(--nv-esp-2), env(safe-area-inset-left));
+    padding: var(--nv-entete-place) max(var(--nv-esp-2), env(safe-area-inset-right)) max(var(--nv-esp-2), env(safe-area-inset-bottom)) max(var(--nv-esp-2), env(safe-area-inset-left));
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: var(--en-coins) auto auto minmax(0, 1fr) var(--en-infos) auto;
+    grid-template-rows: 36px auto auto minmax(0, 1fr) var(--en-infos) auto;
     grid-template-areas: "entete entete" "consigne consigne" "legende legende" "centre centre" "infos commandes" "outils commandes";
     gap: var(--nv-esp-1);
     max-width: 40rem;
@@ -59,8 +58,6 @@ body > #annonce { position: fixed; }
 }
 .en-entete {
     grid-area: entete; display: flex; gap: var(--nv-esp-3); align-items: center; font-weight: var(--nv-graisse-forte);
-    /* entre le coin gauche (portail, plein écran) et l'avatar */
-    padding-inline: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + var(--nv-coins-marge)) calc(var(--nv-coins-taille) + var(--nv-coins-marge));
     min-width: 0;
 }
 .en-arcade { flex: none; }
@@ -307,7 +304,7 @@ body > #annonce { position: fixed; }
 
 /* Pause après un entrepôt (#360) : son plateau reste affiché, le bilan et « Entrepôt suivant » dessous */
 .en-jeu--pause {
-    grid-template-rows: var(--en-coins) auto minmax(0, 1fr) auto;
+    grid-template-rows: 36px auto minmax(0, 1fr) auto;
     grid-template-areas: "entete entete" "legende legende" "centre centre" "pause pause";
 }
 .en-pause { grid-area: pause; max-height: 45dvh; overflow: auto; display: grid; align-content: start; gap: var(--nv-esp-2); }
@@ -370,7 +367,7 @@ body > #annonce { position: fixed; }
             "centre infos"
             "centre outils"
             "centre commandes";
-        padding-top: calc(var(--en-coins) + env(safe-area-inset-top));
+        padding-top: calc(var(--nv-entete-place) + var(--nv-esp-2));
         column-gap: var(--nv-esp-4, 1.5rem);
     }
     .en-outils { flex-wrap: wrap; }
@@ -378,21 +375,19 @@ body > #annonce { position: fixed; }
         grid-template-rows: auto auto minmax(0, 1fr);
         grid-template-areas: "centre entete" "centre legende" "centre pause";
     }
-    /* Le plateau commence sous les coins ; l'en-tête, en colonne à droite, n'a plus à les éviter (seulement l'avatar) */
-    .en-entete { padding-inline: 0; }
     .en-pause { max-height: none; }
 }
 
 /* --- Paysage (écran 7) : grille au centre, outils à gauche, croix à droite ---------------------------------------- */
 @media (orientation: landscape) and (max-height: 500px) {
-    .en-page { padding-block: var(--nv-esp-2); padding-inline: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-left)) max(var(--nv-esp-3), env(safe-area-inset-right)); }
+    .en-page { padding-block: calc(var(--nv-entete-place) + var(--nv-esp-1)) var(--nv-esp-2); padding-inline: max(var(--nv-esp-3), env(safe-area-inset-left)) max(var(--nv-esp-3), env(safe-area-inset-right)); }
     .en-page .nv-panneau { padding: var(--nv-esp-3); }
     .en-page .nv-pile { gap: var(--nv-esp-2); }
     .en-jeu {
         max-width: none;
-        /* bande des coins Navinum à gauche (le coin gauche est en colonne) ; l'avatar flotte au-dessus du joystick */
-        padding: var(--nv-esp-2) max(var(--nv-esp-2), env(safe-area-inset-right)) var(--nv-esp-2) calc(var(--en-coins) + env(safe-area-inset-left));
-        grid-template-columns: minmax(8rem, 1fr) minmax(0, calc((100dvh - 2 * var(--nv-esp-2)) * 8 / 11)) auto;
+        --en-plateau: calc((100dvh - var(--nv-entete-place) - 2 * var(--nv-esp-1)) * 8 / 11);
+        padding: calc(var(--nv-entete-place) + var(--nv-esp-1)) max(var(--nv-esp-2), env(safe-area-inset-right)) var(--nv-esp-1) max(var(--nv-esp-2), env(safe-area-inset-left));
+        grid-template-columns: minmax(8rem, 1fr) minmax(0, var(--en-plateau)) auto;
         /* La zone réservée prend la hauteur qui reste sous les outils (la fiche s'y affiche) */
         grid-template-rows: auto auto auto minmax(0, 1fr);
         grid-template-areas:
@@ -403,25 +398,25 @@ body > #annonce { position: fixed; }
         column-gap: var(--nv-esp-3);
     }
     .en-jeu--pause {
-        grid-template-columns: minmax(12rem, 1fr) minmax(0, calc((100dvh - 2 * var(--nv-esp-2)) * 8 / 11));
+        grid-template-columns: minmax(12rem, 1fr) minmax(0, var(--en-plateau));
         grid-template-rows: auto auto minmax(0, 1fr);
         grid-template-areas: "entete centre" "legende centre" "pause centre";
     }
     .en-pause { max-height: none; }
-    .en-entete { flex-wrap: wrap; gap: var(--nv-esp-1) var(--nv-esp-2); font-size: var(--nv-taille-petite); padding-inline: 0; }
+    .en-entete { flex-wrap: wrap; gap: var(--nv-esp-1) var(--nv-esp-2); font-size: var(--nv-taille-petite); }
     .en-entete__lieu { flex-basis: 100%; }
     .en-consigne, .en-coequipier { display: none; }
     .en-centre { height: 100%; }
-    .en-outils { flex-direction: column; align-items: stretch; align-self: start; gap: var(--nv-esp-1); }
-    .en-outils .nv-bouton { flex: none; }
+    /* Deux par ligne : sous l'en-tête commun (#704), quatre boutons l'un sous l'autre dépassent d'un petit téléphone */
+    .en-outils { flex-flow: row wrap; align-items: stretch; align-self: start; gap: var(--nv-esp-1); }
+    .en-outils .nv-bouton { flex: 1 1 40%; }
     .en-blocage { flex-direction: column; gap: var(--nv-esp-1); }
     .en-blocage .nv-bouton { flex: none; font-size: var(--nv-taille-petite); }
     .en-jeu:has(.en-blocage:not([hidden])) .en-outil--annuler { display: none; }
     .en-outils .nv-bouton { padding: var(--nv-esp-1) var(--nv-esp-2); font-size: var(--nv-taille-petite); min-width: 0; white-space: normal; }
     .en-legende { gap: 2px var(--nv-esp-2); }
-    /* En colonne, une base flex de 0 s'appliquerait à la hauteur : question invisible (#378). Deux lignes au plus. */
-    .en-outils__question { flex: none; font-size: var(--nv-taille-petite); }
-    .en-commandes { align-items: flex-end; padding-top: var(--en-coins); }
+    .en-outils__question { flex: 1 0 100%; font-size: var(--nv-taille-petite); }
+    .en-commandes { align-items: flex-end; }
     .en-message { font-size: var(--nv-taille-petite); }
     /* Fiche d'une marchandise (#630) : elle prend la place des outils, le temps de la lire ; le texte défile sous le
        titre, × ne bouge pas. La question d'un vote ou d'une confirmation reste affichée. */
@@ -458,8 +453,5 @@ body > #annonce { position: fixed; }
 }
 
 /* Écrans communs d'entrée en partie (#426) : toute la page, sans les marges du jeu ; message et présentation autour */
-.nv-conteneur.en-page--entree { padding: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-top)) 0 0; margin: 0; width: auto; max-width: none; }
-@media (orientation: landscape) and (max-height: 500px) {
-    .nv-conteneur.en-page--entree { padding: 0 0 0 calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-left)); }
-}
+.nv-conteneur.en-page--entree { --nv-entree-haut: 0px; padding: var(--nv-entete-place) 0 0; margin: 0; width: auto; max-width: none; }
 .en-page--entree > .en-accueil, .en-page--entree > .en-accueil__message { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }

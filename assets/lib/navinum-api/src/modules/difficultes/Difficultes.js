@@ -9,6 +9,7 @@ const CHAMPS_DEFAUT = Object.freeze({ proposes: 'niveauxProposes', defaut: 'nive
  * @property {string} description - Phrase de présentation (vide si absente)
  * @property {string} duree - Durée annoncée, texte libre (vide si absente)
  * @property {string[]} details - Contenu en clair, une ligne par élément (`[]` si absent)
+ * @property {{adresse: string, texteAlternatif: string}|null} image - Image de ce niveau à l'étape lancée (#706)
  */
 
 /**
@@ -50,7 +51,9 @@ export class Difficultes {
     }
 
     /**
-     * Déclaration du manifeste, complétée (textes absents : vides ; `defaut` et `champs` par défaut).
+     * Déclaration du manifeste, complétée (textes absents : vides ; `defaut` et `champs` par défaut). Lancé par Navinum depuis une
+     * étape, `description` et `image` sont celles de cette étape (#706) : la phrase du musée, sinon celle de la fiche livrée par le
+     * jeu pour ce contenu (`x-navinum.fiche.niveaux`), sinon la `description` déclarée.
      *
      * @returns {DeclarationDifficultes|null} null si le jeu ne déclare pas de niveaux, si sa déclaration est invalide
      *          (refusée aussi à l'import) ou avant `api.configuration.charger()`
@@ -61,6 +64,12 @@ export class Difficultes {
         if (brute === undefined || brute === null) return null;
         const declaration = Difficultes.normaliser(brute);
         if (!declaration) this.avertir('Déclaration x-navinum.difficultes invalide : niveaux de difficulté ignorés.');
+        const ici = this.api.contexte?.niveaux ?? {};
+        for (const niveau of declaration?.niveaux ?? []) {
+            const { texte, image } = (Object.hasOwn(ici, niveau.id) && ici[niveau.id]) || {};
+            if (texte) niveau.description = texte;
+            if (image?.adresse) niveau.image = image;
+        }
         return declaration;
     }
 
@@ -125,6 +134,7 @@ export class Difficultes {
                 description: texte(n.description),
                 duree: texte(n.duree),
                 details: Array.isArray(n.details) ? n.details.map(texte).filter(Boolean) : [],
+                image: null,
             })),
             defaut,
             champs: {

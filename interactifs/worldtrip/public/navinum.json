@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.107.2",
+  "version": "0.115.1",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -255,7 +255,7 @@
               "Carte : le cœur du port et ses abords, ouverts dès le départ",
               "Missions : 2, de 2 étapes chacune, 3 indices par étape",
               "Monuments : 4 pages du carnet",
-              "Médaille : Premiers pas à Marseille, Premiers pas à Bordeaux ou Premiers pas à Nantes"
+              "Médaille : les premiers pas dans la ville"
             ]
           },
           {
@@ -266,9 +266,9 @@
             "details": [
               "Il s’ouvre, ville par ville, quand les missions du niveau 1 sont réussies",
               "Carte : toute la ville, tous les quartiers ouverts",
-              "Missions : 2 nouvelles à Marseille et à Bordeaux, 3 à Nantes, de 3 ou 4 étapes",
-              "Monuments : toutes les pages du carnet, 8 à Marseille, 9 à Bordeaux, 10 à Nantes",
-              "Médaille : Marseille 1880, Bordeaux 1880 ou Nantes 1880"
+              "Missions : 2 ou 3 nouvelles selon la ville, de 3 ou 4 étapes",
+              "Monuments : toutes les pages du carnet, de 8 à 10 selon la ville",
+              "Médaille : celle de la ville"
             ]
           }
         ],
@@ -276,6 +276,177 @@
         "champs": {
           "proposes": "niveauxProposes",
           "defaut": "niveauParDefaut"
+        }
+      },
+      "fiche": {
+        "duree": "Dès 15 min",
+        "texte": "Aide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+        "champ": "destinations.scene",
+        "versions": {
+          "marseille": {
+            "sousTitre": "vers 1880",
+            "texte": "Le Vieux-Port est plein de voiliers, de vapeurs et de marchands. Entre les deux quais, un ferry-boat fait sa toute première saison.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/marseille-vieux-port.webp",
+              "texteAlternatif": "Le Vieux-Port et Notre-Dame-de-la-Garde"
+            },
+            "etapes": [
+              {
+                "titre": "Le ferry-boat de Marco",
+                "texte": "Réponds à Marco, puis monte à bord pour traverser le port. Honoré, lui, prépare une bouillabaisse, et il lui manque les poissons.",
+                "image": {
+                  "fichier": "fiche/marseille-ferry-boat.webp",
+                  "texteAlternatif": "Marco et son ferry-boat, devant l'hôtel de ville"
+                },
+                "niveau": "decouverte"
+              },
+              {
+                "titre": "Les ruelles du Panier",
+                "texte": "Un cordage a été laissé à la mauvaise porte : aide Titin à le retrouver. À la Consigne sanitaire, un navire arrive d'Orient. Peut-il accoster ?",
+                "image": {
+                  "fichier": "fiche/marseille-accoules.webp",
+                  "texteAlternatif": "La montée des Accoules"
+                },
+                "niveau": "explorateur",
+                "apres": "decouverte"
+              }
+            ],
+            "arrivee": {
+              "titre": "Ton carnet complet",
+              "texte": "Huit monuments, du fort Saint-Jean à Notre-Dame-de-la-Garde, et la médaille « Marseille 1880 ».",
+              "niveau": "explorateur"
+            },
+            "niveaux": {
+              "decouverte": {
+                "texte": "Autour du Vieux-Port, avec le patron du ferry-boat et un restaurateur.",
+                "image": {
+                  "fichier": "fiche/marseille-ferry-boat.webp",
+                  "texteAlternatif": "Marco et son ferry-boat, devant l'hôtel de ville"
+                }
+              },
+              "explorateur": {
+                "texte": "Du Panier au chantier de la Major, et jusqu'à l'abbaye Saint-Victor.",
+                "image": {
+                  "fichier": "fiche/marseille-accoules.webp",
+                  "texteAlternatif": "La montée des Accoules"
+                }
+              }
+            }
+          },
+          "marche": {
+            "texte": "Le marché va bientôt ouvrir, au bord de la mer. Rosa a besoin d'un coup de main derrière son étal.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/marche-etals.webp",
+              "texteAlternatif": "Le marché, au bord de la mer"
+            }
+          },
+          "village": {
+            "texte": "Le jour se lève sur le petit port. Marco veut reprendre la mer, mais son filet a disparu.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/village-port.webp",
+              "texteAlternatif": "Le petit port du village"
+            }
+          },
+          "bordeaux": {
+            "sousTitre": "vers 1880",
+            "texte": "La Garonne dessine un croissant devant la ville : on l'appelle le port de la Lune. Sur les quais, on roule des barriques, et un tramway tout neuf vient d'arriver.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/bordeaux-bourse.webp",
+              "texteAlternatif": "La place de la Bourse et la Garonne"
+            },
+            "etapes": [
+              {
+                "titre": "Le tramway de Jules",
+                "texte": "Un billet est tombé sur l'esplanade. Trouve-le : il t'aidera à répondre à Jules, le cocher. Plus loin sur les quais, Pierrot a perdu un baril.",
+                "image": {
+                  "fichier": "fiche/bordeaux-tramway.webp",
+                  "texteAlternatif": "Jules et les chevaux du tramway, sur l'esplanade des Quinconces"
+                },
+                "niveau": "decouverte"
+              },
+              {
+                "titre": "La Grosse Cloche",
+                "texte": "Baptiste veille sur la cloche et ne peut pas quitter sa tour. Aux Chartrons, un navire va partir, et il manque une barrique à Monsieur Delmas.",
+                "image": {
+                  "fichier": "fiche/bordeaux-grosse-cloche.webp",
+                  "texteAlternatif": "La Grosse Cloche"
+                },
+                "niveau": "explorateur",
+                "apres": "decouverte"
+              }
+            ],
+            "arrivee": {
+              "titre": "Ton carnet complet",
+              "texte": "Neuf monuments, du Grand-Théâtre à la gare d'Orléans, et la médaille « Bordeaux 1880 ».",
+              "niveau": "explorateur"
+            },
+            "niveaux": {
+              "decouverte": {
+                "texte": "Autour de la place de la Bourse, avec un cocher et un batelier.",
+                "image": {
+                  "fichier": "fiche/bordeaux-tramway.webp",
+                  "texteAlternatif": "Jules et les chevaux du tramway, sur l'esplanade des Quinconces"
+                }
+              },
+              "explorateur": {
+                "texte": "Des Chartrons à la flèche Saint-Michel, et jusqu'à l'autre rive.",
+                "image": {
+                  "fichier": "fiche/bordeaux-grosse-cloche.webp",
+                  "texteAlternatif": "La Grosse Cloche"
+                }
+              }
+            }
+          },
+          "nantes": {
+            "sousTitre": "vers 1880",
+            "texte": "La Loire se partage en plusieurs bras, et l'eau passe au milieu de la ville. Sur les quais, un drôle de tramway avance sans chevaux et sans fumée.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/nantes-ile-feydeau.webp",
+              "texteAlternatif": "L'île Feydeau entourée par la Loire"
+            },
+            "etapes": [
+              {
+                "titre": "Le tramway d'Auguste",
+                "texte": "Où sont passés les chevaux ? À toi de le découvrir. Au marché de la Petite-Hollande, Jeanne cherche le plan perdu d'un voyageur.",
+                "image": {
+                  "fichier": "fiche/nantes-tramway.webp",
+                  "texteAlternatif": "Le tramway, place du Commerce"
+                },
+                "niveau": "decouverte"
+              },
+              {
+                "titre": "Le chantier de la cathédrale",
+                "texte": "Commencée en 1434, elle n'est toujours pas finie, et Mathurin a perdu son maillet. Sur le port, Perrine attend ses sardines. Sur l'île Feydeau, Anselme te raconte d'où vient la richesse des belles maisons.",
+                "image": {
+                  "fichier": "fiche/nantes-cathedrale.webp",
+                  "texteAlternatif": "La cathédrale en travaux"
+                },
+                "niveau": "explorateur",
+                "apres": "decouverte"
+              }
+            ],
+            "arrivee": {
+              "titre": "Ton carnet complet",
+              "texte": "Dix monuments, du palais de la Bourse au château des ducs, et la médaille « Nantes 1880 ».",
+              "niveau": "explorateur"
+            },
+            "niveaux": {
+              "decouverte": {
+                "texte": "De la place du Commerce à la pointe de l'île Feydeau.",
+                "image": {
+                  "fichier": "fiche/nantes-tramway.webp",
+                  "texteAlternatif": "Le tramway, place du Commerce"
+                }
+              },
+              "explorateur": {
+                "texte": "De l'escalier Sainte-Anne à la cathédrale, par le passage Pommeraye.",
+                "image": {
+                  "fichier": "fiche/nantes-cathedrale.webp",
+                  "texteAlternatif": "La cathédrale en travaux"
+                }
+              }
+            }
+          }
         }
       },
       "ressources": {
@@ -2178,7 +2349,7 @@
                           "title": "Réplique du compagnon (facultative)",
                           "type": "string",
                           "maxLength": 200,
-                          "description": "Dite par le compagnon de voyage quand l'étape commence (pas à plusieurs). Visible par le joueur : n'y mettez jamais la réponse."
+                          "description": "Dite par le compagnon de voyage à l'ouverture de l'étape (pas à plusieurs), tant que l'objet demandé reste à trouver ou le lieu à voir ; ensuite, il dit de lui-même ce qui est fait et la suite. Visible par le joueur : n'y mettez jamais la réponse."
                         },
                         "choix": {
                           "title": "Choix du joueur (quiz, dialogue)",
@@ -2808,7 +2979,7 @@
         "properties": {
           "actif": {
             "title": "Compagnon présent",
-            "description": "Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions.",
+            "description": "Décoché : pas de compagnon, seul ou à plusieurs ; le joueur a le bouton « Indice » des missions, et un bouton boussole pour les lieux proches.",
             "type": "boolean",
             "default": true
           },
@@ -2851,25 +3022,25 @@
             {
               "titre": "Parler, carte et carnet",
               "modele": "zoom",
-              "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
+              "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol><p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>",
               "texteVoix": "",
               "image": "images/tutoriel/reperes-toucher.webp",
               "reperes": [
                 {
-                  "x": 46,
-                  "y": 83
+                  "x": 29,
+                  "y": 86
                 },
                 {
                   "x": 5,
-                  "y": 74
+                  "y": 76
                 },
                 {
-                  "x": 77,
-                  "y": 17
+                  "x": 79,
+                  "y": 27
                 },
                 {
-                  "x": 89,
-                  "y": 17
+                  "x": 95,
+                  "y": 27
                 }
               ],
               "appareil": "toucher",
@@ -2878,25 +3049,25 @@
             {
               "titre": "Parler, carte et carnet",
               "modele": "zoom",
-              "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
+              "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p><strong>Perdu ?</strong> C : on te montre le chemin et les lieux proches.</p>",
               "texteVoix": "",
               "image": "images/tutoriel/reperes-clavier.webp",
               "reperes": [
                 {
-                  "x": 66,
-                  "y": 89
+                  "x": 80,
+                  "y": 90
                 },
                 {
-                  "x": 11,
-                  "y": 67
+                  "x": 12,
+                  "y": 69
                 },
                 {
-                  "x": 78,
-                  "y": 13
+                  "x": 69,
+                  "y": 19
                 },
                 {
-                  "x": 89,
-                  "y": 13
+                  "x": 94,
+                  "y": 19
                 }
               ],
               "appareil": "clavier",
@@ -2972,25 +3143,25 @@
               {
                 "titre": "Parler, carte et carnet",
                 "modele": "zoom",
-                "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol>",
+                "texte": "<ol><li><strong>« Parler »</strong> près d'un habitant.</li><li><strong>Mini-carte</strong> : la carte en grand.</li><li><strong>Carnet</strong> : objets, missions, monuments.</li><li><strong>Menu</strong> : réglages, aide.</li></ol><p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>",
                 "texteVoix": "",
                 "image": "images/tutoriel/reperes-toucher.webp",
                 "reperes": [
                   {
-                    "x": 46,
-                    "y": 83
+                    "x": 29,
+                    "y": 86
                   },
                   {
                     "x": 5,
-                    "y": 74
+                    "y": 76
                   },
                   {
-                    "x": 77,
-                    "y": 17
+                    "x": 79,
+                    "y": 27
                   },
                   {
-                    "x": 89,
-                    "y": 17
+                    "x": 95,
+                    "y": 27
                   }
                 ],
                 "appareil": "toucher",
@@ -2999,25 +3170,25 @@
               {
                 "titre": "Parler, carte et carnet",
                 "modele": "zoom",
-                "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p>Tab : les lieux autour de moi.</p>",
+                "texte": "<ol><li><strong>Près d'un habitant</strong> : E ou Entrée.</li><li><strong>Carte</strong> : M ou clic sur la mini-carte.</li><li><strong>Carnet</strong> : J ; objets, missions, monuments.</li><li><strong>Menu</strong> : Échap ; réglages, aide.</li></ol><p><strong>Perdu ?</strong> C : on te montre le chemin et les lieux proches.</p>",
                 "texteVoix": "",
                 "image": "images/tutoriel/reperes-clavier.webp",
                 "reperes": [
                   {
-                    "x": 66,
-                    "y": 89
+                    "x": 80,
+                    "y": 90
                   },
                   {
-                    "x": 11,
-                    "y": 67
+                    "x": 12,
+                    "y": 69
                   },
                   {
-                    "x": 78,
-                    "y": 13
+                    "x": 69,
+                    "y": 19
                   },
                   {
-                    "x": 89,
-                    "y": 13
+                    "x": 94,
+                    "y": 19
                   }
                 ],
                 "appareil": "clavier",

@@ -17,7 +17,7 @@
  * - src/main.js (ce fichier) : le démarrage et le branchement sur Navinum.
  *
  * Navinum, uniquement par la librairie @navinum/api (aucun fetch ni stockage direct, vérifié par la CI) :
- * configuration (fiches des objets, énigmes sans leurs secrets, vitesse, durée), joueur, coins Navinum (`api.bandeau`),
+ * configuration (fiches des objets, énigmes sans leurs secrets, vitesse, durée), joueur, en-tête commun (`api.bandeau`),
  * commandes communes (`api.commandes` : clavier et joystick, #427), événements de jeu
  * (XP), équipe (`api.multijoueur` : l'hôte crée un groupe privé et partage son code ou son lien, puis lance la
  * partie), positions (`partie.positions`) et signaux (`partie.signaler`), présence, chronomètre commun
@@ -69,7 +69,7 @@ async function demarrer() {
         // Nom du jeu : celui saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste ; jamais en dur
         etat.nom = interactif?.libelle || manifest?.libelle || etat.nom;
         document.title = `${etat.nom} — Navinum`;
-        if (config.bandeau !== false) api.bandeau.afficher();
+        if (config.bandeau !== false) api.bandeau.afficher({ entete: true });
         // Pas de pause dans ce jeu (le jeu final est en direct, #253)
         etat.joueur = await api.auth.joueurDeBorne(); // écran du musée (#5) ; null ailleurs
         etat.joueurDuPoste = Boolean(etat.joueur);

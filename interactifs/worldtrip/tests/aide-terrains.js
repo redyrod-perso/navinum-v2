@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { obstaclesAuSol } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
-import { fusionnerReliefs, hauteurSol, lireRampes, lireTerrain } from '../src/logique/terrain.js';
+import { fusionnerReliefs, hauteurAffichee, lireRampes, lireTerrain } from '../src/logique/terrain.js';
 import { lireVie, obstaclesDesPostes } from '../src/logique/vie.js';
 
 /** { relief, obstacles } des quartiers de `scene`, ou null (petite scène, ou terrains non générés). */
@@ -29,7 +29,7 @@ export function lieuDePhoto(plan, ambiance = plan.ambiance) {
     const tous = [...plan.obstacles, ...terrains.obstacles, ...obstaclesDesPostes(lireVie(plan)), { nom: 'mer', mer: terrains.relief }];
     const [x, , z] = plan.ambiances[ambiance].soleil.direction; // la lumière choisit la place
     return {
-        obstacles: indexer(obstaclesAuSol(tous)), vue: indexer(tous), sol: (a, b) => hauteurSol(terrains.relief, a, b), limites: plan.limites,
+        obstacles: indexer(obstaclesAuSol(tous)), vue: indexer(tous), sol: (a, b) => hauteurAffichee(terrains.relief, a, b), limites: plan.limites,
         soleil: { x, z },
     };
 }

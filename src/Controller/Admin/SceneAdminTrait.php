@@ -105,9 +105,9 @@ trait SceneAdminTrait
             for ($champ = $erreur->getOrigin(); null !== $champ && !$champ->isRoot(); $champ = $champ->getParent()) {
                 array_unshift($noms, $champ->getName());
                 $nom = $champ->getParent()?->getName();
-                array_unshift($libelles, 'objets' === $nom
+                array_unshift($libelles, 'etapes' === $champ->getName() && [] !== $libelles ? null : ('objets' === $nom
                     ? 'Objet '.(1 + (int) array_search($champ, array_values($champ->getParent()->all()), true))
-                    : ('objets' === $champ->getName() && [] !== $libelles ? null : $champ->getConfig()->getOption('label')));
+                    : ('objets' === $champ->getName() && [] !== $libelles ? null : $champ->getConfig()->getOption('label'))));
             }
             $erreurs[] = [
                 'champ' => implode(', ', array_filter($libelles)),

@@ -78,6 +78,8 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_parcours_config' => 'ressource',
         'admin_parcours_config_export' => 'ressource',
         'admin_parcours_scene' => 'ressource',
+        'admin_parcours_fiche' => 'ressource',
+        'admin_parcours_fiche_apercu' => 'ressource',
         'admin_parcours_move' => 'ressource',
         'admin_parcours_remove_interactif' => 'ressource',
         'admin_parcours_launch' => 'ressource',

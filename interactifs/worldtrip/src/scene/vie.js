@@ -20,6 +20,8 @@ import {
 } from '../logique/vie.js';
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
 import { colorer } from './figurants.js';
+import { rayonDisque } from './ombres.js';
+import { estDisqueOmbre } from '../logique/qualite.js';
 import { creerPostes } from './postes.js';
 import { souffler } from './souffle.js';
 
@@ -165,6 +167,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         racine.computeWorldMatrix(true);
         const pieces = [];
         const piecesLoin = [];
+        let rayon = 0;
         for (const m of racine.getChildMeshes()) {
             m.isPickable = false;
             const nomMatiere = m.material?.name.split('-').pop();
@@ -174,6 +177,12 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
                 continue;
             }
             m.computeWorldMatrix(true);
+            // Ni vraie ombre (trop d'appels), ni disque couleur sable : une ombre douce à tous les crans (src/scene/ombres.js, #714)
+            if (estDisqueOmbre(m.material.name)) {
+                rayon ||= rayonDisque([m]);
+                m.setEnabled(false);
+                continue;
+            }
             (m.name.includes('loin') || m.parent?.name.includes('loin') ? piecesLoin : pieces).push(m);
         }
         const { skeleton, numBoneInfluencers } = pieces[0];
@@ -192,7 +201,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         const groupes = Object.fromEntries(copie.animationGroups.map((g) => [g.name.split('-').pop(), g]));
         for (const g of copie.animationGroups) g.stop();
         // Pieds sans glisser (#519) : cadence de la capture de marche à la vitesse de la silhouette
-        return { s, fusion, loin, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
+        return { s, fusion, loin, rayon, groupes, joue: null, vitesse: cadence('marche', vitesseSilhouette(s), PERSONNAGES[modele].animations) };
     };
     const silhouettes = [];
     for (const [s, nom] of (vie.trajets.length ? SILHOUETTES : []).entries()) {
@@ -370,6 +379,8 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         matieres: scene.materials.filter((m) => !matieresAvant.has(m)),
         /** Nœuds des passants et des véhicules affichés (la photo souvenir écarte ceux qui passent devant, #653). */
         get mobiles() { return [...noeuds.values(), ...circulent.map((c) => c.noeud)]; },
+        /** Passants affichés et rayon de leur disque d'ombre (src/scene/ombres.js). */
+        get ombrages() { return [...noeuds].map(([p, racine]) => ({ racine, rayon: silhouettes[p.silhouette].rayon })); },
         /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit et groupes à leur poste affichés. */
         get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length, postes: postes.filter((p) => p.montre !== 'aucun').length }; },
         /** Pour les essais : { id du circuit, forme, x, z } de chaque véhicule affiché. */

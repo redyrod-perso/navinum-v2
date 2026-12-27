@@ -23,7 +23,7 @@ test.use({
 });
 
 /** Scène 3D chargée et jouable : commandes de l'équipe affichées. */
-const enScene = (page) => page.getByRole('button', { name: 'Autour de moi' });
+const enScene = (page) => page.getByRole('button', { name: /^(Demander à|Lieux proches)/ });
 
 /** Le joueur a déjà réussi les deux missions du premier niveau de Marseille (#697) : sa mémoire le dit, avant d'ouvrir le jeu. */
 async function premiersPasFinis(joueur) {
@@ -163,9 +163,9 @@ test('#574 : l\'hôte choisit le niveau, son coéquipier voit le choix en direct
     // Rappelé dans le menu, sans rien pour en changer
     await b.page.getByRole('button', { name: 'Menu' }).click();
     const menu = b.page.getByRole('dialog');
-    await expect(menu.getByText('Niveau : 2 · Toute la ville')).toBeVisible();
+    await expect(menu.locator('.wt-menu__ligne', { hasText: 'Niveau' }).first()).toHaveText(/2 · Toute la ville/);
     await expect(menu.getByRole('radio', { name: /Premiers pas|Toute la ville/ })).toHaveCount(0);
-    await menu.getByRole('button', { name: 'Reprendre', exact: true }).click();
+    await menu.getByRole('button', { name: 'Fermer', exact: true }).click();
     // Page rechargée : le niveau de la partie, sans choix
     await b.page.reload();
     await expect(b.page.getByText('Niveau choisi par l’hôte : 2 · Toute la ville')).toBeVisible({ timeout: 30_000 });
@@ -195,7 +195,7 @@ test('#697 : le second niveau s\'ouvre quand plus de la moitié des joueurs pré
 /* ------------------------------------------------------------------------------------------------------------
  * Ferry-boat à deux (#547, suite de #535) : grande scène de Marseille, B en affichage téléphone (390 × 844, toucher
  * émulé, `pointer: coarse`). Les deux voyageurs sont posés au quai du passeur par `?debug` (window.worldtrip, le
- * quai est à 260 m du départ) ; tout le reste passe par l'interface : « Autour de moi », passeur, bulle.
+ * quai est à 260 m du départ) ; tout le reste passe par l'interface : la bulle de Lou, passeur, bulle.
  * ---------------------------------------------------------------------------------------------------------- */
 
 /** Étape WorldTrip du parcours de Marseille, avec `?debug` (état du jeu dans window.worldtrip). */
@@ -218,16 +218,16 @@ async function auQuai(joueur) {
 
 const position = (joueur) => joueur.page.evaluate(() => ({ x: window.worldtrip.personnage.x, z: window.worldtrip.personnage.z }));
 
-/** A va au passeur par « Autour de moi » et ouvre son panneau (bouton d'action « Monter à bord »). */
+/** A va au passeur par la bulle de Lou et ouvre son panneau (bouton d'action « Monter à bord »). */
 async function ouvrirPasseur(joueur) {
     const { page } = joueur;
-    await page.getByRole('button', { name: 'Autour de moi' }).tap();
-    await page.getByRole('dialog').getByRole('button', { name: /Le passeur du ferry-boat/ }).tap();
+    await page.getByRole('button', { name: /^(Demander à|Lieux proches)/ }).tap();
+    await page.locator('.wt-lou').getByRole('button', { name: /Le passeur du ferry-boat/ }).tap();
     const action = page.locator('.wt-action');
     await expect(action).toHaveText(/^Monter à bord/, { timeout: 20_000 }); // il y a marché seul
     await action.tap();
     const panneau = page.getByRole('dialog');
-    await expect(panneau.getByRole('button', { name: 'Rester à quai' })).toBeVisible();
+    await expect(panneau.getByRole('button', { name: 'Monter à bord' })).toBeVisible();
     return panneau;
 }
 
@@ -290,7 +290,7 @@ test('ferry-boat à deux, #535 : B a le carnet ouvert quand l\'invitation arrive
     await expect(bulle(a.page)).toBeVisible();
     await b.page.waitForTimeout(1_000);
     await expect(bulle(b.page), 'pas d\'invitation sous un panneau ouvert').toBeHidden();
-    await carnet.locator('.wt-panneau__croix').tap(); // la croix (#592), pas le bouton « Fermer » du bas
+    await carnet.locator('.wt-panneau__croix').tap();
     await expect(carnet).toBeHidden();
     // Fermé : l'invitation revient, et le bouton répond au toucher
     await expect(bulle(b.page)).toContainText('Alice part en ferry-boat vers');
@@ -424,16 +424,26 @@ async function accepter(joueur, equipe = [joueur]) {
     for (const j of equipe) await expect.poll(() => j.page.evaluate(() => window.worldtrip.jeu.missions.enCours?.id), { message: `mission en cours chez ${j.pseudo}` }).toBe('etal-de-rosa');
 }
 
-/** Les trois étapes de la mission de Rosa, jusqu'à « Mission réussie » ; `amphore` : à ramasser d'abord. */
+/** Contenu qui vient de changer dans un volet (#712) : les touchers y comptent après une demi-seconde. */
+const lire = (page) => page.waitForTimeout(600);
+
+/** Les trois étapes de la mission de Rosa, jusqu'à « Mission réussie », en deux conversations (#712) ; `amphore` : à ramasser d'abord. */
 async function finirMission(joueur, { amphore = true } = {}) {
     if (amphore) await (await allerVoir(joueur, 'pres-fontaine')).getByRole('button', { name: 'Mettre dans le carnet' }).click();
-    const etapes = [['devant-citrons', /Il n'y gèle presque jamais/], ['etal-poissons', /Sur de la glace pilée/], ['etal-poissons', /amphore/]];
-    for (const [i, [point, reponse]] of etapes.entries()) {
+    const { page } = joueur;
+    const conversation = async (point, touches) => {
         const panneau = await allerVoir(joueur, point);
-        await panneau.getByRole('button', { name: reponse }).click();
-        await panneau.getByRole('button', { name: i < 2 ? 'Étape suivante' : 'Terminer la mission' }).click();
-    }
+        for (const nom of touches) {
+            await expect(panneau.getByRole('button', { name: nom })).toBeVisible();
+            await lire(page);
+            await panneau.getByRole('button', { name: nom }).click();
+        }
+    };
+    // La fiche des citrons suit la question ; la croix les laisse sur l'étal
+    await conversation('devant-citrons', [/Il n'y gèle presque jamais/, 'Voir l’objet', 'Fermer']);
+    await conversation('etal-poissons', [/Sur de la glace pilée/, 'Continuer', /amphore/, 'Terminer la mission']);
     await expect(joueur.page.getByRole('heading', { name: 'Mission réussie' })).toBeVisible();
+    await lire(page);
 }
 
 const continuerLeVoyage = (j) => j.page.getByRole('button', { name: 'Continuer le voyage' }).click();
@@ -483,7 +493,7 @@ test('#503 : voyage fini seul, puis deux parties de suite dans la même page ; l
     for (const j of [a, b]) {
         await j.page.getByRole('button', { name: 'Menu' }).click();
         await j.page.getByRole('button', { name: 'Quitter le groupe' }).click();
-        await j.page.getByRole('dialog', { name: 'Voyage à plusieurs' }).locator('.wt-panneau__actions button').click();
+        await j.page.getByRole('dialog', { name: 'Voyage à plusieurs' }).getByRole('button', { name: 'Fermer' }).click();
         await j.page.getByRole('button', { name: 'Menu' }).click();
         await j.page.getByRole('button', { name: 'Rejouer avec d’autres' }).click();
     }
@@ -544,6 +554,7 @@ test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est 
     await expect(enScene(page)).toBeVisible(); // la promenade continue
     await accepter(); // et il revient
     await panneau.getByLabel('Ton pseudo').fill('Léa');
+    await lire(page);
     await panneau.getByRole('button', { name: 'Jouer' }).click();
     const enCours = () => page.evaluate(() => [window.worldtrip?.jeu.joueur?.pseudo, window.worldtrip?.jeu.missions.enCours?.id]);
     await expect.poll(enCours).toEqual(['Léa', 'gabarrier-decouverte']);

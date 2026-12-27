@@ -1,11 +1,10 @@
 /*
  * Compagnon de voyage (#484), côté page : sa tête (dessin vectoriel aux couleurs du thème), le bouton « Lou » du HUD,
- * sa bulle au-dessus de lui (HTML projeté comme les noms des joueurs, collée au bord de l'écran quand il est hors champ),
- * la pastille « Lou te montre Rosa · 9 m » et le panneau « Demander à Lou ». Décisions : src/logique/compagnon.js.
+ * sa bulle au-dessus de lui (HTML projeté comme les noms des joueurs, collée au bord de l'écran quand il est hors champ). Ce
+ * que son bouton ouvre : bulle-lou.js (#709). Décisions : src/logique/compagnon.js.
  */
 import { el } from '../affichage/dom.js';
 import { ecarterBulle, placerBulle } from '../logique/compagnon.js';
-import { ouvrirPanneau } from './panneau.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (balise, attributs = {}, ...enfants) => {
@@ -34,8 +33,8 @@ export function teteCompagnon(classe = '') {
 /** Bouton « Lou » du HUD (sa tête et son nom), raccourci C. */
 export function boutonCompagnon(nom, onclick) {
     return el('button', {
-        type: 'button', class: 'nv-bouton wt-hud__bouton wt-compagnon__bouton', onclick, 'aria-keyshortcuts': 'C',
-        'aria-label': `Demander à ${nom}`,
+        type: 'button', class: 'nv-bouton wt-hud__bouton wt-compagnon__bouton', onclick, 'aria-keyshortcuts': 'C Tab',
+        'aria-label': `Demander à ${nom}`, onpointerdown: (e) => e.preventDefault(), // pas de focus au clic : les raccourcis de la scène restent actifs
     }, teteCompagnon(), el('span', { class: 'wt-compagnon__nom' }, nom));
 }
 
@@ -93,36 +92,4 @@ export function bulleCompagnon({ obstacles = () => [] } = {}) {
             noeud.hidden = true;
         },
     };
-}
-
-/**
- * Panneau « Demander à Lou » (bouton ou touche C) : sa tête et son nom, puis les demandes : « Où aller ? »
- * (gratuit), « Un indice · −5 XP » (seulement pendant une étape de mission : `indice` = { numero, total } avec
- * `total` null tant que le serveur ne l'a pas dit, `cout` ; null sinon), « Rien, merci ». `actions` : { ouAller(),
- * demanderIndice(), rien(), surFermer() }. Chaque demande ferme le panneau.
- */
-export function ouvrirDemande(nom, { ouAller, rien, indice = null, demanderIndice, surFermer }) {
-    let panneau = null;
-    const demande = (contenu, action, principal = false) => el('button', {
-        type: 'button', class: `nv-bouton wt-demande__bouton${principal ? ' nv-bouton--principal' : ''}`,
-        onclick: () => {
-            panneau.fermer();
-            action?.();
-        },
-    }, ...[contenu].flat());
-    panneau = ouvrirPanneau({
-        titre: `Demander à ${nom}`,
-        classe: 'wt-panneau--demande',
-        contenu: [
-            el('p', { class: 'wt-demande__tete' }, teteCompagnon('wt-tete--grande'),
-                el('span', {}, `${nom} ne connaît pas les réponses, mais sait toujours où aller.`)),
-            el('div', { class: 'wt-panneau__actions wt-demande__actions' },
-                demande('Où aller ?', ouAller, true),
-                indice ? demande([`Un indice · ${indice.cout}`, el('span', { class: 'wt-demande__detail nv-petit' },
-                    `indice ${indice.numero}${indice.total ? ` sur ${indice.total}` : ''}`)], demanderIndice) : null,
-                demande('Rien, merci', rien)),
-        ],
-        surFermer,
-    });
-    return panneau;
 }

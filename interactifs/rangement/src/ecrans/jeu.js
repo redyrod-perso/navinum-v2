@@ -34,7 +34,7 @@ export function construireJeu(p) {
     const temps = el('span', { class: 'en-temps', role: 'timer', 'aria-label': 'Temps restant' });
     const annulations = el('span', { class: 'en-annulations' });
     const legende = legendeDe(p.zones);
-    // En-tête entre les coins Navinum (#427) : lieu, score arcade de l'équipe, temps, annulations
+    // En-tête du jeu, sous l'en-tête commun (#704) : lieu, score arcade de l'équipe, temps, annulations
     const entete = el('header', { class: 'en-entete' },
         el('span', { class: 'en-entete__lieu' }, `${p.entrepot + 1}/${p.plans.length} · ${t.lieux?.[ref.difficulte] || ''}`));
     arcadeDans(entete, p.score);

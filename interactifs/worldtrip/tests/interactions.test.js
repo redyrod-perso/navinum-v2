@@ -36,7 +36,7 @@ test('les obstacles d’un objet ramassé disparaissent, pas les autres', () => 
     assert.ok(apres.some((o) => o.nom === CITRONS) && apres.some((o) => o.nom === PNJ));
 });
 
-test('autour de moi : du plus proche au plus loin, avec la distance', () => {
+test('lieux proches : du plus proche au plus loin, avec la distance', () => {
     const liste = autourDeMoi({ x: 9, z: 4 }, points);
     assert.deepEqual(liste.map((p) => p.id), [CITRONS, AMPHORE, PNJ]);
     assert.ok(Math.abs(liste[0].distance - 1.6) < 1e-9);
@@ -76,7 +76,7 @@ function suivre(depart, etapes, obs) {
     return etat;
 }
 
-test('autour de moi : depuis le départ, un chemin praticable mène à portée de chacun des 3 points', () => {
+test('lieux proches : depuis le départ, un chemin praticable mène à portée de chacun des 3 points', () => {
     const obs = sansObjetsRamasses(obstacles, []);
     for (const point of points) {
         const etapes = chemin(plan.depart, point, { obstacles: obs, limites, portee: PORTEE });

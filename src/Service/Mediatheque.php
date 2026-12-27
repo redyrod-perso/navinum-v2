@@ -9,6 +9,7 @@ use App\Entity\Medaille;
 use App\Entity\PageLegale;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Portail\Scenes;
 use Doctrine\ORM\EntityManagerInterface;
@@ -236,6 +237,9 @@ final class Mediatheque
             }
             if ($dansLaScene($etape->getScene())) {
                 $resultat[] = \sprintf('Scène de l’étape « %s » du parcours « %s »', Portail::titre($etape), $etape->getParcours()->getLibelle());
+            }
+            if ([] !== array_intersect(Fiches::images($etape->getFiche()), $adresses)) {
+                $resultat[] = \sprintf('Fiche de l’étape « %s » du parcours « %s »', Portail::titre($etape), $etape->getParcours()->getLibelle());
             }
             if ($dansLaConfiguration($etape->getInteractif()->getConfigSchema(), $etape->getConfig())) {
                 $resultat[] = \sprintf('Étape « %s » du parcours « %s »', $etape->getInteractif()->getLibelle(), $etape->getParcours()->getLibelle());

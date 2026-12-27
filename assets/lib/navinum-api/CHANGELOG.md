@@ -7,6 +7,50 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.116.0] - 2026-12-27
+
+### Added
+- `api.difficultes.proposes()` et `declaration()` : `description` et `image` de chaque niveau sont celles de l'étape lancée (#706) : la phrase du
+  musée, sinon celle que le jeu livre pour ce contenu (`x-navinum.fiche.niveaux`), sinon la `description` déclarée. `image` vaut null sans fiche.
+- `niveaux` (`{ id: { texte, image } }`) dans le contexte de lancement.
+- `niveauxFinis`, clé facultative de `api.memoire`, la seule que Navinum lit : `{ contenu: [id des niveaux finis] }`. Le portail retire alors
+  « S'ouvre quand le niveau 1 est fini » du chemin de la fiche. `api.portail.progression()` : `niveauxFinis`.
+
+## [0.115.0] - 2026-12-27
+
+### Added
+- `api.portail.catalogue()` : chaque étape porte sa `fiche` (#705, type `FichePortail`) : sous-titre, durée, texte et image de l'affiche, étapes du
+  chemin et arrivée, déjà choisis entre les réglages du musée et le manifeste du jeu (`x-navinum.fiche`). Rien d'autre ne change.
+
+## [0.114.0] - 2026-12-27
+
+### Added
+- **En-tête commun** (#704) : `api.bandeau.afficher({ entete: true })` remplace les deux coins par une barre en haut de l'écran, la même que
+  sur le portail et dans le même ordre : accueil, retour, nom de l'étape, XP, profil (« Se connecter » sans joueur). Le jeu commence
+  dessous : `--nv-entete-place` (encoche comprise). **Sans l'option, rien ne change** : un jeu déjà construit garde ses deux coins.
+- `api.bandeau.ecran({ nom, enPartie, retour })` : ce que montre le jeu en ce moment. En partie, accueil et retour demandent un appui
+  maintenu ; `retour` ramène à l'écran d'avant dans le jeu, sinon à sa page sur le portail.
+- `api.bandeau.urlFiche()` et `api.bandeau.retour()`.
+- `etape` (`{ id, titre, adresse }`) dans le contexte de lancement.
+
+### Changed
+- Avec l'en-tête, les écrans d'entrée d'une partie (`api.multijoueur.entree`) n'ont plus leur propre bouton « Retour » : celui de l'en-tête
+  revient d'un écran. Thème : `--nv-entree-haut: 0px` quand le jeu a déjà laissé la place de l'en-tête au-dessus d'eux.
+
+## [0.113.0] - 2026-12-27
+
+### Added
+- **Joueurs par étape** (#703) : `etapes: { id: n }` dans les nombres de `api.presence`, et `etapes` pour chaque joueur de
+  `api.presence.visibles()`. Un même interactif placé dans plusieurs étapes n'est plus compté partout. Ces nombres ne comptent **jamais le
+  visiteur lui-même** : « 1 joueur » veut dire quelqu'un d'autre. `interactifs`, `expositions` et `musee` ne changent pas.
+- `api.configuration.charger()` donne le lancement à la présence : le serveur en tire l'étape. Sans lancement, ou avec une librairie plus
+  ancienne, la page compte pour l'interactif seulement.
+
+### Changed
+- Un interactif **caché depuis plus de 2 minutes** (`Presence.RETRAIT_CACHE`), ou gelé par le navigateur, ne compte plus parmi les joueurs du
+  moment ; il compte de nouveau dès qu'il redevient visible. Sa partie et la présence dans la partie ne changent pas. Un écran visible sans
+  action compte toujours.
+
 ## [0.112.0] - 2026-12-27
 
 ### Changed

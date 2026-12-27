@@ -84,7 +84,7 @@ async function demarrer() {
     etat.reglages = reglages(erreursConfig.length ? {} : etat.config);
     document.title = `${etat.config.titre || textes().titre} — Navinum`;
     if (etat.config.bandeau !== false) {
-        try { api.bandeau.afficher(); } catch { /* jamais bloquant */ }
+        try { api.bandeau.afficher({ entete: true }); } catch { /* jamais bloquant */ }
     }
     // Plans ajoutés par le musée : validés pendant l'accueil, un par image (2 s au plus chacun)
     etat.plansPrets = validerPlansDuMusee(etat.config.plans, { attendre: () => new Promise(requestAnimationFrame) })

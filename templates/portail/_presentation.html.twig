@@ -1,26 +1,35 @@
 {#
     Présentation d'un jeu (#602), pilotée par portail--presentation : l'anneau de sa scène grandit jusqu'à remplir l'écran.
     Variables : index (étapes de la page), ouverte (étape présentée dès l'arrivée : lien direct, QR code ; ou null),
-    fermer (adresse de l'exposition). Présentée dès l'arrivée, elle est remplie ici : on la lit avant que le script arrive.
+    fermer (adresse de l'exposition), apercu (vrai dans l'aperçu de l'admin, #705 : rien n'y est cliquable). L'affiche, puis le chemin en
+    pointillés s'il a des étapes (#705) ; ceux des autres jeux de la page attendent dans des modèles (exposition.html.twig). Présentée dès l'arrivée, elle est remplie ici : on la lit avant que le script arrive.
 #}
 {% set jeu = ouverte ? index[ouverte] : null %}
 <dialog class="portail-presentation" data-portail--presentation-target="fenetre" aria-labelledby="portail-presentation-titre"{{ jeu ? ' open' }}
         data-action="cancel->portail--presentation#annuler close->portail--presentation#fermee animationend->portail--presentation#finAnimation">
-    {# Toujours visible, au-dessus de ce qui défile (#674) #}
-    <div class="portail-presentation-entete">
-        <a class="portail-expo-entete-retour" href="{{ fermer }}" data-action="portail--presentation#fermer" aria-label="Retour à l'exposition" title="Retour à l'exposition"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></a>
-        <div class="portail-presentation-nom">
-            <p class="portail-surtitre" data-portail--presentation-target="parcours"{{ jeu and jeu.parcours ? '' : ' hidden' }}>{{ jeu ? jeu.parcours }}</p>
-            <h2 class="portail-presentation-titre" id="portail-presentation-titre" data-portail--presentation-target="titre">{{ jeu ? jeu.titre }}</h2>
-            <p class="portail-presentation-joueurs" data-portail--presentation-target="joueurs"{{ jeu and jeu.joueurs ? '' : ' hidden' }}>{{ jeu ? jeu.joueurs }}</p>
+    {# L'en-tête de la page de l'exposition (#704), toujours visible au-dessus de ce qui défile : accueil, retour, nom, XP et profil #}
+    <header class="portail-entete portail-entete--jeu"{{ apercu|default(false) ? ' inert' }}>
+        <a class="nv-marque" href="{{ path('portail_accueil') }}" aria-label="Navinum : accueil"><img src="/theme/logo.svg" alt=""></a>
+        <div class="portail-contexte">
+            <a class="portail-contexte-retour" href="{{ fermer }}" data-action="portail--presentation#fermer" aria-label="Retour à l'exposition" title="Retour à l'exposition"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></a>
+            <span class="portail-contexte-titre" data-portail--presentation-target="nom">{{ jeu ? jeu.titre }}</span>
         </div>
-    </div>
+        {% include 'portail/_entete_outils.html.twig' with { poste: poste_courant() } only %}
+    </header>
     {# Le texte défile quand il dépasse : atteignable au clavier, pour le faire défiler aux flèches #}
     <div class="portail-presentation-defile" tabindex="0" role="group" aria-labelledby="portail-presentation-titre">
-        <div class="portail-presentation-images" data-portail--presentation-target="images"{{ jeu and jeu.images ? '' : ' hidden' }}>
-            {% for image in jeu ? jeu.images : [] %}<img src="{{ image.adresse }}" alt="{{ image.texteAlternatif }}">{% endfor %}
+        <section class="portail-affiche">
+        <div class="portail-affiche-image" data-portail--presentation-target="affiche"{{ jeu and jeu.affiche.image ? '' : ' hidden' }}>
+            {% if jeu and jeu.affiche.image %}<img src="{{ jeu.affiche.image.adresse }}" alt="{{ jeu.affiche.image.texteAlternatif }}" fetchpriority="high">{% endif %}
         </div>
         <div class="portail-presentation-texte">
+            <p class="portail-surtitre" data-portail--presentation-target="parcours"{{ jeu and jeu.parcours ? '' : ' hidden' }}>{{ jeu ? jeu.parcours }}</p>
+            {# --mot et --longueur : nombre de lettres du plus long mot et du titre, pour qu'il tienne en très grand #}
+            <h2 class="portail-presentation-titre" id="portail-presentation-titre" data-portail--presentation-target="titre"{% if jeu %} style="--mot: {{ jeu.affiche.mot }}; --longueur: {{ jeu.affiche.longueur }}"{% endif %}><span>{{ jeu ? jeu.affiche.titre }}</span> <small{{ jeu and jeu.affiche.sousTitre ? '' : ' hidden' }}>{{ jeu ? jeu.affiche.sousTitre }}</small></h2>
+            <p class="portail-presentation-infos">
+                <span data-portail--presentation-target="duree"{{ jeu and jeu.duree ? '' : ' hidden' }}>{{ jeu ? jeu.duree }}</span>
+                <span data-portail--presentation-target="joueurs"{{ jeu and jeu.joueurs ? '' : ' hidden' }}>{{ jeu ? jeu.joueurs }}</span>
+            </p>
             <p class="portail-presentation-etat" data-portail--presentation-target="detail"{{ jeu and not jeu.lancable ? '' : ' hidden' }}>{{ jeu and not jeu.lancable ? 'Bientôt disponible' }}</p>
             {# Parties ouvertes de ce jeu (#500), remplies par portail--exposition : la liste, ou leur nombre pour qui ne peut pas les voir #}
             <div class="portail-presentation-parties" data-portail--exposition-target="partiesJeu" hidden>
@@ -38,16 +47,21 @@
                 <p class="nv-petit nv-doux" data-portail--presentation-target="qui"></p>
             </div>
         </div>
+        </section>
+        {# Autres images du jeu, quand il n'a pas de chemin #}
+        <div class="portail-presentation-images" data-portail--presentation-target="images"{{ jeu and jeu.images ? '' : ' hidden' }}>
+            {% for image in jeu ? jeu.images : [] %}<img src="{{ image.adresse }}" alt="{{ image.texteAlternatif }}" loading="lazy">{% endfor %}
+        </div>
+        {% set chemin = jeu ? jeu.chemin : { etapes: [], arrivee: null } %}
+        <ol class="portail-fiche-chemin" data-portail--presentation-target="chemin" data-jeu="{{ ouverte }}" aria-label="Au fil du jeu"{{ chemin.etapes or chemin.arrivee ? '' : ' hidden' }}>{% include 'portail/_fiche_chemin.html.twig' with { chemin: chemin } only %}</ol>
     </div>
-    <div class="portail-presentation-bas">
+    <div class="portail-presentation-bas"{{ apercu|default(false) ? ' inert' }}>
         <p class="nv-alerte nv-alerte--erreur" data-portail--presentation-target="erreur" data-portail--exposition-target="erreurJeu" role="alert" hidden></p>
         <noscript><p>Active JavaScript dans ton navigateur pour jouer.</p></noscript>
         <div class="portail-presentation-actions">
             <button type="button" class="nv-bouton nv-bouton--principal" data-portail--presentation-target="action" data-action="portail--presentation#jouer" autofocus{{ jeu and not jeu.lancable ? ' hidden' }}>Jouer</button>
             {# Partie en cours (#540) : « Reprendre » ou « Nouvelle partie » (le jeu quitte l'ancienne, ?nvnouvelle=1) #}
             <button type="button" class="nv-bouton" data-portail--presentation-target="nouvelle" data-action="portail--presentation#nouvellePartie" hidden>Nouvelle partie</button>
-            {# Écran du musée (#5) : la présentation couvre l'en-tête, « Terminer » reste visible #}
-            {% if poste_courant() %}<button type="button" class="nv-bouton" data-portail--poste-target="terminer" data-action="portail--poste#terminer" hidden>Terminer</button>{% endif %}
         </div>
         {# Visiteur sans joueur : le jeu lui demandera un pseudo #}
         <p class="portail-presentation-compte" data-portail--presentation-target="compte" hidden>Un pseudo suffit pour jouer.

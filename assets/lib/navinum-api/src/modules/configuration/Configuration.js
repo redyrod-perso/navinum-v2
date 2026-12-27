@@ -70,7 +70,7 @@ export class Configuration {
         const id = resultat && resultat.interactif && resultat.interactif.id;
         if (!id || this.arretPresence || this.api.config.presence === false || typeof window === 'undefined') return;
         const exposition = resultat.ctx && resultat.ctx.exposition ? resultat.ctx.exposition.id : null;
-        this.arretPresence = this.api.presence.suivre({ interactif: id, exposition });
+        this.arretPresence = this.api.presence.suivre({ interactif: id, exposition, lancement: resultat.ctx ? resultat.ctx.token : null });
     }
 
     /** @private */

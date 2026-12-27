@@ -10,7 +10,8 @@ const ATTENTE = 'navinum.memoireEnAttente';
  *
  * - L'état est un **objet JSON de 32 Ko au plus** (32 768 octets) ; `ecrire()` le **remplace** en entier. Il reste un petit
  *   état, relu et réécrit d'un bloc : pas un stockage de contenu.
- * - Navinum n'en lit pas le contenu : chaque interactif y met ce qu'il veut.
+ * - Navinum n'en lit pas le contenu : chaque interactif y met ce qu'il veut. Seule exception, facultative : `niveauxFinis`
+ *   (#706, `{ contenu: [id des niveaux finis] }`), pour que la fiche du portail sache quelle étape est ouverte.
  * - Il est exporté et effacé avec les données du joueur (RGPD).
  * - Sans joueur connecté (ou sans interactif connu), rien n'est lu ni écrit : `lire()` rend `null`.
  * - Un jeu qui s'ouvre sans joueur garde ce qui a déjà été fait avec `mettreEnAttente()`, le temps de l'onglet.

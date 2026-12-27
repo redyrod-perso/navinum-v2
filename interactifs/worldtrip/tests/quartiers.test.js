@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { avancer, libre, obstaclesAuSol, RAYON } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import {
-    DISTANCE_BULLE, DISTANCE_DETAIL, MARGE_DETAIL, PART_VISIBLE, ajouterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe,
+    DISTANCE_BULLE, DISTANCE_DETAIL, MARGE_DETAIL, PART_VISIBLE, ajouterLointain, limiterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe,
     quartierFermeProche, quartiersEnDetail, quartiersFermes, texteChargementQuartier, texteFerme, texteMo, tropPetit,
 } from '../src/logique/quartiers.js';
 import { terrainsDe } from './aide-terrains.js';
@@ -230,4 +230,18 @@ test('petits objets (#683) : un réverbère s’efface au loin, jamais un immeub
     // Quartier éloigné, en détail pour ses façades : une barque s'efface plus tôt, un voilier et les maisons restent
     assert.ok(tropPetit(3, 400, PART_VISIBLE.loin) && !tropPetit(3, 400));
     assert.ok(!tropPetit(12, 900, PART_VISIBLE.loin));
+});
+
+test('téléphone (#715) : quelques quartiers en détail à la fois, ceux du joueur d’abord, sans va-et-vient', () => {
+    const carre = (id, x) => ({ id, polygone: [[x, 0], [x + 100, 0], [x + 100, 100], [x, 100]] });
+    const q = [carre('a', 0), carre('b', 200), carre('c', 400), carre('d', -300)];
+    const tous = new Set(['a', 'b', 'c', 'd']);
+    const ici = new Set(['a']);
+    assert.equal(limiterLointain(q, tous, ici, { x: 50, z: 50 }), tous, 'sans limite');
+    assert.deepEqual(limiterLointain(q, tous, ici, { x: 50, z: 50 }, 2), new Set(['a', 'b']));
+    // « b » à 150 m, « d » à 250 m ; puis « d » un peu plus près : « b » reste, jusqu'à MARGE_DETAIL
+    assert.deepEqual(limiterLointain(q, tous, ici, { x: -10, z: 50 }, 2, new Set(['a', 'b'])), new Set(['a', 'b']));
+    assert.deepEqual(limiterLointain(q, tous, ici, { x: -10, z: 50 }, 2), new Set(['a', 'd']));
+    assert.deepEqual(limiterLointain(q, tous, ici, { x: -60, z: 50 }, 2, new Set(['a', 'b'])), new Set(['a', 'd']));
+    assert.deepEqual(limiterLointain(q, tous, new Set(['a', 'b', 'c']), { x: 50, z: 50 }, 2), new Set(['a', 'b', 'c']), 'ceux du joueur, toujours');
 });

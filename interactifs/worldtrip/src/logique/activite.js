@@ -23,8 +23,8 @@ export function rappelerActivite(signaler) {
 }
 
 /**
- * Le jeu avance-t-il sans le joueur ? À bord (`traversee` : secondes, ou null), ou en marche vers un point choisi dans « Autour
- * de moi » (`enMarche`), ou le photographe travaille (`sequence`, #656, dans son propre panneau). Autre panneau ouvert : le joueur
+ * Le jeu avance-t-il sans le joueur ? À bord (`traversee` : secondes, ou null), ou en marche vers un lieu proche choisi dans
+ * la bulle de Lou (`enMarche`), ou le photographe travaille (`sequence`, #656, dans son propre panneau). Autre panneau ouvert : le joueur
  * s'en sert, ou il est parti.
  */
 export const seJoueSeul = ({ traversee, enMarche, panneau, sequence = false }) => sequence || ((traversee !== null || enMarche) && !panneau);

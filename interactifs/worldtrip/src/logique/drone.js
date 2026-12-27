@@ -9,17 +9,17 @@
  * gardé : la touche ou le joystick tenus veulent toujours dire la même direction, jusqu'à ce que le joueur en change. S'il
  * tourne lui-même la caméra, elle lui obéit : elle ne repasse derrière lui qu'à la course ou à la super course suivante.
  */
-import { DISTANCE_MIN, PART_RECUL, RECUL_COURT, TANGAGE_MAX, TANGAGE_MIN, TANGAGE_PAR_DESSUS, directionRecul, reculLibre, visee } from './camera.js';
+import { DISTANCE_MIN, PART_RECUL, RECUL_COURT, TANGAGE_MAX, TANGAGE_MIN, TANGAGE_PAR_DESSUS, directionRecul, reculLibre, regardJoueur, visee } from './camera.js';
 import { ecartAngle } from './deplacement.js';
 import { avancement } from './ferry.js';
 import { estCache } from './vue.js';
 
-/** Recul (m), hauteur (tangage) et regard relevé (radians) du plan de drone : l'horizon est dans le haut de l'image. */
+/** Recul (m), hauteur (tangage) et regard relevé (radians) du plan de drone : les toits et le ciel, le joueur entier en bas (#713). */
 export const RECUL_DRONE = 14;
-export const TANGAGE_DRONE = 0.42;
-export const REGARD_DRONE = 0.3;
-/** Regard moins relevé pour le tour et à bord : le joueur reste au milieu de l'écran, au-dessus du joystick et du panneau du trajet. */
-export const REGARD_CENTRE = 0.1;
+export const TANGAGE_DRONE = 0.35;
+export const REGARD_DRONE = 0.32;
+/** Regard moins relevé à bord : le joueur et son véhicule restent au-dessus du panneau du trajet. */
+export const REGARD_A_BORD = 0.2;
 /** Vue dégagée : aucun bâtiment sur la ligne de la caméra à un point à HORIZON m devant, HAUTEUR_HORIZON m au-dessus du sol. */
 export const HORIZON = 60;
 const HAUTEUR_HORIZON = 4;
@@ -39,7 +39,7 @@ const AUTRE_DIRECTION = 0.6;
 
 /** Tour d'arrivée (s) : image fixe, tour, retour derrière le personnage (il commence avant la fin du tour), retour d'un geste. */
 const PAUSE_TOUR = 0.4;
-export const DUREE_TOUR = 6.5;
+export const DUREE_TOUR = 13;
 const AVANT_LA_FIN = 0.9;
 const RETOUR_TOUR = 1.5;
 export const RETOUR_GESTE = 0.7;
@@ -70,11 +70,12 @@ export function vueDegagee(personnage, obstacles, recul = RECUL_DRONE) {
 
 /** Vue { distance, tangage, regard } entre celle du joueur (`part` 0) et celle du plan de drone `plan` { distance, tangage, regard } (1). */
 export function versLeDrone(vue, distance, plan, part) {
-    if (part <= 0) return { distance, tangage: vue.tangage, regard: 0 };
+    const regard = regardJoueur(distance);
+    if (part <= 0) return { distance, tangage: vue.tangage, regard };
     return {
         distance: distance + (plan.distance - distance) * part,
         tangage: vue.tangage + (plan.tangage - vue.tangage) * part,
-        regard: (plan.regard ?? REGARD_CENTRE) * part,
+        regard: regard + ((plan.regard ?? REGARD_DRONE) - regard) * part,
     };
 }
 
@@ -89,7 +90,7 @@ export function vueDeDrone(vue, distance, part, recul = RECUL_DRONE, reglage = n
     if (reglage) {
         const { avant, joueur, max } = reglage;
         plan.distance = borner((recul * joueur.distance) / avant.distance, DISTANCE_MIN, max);
-        plan.regard = REGARD_CENTRE;
+        plan.regard = REGARD_A_BORD;
         plan.tangage = borner(TANGAGE_DRONE + joueur.tangage - avant.tangage, TANGAGE_MIN, TANGAGE_MAX);
     }
     return versLeDrone(vue, distance, plan, part);
@@ -114,6 +115,16 @@ export function cercleDuTour(personnage, obstacles, { recul = RECUL_DRONE, sol =
         if (distance >= recul * PART_RECUL) break;
     }
     return { ...meilleur, distance: Math.max(DISTANCE_MIN, meilleur.distance) };
+}
+
+/**
+ * Faut-il faire le tour en entrant dans la ville `ville` (#713) ? Un seul par arrivée. `vue` : dernière ville où le joueur est entré
+ * depuis l'ouverture de la page (null : il en est reparti ou l'a recommencée ; undefined : aucune encore, `reprise` dit alors s'il
+ * vient de la quitter) ; `replace` : il est remis là où il était ; `duDebut` : il a choisi de repartir du début.
+ */
+export function tourAFaire({ ville, vue, reprise = false, replace = false, duDebut = false }) {
+    if (replace) return false;
+    return duDebut || (vue === undefined ? !reprise : vue !== ville);
 }
 
 /**

@@ -356,7 +356,7 @@ function QuizApp() {
                     });
                 }
                 // Bandeau Navinum (#150) : joueur, score, XP, médailles et notifications du groupe
-                if (config.bandeau) api.bandeau.afficher();
+                if (config.bandeau) api.bandeau.afficher({ entete: true });
                 if (config.themes.length === 0) {
                     setConfigError(erreurs.decrire(erreurs.creer('VALIDATION', 'Aucun thème configuré pour ce quiz.')));
                     return;

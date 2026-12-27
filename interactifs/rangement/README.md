@@ -76,7 +76,7 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
   ZQSD ou WASD, joystick translucide sur un écran tactile, placé par le jeu dans sa zone réservée (jamais sur le
   plateau). Un pas tout de suite, puis 5 pas par seconde tant qu'une direction est tenue ; au clavier, la dernière
   direction enfoncée l'emporte. U annule, C ouvre le carnet. Score de l'équipe façon arcade (`api.arcade`) dans
-  l'en-tête, entre les coins Navinum.
+  l'en-tête du jeu, sous l'en-tête commun de Navinum (#704).
 - **Bot** : il se déplace seul (voir « Le bot » plus bas) ; sur la même case que le joueur, il pousse avec lui les
   caisses lourdes, puis le joueur le rejoint s'il peut y marcher (`jouerAvecCoequipier()`).
 - **Hors ligne** : sans Navinum (`configuration.charger()` rend la source `manifeste`), la configuration vient des
@@ -123,10 +123,10 @@ L'heure (`maintenant`) est toujours passée en paramètre : le jeu donne celle d
 - **Écrans** : avant le premier entrepôt, une annonce commune (lieu, temps, « L'ordre compte », compte à rebours,
   « Commencer ») ; entre deux entrepôts, le plateau réglé avec le bilan et « Entrepôt suivant » (#360) ; pendant un
   vote, la question remplace les outils.
-- **Mise en page** : portrait (une colonne, plateau sur la place restante, `100dvh` sous le bandeau ; toutes les
+- **Mise en page** : portrait (une colonne, plateau sur la place restante, `100dvh` sous l'en-tête commun ; toutes les
   autres lignes ont une hauteur fixe, #360) ; paysage (≤ 500 px de haut) : outils et zone réservée à gauche, plateau
-  au centre, joystick à droite, consigne et ligne du coéquipier masquées ; les outils y sont en colonne, et la question
-  d'un vote ou d'une confirmation garde sa hauteur (`flex: none`, deux lignes au plus, #378).
+  au centre, joystick à droite, consigne et ligne du coéquipier masquées ; les outils y sont deux par ligne (#704), et la question
+  d'un vote ou d'une confirmation prend une ligne entière (deux lignes de texte au plus, #378).
 
 ## Le bot (#347 partie 2)
 

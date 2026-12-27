@@ -34,8 +34,24 @@ export const VITESSE_ZOOM = 10;
 export const MARGE = 0.3;
 export const RECUL_MIN = 0.6;
 
+/**
+ * Vue par défaut derrière le joueur (#713) : assez basse, et le regard relevé, pour montrer le haut des toits et un bout de ciel
+ * au-dessus de lui, ses pieds compris.
+ */
+export const RECUL_JOUEUR = 6;
+export const TANGAGE_JOUEUR = 0.24;
+export const REGARD_JOUEUR = 0.15;
+/** Recul (m) à partir duquel le regard n'est plus relevé : la vue d'ensemble et la vue de dessus montrent le sol. */
+export const DISTANCE_SANS_REGARD = 20;
+
 export function cameraDepart(angle) {
-    return { lacet: angle, tangage: 0.35, distance: 5 };
+    return { lacet: angle, tangage: TANGAGE_JOUEUR, distance: RECUL_JOUEUR };
+}
+
+/** De combien le regard se relève (radians) derrière le joueur à ce recul : entier jusqu'à DISTANCE_MONTEE, puis de moins en moins. */
+export function regardJoueur(distance) {
+    const t = borner((distance - DISTANCE_MONTEE) / (DISTANCE_SANS_REGARD - DISTANCE_MONTEE), 0, 1);
+    return REGARD_JOUEUR * (1 - t * t * (3 - 2 * t));
 }
 
 /**
@@ -490,6 +506,20 @@ export function lisserMontee(actuelle, voulue, dt, { reduit = false } = {}) {
 
 /** De combien le regard se relève (radians) pour une `montee` affichée : le personnage descend dans l'image. */
 export const regardReleve = (montee) => Math.min(REGARD_MAX, Math.max(0, montee) * PART_REGARD);
+
+/** Tangage au-delà duquel la montée relève le regard à elle seule, et angle (radians) entre le milieu de l'image et son bord, avec une marge. */
+const TANGAGE_RELEVE = 0.35;
+const DEMI_CHAMP = 0.42;
+
+/**
+ * Regard relevé de la vue (`regard` : joueur ou plan de drone) et celui de la montée, réunis, pour une caméra à `tangage` et `recul` du
+ * personnage : jamais plus que REGARD_MAX ; près d'un mur, la montée ne fait pas sortir ses pieds de l'image pour montrer plus de ciel (#713).
+ */
+export function regardTotal(regard, montee, { tangage, recul }) {
+    const limite = DEMI_CHAMP + tangage - Math.atan2(HAUTEUR_VISEE + recul * Math.sin(tangage), recul * Math.cos(tangage));
+    const seule = regardReleve(Math.min(montee, tangage - TANGAGE_RELEVE));
+    return Math.max(regard, seule, Math.min(REGARD_MAX, regard + regardReleve(montee), limite));
+}
 
 /**
  * Position de la caméra et point visé, pour un personnage en { x, z } et un recul donné. `releve` (regardReleve()) : la

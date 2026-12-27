@@ -15,7 +15,7 @@
  * - la configuration (réglée dans l'admin, sans les champs secrets) : api.configuration.charger() ;
  * - le joueur : connecté par le portail (api.auth.exigerJoueur), en place sur un écran du musée (api.auth.joueurDeBorne),
  *   ou pseudo saisi sur place en mode borne ;
- * - les coins Navinum (portail, plein écran, profil) : api.bandeau.afficher() ; score arcade : api.arcade ;
+ * - l'en-tête commun (accueil, retour, nom, XP, profil) : api.bandeau.afficher({ entete: true }) ; score arcade : api.arcade ;
  * - la mémoire du joueur d'une partie à l'autre (son record) : api.memoire ;
  * - l'entrée en partie par les écrans communs à tous les jeux (créer, code à 4 caractères, lien partagé, jouer seul,
  *   salle d'attente) : api.multijoueur.entree (src/ecrans/accueil.js) ; retour après un rechargement : partie.reprendre() ;
@@ -47,7 +47,7 @@ async function demarrer() {
         document.title = `${etatLocal.nom} — Navinum`;
         etatLocal.partie = api.multijoueur.partie({ interactif: manifest?.id });
         etatLocal.partie.onChange(surChangement);
-        if (config.bandeau !== false) api.bandeau.afficher();
+        if (config.bandeau !== false) api.bandeau.afficher({ entete: true });
         // Écran du musée : le joueur qui y est en place (badge…), sinon null ; sur une borne, le jeu demande alors le nom
         const surPlace = await api.auth.joueurDeBorne();
         etatLocal.joueurDuPoste = Boolean(surPlace);

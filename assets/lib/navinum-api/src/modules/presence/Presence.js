@@ -7,6 +7,7 @@ import { erreurs } from '../erreurs/Erreurs.js';
  * @property {number} musee - Visiteurs au musée (un visiteur connecté compte une fois, une page sans visiteur pour un)
  * @property {Object<string, number>} expositions - Visiteurs par identifiant d'exposition
  * @property {Object<string, number>} interactifs - Joueurs par identifiant d'interactif
+ * @property {Object<string, number>} etapes - Joueurs par identifiant d'étape, **jamais soi-même** (0.113.0, #703)
  * @property {number} parties - Parties ouvertes aux autres visiteurs (#498), 0 si le serveur ne le dit pas
  * @property {Object<string, number>} partiesParEtape - Les mêmes par identifiant d'étape (0.88.0)
  */
@@ -34,6 +35,7 @@ export function normaliserNombres(brut) {
         musee: Number.isInteger(b.musee) && b.musee > 0 ? b.musee : 0,
         expositions: compte(b.expositions),
         interactifs: compte(b.interactifs),
+        etapes: compte(b.etapes),
         parties: Number.isInteger(b.parties) && b.parties > 0 ? b.parties : 0,
         partiesParEtape: compte(b.partiesParEtape),
     };
@@ -46,7 +48,7 @@ export function normaliserNombres(brut) {
  * - Une page **compte parmi les présents tant qu'elle suit le canal** ({@link Presence#suivre}) : le serveur remet un
  *   jeton qui porte, signé, le visiteur connecté et le lieu de la page ; rien n'est gardé quand la page se ferme.
  * - Les **interactifs** sont comptés sans rien faire : `api.configuration.charger()` suit le canal avec l'identifiant
- *   de l'interactif (et l'exposition du lancement). Option `new NavinumAPI({ presence: false })` pour ne pas compter.
+ *   de l'interactif (l'exposition et l'étape du lancement). Option `new NavinumAPI({ presence: false })` pour ne pas compter.
  * - À la **déconnexion** (ou à la connexion d'un autre joueur), l'abonnement est refermé et rouvert sans l'identité
  *   précédente.
  * - Une page **quittée** ne compte plus (`pagehide`), même gardée en mémoire par le navigateur pour le retour
@@ -54,6 +56,10 @@ export function normaliserNombres(brut) {
  * - Une page qui **affiche les nombres** (`callback` donné) les relit au serveur quand elle redevient visible
  *   (`visibilitychange`, retour arrière) puis toutes les minutes ({@link Presence.RELECTURE}) tant qu'elle est
  *   visible ; onglet caché, aucune lecture (#537). Sans `callback` (un interactif), jamais de relecture.
+ * - Un interactif **caché** depuis plus de 2 minutes ({@link Presence.RETRAIT_CACHE}) ne compte plus (#703) ; il compte de
+ *   nouveau dès qu'il redevient visible. Rien ne change pour sa partie en cours.
+ * - `etapes` ne compte **jamais le visiteur lui-même** (#703). Les nombres publiés sont les mêmes pour tous : ceux des étapes
+ *   sont donc relus au serveur, qui sait qui demande, quand ils changent.
  * - Les nombres sont publics (borne comprise) ; la liste des visiteurs qui se montrent est réservée aux comptes.
  *
  * @class
@@ -67,6 +73,20 @@ export class Presence {
 
     /** Deux causes de relecture si proches (retour arrière : pageshow et visibilitychange) n'en font qu'une (ms). @private */
     static RELECTURE_MIN = 2000;
+
+    /** Un interactif caché plus longtemps ne compte plus parmi les présents (ms, #703). */
+    static RETRAIT_CACHE = 120000;
+
+    /** Joueurs des étapes changés : chaque page relit après une attente au hasard jusque-là, pas toutes ensemble (ms, #703). @private */
+    static ETALEMENT = 1500;
+
+    /** Début du jeton de lancement qui désigne une page de jeu sans permettre de s'en servir (`EnCeMoment::REPERE`). @private */
+    static REPERE = 16;
+
+    /** @param {string} lancement - Jeton `?nv=` @returns {string} Repère de cette page de jeu @interne Réservé au portail. */
+    static repere(lancement) {
+        return String(lancement || '').slice(0, Presence.REPERE);
+    }
 
     /**
      * @param {NavinumAPI} api
@@ -99,12 +119,14 @@ export class Presence {
 
     /**
      * Nombres de la présence, relus au serveur (cache de 15 s côté serveur). Ne lève jamais : `disponible: false` si
-     * le serveur ne répond pas.
+     * le serveur ne répond pas. `etapes` ne compte pas le joueur connecté.
+     * @param {string[]} [lancements] - Repères des jeux ouverts par ce navigateur, à ne pas compter non plus (portail)
      * @returns {Promise<NombresPresence>}
      */
-    async nombres() {
+    async nombres(lancements = []) {
         try {
-            return normaliserNombres(await this.api.portails.presence());
+            const joueur = this.api.auth.joueur();
+            return normaliserNombres(await this.api.portails.presence(lancements, joueur && joueur.token ? joueur.token : undefined));
         } catch (e) {
             this.api.config.log('Présence indisponible', e);
             return normaliserNombres({ disponible: false });
@@ -120,7 +142,7 @@ export class Presence {
      * @param {string} [filtre.recherche] - Début d'un mot du pseudo (autocomplétion)
      * `cle` désigne le joueur pour l'inviter ({@link Partie#inviter}), propre au compte connecté.
      * @returns {Promise<{disponible: boolean, total: number, joueurs: Array<{cle: string, pseudo: string, avatar: (string|null),
-     *          avatarReglages: (Object|null), expositions: string[], interactifs: string[], enPartie: boolean,
+     *          avatarReglages: (Object|null), expositions: string[], interactifs: string[], etapes: string[], enPartie: boolean,
      *          partie: (string|null)}>}>}
      * @throws {NavinumAPIError} `NON_IDENTIFIE` sans compte connecté (un invité non plus), `TROP_DE_REQUETES`
      */
@@ -138,11 +160,14 @@ export class Presence {
      * @param {Object} [lieu={}]
      * @param {string} [lieu.exposition] - Identifiant de l'exposition de la page
      * @param {string} [lieu.interactif] - Identifiant de l'interactif de la page
+     * @param {string} [lieu.lancement] - Jeton de lancement de l'interactif : le serveur en tire l'étape (#703)
+     * @param {function(): string[]} [lieu.lancements] - Repères des jeux ouverts par ce navigateur (portail)
      * @param {function(NombresPresence): void} [callback]
      * @returns {function(): void} Arrête de suivre (la page ne compte plus)
      */
     suivre(lieu = {}, callback = null) {
-        const corps = { exposition: lieu.exposition || null, interactif: lieu.interactif || null };
+        const corps = { exposition: lieu.exposition || null, interactif: lieu.interactif || null, ...(lieu.lancement ? { lancement: lieu.lancement } : {}) };
+        const lireNombres = () => this.nombres(typeof lieu.lancements === 'function' ? lieu.lancements() : []);
         const log = (...a) => this.api.config.log(...a);
         let fini = false;
         let arret = null;
@@ -160,12 +185,28 @@ export class Presence {
             minuterie = null;
             if (affiche && !fini && visible()) minuterie = setTimeout(() => relire(true), Presence.RELECTURE);
         };
+        // Joueurs par étape sans soi-même (#703) : `lues`, dernière lecture au serveur ; `publiees`, derniers nombres publiés
+        let lues = {};
+        let publiees = null;
+        let etalement = null;
+        const recevoir = (n) => { lues = n.etapes; signaler(n); };
+        const surNombres = (n) => {
+            const etapes = JSON.stringify(n.etapes);
+            const change = etapes !== publiees;
+            publiees = etapes;
+            if (etapes === '{}') lues = {};
+            signaler({ ...n, etapes: lues });
+            if (!affiche || !change || etapes === '{}' || !visible()) return; // cachée : relue au retour
+            clearTimeout(etalement);
+            const moi = generation;
+            etalement = setTimeout(() => lireNombres().then((r) => { if (moi === generation && r.disponible) recevoir(r); }), Math.random() * Presence.ETALEMENT);
+        };
         const relire = (forcer = false) => {
             minuterie = null;
             if (fini || !visible() || (!forcer && Date.now() - lu < Presence.RELECTURE_MIN)) return planifier();
             lu = Date.now();
             const moi = generation;
-            this.nombres().then((n) => { if (moi === generation) signaler(n); });
+            lireNombres().then((n) => { if (moi === generation) recevoir(n); });
             planifier();
         };
         const jeton = async () => {
@@ -173,13 +214,28 @@ export class Presence {
             const r = await this.api.portails.presenceAbonnement(corps, joueur && joueur.token ? joueur.token : undefined);
             return r && r.mercure ? r.mercure : null;
         };
+        // Interactif caché (#703) : il ne compte plus au bout de RETRAIT_CACHE, ou tout de suite si le navigateur gèle la page
+        const jeu = Boolean(lieu.interactif);
+        let attente = null;
+        let retire = false;
+        const retirer = () => {
+            if (fini || visible()) return;
+            fermer();
+            retire = true;
+        };
+        const surveiller = () => {
+            clearTimeout(attente);
+            attente = jeu && !fini && !visible() ? setTimeout(retirer, Presence.RETRAIT_CACHE) : null;
+        };
         const ouvrir = async () => {
+            retire = false;
+            surveiller();
             const moi = ++generation;
             const joueur = this.api.auth.joueur();
             identite = joueur ? joueur.id || joueur.pseudo || null : null;
             // Les nombres tout de suite, sans attendre le jeton (refusé quand le visiteur ouvre trop de pages à la minute)
             lu = Date.now();
-            this.nombres().then((n) => { if (moi === generation) signaler(n); });
+            lireNombres().then((n) => { if (moi === generation) recevoir(n); });
             planifier();
             let mercure = null;
             try {
@@ -192,7 +248,7 @@ export class Presence {
             let ouvertures = 0;
             arret = subscribe(mercure.hub, mercure.topic || (mercure.topics && mercure.topics[0]), (message) => {
                 const e = enveloppe(message);
-                if (e && e.type === 'presence.nombres') signaler(normaliserNombres(e.donnees));
+                if (e && e.type === 'presence.nombres') surNombres(normaliserNombres(e.donnees));
                 if (e && (e.type === 'partie.ouverte' || e.type === 'partie.fermee')) {
                     const ou = { interactif: e.donnees.interactif ?? null, exposition: e.donnees.exposition ?? null, ouverte: e.type === 'partie.ouverte' };
                     this.ecouteursParties.forEach(c => c(ou));
@@ -201,7 +257,7 @@ export class Presence {
                 jeton: mercure.jeton,
                 renouveler: async () => ((await jeton()) || {}).jeton || null, // erreurs laissées passer : un échec passager se retente (#628)
                 // Reconnexion : des changements ont pu être publiés pendant la coupure
-                onOpen: () => { if (ouvertures++ > 0) this.nombres().then(signaler); },
+                onOpen: () => { if (ouvertures++ > 0) lireNombres().then(recevoir); },
                 log,
             });
         };
@@ -209,13 +265,16 @@ export class Presence {
             generation++;
             clearTimeout(minuterie);
             minuterie = null;
+            clearTimeout(etalement);
+            clearTimeout(attente);
+            attente = null;
             if (arret) arret();
             arret = null;
         };
         // Déconnexion ou autre joueur : l'abonnement qui portait l'identité est refermé, un nouveau est ouvert
         const arretAuth = this.api.auth.onChange((joueur) => {
             const cle = joueur ? joueur.id || joueur.pseudo || null : null;
-            if (fini || cle === identite) return;
+            if (fini || retire || cle === identite) return; // retiré : l'identité sera relue au retour
             fermer();
             ouvrir();
         });
@@ -224,12 +283,22 @@ export class Presence {
         const quitter = () => { if (!fini) fermer(); };
         const revenir = (event) => { if (!fini && event && event.persisted) ouvrir(); };
         // Onglet caché : plus de relecture ; de nouveau visible : relu tout de suite (une fois si pageshow vient de le faire)
-        const visibilite = () => { if (!fini && affiche) relire(); };
+        const visibilite = () => {
+            if (fini) return;
+            if (retire) {
+                if (visible()) ouvrir();
+                return;
+            }
+            surveiller();
+            if (affiche) relire();
+        };
+        const ecoute = doc && (affiche || jeu);
         if (fenetre) {
             fenetre.addEventListener('pagehide', quitter);
             fenetre.addEventListener('pageshow', revenir);
         }
-        if (doc && affiche) doc.addEventListener('visibilitychange', visibilite);
+        if (ecoute) doc.addEventListener('visibilitychange', visibilite);
+        if (ecoute && jeu) doc.addEventListener('freeze', retirer);
         this.suivis++;
         ouvrir();
         return () => {
@@ -242,7 +311,8 @@ export class Presence {
                 fenetre.removeEventListener('pagehide', quitter);
                 fenetre.removeEventListener('pageshow', revenir);
             }
-            if (doc && affiche) doc.removeEventListener('visibilitychange', visibilite);
+            if (ecoute) doc.removeEventListener('visibilitychange', visibilite);
+            if (ecoute && jeu) doc.removeEventListener('freeze', retirer);
         };
     }
 }

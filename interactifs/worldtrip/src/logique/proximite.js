@@ -1,6 +1,6 @@
 /*
  * Points d'intérêt (PNJ, objets) autour du personnage, sans DOM ni moteur 3D (testé par `npm test`) : distances,
- * point à portée d'action, liste « Autour de moi », taille des repères. Repère du jeu : voir deplacement.js.
+ * point à portée d'action, lieux proches (bulle de Lou, #709), taille des repères. Repère du jeu : voir deplacement.js.
  */
 
 /** Distance (m) à laquelle le joueur peut parler ou examiner : depuis le devant d'un étal, la marchande est à 2,5 m. */
@@ -20,17 +20,22 @@ export function distance(a, b) {
 }
 
 /**
- * Rayon (m) de la liste « Autour de moi » (#488) : sur une grande scène, les points de toute la ville n'y figurent pas,
+ * Rayon (m) des lieux proches (#488) : sur une grande scène, les points de toute la ville n'y figurent pas,
  * et la marche seule reste courte. Une petite scène (30 m de côté) tient entière dedans.
  */
 export const RAYON_AUTOUR = 60;
 
-/** « Autour de moi » : les points à moins de `rayon` m avec leur distance (m), du plus proche au plus loin. */
+/** Lieux proches : les points à moins de `rayon` m avec leur distance (m), du plus proche au plus loin. */
 export function autourDeMoi(position, points, rayon = Infinity) {
     return points
         .map((p) => ({ ...p, distance: distance(position, p) }))
         .filter((p) => p.distance <= rayon)
         .sort((a, b) => a.distance - b.distance);
+}
+
+/** Lieux proches encore proposables pendant que la bulle reste ouverte (#709) : Map id → distance (m), sans ce qui a été ramassé. */
+export function distancesDes(position, points) {
+    return new Map(points.map((p) => [p.id, distance(position, p)]));
 }
 
 /** Le point le plus proche à portée d'action, ou null. */

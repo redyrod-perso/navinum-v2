@@ -6873,7 +6873,7 @@ test('présence (#400) : la page s’abonne avec son lieu et le joueur, reçoit 
     const [hub] = FakeHub.ouvertes('/navinum/presence');
     assert.equal(hub.headers.Authorization, 'Bearer jwt-presence');
     await flush(); await flush();
-    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 }, parties: 0, partiesParEtape: {} }, 'relu à l’ouverture ; [] vide devient {}');
+    assert.deepEqual(recus.at(-1), { disponible: true, musee: 3, expositions: {}, interactifs: { q1: 2 }, etapes: {}, parties: 0, partiesParEtape: {} }, 'relu à l’ouverture ; [] vide devient {}');
     hub.emit(env('presence.nombres', { disponible: true, musee: 5, expositions: { e1: 4 }, interactifs: {}, parties: 2 }));
     hub.emit(env('autre.chose', { musee: 99 }));
     await flush();
@@ -6974,13 +6974,123 @@ test('présence (#537) : sans callback (interactif), jamais de relecture des nom
         page.montrer();
         await attendre(100);
         assert.equal(lectures(), avant);
-        assert.equal(global.document.nombre('visibilitychange'), 0);
         stop();
+        assert.equal(global.document.nombre('visibilitychange'), 0, 'écouteur retiré');
     } finally {
         Presence.RELECTURE = relecture;
         page.nettoyer();
     }
 });
+
+/** Présence simulée avec des délais courts (#703) ; `routes` : celles du serveur. */
+async function avecDelaisDePresence(delais, faire) {
+    const page = pageSimulee();
+    const Presence = makeApi({}).presence.constructor;
+    const avant = Object.fromEntries(Object.keys(delais).map((cle) => [cle, Presence[cle]]));
+    Object.assign(Presence, delais);
+    try {
+        await faire(page);
+    } finally {
+        Object.assign(Presence, avant);
+        page.nettoyer();
+    }
+}
+
+test('présence (#703) : un interactif caché ne compte plus après le délai, et compte de nouveau visible', () => avecDelaisDePresence({ RETRAIT_CACHE: 60 }, async (page) => {
+    const api = connecter(makeApi({ ...serveurPresence(), 'POST /api/visiteur/deconnexion': { status: 204, body: null } }), 'lea');
+    const ouvertes = () => FakeHub.ouvertes('/navinum/presence').length;
+    const stop = api.presence.suivre({ interactif: 'q1', lancement: 'abc' });
+    await flush(); await flush();
+    assert.deepEqual(global.fetch.calls.find((c) => c.path === '/api/portail/presence/abonnement').body, { exposition: null, interactif: 'q1', lancement: 'abc' }, 'le serveur tire l’étape du lancement');
+
+    page.cacher();
+    await attendre(20);
+    page.montrer();
+    await attendre(80);
+    assert.equal(ouvertes(), 1, 'caché peu de temps : compte toujours');
+
+    page.cacher();
+    await attendre(100);
+    assert.equal(ouvertes(), 0, 'caché trop longtemps : ne compte plus');
+    await api.auth.deconnecter();
+    await flush(); await flush();
+    assert.equal(ouvertes(), 0, 'déconnexion pendant ce temps : ne compte toujours pas');
+    page.montrer();
+    await flush(); await flush();
+    assert.equal(ouvertes(), 1, 'de nouveau visible : compte');
+    const dernier = global.fetch.calls.filter((c) => c.path === '/api/portail/presence/abonnement').at(-1);
+    assert.equal(dernier.headers.Authorization, undefined, 'avec l’identité du moment');
+
+    page.cacher();
+    global.document.declencher('freeze');
+    assert.equal(ouvertes(), 0, 'page gelée par le navigateur : tout de suite');
+    page.montrer();
+    await flush(); await flush();
+    assert.equal(ouvertes(), 1);
+    stop();
+    assert.equal(ouvertes(), 0);
+    page.cacher();
+    page.montrer();
+    await flush(); await flush();
+    assert.equal(ouvertes(), 0, 'arrêté : plus rien');
+    assert.equal(global.document.nombre('freeze'), 0);
+}));
+
+test('présence (#703) : interactif ouvert dans un onglet déjà caché, puis visible longtemps ; une page du portail cachée compte toujours', () => avecDelaisDePresence({ RETRAIT_CACHE: 40 }, async (page) => {
+    page.cacher();
+    const api = makeApi(serveurPresence());
+    const ouvertes = () => FakeHub.ouvertes('/navinum/presence').length;
+    let stop = api.presence.suivre({ interactif: 'q1' });
+    await attendre(80);
+    assert.equal(ouvertes(), 0, 'jamais vu : ne compte plus');
+    page.montrer();
+    await attendre(120);
+    assert.equal(ouvertes(), 1, 'écran visible sans action (borne) : compte');
+    stop();
+    stop = api.presence.suivre({ exposition: 'e1' });
+    await flush(); await flush();
+    page.cacher();
+    await attendre(80);
+    assert.equal(ouvertes(), 1);
+    stop();
+}));
+
+test('présence (#703) : joueurs des étapes lus pour ce visiteur, jamais pris dans les nombres publiés pour tous', () => avecDelaisDePresence({ ETALEMENT: 5 }, async (page) => {
+    const routes = serveurPresence();
+    let etapes = { m: 1 };
+    routes['GET /api/portail/presence'] = () => ({ status: 200, body: { disponible: true, musee: 3, expositions: {}, interactifs: {}, etapes } });
+    const api = connecter(makeApi(routes), 'lea');
+    const lectures = () => global.fetch.calls.filter((c) => c.method === 'GET' && c.path === '/api/portail/presence');
+    const recus = [];
+    const stop = api.presence.suivre({ exposition: 'e1', lancements: () => ['a1', 'b2'] }, (n) => recus.push(n));
+    await flush(); await flush(); await flush();
+    assert.equal(lectures()[0].search, '?lancements=a1,b2');
+    assert.equal(lectures()[0].headers.Authorization, 'Bearer nvv2.lea', 'le serveur sait qui ne pas compter');
+    assert.deepEqual(recus.at(-1).etapes, { m: 1 });
+
+    const publier = (n) => FakeHub.ouvertes('/navinum/presence')[0].emit(env('presence.nombres', { musee: 4, expositions: {}, interactifs: {}, ...n }));
+    etapes = { m: 2 };
+    publier({ etapes: { m: 3 } });
+    await flush();
+    assert.equal(recus.at(-1).musee, 4, 'le reste tout de suite');
+    assert.deepEqual(recus.at(-1).etapes, { m: 1 }, 'pas le nombre publié, où il se compte');
+    await attendre(40);
+    assert.deepEqual(recus.at(-1).etapes, { m: 2 }, 'relu au serveur');
+    const n = lectures().length;
+    publier({ musee: 5, etapes: { m: 3 } });
+    await attendre(40);
+    assert.equal(lectures().length, n, 'étapes inchangées : pas de relecture');
+    publier({ etapes: {} });
+    await attendre(40);
+    assert.deepEqual(recus.at(-1).etapes, {}, 'plus personne : su sans relire');
+    assert.equal(lectures().length, n);
+    page.cacher();
+    publier({ etapes: { m: 1 } });
+    await attendre(40);
+    assert.equal(lectures().length, n, 'page cachée : relue à son retour');
+    stop();
+    assert.equal(api.presence.constructor.repere('0123456789abcdef0123'), '0123456789abcdef');
+}));
 
 test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disponible: false', async () => {
     const api = makeApi({ 'POST /api/portail/presence/abonnement': { status: 503, body: { error: 'x', code: 'INDISPONIBLE' } }, 'GET /api/portail/presence': { status: 200, body: { disponible: true, musee: 1, expositions: {}, interactifs: {} } } });
@@ -6989,7 +7099,7 @@ test('présence (#400) : sans hub, les nombres seuls ; serveur injoignable, disp
     await attendre(20);
     assert.equal(recus.at(-1).musee, 1);
     stop();
-    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, parties: 0, partiesParEtape: {} });
+    assert.deepEqual(await makeApi({}).presence.nombres(), { disponible: false, musee: 0, expositions: {}, interactifs: {}, etapes: {}, parties: 0, partiesParEtape: {} });
 });
 
 test('présence (#400) : la liste des visiteurs qui se montrent demande un joueur connecté', async () => {
@@ -7243,7 +7353,7 @@ test('présence (#400) : un interactif chargé compte parmi les joueurs (une foi
         await flush(); await flush();
         const abonnements = global.fetch.calls.filter((c) => c.path === '/api/portail/presence/abonnement');
         assert.equal(abonnements.length, 1);
-        assert.deepEqual(abonnements[0].body, { exposition: 'e1', interactif: 'q1' });
+        assert.deepEqual(abonnements[0].body, { exposition: 'e1', interactif: 'q1', lancement: 'abc' });
 
         const sans = makeApi(routes, { presence: false });
         await sans.configuration.charger({ manifeste: url, jeton: 'abc' });
@@ -7556,10 +7666,10 @@ const manifesteNiveaux = (difficultes = {}) => ({
 });
 
 /** Librairie dont la configuration est chargée : lancée (`config` du lancement) ou autonome (`navinum`, ou manifeste seul). */
-async function apiNiveaux({ manifeste = manifesteNiveaux(), config, navinum } = {}) {
+async function apiNiveaux({ manifeste = manifesteNiveaux(), config, navinum, niveaux } = {}) {
     const api = makeApi({
         'GET /interactifs/q1/navinum.json': { status: 200, body: manifeste },
-        ...(config ? { 'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config, visiteur: null } } } : {}),
+        ...(config ? { 'GET /api/launch/abc': { status: 200, body: { interactif: { id: 'q1' }, config, niveaux, visiteur: null } } } : {}),
         ...(navinum ? { 'GET /api/interactifs/q1/configuration': { status: 200, body: { interactif: { id: 'q1' }, config: navinum } } } : {}),
     });
     await api.configuration.charger({ manifeste: 'http://navinum.test/interactifs/q1/navinum.json', jeton: config ? 'abc' : null });
@@ -7579,8 +7689,8 @@ const idsDe = ({ niveaux, defaut, choix }) => [niveaux.map((n) => n.id), defaut,
 test('difficultes.declaration : manifeste complété, null sans niveaux, avant le chargement ou si elle est invalide', async () => {
     const api = await apiNiveaux({ config: {} });
     const d = api.difficultes.declaration();
-    assert.deepEqual(d.niveaux[0], { id: 'n1', nom: 'Niveau 1', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles'] });
-    assert.deepEqual(d.niveaux[1], { id: 'n2', nom: 'Niveau 2', description: '', duree: '', details: [] });
+    assert.deepEqual(d.niveaux[0], { id: 'n1', nom: 'Niveau 1', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles'], image: null });
+    assert.deepEqual(d.niveaux[1], { id: 'n2', nom: 'Niveau 2', description: '', duree: '', details: [], image: null });
     assert.deepEqual([d.defaut, d.champs], ['n2', { proposes: 'niveauxProposes', defaut: 'niveauParDefaut' }]);
     assert.equal((await apiNiveaux({ manifeste: manifesteNiveaux({ defaut: undefined }), config: {} })).difficultes.declaration().defaut, 'n1', 'le premier si absent');
 
@@ -7598,6 +7708,15 @@ test('difficultes.declaration : manifeste complété, null sans niveaux, avant l
         assert.deepEqual(resultat, [null, false], JSON.stringify(invalide));
         assert.equal(messages.length, 1, 'signalée une fois');
     }
+});
+
+test('difficultes : phrase et image de l’étape lancée (#706), à la place de la description déclarée', async () => {
+    const image = { adresse: 'http://navinum.test/interactifs/q1/fiche/a.webp', texteAlternatif: 'Un quai' };
+    const api = await apiNiveaux({ config: {}, niveaux: { n1: { texte: 'Autour du port.', image }, n2: { texte: null, image: null }, inconnu: { texte: 'x' } } });
+    const { niveaux } = api.difficultes.proposes();
+    assert.deepEqual(niveaux.map((n) => [n.description, n.image]), [['Autour du port.', image], ['', null], ['', null]]);
+    assert.equal(api.contexte.niveaux.n1.texte, 'Autour du port.');
+    assert.equal(api.configuration.manifest.configSchema['x-navinum'].difficultes.niveaux[0].description, 'Pour commencer.', 'manifeste intact');
 });
 
 test('difficultes.proposes : filtré par la configuration du lancement, défaut du placement, choix', async () => {

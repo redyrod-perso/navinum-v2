@@ -5,6 +5,7 @@ import { ecartAngle, pasPersonnage } from '../src/logique/deplacement.js';
 import {
     DUREE_RACCORD, DUREE_TOUR, RACCORD_MAX, RECUL_DRONE, RETOUR_GESTE, TANGAGE_DRONE, cercleDuTour, creerDrone, creerRaccord, creerTour, vueDeDrone, vueDegagee,
 } from '../src/logique/drone.js';
+import { REGARD_JOUEUR } from '../src/logique/camera.js';
 import { estRecente, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/carnet.js';
 
 const limites = { minX: -500, maxX: 500, minZ: -500, maxZ: 500 };
@@ -79,7 +80,7 @@ test('vue dégagée : une place, oui ; un immeuble devant ou derrière, non ; un
 
 test('vue : du zoom du joueur au drone ; déjà plus loin, il garde la sienne', () => {
     const vue = { tangage: 0.35 };
-    assert.deepEqual(vueDeDrone(vue, 5, 0), { distance: 5, tangage: 0.35, regard: 0 });
+    assert.deepEqual(vueDeDrone(vue, 5, 0), { distance: 5, tangage: 0.35, regard: REGARD_JOUEUR });
     assert.equal(vueDeDrone(vue, 5, 1).distance, RECUL_DRONE);
     assert.deepEqual(vueDeDrone(vue, 30, 1), { distance: 30, tangage: 0.35, regard: 0 });
 });
@@ -100,29 +101,30 @@ const sansSaut = (vus) => {
     }
 };
 
-test('tour : 360° dans un seul sens, en vue de drone, puis derrière le joueur, sans saut, en 6 à 8 s', () => {
-    const vus = tourner(9);
+test('tour : 360° dans un seul sens, en vue de drone, puis derrière le joueur, sans saut, en 13 s environ, à 35° par seconde au plus', () => {
+    const vus = tourner(16);
     const fin = vus.findIndex((v) => v.fini);
-    assert.ok(vus[fin].t > 6 && vus[fin].t < 8, `${vus[fin].t}`);
+    assert.ok(vus[fin].t > 13 && vus[fin].t < 15, `${vus[fin].t}`);
     for (let k = 1; k < fin; k++) assert.ok(vus[k].ecart >= vus[k - 1].ecart);
     proche(vus[fin - 1].ecart, 2 * Math.PI, 1e-6, 'tour complet');
     assert.ok(vus.slice(0, fin).filter((v) => v.ecart < 1.6 * Math.PI).every((v) => v.part === 1));
     assert.deepEqual([vus[fin].ecart, vus[fin].part], [0, 0]);
     sansSaut(vus);
-    assert.ok(DUREE_TOUR > 6);
+    assert.ok(DUREE_TOUR > 12);
+    for (let k = 1; k < fin; k++) assert.ok((vus[k].ecart - vus[k - 1].ecart) / dt < (35 * Math.PI) / 180, `vitesse à ${vus[k].t}`);
 });
 
 test('tour : il attend que rien ne soit devant ; un écran qui s’ouvre le passe', () => {
     const vus = tourner(6, (t) => ({ libre: t > 2 && t < 4, geste: t < 1 }));
     assert.ok(vus.filter((v) => v.t < 2).every((v) => v.ecart === 0 && v.part === 1 && !v.fini));
-    assert.ok(vus.find((v) => v.t > 3.9).ecart > 0.5);
+    assert.ok(vus.find((v) => v.t > 3.9).ecart > 0.2);
     assert.ok(vus.find((v) => v.t > 4.1 + RETOUR_GESTE).fini);
     sansSaut(vus);
 });
 
 test('tour : un geste, à tout moment, ramène la caméra derrière le joueur par le plus court, sans saut', () => {
-    for (let quand = 0; quand < 8; quand += 0.35) {
-        const vus = tourner(10, (t) => ({ geste: t >= quand && t < quand + dt }));
+    for (let quand = 0; quand < 15; quand += 0.35) {
+        const vus = tourner(17, (t) => ({ geste: t >= quand && t < quand + dt }));
         sansSaut(vus);
         const fin = vus.find((v) => v.fini);
         assert.ok(fin.t <= Math.max(quand + RETOUR_GESTE + 0.1, 0.1), `geste à ${quand} : fini à ${fin.t}`);

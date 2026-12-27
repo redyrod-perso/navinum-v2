@@ -70,6 +70,7 @@ permet aux développeurs tiers de créer un interactif sans connaître les déta
 <li><a href="#gamification">Gamification</a></li>
 <li><a href="#avatar-du-joueur">Avatar du joueur</a></li>
 <li><a href="#multijoueur">Multijoueur</a></li>
+<li><a href="#en-t%C3%AAte-commun">En-tête commun</a></li>
 <li><a href="#coins-navinum">Coins Navinum</a></li>
 <li><a href="#commandes-de-d%C3%A9placement">Commandes de déplacement</a></li>
 <li><a href="#accessibilit%C3%A9">Accessibilité</a></li>
@@ -295,7 +296,8 @@ document.title = interactif.libelle; // nom saisi dans l'admin (lancé ou autono
 //          ou 'manifeste' (Navinum injoignable)
 </code></pre>
 <p><strong>Présence (#400)</strong> : une fois chargé, l'interactif compte parmi les « joueurs en ce moment » affichés par le portail
-(<code>api.presence.suivre({ interactif, exposition })</code>, rien à faire) ; il ne compte plus quand sa page se ferme, et la
+(<code>api.presence.suivre({ interactif, exposition, lancement })</code>, rien à faire), à l'étape de son lancement (0.113.0, #703) ; il ne compte plus
+quand sa page se ferme ou reste cachée plus de 2 minutes (il recompte dès qu'elle redevient visible), et la
 déconnexion rouvre l'abonnement sans l'identité du joueur. Option <code>new NavinumAPI({ presence: false })</code> pour ne pas
 compter.</p>
 <p>Ordre de fusion : valeurs par défaut du manifeste → <strong>configuration de l'interactif</strong> (Admin › Interactifs ›
@@ -473,7 +475,7 @@ n'en est qu'un exemple) :</p>
 <tr>
 <td>bandeau</td>
 <td><code>api.bandeau</code></td>
-<td>coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans <code>VueCoins</code>)</td>
+<td>en-tête commun (accueil, retour, nom, XP, profil), ou les deux coins d'avant 0.114.0 (rendu DOM isolé dans <code>VueCoins</code>)</td>
 </tr>
 <tr>
 <td>commandes</td>
@@ -739,7 +741,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
-<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; l'<code>image</code> d'une étape est celle à montrer, <code>{ adresse, texteAlternatif, origine }</code>, la sienne ou celle du jeu, null sans image (0.102.0) ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec leur <code>mode</code>, <code>en_ligne</code> ou <code>sur_place</code> (0.92.0), <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (retour vers un jeu : lancement neuf, à l'étape du <code>?nv=</code> de <code>depuis</code>, dont les autres paramètres sont gardés, 0.108.0), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; l'<code>image</code> d'une étape est celle à montrer, <code>{ adresse, texteAlternatif, origine }</code>, la sienne ou celle du jeu, null sans image (0.102.0) ; sa <code>fiche</code>, type <code>FichePortail</code>, textes et images de l'affiche et du chemin, déjà choisis entre le musée et le jeu (0.115.0) ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec leur <code>mode</code>, <code>en_ligne</code> ou <code>sur_place</code> (0.92.0), <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (retour vers un jeu : lancement neuf, à l'étape du <code>?nv=</code> de <code>depuis</code>, dont les autres paramètres sont gardés, 0.108.0), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -816,8 +818,8 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <td>premier passage d'un badge</td>
 </tr>
 <tr>
-<td><code>api.presence.suivre({ exposition, interactif }, callback)</code></td>
-<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }</code> (<code>parties</code> : parties ouvertes aux autres visiteurs, #498 ; <code>partiesParEtape</code> : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>). Avec <code>callback</code>, nombres relus quand la page redevient visible (<code>visibilitychange</code>, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537)</td>
+<td><code>api.presence.suivre({ exposition, interactif, lancement }, callback)</code></td>
+<td>« En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres <code>{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, etapes: {id: n}, parties, partiesParEtape: {id: n} }</code> (<code>etapes</code> : joueurs par étape, <strong>jamais soi-même</strong>, 0.113.0 ; <code>lancement</code> : jeton du lancement, d'où le serveur tire l'étape ; <code>parties</code> : parties ouvertes aux autres visiteurs, #498 ; <code>partiesParEtape</code> : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (<code>pagehide</code>). Avec <code>callback</code>, nombres relus quand la page redevient visible (<code>visibilitychange</code>, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537)</td>
 </tr>
 <tr>
 <td><code>api.presence.onParties(callback)</code></td>
@@ -829,11 +831,23 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 </tr>
 <tr>
 <td><code>api.presence.visibles({ exposition, interactif, recherche })</code></td>
-<td>visiteurs présents qui se montrent (<code>cle</code> pour les inviter, pseudo, avatar, lieux, <code>enPartie</code>), pour un <strong>compte</strong> connecté ; erreurs <code>NON_IDENTIFIE</code> (invité compris), <code>TROP_DE_REQUETES</code></td>
+<td>visiteurs présents qui se montrent (<code>cle</code> pour les inviter, pseudo, avatar, lieux dont <code>etapes</code>, <code>enPartie</code>), pour un <strong>compte</strong> connecté ; erreurs <code>NON_IDENTIFIE</code> (invité compris), <code>TROP_DE_REQUETES</code></td>
 </tr>
 <tr>
 <td><code>api.bandeau.urlPortail()</code></td>
 <td>adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail</td>
+</tr>
+<tr>
+<td><code>api.bandeau.ecran({ nom, enPartie, retour })</code></td>
+<td>écran montré par le jeu, pour l'en-tête (0.114.0, voir <a href="#en-t%C3%AAte-commun">En-tête commun</a>)</td>
+</tr>
+<tr>
+<td><code>api.bandeau.urlFiche()</code></td>
+<td>page de ce jeu sur le portail ; sinon <code>urlPortail()</code> (0.114.0)</td>
+</tr>
+<tr>
+<td><code>api.bandeau.retour()</code></td>
+<td>ce que fait le bouton « retour » de l'en-tête : écran d'avant dans le jeu, sinon <code>urlFiche()</code> (0.114.0)</td>
 </tr>
 <tr>
 <td><code>api.bandeau.urlCredits()</code></td>
@@ -969,13 +983,18 @@ dans le kit du développeur, « Niveaux de difficulté ») ; le musée règle, p
 celui choisi d'avance. Ce que change un niveau est l'affaire du jeu.</p>
 <pre class="prettyprint source lang-javascript"><code>await api.configuration.charger();                      // manifeste et configuration : à faire d'abord
 const { niveaux, defaut, choix } = api.difficultes.proposes();
-// niveaux : [{ id, nom, description, duree, details }] ; choix : false s'il n'y a rien à demander au joueur
+// niveaux : [{ id, nom, description, duree, details, image }] ; choix : false s'il n'y a rien à demander au joueur
 const niveau = choix ? await demanderNiveau(niveaux, defaut) : defaut;
 
 api.difficultes.valide(memoire.niveau);                 // niveau encore proposé ici ?
 api.difficultes.declaration();                          // { niveaux, defaut, champs } du manifeste, ou null
 </code></pre>
 <ul>
+<li><strong>Phrase et image de l'étape</strong> (0.116.0, #706) : <code>description</code> est la phrase du musée pour cette étape, sinon celle que la fiche du jeu
+donne pour ce contenu (<code>x-navinum.fiche.niveaux</code>), sinon celle de la déclaration ; <code>image</code> <code>{ adresse, texteAlternatif }</code> ou null.</li>
+<li><strong>Niveaux finis</strong> (0.116.0, #706) : un jeu dont les niveaux se suivent range <code>niveauxFinis</code> dans son état <code>api.memoire</code>, au premier rang :
+<code>{ niveauxFinis: { bordeaux: ['niveau-1'] } }</code> (clé : valeur du <code>champ</code> de la fiche, <code>''</code> sans <code>champ</code>). Le portail sait alors quelle étape
+du chemin est ouverte. Rien d'autre de la mémoire n'est lu, et cette clé ne donne ni droit ni récompense.</li>
 <li><strong>Jeu sans niveaux</strong> : <code>proposes()</code> rend <code>{ niveaux: [], defaut: null, choix: false }</code>, <code>declaration()</code> null.</li>
 <li><strong>Mêmes règles que le serveur</strong> : aucun niveau connu dans le réglage, tous sont proposés ; niveau par défaut non
 proposé, le premier proposé le remplace (avertissement dans la console, une fois).</li>
@@ -1509,7 +1528,30 @@ en mode borne.</li>
 <li>Sans le module : <code>api.sessions.envoyerVocal(groupe, { fichier, duree }, options)</code>, <code>lireVocal(url, options)</code> (Blob),
 <code>signalerVocal(url, options)</code>.</li>
 </ul>
+<h2>En-tête commun</h2>
+<p>Depuis 0.114.0 (#704), un jeu affiche le <strong>même en-tête que le portail</strong>, dans le même ordre : <strong>accueil, retour, nom, XP, profil</strong>.</p>
+<pre class="prettyprint source lang-javascript"><code>if (config.bandeau !== false) api.bandeau.afficher({ entete: true });   // mêmes autres options que les coins
+api.bandeau.ecran({ enPartie: false, retour: null });                   // choix du niveau : retour à la page du jeu
+api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() });   // en jeu : retour au choix du niveau
+</code></pre>
+<ul>
+<li><strong>Nom</strong> : le titre de l'étape (<code>api.contexte.etape.titre</code>), sinon le libellé de l'interactif, ou <code>ecran({ nom })</code>. Une ligne, il prend la
+place restante et se termine par « … » ; les lecteurs d'écran ont le nom entier.</li>
+<li><strong>Accueil</strong> : <code>urlPortail()</code>. <strong>Retour</strong> : un écran en arrière. Écran d'entrée d'une partie (code, salle) → choix de départ ; puis
+<code>ecran({ retour })</code>, fonction du jeu ; sinon, ou si elle rend <code>false</code>, la page du jeu sur le portail (<code>urlFiche()</code>).</li>
+<li><strong>En partie, les deux demandent un appui maintenu</strong> (1,5 s, souris, doigt, Entrée ou Espace) ; ailleurs, un appui suffit. Sans <code>enPartie</code>,
+la librairie le sait par la partie <code>api.multijoueur</code> (étape <code>en_cours</code>) ; sans partie connue, l'appui maintenu est demandé.</li>
+<li><strong>Compte</strong> : XP et avatar, ou « Se connecter » sans joueur. Écran du musée : « Terminer » tant qu'un joueur est en place, ni « Se
+connecter » ni crédits. Le panneau du profil est celui des <a href="#coins-navinum">coins</a>.</li>
+<li><strong>Plein écran</strong> : dans la barre quand la page est couchée, dans le panneau du profil quand elle est debout.</li>
+<li><strong>Mise en page</strong> : la barre est fixe. Le jeu commence dessous avec <code>--nv-entete-place</code> (60 px, 52 px sur un téléphone couché, encoche
+comprise) : <code>padding-top: var(--nv-entete-place)</code>. La page reçoit <code>body.nv-avec-entete</code>. Écrans d'entrée communs : ils laissent la place
+eux-mêmes ; un jeu qui l'a déjà laissée au-dessus d'eux pose <code>--nv-entree-haut: 0px</code>.</li>
+<li><strong>Compatibilité</strong> : sans <code>entete: true</code>, les deux coins restent, avec leurs règles de mise en page.</li>
+</ul>
 <h2>Coins Navinum</h2>
+<p>Sans l'option <code>entete</code> (jeux construits avant 0.114.0). Le panneau du profil, les notifications et les gains décrits ici valent aussi pour
+l'en-tête commun.</p>
 <p>Depuis 0.60.0 (#427), le bandeau laisse la place à <strong>deux coins flottants</strong>, en surimpression : ils ne réservent
 aucune place au jeu, en portrait comme en paysage. L'objet reste <code>api.bandeau</code>.</p>
 <ul>

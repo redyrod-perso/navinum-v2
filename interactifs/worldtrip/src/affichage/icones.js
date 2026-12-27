@@ -13,7 +13,7 @@ const TRACES = {
     xp: 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8Z',
     // Édifice à colonnes (monuments)
     monuments: 'M12 2 2 7v2h20V7L12 2ZM4 11h2.5v7H4v-7Zm4.75 0h2.5v7h-2.5v-7Zm4 0h2.5v7h-2.5v-7Zm4.75 0H20v7h-2.5v-7ZM2 20h20v2H2v-2Z',
-    // Boussole (autour de moi)
+    // Boussole (lieux proches)
     autour: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm4 4-5.5 2.5L8 16l5.5-2.5L16 8Zm-4 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z',
     // Silhouette (portrait du tutoriel sans image, #581)
     personnage: 'M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM3 22c0-5 4-8 9-8s9 3 9 8H3Z',

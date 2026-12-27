@@ -1,6 +1,6 @@
 /* Styles propres au jeu : uniquement des variables --nv-* du thème Navinum (marque blanche, aucune couleur en dur). */
-/* Les coins Navinum (#427) flottent en haut de l'écran : la page commence sous leur bande (#538) */
-.en-page { --en-bande: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); padding-block: calc(var(--en-bande) + env(safe-area-inset-top)) var(--nv-esp-6); }
+/* L'en-tête commun de Navinum (#704) est en haut de l'écran : la page commence dessous */
+.en-page { padding-block: calc(var(--nv-entete-place) + var(--nv-esp-2)) var(--nv-esp-6); }
 .en-question { font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); }
 .en-regles { margin-block: var(--nv-esp-3); }
 
@@ -8,8 +8,7 @@
    - la page tient dans l'écran pendant la partie : on retire le secondaire plutôt que de rapetisser le texte ; une
      hauteur pleine page s'écrit en 100dvh (pas 100vh), sans oublier la place du bandeau ;
    - zones de toucher d'au moins 44 px ; encoches : env(safe-area-inset-*) ;
-   - les coins Navinum ne réservent aucune place : la page laisse libre leur bande en haut (portrait, ordinateur) ou
-     sur les côtés (paysage : portail et plein écran en colonne à gauche, avatar à droite), avec --nv-coins-*. */
+   - l'en-tête commun flotte au-dessus de la page, qui lui laisse sa place en haut : --nv-entete-place (encoche comprise). */
 .en-page .nv-bouton, .en-page .nv-saisie { min-height: 44px; }
 
 /* Téléphone en portrait */
@@ -21,8 +20,8 @@
 /* Téléphone en paysage : la hauteur manque le plus ; marges réduites, les règles (secondaires) se masquent */
 @media (orientation: landscape) and (max-height: 500px) {
     .en-page {
-        padding-block: var(--nv-esp-2);
-        padding-inline: calc(var(--en-bande) + env(safe-area-inset-left)) calc(var(--en-bande) + env(safe-area-inset-right));
+        padding-block: calc(var(--nv-entete-place) + var(--nv-esp-1)) var(--nv-esp-2);
+        padding-inline: calc(var(--nv-esp-4) + env(safe-area-inset-left)) calc(var(--nv-esp-4) + env(safe-area-inset-right));
     }
     .en-page > h1 { font-size: var(--nv-taille-titre-3); margin: 0 0 var(--nv-esp-2); }
     .en-page .nv-panneau { width: 100%; box-sizing: border-box; padding: var(--nv-esp-3); }
@@ -38,21 +37,9 @@
 }
 
 /* Écrans communs d'entrée en partie (#426, #433) : toute la page, sans le titre ni les marges du jeu (sinon « Lancer la
-   partie » ou « Jouer seul » sortent d'un téléphone couché) ; place des coins Navinum en haut, à gauche en paysage, à droite aussi dans la salle d'attente.
+   partie » ou « Jouer seul » sortent d'un téléphone couché) ; la place de l'en-tête est laissée ici, plus par l'écran commun.
    La présentation du jeu vient dessous, avec le premier choix seulement. */
-.nv-conteneur.en-page--entree {
-    --en-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-top));
-    padding: var(--en-coins) 0 0; margin: 0; width: auto; max-width: none;
-}
-/* L'écran commun prend la hauteur de l'écran (100dvh) : la bande des coins en est retirée, sinon « Lancer » déborde */
-.en-page--entree .nv-entree { min-height: calc(100dvh - var(--en-coins)); }
-@media (orientation: landscape) and (max-height: 500px) {
-    .nv-conteneur.en-page--entree { padding: 0 0 0 calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-left)); }
-    /* Salle d'attente et saisie du code : la colonne de droite passe sous l'avatar (coin droit) ; pas le premier choix,
-       qui a besoin de toute la largeur pour garder « Jouer seul » à l'écran */
-    .en-page--entree .nv-entree:not(.nv-entree--choix) { padding-right: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-right)); }
-    .en-page--entree .nv-entree { min-height: 100dvh; }
-}
+.nv-conteneur.en-page--entree { --nv-entree-haut: 0px; padding: var(--nv-entete-place) 0 0; margin: 0; width: auto; max-width: none; }
 .en-page--entree > .en-presentation { width: min(100% - 2 * var(--nv-esp-4), 48rem); margin: var(--nv-esp-4) auto; box-sizing: border-box; }
 
 /* Animation légère du message de réponse ; toujours une version sans mouvement (prefers-reduced-motion) */

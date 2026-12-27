@@ -1,6 +1,6 @@
 /*
- * Niveau de difficulté sur l'écran de chargement (#574) : une carte par niveau proposé (nom, durée, phrase, « Voir le
- * détail »), à cocher seul ou par l'hôte, en lecture seule pour ses coéquipiers ; ou une ligne quand il n'y a rien à
+ * Niveau de difficulté sur l'écran de chargement (#574) : une carte par niveau proposé (image et phrase
+ * de la ville, nom, durée, « Au programme », #706), à cocher seul ou par l'hôte, en lecture seule pour ses coéquipiers ; ou une ligne quand il n'y a rien à
  * choisir. Un niveau fermé (#697) reste montré, avec sa raison, sans pouvoir être coché. Ce qu'il faut montrer vient de src/logique/choix-niveau.js (vueDuNiveau()) ; textes du manifeste :
  * textContent, jamais du HTML.
  */
@@ -27,14 +27,16 @@ export function choixDuNiveau({ surChoisir }) {
         const verrou = el('p', { id: `wt-verrou-${niveau.id}`, class: 'wt-niveau__verrou nv-petit' }, icone('cadenas'), raison);
         const noeud = el('div', { class: 'nv-carte wt-niveau' },
             el('label', { class: 'wt-niveau__choix' },
+                // Décorative : le nom et la phrase disent tout ; sans elle, la carte reste entière
+                niveau.image ? el('img', { class: 'wt-niveau__image', src: niveau.image.adresse, alt: '', onerror: (e) => e.target.remove() }) : null,
                 radio,
                 el('span', { class: 'wt-niveau__nom' }, niveau.nom, ' ', fini),
                 niveau.duree ? el('span', { class: 'wt-niveau__duree nv-petit' }, niveau.duree) : null,
                 niveau.description ? el('span', { class: 'wt-niveau__texte nv-petit' }, niveau.description) : null),
             verrou,
-            niveau.details.length ? el('details', { class: 'wt-niveau__detail nv-petit' },
-                el('summary', {}, 'Voir le détail', el('span', { class: 'sr-only' }, ` du niveau ${niveau.nom}`)),
-                el('ul', {}, niveau.details.map((d) => el('li', {}, d)))) : null);
+            niveau.programme?.length ? el('details', { class: 'wt-niveau__detail nv-petit' },
+                el('summary', {}, 'Au programme', el('span', { class: 'sr-only' }, ` du niveau ${niveau.nom}`)),
+                el('dl', {}, niveau.programme.flatMap(({ titre: quoi, lignes }) => [el('dt', {}, quoi), ...lignes.map((l) => el('dd', {}, l))]))) : null);
         return { noeud, radio, fini, verrou, raison };
     };
 

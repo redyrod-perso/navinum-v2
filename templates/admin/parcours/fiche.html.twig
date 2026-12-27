@@ -1,0 +1,125 @@
+{# Onglet « Fiche du portail » d'une étape (#705) : affiche et chemin en pointillés. Sous chaque champ, le texte livré par le jeu ; vide, le champ le suit.
+   Sans script, le formulaire et l'aperçu (bouton « Actualiser ») marchent encore. #}
+{% extends 'admin/layout.html.twig' %}
+{% import _self as f %}
+{% import 'admin/scene/_champs.html.twig' as c %}
+{% set parcours = placement.parcours %}
+{% block title %}Fiche du portail · {{ titre }}{% endblock %}
+
+{% macro champ(champ, livre) %}
+{% import 'admin/scene/_champs.html.twig' as c %}
+<div class="mb-3" data-champ>
+    <label class="form-label mb-1" for="{{ champ.vars.id }}">{{ champ.vars.label }}</label>
+    {{ c.champ(champ) }}
+    {% if livre %}
+    <div class="form-text d-flex align-items-start gap-2">
+        <span class="fiche-livre">Texte du jeu : « {{ livre }} »</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto flex-shrink-0" data-reprendre {{ champ.vars.value ? '' : 'hidden' }}>Reprendre<span class="visually-hidden"> le texte du jeu ({{ champ.vars.label }})</span></button>
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro etape(etape, livree) %}
+{% import _self as f %}
+{% import 'admin/scene/_champs.html.twig' as c %}
+<fieldset class="border rounded p-3 mb-3" id="{{ etape.vars.id }}" tabindex="-1">
+    <legend class="h6 float-none w-auto mb-2">{{ etape.vars.label }}{% if livree %} <span class="badge text-bg-light border fw-normal">livrée par le jeu</span>{% endif %}</legend>
+    {{ c.erreurs(etape) }}
+    {{ f.champ(etape.titre, livree.titre|default(null)) }}
+    {{ f.champ(etape.texte, livree.texte|default(null)) }}
+    <div class="mb-3">
+        <label class="form-label mb-1" for="{{ etape.image.vars.id }}">{{ etape.image.vars.label }}</label>
+        {{ c.champ(etape.image) }}
+        {% if livree.image|default(null) %}<div class="form-text d-flex align-items-center gap-2"><img src="{{ livree.image.adresse }}" alt="" width="64" height="48" class="rounded" style="object-fit: cover" loading="lazy"> Vide : l'image du jeu.</div>{% endif %}
+    </div>
+    <div class="form-check">{{ c.champ(etape.cachee) }}</div>
+</fieldset>
+{% endmacro %}
+
+{% block body %}
+<style>
+    .fiche-livre { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
+    .fiche-page fieldset, .fiche-page [data-selecteur-image] > div { min-width: 0; }
+    .fiche-cadre { --echelle: 1; position: relative; overflow: hidden; border-radius: .5rem; background: var(--bs-dark); margin-inline: auto; }
+    .fiche-cadre iframe { display: block; border: 0; width: 375px; height: 700px; transform: scale(var(--echelle)); transform-origin: 0 0; }
+    .barre { position: sticky; bottom: 0; background: var(--bs-white); z-index: 6; }
+    @media (max-height: 500px) { .barre { position: static; } }
+    @media (min-width: 992px) {
+        .fiche-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 1.5rem; align-items: start; }
+        .fiche-apercu { position: sticky; top: 1rem; }
+    }
+    @media (pointer: coarse), (max-width: 767.98px) {
+        .nav-tabs .nav-link, .fiche-page .btn, .fiche-page .form-control { min-height: 44px; }
+        .fiche-page .form-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+    }
+</style>
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('admin_parcours_show', {id: parcours.id}) }}">{{ parcours.libelle }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ placement.interactif.libelle }}</li>
+</ol></nav>
+<h1 class="h3 mb-3">{{ titre }} <span class="text-secondary fs-6">dans « {{ parcours.libelle }} »</span></h1>
+{{ include('admin/parcours/_onglets.html.twig', {actif: 'portail', erreurs: erreurs|length}) }}
+{% set apercu = path('admin_parcours_fiche_apercu', {id: parcours.id, placement: placement.id}) %}
+{% if erreurs %}
+<div class="alert alert-danger" role="alert">
+    <strong>Rien n'a été enregistré.</strong>
+    <ul class="mb-0">{% for e in erreurs %}<li>{% if e.id %}<a class="alert-link" href="#{{ e.id }}">{{ e.champ ?: 'Fiche' }}</a> : {% endif %}{{ e.message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<div class="fiche-page">
+<div class="card"><div class="card-body">
+    <p class="text-secondary">Ce que le visiteur lit avant de jouer : une affiche, puis un chemin en pointillés. <strong>Un champ vide suit le jeu</strong>, même quand le jeu change. Texte simple, sans mise en forme.</p>
+    {{ form_start(form, {attr: {id: 'fiche-form', novalidate: 'novalidate'}}) }}
+    {{ c.erreurs(form) }}
+    <h2 class="h5">Affiche</h2>
+    <p class="small text-secondary">Le titre et l'image de l'affiche sont ceux de l'étape : <a href="{{ path('admin_parcours_config', {id: parcours.id, placement: placement.id}) }}">onglet Réglages</a>.</p>
+    {{ f.champ(form.sousTitre, livree.sousTitre) }}
+    {{ f.champ(form.duree, livree.duree) }}
+    {{ f.champ(form.texte, livree.texte) }}
+    {% if not livree.texte %}<p class="form-text">Vide : la présentation de l'interactif.</p>{% endif %}
+    <h2 class="h5 mt-4">Chemin</h2>
+    <p class="small text-secondary">De 0 à {{ form.etapes|length }} étapes, dans cet ordre. Une étape a au moins un titre et un texte ; une image large, de moins de 600 Ko.</p>
+    {{ c.erreurs(form.etapes) }}
+    {% for etape in form.etapes %}{{ f.etape(etape, livree.etapes[loop.index0]|default(null)) }}{% endfor %}
+    <h2 class="h5 mt-4">Arrivée</h2>
+    <p class="small text-secondary">Facultative : ce que l'on gagne au bout du chemin. Son image est montrée en petit, entière.</p>
+    {{ f.etape(form.arrivee, livree.arrivee) }}
+    {% if form.niveaux is defined %}
+    <h2 class="h5 mt-4">Niveaux de difficulté</h2>
+    <p class="small text-secondary">Une phrase par niveau, montrée dans le jeu quand le joueur choisit le sien, et pas dans l'aperçu.</p>
+    {% for id, niveau in form.niveaux %}{{ f.champ(niveau.texte, livree.niveaux[id].texte|default(null)) }}{% endfor %}
+    {% endif %}
+    <div class="barre border-top pt-3 pb-2 d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i> Enregistrer</button>
+        <a class="btn btn-outline-secondary d-inline-flex align-items-center" href="{{ path('admin_parcours_show', {id: parcours.id}) }}">Annuler</a>
+        <button class="btn btn-outline-secondary" type="submit" formaction="{{ apercu }}" formtarget="fiche-apercu" data-actualiser><i class="bi bi-eye" aria-hidden="true"></i> Actualiser l'aperçu</button>
+        {% if reglee %}<button class="btn btn-outline-warning ms-auto" type="submit" form="fiche-livree"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Revenir à la fiche du jeu</button>{% endif %}
+    </div>
+    {{ form_end(form) }}
+    {% if reglee %}
+    <form id="fiche-livree" method="post" onsubmit="return confirm('Supprimer tous les textes et images du musée pour cette fiche ?')">
+        <input type="hidden" name="_token" value="{{ csrf_token('fiche' ~ placement.id) }}"><input type="hidden" name="livree" value="1">
+    </form>
+    {% endif %}
+</div></div>
+<div class="fiche-apercu" data-fiche-apercu>
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <h2 class="h6 mb-0 me-auto">Aperçu</h2>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Format de l'aperçu">
+            <button type="button" class="btn btn-outline-secondary active" data-format="375x700" aria-pressed="true">Téléphone</button>
+            <button type="button" class="btn btn-outline-secondary" data-format="812x375" aria-pressed="false">Couché</button>
+            <button type="button" class="btn btn-outline-secondary" data-format="1280x800" aria-pressed="false">Ordinateur</button>
+        </div>
+    </div>
+    <div class="fiche-cadre"><iframe name="fiche-apercu" title="Aperçu de la fiche" src="{{ apercu }}"></iframe></div>
+    <p class="form-text">Il suit la saisie, sans rien enregistrer. Sur le portail, le chemin s'allume au défilement.</p>
+</div>
+</div>
+{% endblock %}
+{% block javascripts %}<script type="module">
+import { preparerFiche } from 'admin/fiche';
+
+preparerFiche(document.getElementById('fiche-form'), document.querySelector('[data-fiche-apercu]'));
+</script>{% endblock %}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    BUDGETS, CRANS, DEBUT_BRUME, RECUL_ENSEMBLE, brumeDe, cran, decalageBrume, reculNet, cranDepart, depassements, estDisqueOmbre, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
+    BUDGETS, CRANS, DEBUT_BRUME, RECUL_ENSEMBLE, brumeDe, cran, decalageBrume, reculNet, cranDepart, depassements, estDisqueOmbre, lointainPermis, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
     sansPostTraitement, surveillerDebit,
 } from '../src/logique/qualite.js';
 import { DISTANCE_ENSEMBLE, DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
@@ -71,7 +71,7 @@ test('une lenteur passagère (moins de 3 s) ne baisse pas la qualité', () => {
 });
 
 test('détail au loin (#683) : première chose retirée, même en réglage manuel, et il ne revient plus', () => {
-    assert.deepEqual(CRANS.map((c) => c.lointain), [true, true, false, false], 'téléphone : prévu, mais pas par défaut');
+    assert.deepEqual(CRANS.map((c) => c.lointain), [true, true, true, false], 'téléphone (#715) : « basse » aussi, pas « minimale »');
     for (const reglage of ['auto', 'haute']) {
         const s = surveillerDebit({ reglage });
         assert.equal(s.cran.lointain, true);
@@ -93,7 +93,33 @@ test('?lointain= (#683) : détail au loin essayé sur un téléphone, ou retiré
     assert.deepEqual(annonces.map((a) => a.nom), ['basse']);
     assert.equal(tel.cran.lointain, false);
     assert.equal(surveillerDebit({ lointain: false }).cran.lointain, false);
-    assert.equal(surveillerDebit({ mobile: true }).cran.lointain, false);
+    assert.equal(surveillerDebit({ mobile: true, lointain: false }).cran.lointain, false);
+});
+
+test('téléphone (#715) : détail au loin par défaut, premier retiré, jamais remis ; « minimale » ne l’a pas', () => {
+    const s = surveillerDebit({ mobile: true });
+    assert.equal(s.cran.nom, 'basse');
+    assert.equal(s.cran.lointain, true);
+    let r = rendre(s, 0, 4, 20);
+    assert.deepEqual({ ...s.cran, lointain: true }, cran('basse'), 'rien d’autre ne baisse d’abord');
+    assert.equal(s.cran.lointain, false);
+    r = rendre(s, r.fin, 60, 30);
+    assert.deepEqual(r.annonces, [], 'l’image redevenue fluide ne le ramène pas');
+    assert.equal(s.cran.lointain, false);
+    rendre(s, r.fin, 4, 20);
+    assert.equal(s.cran.nom, 'minimale');
+    assert.equal(s.cran.lointain, false);
+});
+
+test('petits téléphones (#715) : rien si la mémoire est faible, les données économisées ou la connexion lente', () => {
+    const quatreG = { effectiveType: '4g', saveData: false };
+    assert.ok(lointainPermis(true, { deviceMemory: 8, connection: quatreG }));
+    assert.ok(lointainPermis(true, { deviceMemory: 4, connection: quatreG }));
+    assert.ok(lointainPermis(true, {}), 'rien d’annoncé (iPhone) : permis');
+    assert.ok(!lointainPermis(true, { deviceMemory: 2, connection: quatreG }));
+    assert.ok(!lointainPermis(true, { deviceMemory: 8, connection: { ...quatreG, saveData: true } }));
+    for (const effectiveType of ['slow-2g', '2g', '3g']) assert.ok(!lointainPermis(true, { deviceMemory: 8, connection: { effectiveType } }), effectiveType);
+    assert.ok(lointainPermis(false, { deviceMemory: 2 }), 'ordinateur : inchangé');
 });
 
 test('brume (#683) : celle de la ville, cran par cran ; sinon, la distance du cran', () => {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHUTE, MEDAILLES_MAX, placerMedailles } from '../../assets/portail/chemin/dessin-medaille.js';
 import { texteGains } from '../../assets/portail/progression.js';
-import { noterPartie, partieAttendue, reprendrePartie, suivrePartie } from '../../assets/portail/retour.js';
+import { jeuxOuverts, noterOuvert, noterPartie, partieAttendue, reprendrePartie, suivrePartie } from '../../assets/portail/retour.js';
 
 function onglet(contenu = {}) {
     const cles = new Map(Object.entries(contenu));
@@ -20,6 +20,24 @@ test('la partie lancée est rendue une seule fois, par la page où est son jeu',
     assert.equal(reprendrePartie((etape) => etape === 'b', null, stockage), null, 'une autre exposition');
     assert.deepEqual(reprendrePartie((etape) => etape === 'a', null, stockage), { etape: 'a', lancement: 'jeton' }, 'elle restait notée');
     assert.equal(reprendrePartie(() => true, null, stockage), null, 'un rechargement ne la montre pas deux fois');
+});
+
+test('jeux ouverts par ce navigateur (#703) : gardés le temps d\'un lancement, 20 au plus', () => {
+    const stockage = onglet({ 'navinum.portail.jeux-ouverts': JSON.stringify([{ repere: 'recent', le: Date.now() - 1000 }, { repere: 'vieux', le: Date.now() - 13 * 3600 * 1000 }, 'x']) });
+    assert.deepEqual(jeuxOuverts(stockage), ['recent']);
+    assert.doesNotMatch(stockage.getItem('navinum.portail.jeux-ouverts'), /vieux/, 'repère périmé effacé du navigateur');
+    const perime = onglet({ 'navinum.portail.jeux-ouverts': JSON.stringify([{ repere: 'vieux', le: 0 }]) });
+    assert.deepEqual(jeuxOuverts(perime), []);
+    assert.equal(perime.getItem('navinum.portail.jeux-ouverts'), null);
+    noterOuvert('neuf', stockage);
+    noterOuvert('', stockage);
+    assert.deepEqual(jeuxOuverts(stockage), ['neuf', 'recent']);
+    for (let i = 0; i < 25; i++) noterOuvert(`r${i}`, stockage);
+    assert.equal(jeuxOuverts(stockage).length, 20);
+    assert.equal(jeuxOuverts(stockage)[0], 'r24');
+    assert.deepEqual(jeuxOuverts(onglet({ 'navinum.portail.jeux-ouverts': '{' })), []);
+    assert.deepEqual(jeuxOuverts(null), [], 'rangement refusé');
+    noterOuvert('a', null);
 });
 
 test('jeu relancé après une connexion (#681) : la partie notée suit, seulement pour ce jeu', () => {

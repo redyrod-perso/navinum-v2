@@ -4,6 +4,9 @@ namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
 use App\Entity\Interactif;
+use App\Entity\LaunchToken;
+use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
 use App\Portail\EnCeMoment;
 use App\Schedule;
 use App\Tests\Traits\JoueursTrait;
@@ -176,7 +179,7 @@ class PresencePortailTest extends WebTestCase
         ];
         $r = $this->appel('GET', '/api/portail/presence');
         $this->assertSame(200, $r['status']);
-        $this->assertSame(['disponible' => true, 'musee' => 4, 'expositions' => [$this->expo => 3], 'interactifs' => [$this->jeu => 2], 'parties' => 0, 'partiesParEtape' => []], $r['body']);
+        $this->assertSame(['disponible' => true, 'musee' => 4, 'expositions' => [$this->expo => 3], 'interactifs' => [$this->jeu => 2], 'etapes' => [], 'parties' => 0, 'partiesParEtape' => []], $r['body']);
         $this->assertStringNotContainsString($a, $r['brut'], 'aucun identifiant de visiteur');
 
         $this->appel('GET', '/api/portail/presence');
@@ -185,10 +188,11 @@ class PresencePortailTest extends WebTestCase
         $this->abonnes = null;
         static::getContainer()->get('cache.app')->delete(EnCeMoment::CACHE);
         $vide = $this->appel('GET', '/api/portail/presence');
-        $this->assertSame(['disponible' => false, 'musee' => 0, 'expositions' => [], 'interactifs' => [], 'parties' => 0, 'partiesParEtape' => []], $vide['body'], 'hub injoignable');
+        $this->assertSame(['disponible' => false, 'musee' => 0, 'expositions' => [], 'interactifs' => [], 'etapes' => [], 'parties' => 0, 'partiesParEtape' => []], $vide['body'], 'hub injoignable');
         // Personne : des objets JSON vides, jamais des tableaux (l'identifiant sert de clé)
         $this->assertStringContainsString('"expositions":{}', $vide['brut']);
         $this->assertStringContainsString('"interactifs":{}', $vide['brut']);
+        $this->assertStringContainsString('"etapes":{}', $vide['brut']);
     }
 
     public function testSeulsLesComptesQuiSeMontrentSontVisiblesDesVisiteursConnectes(): void
@@ -228,7 +232,7 @@ class PresencePortailTest extends WebTestCase
         $this->assertSame(['Inès', 'Léa Martin'], array_column($r['body']['joueurs'], 'pseudo'), 'ni le compte qui ne se montre pas, ni l\'invité, ni moi');
         $this->assertSame(2, $r['body']['total']);
         $leaVue = $r['body']['joueurs'][1];
-        $this->assertSame(['cle', 'pseudo', 'avatar', 'avatarReglages', 'expositions', 'interactifs', 'enPartie', 'partie'], array_keys($leaVue), 'jamais le nom, l\'e-mail ni l\'identifiant');
+        $this->assertSame(['cle', 'pseudo', 'avatar', 'avatarReglages', 'expositions', 'interactifs', 'etapes', 'enPartie', 'partie'], array_keys($leaVue), 'jamais le nom, l\'e-mail ni l\'identifiant');
         $this->assertNotSame($lea, $leaVue['cle'], 'une clé d\'invitation (#426), pas l\'identifiant');
         $this->assertSame([[$this->expo], [$this->jeu], true, $this->jeu], [$leaVue['expositions'], $leaVue['interactifs'], $leaVue['enPartie'], $leaVue['partie']]);
         $this->assertFalse($r['body']['joueurs'][0]['enPartie'], 'Inès : disponible');
@@ -245,6 +249,100 @@ class PresencePortailTest extends WebTestCase
         // Case décochée : plus visible au prochain appel
         static::getContainer()->get(Connection::class)->executeStatement('UPDATE visiteur SET montrer_aux_autres = false WHERE id = ?', [$lea]);
         $this->assertSame(['Inès'], array_column($this->appel('GET', '/api/portail/presence/visibles', $jetonMoi)['body']['joueurs'], 'pseudo'));
+    }
+
+    /** @return array{string, list<string>, list<string>} interactif, ses deux étapes, un jeton de lancement par étape */
+    private function deuxEtapes(): array
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $s = bin2hex(random_bytes(3));
+        $em->persist($jeu = (new Interactif())->setLibelle("Jeu étapes $s"));
+        $em->persist($parcours = (new Parcours())->setLibelle("Parcours étapes $s"));
+        $etapes = $jetons = [];
+        foreach ([0, 1] as $ordre) {
+            $em->persist($etape = (new ParcoursInteractif($parcours, $jeu))->setSlug("etape-$ordre")->setOrdre($ordre));
+            $em->persist($lancement = new LaunchToken($jeu, $etape));
+            $em->flush();
+            $etapes[] = $etape->getId()->toRfc4122();
+            $jetons[] = $lancement->getToken();
+        }
+
+        return [$jeu->getId()->toRfc4122(), $etapes, $jetons];
+    }
+
+    /** #703 : l'étape vient du lancement, lu par le serveur ; sans lancement valable, la page compte pour l'interactif. */
+    public function testAbonnementPorteLEtapeDuLancement(): void
+    {
+        [$jeu, $etapes, $jetons] = $this->deuxEtapes();
+        [, $autreJeu] = $this->lieux();
+        $payload = function (array $corps): array {
+            $r = $this->appel('POST', '/api/portail/presence/abonnement', null, $corps);
+            $this->assertSame(200, $r['status'], $r['brut']);
+            $this->assertStringNotContainsString($corps['lancement'] ?? 'absent', (string) base64_decode(strtr(explode('.', $r['body']['mercure']['jeton'])[1], '-_', '+/')), 'jamais le jeton de lancement');
+
+            return self::payloadJwt($r['body']['mercure']['jeton']);
+        };
+        $p = $payload(['interactif' => $jeu, 'lancement' => $jetons[1]]);
+        $this->assertSame([$jeu, $etapes[1], substr($jetons[1], 0, EnCeMoment::REPERE)], [$p['interactif'], $p['etape'], $p['lancement']]);
+
+        static::getContainer()->get(Connection::class)->executeStatement("UPDATE launch_token SET expires_at = '2020-01-01' WHERE token = ?", [$jetons[0]]);
+        foreach ([
+            'librairie plus ancienne' => ['interactif' => $jeu],
+            'étape donnée par la page : ignorée' => ['interactif' => $jeu, 'etape' => $etapes[0]],
+            'lancement expiré' => ['interactif' => $jeu, 'lancement' => $jetons[0]],
+            'lancement inconnu' => ['interactif' => $jeu, 'lancement' => str_repeat('a', 48)],
+            'pas un jeton' => ['interactif' => $jeu, 'lancement' => ['x']],
+        ] as $cas => $corps) {
+            if (\is_array($corps['lancement'] ?? null)) {
+                $p = self::payloadJwt($this->appel('POST', '/api/portail/presence/abonnement', null, $corps)['body']['mercure']['jeton']);
+            } else {
+                $p = $payload($corps);
+            }
+            $this->assertSame($jeu, $p['interactif'], $cas);
+            $this->assertArrayNotHasKey('etape', $p, $cas);
+        }
+        $p = $payload(['interactif' => $autreJeu, 'lancement' => $jetons[1]]);
+        $this->assertArrayNotHasKey('etape', $p, 'lancement d\'un autre interactif');
+    }
+
+    /** #703 : compté à son étape, pas aux autres étapes du même interactif ; jamais soi-même, avec ou sans joueur. */
+    public function testNombresParEtapeSansSoiMeme(): void
+    {
+        [$jetonLea, $lea] = $this->compte('Léa', true);
+        [$jetonMalo] = $this->compte('Malo', false);
+        $invite = $this->jetonJoueur($this->client, 'Invité');
+        $inviteId = $this->appel('GET', '/api/visiteur/moi/profil', $invite)['body']['id'];
+        [$ici, $ailleurs, $deserte] = [Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122(), Uuid::v7()->toRfc4122()];
+        $page = fn (?string $visiteur, string $etape, string $repere): array => ['visiteur' => $visiteur, 'exposition' => null, 'interactif' => $this->jeu, 'etape' => $etape, 'lancement' => $repere];
+        [$r1, $r2, $r3, $r4] = array_map(static fn (string $c) => str_repeat($c, EnCeMoment::REPERE), ['a', 'b', 'c', 'd']);
+        $this->abonnes = [
+            $page($lea, $ici, $r1), $page($lea, $ici, $r2), // deux pages : une fois
+            $page($inviteId, $ici, $r3),
+            $page(null, $ailleurs, $r4),
+        ];
+        $etapes = fn (?string $jeton = null, string $requete = ''): array => $this->appel('GET', '/api/portail/presence'.$requete, $jeton)['body']['etapes'];
+
+        $this->assertEquals([$ici => 2, $ailleurs => 1], $tous = $etapes(), 'tout le monde');
+        $this->assertArrayNotHasKey($deserte, $tous, 'une autre étape du même interactif : personne');
+        $this->assertEquals([$ici => 2, $ailleurs => 1], $etapes($jetonMalo));
+        $this->assertEquals([$ici => 1, $ailleurs => 1], $etapes($jetonLea), 'un compte');
+        $this->assertEquals([$ici => 1, $ailleurs => 1], $etapes($invite), 'un invité');
+        $this->assertEquals([$ici => 2], $etapes(null, '?lancements='.$r4), 'une page sans joueur, reconnue à son lancement');
+        $this->assertEquals([$ici => 1, $ailleurs => 1], $etapes(null, "?lancements=$r3,faux"), 'joueur connu du jeu seulement');
+        $this->assertEquals([$ici => 2, $ailleurs => 1], $etapes(null, '?lancements[]=x'), 'liste invalide ignorée');
+        $this->assertSame(1, $this->lectures, 'le hub n\'est pas relu pour chacun');
+        $brut = $this->appel('GET', '/api/portail/presence')['brut'];
+        $this->assertStringNotContainsString($r4, $brut);
+
+        $visibles = $this->appel('GET', '/api/portail/presence/visibles', $jetonMalo)['body']['joueurs'];
+        $this->assertSame([[$ici]], array_column($visibles, 'etapes'), 'Léa, à son étape');
+
+        static::getContainer()->get(EnCeMoment::class)->publier();
+        $publie = $this->publiees[0]->getData();
+        $this->assertEquals([$ici => 2, $ailleurs => 1], json_decode($publie, true)['donnees']['etapes'], 'publiés : les mêmes pour tous');
+        foreach ([$lea, $inviteId, $r1, $r4] as $secret) {
+            $this->assertStringNotContainsString($secret, $publie, 'aucun identifiant sur le canal');
+        }
     }
 
     public function testListeLimiteeEnDebit(): void
@@ -281,7 +379,7 @@ class PresencePortailTest extends WebTestCase
         $this->assertTrue($this->publiees[0]->isPrivate());
         $enveloppe = json_decode($this->publiees[0]->getData(), true);
         $this->assertSame('presence.nombres', $enveloppe['type']);
-        $this->assertSame(['musee' => 1, 'expositions' => [$this->expo => 1], 'interactifs' => [], 'parties' => 0, 'partiesParEtape' => []], $enveloppe['donnees']);
+        $this->assertSame(['musee' => 1, 'expositions' => [$this->expo => 1], 'interactifs' => [], 'etapes' => [], 'parties' => 0, 'partiesParEtape' => []], $enveloppe['donnees']);
 
         $this->assertFalse($presence->publier(), 'rien de nouveau : pas de publication');
         $this->assertSame(2, $this->lectures, 'relu à chaque tâche');

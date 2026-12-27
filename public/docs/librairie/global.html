@@ -11491,6 +11491,75 @@ d'abord (<a href="global.html#NOTIFICATIONS_MAX"><code>NOTIFICATIONS_MAX</code><
 
         <tr>
             
+                <td class="name"><code>entete</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>En-tête commun (#704) au lieu des deux coins</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>nom</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Nom montré dans l'en-tête : celui de l'étape</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>confirmer</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Accueil et retour demandent un appui maintenu : une partie est en cours</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>urlCredits</code></td>
             
 
@@ -14879,6 +14948,33 @@ médailles, mémoire)</p></td>
 
         <tr>
             
+                <td class="name"><code>etape</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Étape jouée (#704) : son titre et le chemin de sa page sur
+le portail (null hors d'une exposition) ; null si l'interactif est lancé sans étape</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>exposition</code></td>
             
 
@@ -14923,6 +15019,30 @@ médailles, mémoire)</p></td>
 
             <td class="description last"><p>Configuration fusionnée (valeurs du parcours par-dessus les <code>default</code> du configSchema).
 <code>config.modeBorne</code> suit l'exposition (#313) : vrai sur place, faux en ligne</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>niveaux</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object.&lt;string, {texte: ?string, <a href="global.html#image">image</a>: ?{adresse: string, texteAlternatif: string}}></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Phrase et image des niveaux de
+difficulté pour cette étape (#706) ; lues par <code>api.difficultes</code></p></td>
         </tr>
 
     
@@ -17185,6 +17305,32 @@ lancées hors d'une étape (<code>invite</code> : dans tout le musée, sans le f
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>image</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Image de ce niveau à l'étape lancée (#706)</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -17534,6 +17680,29 @@ lancées hors d'une étape (<code>invite</code> : dans tout le musée, sans le f
             
 
             <td class="description last"><p>Joueurs par identifiant d'interactif</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>etapes</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object.&lt;string, number></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Joueurs par identifiant d'étape, <strong>jamais soi-même</strong> (0.113.0, #703)</p></td>
         </tr>
 
     

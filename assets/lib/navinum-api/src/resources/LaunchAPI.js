@@ -56,9 +56,13 @@ const REPONSE_COURTE = { delai: 5000, tentatives: 1 };
  * @property {string} token - Jeton de lancement utilisé
  * @property {LaunchInteractif} interactif - Interactif lancé
  * @property {LaunchRef|null} parcours - Parcours dans lequel l'interactif est lancé
+ * @property {{id: string, titre: string, adresse: string|null}|null} etape - Étape jouée (#704) : son titre et le chemin de sa page sur
+ *           le portail (null hors d'une exposition) ; null si l'interactif est lancé sans étape
  * @property {LaunchExposition|null} exposition - Exposition d'où le jeu est lancé, avec son mode de visite
  * @property {Object} config - Configuration fusionnée (valeurs du parcours par-dessus les `default` du configSchema).
  *           `config.modeBorne` suit l'exposition (#313) : vrai sur place, faux en ligne
+ * @property {Object<string, {texte: ?string, image: ?{adresse: string, texteAlternatif: string}}>} niveaux - Phrase et image des niveaux de
+ *           difficulté pour cette étape (#706) ; lues par `api.difficultes`
  * @property {Object<string, string>} medias - Images de la médiathèque citées par les textes mis en forme de `config`
  *           (#578) : identifiant → adresse, tenu à jour par `onConfigChange`. Voir {@link TexteMisEnForme}.
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null

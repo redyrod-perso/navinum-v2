@@ -32,6 +32,10 @@ return [
     'admin/scene' => [
         'path' => './assets/admin/scene.js',
     ],
+    // Fiche du portail d'une étape (#705), importé par templates/admin/parcours/fiche.html.twig
+    'admin/fiche' => [
+        'path' => './assets/admin/fiche.js',
+    ],
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],

@@ -314,7 +314,7 @@ function boutonIcone(icone, attributs) {
 }
 
 /**
- * Écran de jeu (#427, partie 2/4) : le plateau prend la place. Score façon arcade en haut, entre les coins Navinum
+ * Écran de jeu (#427, partie 2/4) : le plateau prend la place. Score façon arcade en haut, sous l'en-tête commun
  * (api.arcade) ; progression sous le plateau ; joueurs et messages dans des places réservées (aucun saut de mise en
  * page) ; pause et son en bas à gauche ; joystick commun en bas à droite (api.commandes).
  */
@@ -837,7 +837,7 @@ async function demarrer() {
         jeu.nom = interactif.libelle; // nom saisi dans l'admin (lancé ou autonome), à défaut celui du manifeste
         document.title = jeu.nom ? `${jeu.nom} — Navinum` : document.title;
         ctx?.onConfigChange?.((nouvelle) => appliquerConfiguration({ ...jeu.defauts, ...nouvelle })); // pris en compte au prochain niveau
-        if (config.bandeau !== false) api.bandeau.afficher();
+        if (config.bandeau !== false) api.bandeau.afficher({ entete: true });
 
         jeu.commandes = new Commandes(api, { onPause: () => basculerPause() });
         if (/[?&]debug\b/.test(window.location.search)) Object.assign(window, { devoilement: jeu }); // essais à plusieurs

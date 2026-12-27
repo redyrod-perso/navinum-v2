@@ -172,7 +172,7 @@ export async function entrer({ multi = false } = {}) {
 
 export function mettreAJourProgression() {
     const { suivi } = etat;
-    // « examinés » se retire sur un téléphone en portrait (HUD étroit entre les coins Navinum, #427)
+    // « examinés » se retire sur un téléphone en portrait (HUD étroit, #427)
     if (suivi) etat.vues.progression.replaceChildren('Objets ', el('span', { class: 'ao-long' }, 'examinés '), `: ${suivi.nombre} / ${suivi.total}`);
     else etat.vues.progression.textContent = 'Chargement de la salle…';
 }

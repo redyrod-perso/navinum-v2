@@ -163,6 +163,7 @@ parcours:
         titre: Le quiz de la lumière  # facultatif : titre de l'étape (#464) ; sinon nom de l'élément unique ou libellé
         slug: quiz-lumiere            # facultatif, unique dans le parcours ; sinon calculé depuis le titre de l'étape
         image: '@image:nympheas'      # facultative (#650), ou une adresse : image de l'étape ; sinon celle de l'interactif
+        fiche: { duree: 10 min, etapes: [ … ] }   # facultative (#705) : textes du musée ; sinon la fiche livrée par le jeu
         scene: { objets: [ … ] }      # facultative, même format que celle de l'exposition ; sinon l'image de l'étape, ou la scène de l'interactif
         config: { nbQuestions: 5, themes: [ … ] }   # validée par le JSON Schema de l'interactif ; images : '@image:cle'
 medaille:
@@ -183,6 +184,10 @@ de l'interactif déclare lui-même un réglage `titre` (la malle à ranger), qui
 Image d'une étape (#650) : clé `image` du placement. À donner quand un même jeu sert dans plusieurs expositions, sinon toutes
 ses étapes montrent celle du jeu. Le visiteur la voit avant de jouer : elle ne doit pas donner une réponse. Clé retirée du
 fichier : le rechargement revient à l'image du jeu.
+
+Fiche d'une étape (#705) : clé `fiche` du placement, les réglages du musée, tous facultatifs : `sousTitre`, `duree`, `texte`, `etapes` (0 à 4 :
+`titre`, `texte`, `image: '@image:cle'`, `cachee: true`) et `arrivee` (les mêmes clés). Un champ absent suit la fiche du jeu, étape par étape
+selon le rang (`{}` : l'étape du jeu telle quelle). L'image de l'affiche est `image`. Mêmes contrôles que l'admin.
 
 5 parcours au plus par exposition (#598) : comptés une fois tout le jeu chargé, parcours ajoutés à la main dans l'admin
 compris. Au-delà, le chargement est refusé et rien n'est écrit.

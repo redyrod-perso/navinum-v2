@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 /** Faux DOM : ce qu'emploient tutoriel.js, carte.js et panneau.js ; une image se charge quand le test le dit. */
 class Noeud {
     constructor(nom) { this.nom = nom; this.enfants = []; this.attributs = {}; this.texte = ''; this.ecoutes = {}; this.parent = null; this.style = {}; }
-    append(...enfants) { for (const e of enfants) { e.remove(); e.parent = this; this.enfants.push(e); } }
+    append(...enfants) { for (const x of enfants) { const e = typeof x === 'string' ? document.createTextNode(x) : x; e.remove(); e.parent = this; this.enfants.push(e); } }
     replaceChildren(...enfants) { for (const e of [...this.enfants]) e.remove(); this.append(...enfants); }
     remove() { if (this.parent) this.parent.enfants = this.parent.enfants.filter((e) => e !== this); this.parent = null; }
     setAttribute(n, v) { this.attributs[n] = String(v); if (n === 'src') demandes.push(this); }
@@ -31,6 +31,7 @@ class Noeud {
     get textContent() { return this.texte + this.enfants.map((e) => e.textContent).join(''); }
     set textContent(v) { this.replaceChildren(); this.texte = v; }
     get tous() { return this.enfants.flatMap((e) => [e, ...e.tous]); }
+    querySelectorAll(nom) { return this.tous.filter((e) => e.nom === nom); }
     querySelector(s) { return this.tous.find((e) => (s.startsWith('.') ? e.classes.includes(s.slice(1)) : s.split(', ').includes(e.nom))) ?? null; }
 }
 /** Éléments `<img>` dont l'adresse a été demandée, dans l'ordre. */

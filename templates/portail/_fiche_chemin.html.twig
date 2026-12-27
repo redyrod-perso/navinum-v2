@@ -1,0 +1,40 @@
+{#
+    Chemin en pointillés de la fiche d'un jeu (#705) : d'un bord à l'autre, par-dessus les images, une étape par image, puis
+    l'arrivée au milieu. Variable : chemin { etapes, arrivee } (App\Portail\Portail::presentation). Le trait est étiré à la largeur
+    de l'écran (ses abscisses sont des pourcentages) ; il s'allume au défilement par assets/portail/fiche.js.
+#}
+{% macro trait(de, a) %}
+{% set e = a - de %}
+<svg class="portail-fiche-trait" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M{{ de }} 4L{{ de + e * 0.06 }} 24L{{ de + e * 0.36 }} 36L{{ de + e * 0.5 }} 62L{{ de + e * 0.84 }} 70L{{ a }} 92"/></svg>
+{% endmacro %}
+{# Étape qui s'ouvre après un niveau (#706) : retiré par portail--presentation quand le joueur l'a fini #}
+{% macro verrou(pas) %}{% if pas.verrou is defined %}<p class="portail-fiche-verrou" data-verrou="{{ pas.verrou.cle }}">{{ pas.verrou.texte }}</p>{% endif %}{% endmacro %}
+{% set GAUCHE = 9 %}
+{% set DROITE = 91 %}
+{% for etape in chemin.etapes %}
+{% set droite = loop.index is odd %}
+<li class="portail-fiche-pas{{ droite ? ' portail-fiche-pas--droite' }}{{ etape.image ? '' : ' portail-fiche-pas--sans-image' }}">
+    {{ _self.trait(droite ? GAUCHE : DROITE, droite ? DROITE : GAUCHE) }}
+    <div class="portail-fiche-corps">
+        {% if etape.image %}<div class="portail-fiche-image"><img src="{{ etape.image.adresse }}" alt="{{ etape.image.texteAlternatif }}" loading="lazy" decoding="async"></div>{% endif %}
+        <span class="portail-fiche-point" aria-hidden="true"></span>
+        <div class="portail-fiche-mots">
+            <h3>{{ etape.titre }}</h3>
+            {% if etape.texte %}<p>{{ etape.texte }}</p>{% endif %}
+            {{ _self.verrou(etape) }}
+        </div>
+    </div>
+</li>
+{% endfor %}
+{% if chemin.arrivee %}
+<li class="portail-fiche-pas portail-fiche-pas--arrivee">
+    {{ _self.trait(chemin.etapes|length is odd ? DROITE : GAUCHE, 50) }}
+    <div class="portail-fiche-corps">
+        <span class="portail-fiche-point" aria-hidden="true"></span>
+        {% if chemin.arrivee.image %}<img class="portail-fiche-recompense" src="{{ chemin.arrivee.image.adresse }}" alt="{{ chemin.arrivee.image.texteAlternatif }}" loading="lazy" decoding="async">{% endif %}
+        <h3>{{ chemin.arrivee.titre }}</h3>
+        {% if chemin.arrivee.texte %}<p>{{ chemin.arrivee.texte }}</p>{% endif %}
+        {{ _self.verrou(chemin.arrivee) }}
+    </div>
+</li>
+{% endif %}

@@ -1,5 +1,5 @@
 /*
- * « Autour de moi » : le personnage marche seul jusqu'à un point d'intérêt, en contournant les obstacles. Sans DOM ni
+ * Lieu proche choisi dans la bulle de Lou (#709) : le personnage marche seul jusqu'à un point d'intérêt, en contournant les obstacles. Sans DOM ni
  * moteur 3D (testé par `npm test`).
  *
  * La place est découpée en cases de PAS m ; une case est libre si le personnage (cercle de RAYON m, avec une petite
@@ -15,18 +15,18 @@ const MARGE = 0.35;
 /** Écart (m) au-delà duquel la recherche ne cherche plus de détour autour de la boîte départ-cible. */
 export const DETOUR = 40;
 
-function libre(x, z, obstacles, limites) {
-    const r = RAYON + MARGE;
+function libre(x, z, obstacles, limites, marge = MARGE) {
+    const r = RAYON + marge;
     if (x < limites.minX + r || x > limites.maxX - r || z < limites.minZ + r || z > limites.maxZ - r) return false;
     return cercleLibre(x, z, r, obstacles);
 }
 
-/** La ligne droite de `a` à `b` est-elle praticable (contrôlée tous les 10 cm) ? */
-export function ligneLibre(a, b, obstacles, limites) {
+/** La ligne droite de `a` à `b` est-elle praticable (contrôlée tous les 10 cm) ? `marge` (m) : place gardée en plus du personnage. */
+export function ligneLibre(a, b, obstacles, limites, marge = MARGE) {
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1));
     for (let i = 0; i <= n; i++) {
         const t = i / n;
-        if (!libre(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, obstacles, limites)) return false;
+        if (!libre(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, obstacles, limites, marge)) return false;
     }
     return true;
 }

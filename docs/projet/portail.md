@@ -159,7 +159,7 @@
   parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
-  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
+  absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, et sa `fiche`, #705, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
   étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
@@ -267,17 +267,22 @@
   - **Catalogue** : `image` de chaque étape, l'image à montrer : `{ adresse, texteAlternatif, origine }`, ou null. `origine` :
     `etape` (la sienne, avec le texte alternatif de la médiathèque) ou `interactif` (celle du jeu, texte vide).
     `interactif.image` reste l'image du jeu.
-  - **Où on la voit** : seule dans la présentation du jeu, à la place des images du jeu ; et dans l'anneau du chemin si
+  - **Où on la voit** : sur l'affiche de la présentation du jeu, à la place des images du jeu ; et dans l'anneau du chemin si
     l'étape n'a pas de scène composée. Sans image d'étape, rien ne change : images 1 à 3 de l'interactif, sinon son logo.
   - Montrée avant la partie : ne pas choisir une image qui donne une réponse.
+- **En-tête commun (#704)** : l'exposition, la présentation d'un jeu et les jeux ont le même, dans le même ordre : accueil, retour, nom, XP,
+  profil. Outils de droite dans `templates/portail/_entete_outils.html.twig` (plein écran, XP, menu, « Terminer », « Se connecter »), pour le gabarit
+  et pour la présentation (`.portail-entete--jeu`, dans la fenêtre : celui de la page est derrière). Le nom tient sur une ligne, coupé par « … » ;
+  le plein écran passe dans le menu du profil quand la page est debout. Dans les jeux : `api.bandeau` (`interactifs.md`).
 - **Présentation d'un jeu (#602)** : `templates/portail/_presentation.html.twig`, contrôleur `portail--presentation`, sur la page
   d'une exposition. Un `<dialog>` modal en plein écran : l'anneau de la scène touchée grandit jusqu'à couvrir l'écran, et se
   referme sur elle (bouton retour, Échap, Précédent). Mouvement réduit : sans animation.
-  - **En-tête** (#674), toujours visible au-dessus de l'image : bouton retour (« Retour à l'exposition », le même dessin que
-    celui d'une exposition ; pas de croix), parcours (absent s'il porte le nom de son seul jeu), titre, seul ou à plusieurs.
-    Téléphone couché : le nombre de joueurs suit le titre, sur sa ligne s'il y tient.
-  - **Contenu**, qui défile : image de l'étape (#650) ou images du jeu, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »),
-    `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
+  - **Une affiche, puis un chemin en pointillés (#705)**, ci-dessous « Fiche d'un jeu ».
+  - **En-tête** (#674), toujours visible, posé sur l'image : bouton retour (« Retour à l'exposition », le même dessin que
+    celui d'une exposition ; pas de croix).
+  - **Affiche**, qui défile : image de l'étape (#650), de la fiche du jeu ou du jeu, parcours (absent s'il porte le nom de son seul jeu), titre,
+    durée, seul ou à plusieurs, état et parties du joueur (« Exploré · meilleur score : 12 · 3 parties »),
+    texte de la fiche, sinon `synopsis` puis `description` de l'interactif (une seule fois s'ils sont identiques), joueurs en ce moment. En bas,
     toujours visibles : « Jouer », « Reprendre » et « Nouvelle partie » (#540), ou « Rejouer » ; sans joueur sur l'appareil,
     « Un pseudo suffit pour jouer » et le lien de connexion. Jeu pas encore lançable : « Bientôt disponible », sans bouton.
   - **Seul ou à plusieurs** : `joueurs` `{ min, max, seul }` de chaque étape du catalogue (`Portail::joueurs()`), avec la règle des
@@ -293,6 +298,30 @@
     focus au jeu.
   - **Connexion depuis la présentation** : la popin passe devant ; une fois connecté, on revient à la présentation.
   - Pendant ce temps le chemin n'est pas dessiné (`chemin.couvrir(true)`).
+- **Fiche d'un jeu (#705)** : l'affiche (sous-titre, durée, texte, image), de 0 à 4 étapes d'un chemin en pointillés (titre, texte, image) et une
+  arrivée facultative. Une donnée en texte simple, jamais de HTML. Format et contrôles : `App\Portail\Fiches`.
+  - **Ordre de choix, champ par champ** : le musée (`ParcoursInteractif.fiche`, `admin.md`, « Fiche du portail »), puis le jeu (`x-navinum.fiche`
+    de son manifeste, `kit-developpeur.md`), puis la description et l'image de l'interactif. Image de l'affiche : celle de l'étape (#650),
+    celle de la fiche du jeu, image 1 du jeu, son logo.
+  - **Étapes du chemin par rang** : le musée change un seul champ d'une étape du jeu, la cache, ou en ajoute une. Si une nouvelle version du
+    jeu change l'ordre de ses étapes, les textes du musée restent à leur rang.
+  - **Plusieurs contenus** : le jeu donne une version par valeur d'un champ de sa configuration (`champ`, `versions`). Une étape qui en réunit
+    plusieurs montre la fiche commune.
+  - **Catalogue** : `fiche` de chaque étape, tous les choix faits : `{ sousTitre, duree, texte, image, etapes, arrivee }` ; null ou liste vide
+    pour ce qui n'est réglé nulle part. Images : `{ adresse, texteAlternatif }`, adresses absolues.
+  - **Niveaux de difficulté (#706)** : une étape du chemin ou l'arrivée liée à un `niveau` disparaît si le musée ne le propose pas. `apres` donne
+    `verrou: { cle, texte }` (« S'ouvre quand le niveau 1 est fini »), absent sinon. Le catalogue est le même pour tous : la page le cache
+    si la `cle` (`<interactif>/<contenu>/<niveau>`) est dans `progression.niveauxFinis`, lu dans la mémoire du joueur (clé `niveauxFinis`,
+    `Fiches::niveauxFinis()`, relue et bornée). Sans joueur ou sans JavaScript, il reste affiché.
+  - **Sans rien de réglé** : l'affiche seule, avec l'image et la description du jeu ; ses autres images dessous. Pas de chemin.
+  - **Titre** : très grand, sans couper un mot (taille d'après son plus long mot et sa longueur, `--mot` et `--longueur`). S'il finit par le
+    sous-titre, celui-ci n'est pas répété (« Bordeaux » puis « vers 1880 »).
+  - **Chemin** (`_fiche_chemin.html.twig`) : un trait SVG étiré à la largeur, d'un bord à l'autre par-dessus les images. `assets/portail/fiche.js`
+    allume chaque étape quand elle arrive aux trois quarts de l'écran. Mouvements réduits ou sans script : tout est allumé.
+  - **Images** : hauteur fixée d'avance, la page ne saute pas. Celles du chemin se chargent un écran à l'avance ; celles des autres jeux de
+    l'exposition attendent dans des `<template>`. 600 Ko au plus dans un manifeste ; dans l'admin, une image plus lourde est signalée.
+  - **Couché et ordinateur** : texte et image côte à côte, boutons posés sur l'image, en bas.
+  - Tests : `FichePortailTest`, `FichesTest`, `tests/Portail/fiche.test.mjs`.
 - **Retour d'une partie, avec ses gains (#602)** : on revient devant la scène du jeu, par « Autres jeux »
   (adresse de l'exposition) comme par Précédent.
   - **Médaille** : elle tombe dans l'anneau (3 au plus sont dessinées, avec leur image ou une étoile), et le texte du jeu laisse
@@ -457,12 +486,15 @@
   - **Tests** : `node --test tests/Portail/*.test.mjs` (CI et `bin/verifier-pr.sh`). Page d'essai sans Symfony, avec les
     images par seconde : `tests/Portail/essai-chemin.html` (mode d'emploi en tête du fichier).
 - **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
-  - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif? }`
+  - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif?, lancement? }`
     (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
     par la même adresse) et s'abonne au canal Mercure `/navinum/presence` ; le jeton porte, signé par le
     serveur, `{ visiteur, exposition, interactif }` (visiteur null sans connexion). Seuls les lieux du musée comptent
     (#497) : une exposition enregistrée et pas finie, un interactif enregistré ; un autre identifiant est ignoré (la page
-    compte au musée seulement). Sans connexion, le jeton porte aussi `source`, empreinte de l'adresse (réseau /64 en
+    compte au musée seulement). **Étape** (#703) : une page de jeu donne son jeton de lancement (`lancement`), le serveur y lit
+    l'étape et l'ajoute au jeton (`etape`, et `lancement`, son repère : les 16 premiers caractères sur 48, inutilisables pour
+    entrer dans le jeu). Lancement absent (librairie avant 0.113.0), expiré, inconnu ou d'un autre interactif : la page compte
+    pour l'interactif seulement. Sans connexion, le jeton porte aussi `source`, empreinte de l'adresse (réseau /64 en
     IPv6 ; jamais l'adresse) : les pages sans connexion d'une même source comptent **100 fois au plus**
     (`EnCeMoment::ANONYMES_PAR_ADRESSE`). Le hub sait qui est abonné ; la page
     fermée, l'abonnement disparaît : **rien n'est gardé après le départ** (ni table, ni journal des visiteurs : la ligne
@@ -474,19 +506,28 @@
     **relit au retour** (`visibilitychange` quand l'onglet redevient visible, `pageshow` d'un retour arrière : une seule
     lecture) **puis toutes les minutes** tant qu'elle est visible, sans rechargement ; onglet caché, aucun appel (#537,
     0.76.0 : la page ressortie du cache du navigateur gardait le compteur du départ). Les **interactifs** comptent sans rien faire
-    (`api.configuration.charger()` s'abonne avec leur identifiant et l'exposition du lancement).
+    (`api.configuration.charger()` s'abonne avec leur identifiant, l'exposition et l'étape du lancement). Un interactif **caché
+    depuis plus de 2 minutes** (`Presence.RETRAIT_CACHE`), ou gelé par le navigateur, quitte ce canal et y revient dès qu'il
+    redevient visible (#703) : un onglet oublié ne compte pas. Sa partie n'est pas touchée ; une borne visible compte toujours.
   - **Nombres** (pour tous, borne comprise) : `GET /api/portail/presence` → `{ disponible, musee, expositions: {id: n},
-    interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes, #498, et les mêmes par étape, #500 ;
+    interactifs: {id: n}, etapes: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes, #498, et les mêmes par étape, #500 ;
     lues en base même sans hub, cache de 5 s, vidé quand une partie s'ouvre ou se ferme) ; un visiteur connecté compte une fois par lieu (plusieurs onglets ou pages), une page sans
     visiteur pour un. Présence relue au hub au plus toutes les 15 s (cache) ; tâche planifiée `app:portail:presence`
     (`src/Schedule.php`, toutes les 15 s) qui publie `presence.nombres` sur le canal quand les nombres changent.
     `disponible: false` si le hub ne répond pas.
+  - **Joueurs d'une étape, jamais soi-même** (#703) : « 1 joueur en ligne » sur la fiche ou la scène d'un jeu veut dire quelqu'un
+    d'autre. `GET /api/portail/presence?lancements=` retire de `etapes` les pages du demandeur : celles de son compte ou de son
+    invité (Bearer facultatif), et celles des jeux ouverts par ce navigateur, même sans joueur (`lancements` : leurs repères,
+    20 au plus, gardés 12 h dans le navigateur par `noterOuvert()` de `assets/portail/retour.js`). Le retrait se fait sur la
+    présence en cache : la fiche est juste dès le premier affichage au retour du jeu. Les nombres publiés sur le canal sont les
+    mêmes pour tous et comptent tout le monde : quand ceux des étapes changent, la librairie relit donc les siens (attente au
+    hasard de 1,5 s au plus ; page cachée : à son retour). Aucun repère ni identifiant n'est publié.
   - **Se montrer aux autres** : `Visiteur.montrerAuxAutres` (« Me montrer aux autres visiteurs »), **décochée par
     défaut**, compte seulement (un invité : 400 `VALIDATION`) ; `GET|PATCH /api/visiteur/moi/profil` (`montrerAuxAutres`),
     dans l'export (`profil`), remise à `false` à la suppression du compte.
   - **Qui est là** : `GET /api/portail/presence/visibles?exposition=&interactif=&q=` (Bearer d'un **compte** obligatoire : un invité,
     qui ne peut pas se montrer, reçoit 401 `NON_IDENTIFIE` et ne voit que les nombres ; 30/min par visiteur) →
-    `{ disponible, total, joueurs: [{ cle, pseudo, avatar, avatarReglages, expositions, interactifs, enPartie, partie }] }` :
+    `{ disponible, total, joueurs: [{ cle, pseudo, avatar, avatarReglages, expositions, interactifs, etapes, enPartie, partie }] }` :
     comptes présents qui ont coché la case, sans le demandeur, triés par pseudo, 50 au plus (`q` : début d'un mot du
     pseudo, pour l'autocomplétion) ; `enPartie` : joueur d'une partie commencée active depuis moins d'une heure
     (`partie` : son interactif). Jamais le nom, l'e-mail ni l'identifiant du visiteur. La borne n'appelle pas cette liste
@@ -566,16 +607,16 @@
       `tests/Portail/parties.test.mjs`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
     `<body>` de toutes les pages (valeurs `exposition` : celle de la page ; `visibles` : la page lit aussi qui se
-    montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|interactif:<id>"`,
+    montre, bloc Twig `presence_visibles`). Il remplit ses cibles `nombre` (`data-lieu="musee|exposition:<id>|etape:<id>"`,
     enfants `[data-n]`, le nombre seul, et `[data-phrase]`, « 12 joueurs ici »), cachées quand personne n'est là ou que
     `disponible` est faux) et partage l'état (`etatPresence()`, événement `portail:presence`, `assets/portail/navinum.js`) ;
     chaque relecture de la librairie (retour sur la page, chaque minute) le met à jour, et donc la présentation d'un jeu
     (`portail--presentation`), la page « En ce moment » et, pour un compte, les avatars (relus au plus toutes les 15 s).
     - **Accueil** (#600) : nombre de visiteurs du musée, lien vers `/en-ce-moment`, nombre dans chaque exposition à côté
       de son nombre de jeux, et visiteurs dessinés autour des scènes (`portail--accueil`).
-    - **Exposition** (#601) : visiteurs de l'exposition, joueurs de chaque jeu (en nombre, et dessinés autour des scènes).
+    - **Exposition** (#601) : visiteurs de l'exposition, les autres joueurs de chaque étape (#703 ; en nombre, et dessinés autour des scènes).
       **Présentation d'un jeu** : « N joueurs en ligne » ou le texte du musée (avatars et « Jade et Malo, et 1 autre qui ne se montre pas » pour un
-      compte ; « Personne n'y joue en ce moment… » sinon). L'index des étapes porte `interactifId`.
+      compte ; « Personne n'y joue en ce moment… » sinon). Nombre, avatars et pseudos sont ceux de l'étape (#703).
     - **Page `/en-ce-moment`** (`portail_en_ce_moment`, contrôleur `portail--en-ce-moment`) : résumé (« 27 joueurs en
       ligne. 7 se montrent aux autres… »), filtre par exposition (une ligne qui défile de côté), ligne « Toi » avec
       « Modifier », une ligne par visiteur qui se montre (exposition, jeu de sa partie, « En partie » ou « Disponible »).
@@ -602,7 +643,7 @@
     les montre.
   - `App\Portail\Licences` donne l'adresse du texte d'une licence connue ; sinon le nom est affiché sans lien.
 - **Plein écran** (#197) : bouton `.portail-plein-ecran` dans l'en-tête (contrôleur Stimulus `portail--plein-ecran`, `api.pleinEcran` de la librairie), affiché seulement
-  si l'appareil le permet (pas sur iPhone) ; le même bouton existe dans le bandeau des jeux.
+  si l'appareil le permet (pas sur iPhone) ; page debout : dans le menu du profil (#704) ; le même bouton existe dans l'en-tête des jeux.
 - **Écran du musée (#128)** : un écran enregistré dans l'admin (`admin.md`, « Postes ») est reconnu par son cookie `navinum_poste`
   (`HttpOnly`, `Secure`, `SameSite=Lax`, sans domaine : jamais envoyé au sous-domaine des interactifs), et par rien d'autre.
   - **Lire le poste** : `App\Service\PosteCourant::pour($request)`, ou `poste_courant()` dans un gabarit ; null sur un écran

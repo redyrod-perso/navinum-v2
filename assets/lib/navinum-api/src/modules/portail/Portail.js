@@ -15,6 +15,24 @@ import { ModeInvite } from '../auth/ModeInvite.js';
  */
 
 /**
+ * Image d'une fiche, adresse absolue.
+ * @typedef {{adresse: string, texteAlternatif: string}} ImageDeFiche
+ */
+
+/**
+ * Fiche d'un jeu (#705) : son affiche, puis les étapes d'un chemin, déjà choisies par le serveur entre les réglages du musée et
+ * le jeu. Texte simple.
+ * @typedef {Object} FichePortail
+ * @property {?string} sousTitre
+ * @property {?string} duree - En mots (« De 15 à 45 min »)
+ * @property {?string} texte - null : montrer `interactif.synopsis` et `interactif.description`
+ * @property {?ImageDeFiche} image - null : montrer celle du jeu
+ * @property {Array<{titre: string, texte: ?string, image: ?ImageDeFiche, verrou: ({cle: string, texte: string}|undefined)}>} etapes - 4 au
+ *   plus. `verrou` (#706) : étape qui s'ouvre après un niveau de difficulté ; à montrer tant que `progression().niveauxFinis` n'a pas sa `cle`
+ * @property {?{titre: string, texte: ?string, image: ?ImageDeFiche}} arrivee
+ */
+
+/**
  * @typedef {Object} Progression
  * @property {number} totalXp
  * @property {Array<{typologie: string, points: number}>} xpParTypologie - XP par typologie, du plus grand au plus petit (#150)
@@ -24,6 +42,7 @@ import { ModeInvite } from '../auth/ModeInvite.js';
  * @property {Object<string, {etat: 'termine'|'en_cours', meilleurScore: ?number, parties: number, derniereFois: string}>} etapes
  *   État par identifiant d'étape
  * @property {?{etape: string, depuis: string, score: ?number}} reprendre - Partie en cours la plus récente (7 jours)
+ * @property {string[]} niveauxFinis - `verrou.cle` des étapes de fiche ouvertes pour ce joueur (#706)
  * @property {{xp: number, medailles: Array<{libelle: string, description: ?string, image: ?string}>}} [gains] - Ce que la
  *   partie demandée (`lancement`) a rapporté à ce joueur ; absent sans elle
  */
@@ -62,7 +81,7 @@ export class Portail {
      * remplies ou les deux null. Une étape porte `joueurs` `{ min, max, seul }` (#602) : joueurs d'une partie, `seul` si l'on
      * peut y jouer seul ; null si ni l'interactif ni la configuration de l'étape ne le disent. Son `image` (#650) est celle à
      * montrer : `{ adresse, texteAlternatif, origine }`, `origine` valant `etape` (la sienne) ou `interactif` (celle du jeu) ;
-     * null sans image.
+     * null sans image. Sa `fiche` ({@link FichePortail}, #705) : textes et images de son affiche et de son chemin.
      * @returns {Promise<Array<Object>>} les expositions
      *
      * @example

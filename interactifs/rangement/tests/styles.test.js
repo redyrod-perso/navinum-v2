@@ -81,8 +81,8 @@ test('#366 : deux dockers sur une case restent côte à côte dans la colonne', 
     }
 });
 
-// #378 : en paysage sur téléphone, `.en-outils` passe en colonne ; la question d'un vote ou d'une confirmation ne doit
-// pas y garder une base flex de 0 (elle s'appliquerait à sa hauteur : question invisible, seuls « Oui » et « Non »).
+// #378 : en paysage sur téléphone, `.en-outils` passe à la ligne (deux boutons par ligne depuis #704) ; la question d'un vote ou
+// d'une confirmation y prend une ligne entière, jamais une base flex de 0 (question invisible, seuls « Oui » et « Non »).
 const PAYSAGE = '@media (orientation: landscape) and (max-height: 500px)';
 
 /** Contenu des blocs `@media` dont la requête est exactement `requete`. */
@@ -114,17 +114,17 @@ function baseFlex(valeur) {
     return parts.length === 3 ? parts[2] : (/^[\d.]+$/.test(parts[1]) ? '0' : parts[1]);
 }
 
-test('#378 : en paysage, la question du vote n\'a pas une base flex de 0 dans la colonne des outils', () => {
+test('#378 : en paysage, la question du vote prend une ligne entière des outils', () => {
     const blocs = blocsMedia(css.replace(/\/\*[\s\S]*?\*\//g, ''), PAYSAGE);
     assert.ok(blocs.length > 0, 'media query paysage présente');
     const paysage = blocs.flatMap(regles);
-    assert.equal(derniere(paysage, '.en-outils', 'flex-direction'), 'column', 'outils en colonne en paysage');
+    assert.equal(derniere(paysage, '.en-outils', 'flex-flow'), 'row wrap', 'outils sur plusieurs lignes en paysage');
     // Règles hors media query (la base), puis celles du paysage, qui l'emportent
     const base = regles(css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''));
     const flex = derniere(paysage, '.en-outils__question', 'flex') ?? derniere(base, '.en-outils__question', 'flex');
     const basis = derniere(paysage, '.en-outils__question', 'flex-basis');
-    assert.notEqual(basis ?? baseFlex(flex), '0', `.en-outils__question { flex: ${flex} } : hauteur nulle en colonne`);
-    assert.notEqual(basis ?? baseFlex(flex), '0px');
+    assert.notEqual(basis ?? baseFlex(flex), '0', `.en-outils__question { flex: ${flex} }`);
+    assert.equal(basis ?? baseFlex(flex), '100%');
     // La question reste limitée à deux lignes
     assert.equal(derniere(base, '.en-outils__question', '-webkit-line-clamp'), '2');
 });

@@ -29,6 +29,7 @@ Librairie JavaScript complète pour interagir avec les APIs Symfony de Navinum. 
 - [Gamification](#gamification)
 - [Avatar du joueur](#avatar-du-joueur)
 - [Multijoueur](#multijoueur)
+- [En-tête commun](#en-tête-commun)
 - [Coins Navinum](#coins-navinum)
 - [Commandes de déplacement](#commandes-de-déplacement)
 - [Accessibilité](#accessibilité)
@@ -324,7 +325,8 @@ document.title = interactif.libelle; // nom saisi dans l'admin (lancé ou autono
 ```
 
 **Présence (#400)** : une fois chargé, l'interactif compte parmi les « joueurs en ce moment » affichés par le portail
-(`api.presence.suivre({ interactif, exposition })`, rien à faire) ; il ne compte plus quand sa page se ferme, et la
+(`api.presence.suivre({ interactif, exposition, lancement })`, rien à faire), à l'étape de son lancement (0.113.0, #703) ; il ne compte plus
+quand sa page se ferme ou reste cachée plus de 2 minutes (il recompte dès qu'elle redevient visible), et la
 déconnexion rouvre l'abonnement sans l'identité du joueur. Option `new NavinumAPI({ presence: false })` pour ne pas
 compter.
 
@@ -468,7 +470,7 @@ n'en est qu'un exemple) :
 | poste | `api.poste` | écran enregistré du musée : session tenue par le serveur, inactivité (voir [Écran du musée](#écran-du-musée)) |
 | rfid | `api.rfid` | badges : réagir au passage d'un badge ; lecteur USB en émulation clavier, Web NFC sur Android (voir [Badges](#badges)) |
 | incidents | `api.incidents` | erreurs de la librairie (API, temps réel) remontées d'elles-mêmes au serveur, groupées et bornées ; `signaler()` pour une erreur du jeu (voir [Remontée des incidents](#remontée-des-incidents-546)) |
-| bandeau | `api.bandeau` | coins Navinum : portail et plein écran à gauche, avatar et panneau du profil à droite (rendu DOM isolé dans `VueCoins`) |
+| bandeau | `api.bandeau` | en-tête commun (accueil, retour, nom, XP, profil), ou les deux coins d'avant 0.114.0 (rendu DOM isolé dans `VueCoins`) |
 | commandes | `api.commandes`, `NavinumAPI.commandes` | clavier et joystick virtuel communs (`nv-joystick`) |
 | accessibilite | `api.accessibilite`, `NavinumAPI.accessibilite` | annonces aux lecteurs d'écran (y compris sous un `<dialog>` modal), focus gardé dans un panneau |
 | boutons | `api.boutons`, `NavinumAPI.boutons` | bouton « en cours » dès l'appui, une image affichée avant le travail (#689) |
@@ -591,7 +593,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `PosteDeJeu`, `Poste` | `api.poste` | écran enregistré du musée : `actif`, `terminer()`, `surFermeture()`, `signalerActivite()` ; `Poste` : pages de Navinum (voir [Écran du musée](#écran-du-musée)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; l'`image` d'une étape est celle à montrer, `{ adresse, texteAlternatif, origine }`, la sienne ou celle du jeu, null sans image (0.102.0) ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (retour vers un jeu : lancement neuf, à l'étape du `?nv=` de `depuis`, dont les autres paramètres sont gardés, 0.108.0), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; l'`image` d'une étape est celle à montrer, `{ adresse, texteAlternatif, origine }`, la sienne ou celle du jeu, null sans image (0.102.0) ; sa `fiche`, type `FichePortail`, textes et images de l'affiche et du chemin, déjà choisis entre le musée et le jeu (0.115.0) ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (retour vers un jeu : lancement neuf, à l'étape du `?nv=` de `depuis`, dont les autres paramètres sont gardés, 0.108.0), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -615,11 +617,14 @@ Marquées `@interne` dans la JSDoc : un interactif n'en a pas besoin (il reçoit
 | `api.poste.demarrer({ surEtat })`, `arreter()` | sur un écran du musée : lit la session, puis écoute les badges, le canal de l'écran et l'inactivité (voir [Écran du musée](#écran-du-musée)) |
 | `api.poste.sur(evenement, rappel)` | `lecture`, `connecte`, `pseudo`, `refuse`, `hors-ligne`, `presence`, `ferme` ; rend la fonction d'arrêt |
 | `api.poste.choisirPseudo(pseudo)` | premier passage d'un badge |
-| `api.presence.suivre({ exposition, interactif }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, parties, partiesParEtape: {id: n} }` (`parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
+| `api.presence.suivre({ exposition, interactif, lancement }, callback)` | « En ce moment » (#400) : la page compte parmi les présents et reçoit les nombres `{ disponible, musee, expositions: {id: n}, interactifs: {id: n}, etapes: {id: n}, parties, partiesParEtape: {id: n} }` (`etapes` : joueurs par étape, **jamais soi-même**, 0.113.0 ; `lancement` : jeton du lancement, d'où le serveur tire l'étape ; `parties` : parties ouvertes aux autres visiteurs, #498 ; `partiesParEtape` : les mêmes par étape, 0.88.0) (tout de suite, puis à chaque changement publié) ; rend la fonction d'arrêt. Abonnement refermé et rouvert sans identité à la déconnexion ; fermé quand la page est quittée (`pagehide`). Avec `callback`, nombres relus quand la page redevient visible (`visibilitychange`, retour arrière) puis toutes les minutes tant qu'elle l'est, jamais onglet caché (#537) |
 | `api.presence.onParties(callback)` | une partie ouverte vient d'apparaître ou de disparaître (#499) : `{ interactif, exposition }`, jamais qui ; relire alors la liste. Appelé tant que la présence est suivie ; rend la fonction d'arrêt. Un interactif utilise plutôt `api.multijoueur.ouvertes.suivre()` |
 | `api.presence.nombres()` | nombres de la présence, publics (borne comprise) ; jamais d'exception (`disponible: false`) |
-| `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
+| `api.presence.visibles({ exposition, interactif, recherche })` | visiteurs présents qui se montrent (`cle` pour les inviter, pseudo, avatar, lieux dont `etapes`, `enPartie`), pour un **compte** connecté ; erreurs `NON_IDENTIFIE` (invité compris), `TROP_DE_REQUETES` |
 | `api.bandeau.urlPortail()` | adresse du retour au portail : page de l'exposition du lancement, sinon accueil du portail |
+| `api.bandeau.ecran({ nom, enPartie, retour })` | écran montré par le jeu, pour l'en-tête (0.114.0, voir [En-tête commun](#en-tête-commun)) |
+| `api.bandeau.urlFiche()` | page de ce jeu sur le portail ; sinon `urlPortail()` (0.114.0) |
+| `api.bandeau.retour()` | ce que fait le bouton « retour » de l'en-tête : écran d'avant dans le jeu, sinon `urlFiche()` (0.114.0) |
 | `api.bandeau.urlCredits()` | page des crédits du portail, à la section de ce jeu (#614) ; pour un jeu qui n'affiche pas les coins |
 | `api.bandeau.proposerPseudo(fonction)` | « Choisir un pseudo » dans le panneau du profil d'un visiteur sans joueur (0.105.0) ; `null` pour le retirer |
 | `api.bandeau.retourPortail()` | retour au portail une fois confirmé : appelle `avantPortail` (2 s au plus), puis ouvre `urlPortail()` |
@@ -778,13 +783,18 @@ celui choisi d'avance. Ce que change un niveau est l'affaire du jeu.
 ```javascript
 await api.configuration.charger();                      // manifeste et configuration : à faire d'abord
 const { niveaux, defaut, choix } = api.difficultes.proposes();
-// niveaux : [{ id, nom, description, duree, details }] ; choix : false s'il n'y a rien à demander au joueur
+// niveaux : [{ id, nom, description, duree, details, image }] ; choix : false s'il n'y a rien à demander au joueur
 const niveau = choix ? await demanderNiveau(niveaux, defaut) : defaut;
 
 api.difficultes.valide(memoire.niveau);                 // niveau encore proposé ici ?
 api.difficultes.declaration();                          // { niveaux, defaut, champs } du manifeste, ou null
 ```
 
+- **Phrase et image de l'étape** (0.116.0, #706) : `description` est la phrase du musée pour cette étape, sinon celle que la fiche du jeu
+  donne pour ce contenu (`x-navinum.fiche.niveaux`), sinon celle de la déclaration ; `image` `{ adresse, texteAlternatif }` ou null.
+- **Niveaux finis** (0.116.0, #706) : un jeu dont les niveaux se suivent range `niveauxFinis` dans son état `api.memoire`, au premier rang :
+  `{ niveauxFinis: { bordeaux: ['niveau-1'] } }` (clé : valeur du `champ` de la fiche, `''` sans `champ`). Le portail sait alors quelle étape
+  du chemin est ouverte. Rien d'autre de la mémoire n'est lu, et cette clé ne donne ni droit ni récompense.
 - **Jeu sans niveaux** : `proposes()` rend `{ niveaux: [], defaut: null, choix: false }`, `declaration()` null.
 - **Mêmes règles que le serveur** : aucun niveau connu dans le réglage, tous sont proposés ; niveau par défaut non
   proposé, le premier proposé le remplace (avertissement dans la console, une fois).
@@ -1350,7 +1360,34 @@ voix.onMessageVocal(({ joueur, moi }) => { if (!moi) journal.ajouter(`Message de
 - Sans le module : `api.sessions.envoyerVocal(groupe, { fichier, duree }, options)`, `lireVocal(url, options)` (Blob),
   `signalerVocal(url, options)`.
 
+## En-tête commun
+
+Depuis 0.114.0 (#704), un jeu affiche le **même en-tête que le portail**, dans le même ordre : **accueil, retour, nom, XP, profil**.
+
+```javascript
+if (config.bandeau !== false) api.bandeau.afficher({ entete: true });   // mêmes autres options que les coins
+api.bandeau.ecran({ enPartie: false, retour: null });                   // choix du niveau : retour à la page du jeu
+api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() });   // en jeu : retour au choix du niveau
+```
+
+- **Nom** : le titre de l'étape (`api.contexte.etape.titre`), sinon le libellé de l'interactif, ou `ecran({ nom })`. Une ligne, il prend la
+  place restante et se termine par « … » ; les lecteurs d'écran ont le nom entier.
+- **Accueil** : `urlPortail()`. **Retour** : un écran en arrière. Écran d'entrée d'une partie (code, salle) → choix de départ ; puis
+  `ecran({ retour })`, fonction du jeu ; sinon, ou si elle rend `false`, la page du jeu sur le portail (`urlFiche()`).
+- **En partie, les deux demandent un appui maintenu** (1,5 s, souris, doigt, Entrée ou Espace) ; ailleurs, un appui suffit. Sans `enPartie`,
+  la librairie le sait par la partie `api.multijoueur` (étape `en_cours`) ; sans partie connue, l'appui maintenu est demandé.
+- **Compte** : XP et avatar, ou « Se connecter » sans joueur. Écran du musée : « Terminer » tant qu'un joueur est en place, ni « Se
+  connecter » ni crédits. Le panneau du profil est celui des [coins](#coins-navinum).
+- **Plein écran** : dans la barre quand la page est couchée, dans le panneau du profil quand elle est debout.
+- **Mise en page** : la barre est fixe. Le jeu commence dessous avec `--nv-entete-place` (60 px, 52 px sur un téléphone couché, encoche
+  comprise) : `padding-top: var(--nv-entete-place)`. La page reçoit `body.nv-avec-entete`. Écrans d'entrée communs : ils laissent la place
+  eux-mêmes ; un jeu qui l'a déjà laissée au-dessus d'eux pose `--nv-entree-haut: 0px`.
+- **Compatibilité** : sans `entete: true`, les deux coins restent, avec leurs règles de mise en page.
+
 ## Coins Navinum
+
+Sans l'option `entete` (jeux construits avant 0.114.0). Le panneau du profil, les notifications et les gains décrits ici valent aussi pour
+l'en-tête commun.
 
 Depuis 0.60.0 (#427), le bandeau laisse la place à **deux coins flottants**, en surimpression : ils ne réservent
 aucune place au jeu, en portrait comme en paysage. L'objet reste `api.bandeau`.

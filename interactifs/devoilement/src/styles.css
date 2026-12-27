@@ -22,30 +22,28 @@
 .dv-actions { flex-wrap: wrap; }
 
 /* Écran de jeu (#427, partie 2/4) : le plateau prend la place. Téléphone en portrait (base) : score arcade en haut
-   entre les coins Navinum, plateau sur toute la largeur, progression dessous, puis les joueurs et les messages dans des
+   sous l'en-tête commun (#704), plateau sur toute la largeur, progression dessous, puis les joueurs et les messages dans des
    places réservées ; pause et son en bas à gauche, joystick commun en bas à droite (api.commandes). */
 .dv-jeu {
-    --dv-coins: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* coin Navinum et sa marge */
+    --dv-bande: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); /* pause et son, téléphone couché */
+    --dv-hud: 40px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "hud" "plateau" "progression" "cote";
     align-content: start;
     gap: var(--nv-esp-2);
-    padding: 0 calc(var(--nv-esp-2) + env(safe-area-inset-right)) var(--nv-esp-2) calc(var(--nv-esp-2) + env(safe-area-inset-left));
+    padding: var(--nv-entete-place) calc(var(--nv-esp-2) + env(safe-area-inset-right)) var(--nv-esp-2) calc(var(--nv-esp-2) + env(safe-area-inset-left));
     min-height: 100dvh;
     box-sizing: border-box;
 }
 html:has(.dv-jeu) { overflow: hidden; } /* la page ne défile jamais pendant une partie */
 .dv-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 
-/* Score façon arcade : la hauteur d'un coin, centré entre le coin gauche (deux boutons) et l'avatar */
+/* Score façon arcade, centré sous l'en-tête */
 .dv-hud {
     grid-area: hud;
     display: flex; align-items: center; justify-content: center;
-    height: var(--dv-coins);
-    padding-top: env(safe-area-inset-top);
-    padding-inline: calc(2 * var(--nv-coins-taille) + var(--nv-esp-1) + var(--nv-coins-marge)) var(--dv-coins);
-    box-sizing: content-box;
+    height: var(--dv-hud);
 }
 
 /* Cadre du plateau : un liseré, une marge sombre et un filet, comme le cadre d'une œuvre (hors du canvas, qui garde
@@ -165,7 +163,7 @@ p.dv-aide-clavier { margin: 0; }
 
 /* Portrait : le plateau ne dépasse pas la hauteur (téléphone court) ; place laissée en bas pour pause, son et joystick */
 @media (orientation: portrait) {
-    .dv-plateau, .dv-progression { justify-self: center; width: min(100%, (100dvh - var(--dv-coins) - 15rem) * 1.6); }
+    .dv-plateau, .dv-progression { justify-self: center; width: min(100%, (100dvh - var(--nv-entete-place) - var(--dv-hud) - 15rem) * 1.6); }
 }
 
 /* Ordinateur et tablette : plateau à gauche (environ deux tiers), joueurs et boutons à droite */
@@ -179,11 +177,13 @@ p.dv-aide-clavier { margin: 0; }
         height: 100dvh; min-height: 0; overflow: hidden;
         padding-bottom: var(--nv-esp-3);
     }
-    .dv-plateau, .dv-progression { justify-self: center; width: min(100%, (100dvh - var(--dv-coins) - 4.5rem) * 1.6); }
+    .dv-plateau, .dv-progression { justify-self: center; width: min(100%, (100dvh - var(--nv-entete-place) - var(--dv-hud) - 4.5rem) * 1.6); }
     .dv-cartes:has(> :nth-child(4)) { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
     .dv-actions-jeu { grid-area: actions; position: static; justify-self: end; }
     .dv-nom { position: static; width: auto; height: auto; clip: auto; overflow: visible; font-size: var(--nv-taille-titre-3); }
 }
+/* Tablette : pause et son à gauche de leur colonne, le joystick est en bas à droite */
+@media (min-width: 48rem) and (pointer: coarse) { .dv-actions-jeu { justify-self: start; } }
 
 @media (prefers-reduced-motion: reduce) {
     .dv-parts > span { transition: none; }
@@ -227,32 +227,31 @@ p.dv-aide-clavier { margin: 0; }
 /* Téléphone en portrait : classement, cartel et quiz sur tout l'écran, calés en bas ; l'image dévoilée reste visible
    au-dessus (avant, ils tenaient dans la hauteur du plateau, 224 px, et il fallait les faire défiler) */
 @media (max-width: 480px) {
-    .dv-voile-pause { position: fixed; z-index: 850; inset: 0; align-items: end; padding: var(--dv-coins) var(--nv-esp-2) var(--nv-esp-2); border-radius: 0; }
+    .dv-voile-pause { position: fixed; z-index: 850; inset: 0; align-items: end; padding: calc(var(--nv-entete-place) + var(--nv-esp-1)) var(--nv-esp-2) var(--nv-esp-2); border-radius: 0; }
     .dv-voile-pause > .nv-panneau { padding: var(--nv-esp-3); max-height: 100%; overflow: auto; }
 }
 
-/* Accueil et fin : rien sous les coins Navinum */
-.dv-page { padding-top: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge) + env(safe-area-inset-top)); }
+/* Accueil et fin : sous l'en-tête commun */
+.dv-page { padding-top: calc(var(--nv-entete-place) + var(--nv-esp-1)); }
 
-/* Téléphone en paysage : une bande à gauche pour le coin Navinum (en colonne) et pause et son en bas ; le plateau
+/* Téléphone en paysage : sous l'en-tête, une bande à gauche pour pause et son ; le plateau
    sur toute la hauteur avec la progression dessous ; à droite le score, les joueurs et les messages, le joystick en bas. */
 @media (orientation: landscape) and (max-height: 500px) {
     /* Niveau de départ (#426) : texte et bouton sur une ligne, juste sous les choix */
     .dv-accueil-reseau > .dv-depart { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--nv-esp-3); margin-block: 0 var(--nv-esp-2); }
     .dv-jeu {
         /* 1fr et non auto : en auto, la colonne prenait la largeur par défaut d'un canvas (300 px), plateau minuscule */
-        grid-template-columns: var(--dv-coins) minmax(0, 1fr) minmax(9.5rem, 22vw);
+        grid-template-columns: var(--dv-bande) minmax(0, 1fr) minmax(9.5rem, 22vw);
         grid-template-rows: auto minmax(0, 1fr) auto;
         grid-template-areas: ". plateau hud" ". plateau cote" ". progression .";
         gap: var(--nv-esp-1) var(--nv-esp-3);
         height: 100dvh; min-height: 0; overflow: hidden;
-        padding: var(--nv-esp-2) calc(var(--nv-esp-2) + env(safe-area-inset-right)) var(--nv-esp-2) env(safe-area-inset-left);
+        padding: calc(var(--nv-entete-place) + var(--nv-esp-1)) calc(var(--nv-esp-2) + env(safe-area-inset-right)) var(--nv-esp-1) env(safe-area-inset-left);
     }
-    .dv-plateau, .dv-progression { justify-self: center; width: min(100%, (100dvh - 2 * var(--nv-esp-2) - 2.5rem) * 1.6); }
+    .dv-plateau, .dv-progression { justify-self: center; width: min(100%, (100dvh - var(--nv-entete-place) - 2 * var(--nv-esp-1) - 2.5rem) * 1.6); }
     .dv-plateau { align-self: end; }
-    /* Score à droite, sous l'avatar s'il manque de place : chiffres au-dessus des cœurs */
-    .dv-hud { height: auto; padding: 0 var(--dv-coins) 0 0; justify-content: flex-start; }
-    .dv-hud .nv-arcade { flex-direction: column; align-items: flex-start; gap: var(--nv-esp-1); }
+    /* Score en haut de la colonne de droite */
+    .dv-hud { height: auto; justify-content: flex-start; }
     /* Le joystick (112 px) garde le bas de la colonne */
     .dv-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .dv-cote { padding-bottom: calc(var(--nv-joystick-taille, 112px) - 2rem); overflow: hidden; }
@@ -269,14 +268,14 @@ p.dv-aide-clavier { margin: 0; }
        seulement par un lecteur d'écran (le soulignement de la carte et le classement les disent) : le nom n'est plus
        coupé */
     @media (max-width: 900px) {
-        .dv-jeu { grid-template-columns: var(--dv-coins) minmax(0, 1fr) minmax(11rem, 26vw); }
+        .dv-jeu { grid-template-columns: var(--dv-bande) minmax(0, 1fr) minmax(11rem, 26vw); }
         .dv-carte__vous, .dv-carte__bot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     }
 
-    /* Cartel, quiz et pause : sur tout l'écran (hors bande des coins), le texte à gauche et le quiz à droite */
+    /* Cartel, quiz et pause : sous l'en-tête, le texte à gauche et le quiz à droite */
     .dv-voile-pause {
         position: fixed; z-index: 850; inset: 0;
-        padding: var(--nv-esp-2) var(--nv-esp-2) var(--nv-esp-2) calc(var(--dv-coins) + env(safe-area-inset-left)); border-radius: 0;
+        padding: calc(var(--nv-entete-place) + var(--nv-esp-1)) var(--nv-esp-2) var(--nv-esp-2) calc(var(--nv-esp-2) + env(safe-area-inset-left)); border-radius: 0;
     }
     .dv-voile-pause > .nv-panneau { padding: var(--nv-esp-3); max-height: 100%; overflow: auto; }
     .dv-cartel { width: min(100%, 48rem); display: block; column-count: 2; column-gap: var(--nv-esp-4); }
@@ -287,7 +286,7 @@ p.dv-aide-clavier { margin: 0; }
     .dv-mascotte { width: 2rem; height: 2rem; }
     /* Accueil : les boutons avant les règles détaillées */
     .dv-regles ul { display: none; }
-    .dv-page { padding-block: var(--nv-esp-3); padding-inline-start: calc(var(--nv-coins-taille) + 2 * var(--nv-coins-marge)); }
+    .dv-page { padding-bottom: var(--nv-esp-3); }
 }
 
 /* Entre « Jouer seul » et la réponse du serveur : au milieu de l'écran */

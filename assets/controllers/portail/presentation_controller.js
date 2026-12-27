@@ -2,14 +2,15 @@ import { Controller } from '@hotwired/stimulus';
 import { SINUS } from '../../portail/chemin/camera.js';
 import { rayonCouvrant } from '../../portail/chemin/scene.js';
 import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
-import { phrasePresence } from '../../portail/presence.js';
+import { suivreChemin } from '../../portail/fiche.js';
+import { montresAEtape, nombreAu, phrasePresence } from '../../portail/presence.js';
 import { boutonsJeu, detailJeu, etatJeu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
 /*
  * Présentation d'un jeu (#602), en plein écran sur la page de son exposition : texte, images, seul ou à plusieurs, joueurs en
  * ce moment, et Jouer (« Reprendre » et « Nouvelle partie » pour une partie en cours, #540). L'anneau de la scène touchée
- * grandit jusqu'à remplir l'écran ; à la fermeture (bouton retour, Échap, Précédent), il se referme sur elle.
+ * grandit jusqu'à remplir l'écran. C'est une affiche, suivie d'un chemin en pointillés qui s'allume au défilement (#705) ; à la fermeture (bouton retour, Échap, Précédent), il se referme sur elle.
  *
  * Ouverte, la page a l'adresse de l'étape, celle des QR codes : on peut la partager et la recharger, et Précédent la ferme.
  * Arrivé par cette adresse (`data-ouverte`), le visiteur trouve la présentation déjà ouverte et remplie par le serveur.
@@ -20,7 +21,7 @@ const RAYON_LIEN = 22;
 
 export default class extends Controller {
     static targets = [
-        'lien', 'fenetre', 'parcours', 'titre', 'images', 'detail', 'joueurs', 'synopsis', 'description',
+        'lien', 'fenetre', 'nom', 'affiche', 'parcours', 'titre', 'duree', 'joueurs', 'images', 'chemin', 'modele', 'detail', 'synopsis', 'description',
         'presents', 'pastilles', 'nombre', 'qui', 'action', 'nouvelle', 'compte', 'erreur',
     ];
 
@@ -39,6 +40,10 @@ export default class extends Controller {
         this.montrerEtat();
         // Revenu d'une partie qui a rapporté : la présentation se referme, et la scène montre les gains (portail--exposition)
         if (this.choisie === partieDeRetour()?.etape && texteGains(this.progression?.gains)) this.fermer();
+    }
+
+    disconnect() {
+        this.arreterChemin?.();
     }
 
     /** Page de l'exposition, qui dessine les scènes (contrôleur portail--exposition, sur le même élément). */
@@ -77,7 +82,10 @@ export default class extends Controller {
             fenetre.removeAttribute('open'); // montrée par le serveur avant l'arrivée du script
             fenetre.showModal();
         }
-        fenetre.querySelector('.portail-presentation-defile').scrollTop = 0;
+        const defile = fenetre.querySelector('.portail-presentation-defile');
+        defile.scrollTop = 0;
+        this.arreterChemin?.();
+        this.arreterChemin = suivreChemin(defile, this.cheminTarget);
         if (!anneau || this.sansAnimation) return this.page?.couvrir(true);
         this.viser(id);
         fenetre.classList.add('portail-presentation--ouvre');
@@ -99,6 +107,8 @@ export default class extends Controller {
     refermer() {
         const fenetre = this.fenetreTarget;
         const id = this.choisie;
+        this.arreterChemin?.();
+        this.arreterChemin = null;
         this.choisie = null;
         delete this.element.dataset.ouverte;
         document.title = this.titreValue;
@@ -157,17 +167,41 @@ export default class extends Controller {
 
     remplir(id) {
         const jeu = this.index[id];
-        for (const champ of ['parcours', 'titre', 'joueurs', 'synopsis', 'description']) this.ecrire(this[`${champ}Target`], jeu[champ]);
-        const vues = [...this.imagesTarget.children].map((image) => ({ adresse: image.getAttribute('src'), texteAlternatif: image.alt }));
-        if (!memesImages(vues, jeu.images)) {
-            this.imagesTarget.replaceChildren(...jeu.images.map(({ adresse, texteAlternatif }) => Object.assign(document.createElement('img'), { src: adresse, alt: texteAlternatif })));
-        }
-        this.imagesTarget.hidden = !jeu.images.length;
+        for (const champ of ['parcours', 'duree', 'joueurs', 'synopsis', 'description']) this.ecrire(this[`${champ}Target`], jeu[champ]);
+        this.nomTarget.textContent = jeu.titre;
+        const { affiche } = jeu;
+        const [titre, sousTitre] = this.titreTarget.children;
+        titre.textContent = affiche.titre;
+        this.ecrire(sousTitre, affiche.sousTitre);
+        this.titreTarget.style.setProperty('--mot', affiche.mot);
+        this.titreTarget.style.setProperty('--longueur', affiche.longueur);
+        this.poser(this.afficheTarget, affiche.image ? [affiche.image] : [], { fetchPriority: 'high' });
+        this.poser(this.imagesTarget, jeu.images, { loading: 'lazy' });
+        this.remplirChemin(id);
         this.erreurTarget.hidden = true;
         this.compteTarget.hidden = Boolean(api.auth.joueur()) || !jeu.lancable;
         this.montrerEtat();
         this.montrerPresents();
         this.page?.montrerPartiesDuJeu();
+    }
+
+    /** Images d'un bloc, caché s'il n'y en a pas ; déjà affichées, elles restent en place. */
+    poser(bloc, images, options) {
+        const vues = [...bloc.children].map((image) => ({ adresse: image.getAttribute('src'), texteAlternatif: image.alt }));
+        if (!memesImages(vues, images)) {
+            bloc.replaceChildren(...images.map(({ adresse, texteAlternatif }) => Object.assign(document.createElement('img'), options, { alt: texteAlternatif, src: adresse })));
+        }
+        bloc.hidden = !images.length;
+    }
+
+    /** Chemin du jeu (#705), depuis son modèle ; celui du jeu montré par le serveur est déjà en place. */
+    remplirChemin(id) {
+        const chemin = this.cheminTarget;
+        if (chemin.dataset.jeu === id) return;
+        const modele = this.modeleTargets.find((element) => element.dataset.jeu === id);
+        chemin.replaceChildren(...(modele ? [modele.content.cloneNode(true)] : []));
+        chemin.dataset.jeu = id;
+        chemin.hidden = !modele;
     }
 
     ecrire(cible, texte) {
@@ -187,23 +221,25 @@ export default class extends Controller {
         const { action, nouvelle } = boutonsJeu(etat, Boolean(this.partieOuverte));
         this.ecrire(this.actionTarget, action);
         this.nouvelleTarget.hidden = !nouvelle;
+        const finis = this.progression?.niveauxFinis ?? [];
+        this.cheminTarget.querySelectorAll('[data-verrou]').forEach((verrou) => { verrou.hidden = finis.includes(verrou.dataset.verrou); });
     }
 
     /**
-     * Joueurs en ce moment dans le jeu (#400) : le nombre pour tous ; pour un compte, les avatars et pseudos de ceux qui se
+     * Les autres joueurs en ce moment à cette étape (#400, #703), jamais soi-même : le nombre pour tous ; pour un compte, les avatars et pseudos de ceux qui se
      * montrent (les autres sont seulement comptés).
      */
     montrerPresents() {
         if (!this.choisie) return;
         const { nombres, visibles } = etatPresence();
-        const { interactifId, lancable } = this.index[this.choisie];
+        const { lancable } = this.index[this.choisie];
         this.presentsTarget.hidden = !nombres?.disponible || !lancable;
         if (this.presentsTarget.hidden) return;
-        const nombre = nombres.interactifs[interactifId] || 0;
-        const liste = estUnCompte() && visibles ? visibles.joueurs.filter((joueur) => joueur.interactifs?.includes(interactifId)) : null;
+        const nombre = nombreAu(nombres, 'etape', this.choisie);
+        const liste = estUnCompte() && visibles ? montresAEtape(nombre, visibles, this.choisie) : null;
         this.pastillesTarget.replaceChildren(...(liste ?? []).slice(0, 3).map((joueur) => pastille(joueur, 'portail-pastille portail-pastille--petite')));
         this.pastillesTarget.hidden = !liste?.length;
-        this.ecrire(this.nombreTarget, nombre && phrasePresence(textesPresence(), 'interactif', nombre));
+        this.ecrire(this.nombreTarget, nombre && phrasePresence(textesPresence(), 'etape', nombre));
         const invitation = "Personne n'y joue en ce moment. Lance une partie, d'autres pourront te rejoindre.";
         this.ecrire(this.quiTarget, nombre ? liste && quiJoue(liste.map((joueur) => joueur.pseudo), Math.max(0, nombre - liste.length)) : invitation);
     }

@@ -19,14 +19,15 @@
         {% set sur_place = reglages_portail().mode == 'sur_place' %}
         <article class="nv-carte portail-texte" id="en-ce-moment" aria-labelledby="titre-en-ce-moment">
             <h2 id="titre-en-ce-moment">«&#160;En ce moment&#160;» : qui est {{ sur_place ? 'au musée' : 'en ligne' }}</h2>
-            <p>Navinum montre combien de visiteurs sont {{ sur_place ? 'au musée' : 'en ligne' }}, dans chaque exposition et dans chaque jeu, pour donner
+            <p>Navinum montre combien de visiteurs sont {{ sur_place ? 'au musée' : 'en ligne' }}, dans chaque exposition et à chaque étape d'un parcours, pour donner
                 envie de jouer ensemble.</p>
             <ul>
                 <li><strong>Les nombres</strong> («&#160;{{ phrase_presence('exposition', 12) }}&#160;») sont calculés à partir des
-                    pages ouvertes en ce moment. Ils ne disent pas qui est là, et sont visibles de tous.</li>
+                    pages ouvertes en ce moment. Ils ne disent pas qui est là, et sont visibles de tous. Pour ne pas vous compter
+                    vous-même, votre navigateur garde 12 heures un repère des jeux que vous avez ouverts.</li>
                 <li><strong>Se montrer aux autres</strong> est un choix : la case «&#160;Me montrer aux autres visiteurs&#160;»
                     du profil est décochée au départ, et seul un compte peut la cocher. Les visiteurs connectés avec un
-                    compte voient alors votre pseudo, votre avatar, l'exposition où vous êtes et si vous êtes en partie,
+                    compte voient alors votre pseudo, votre avatar, l'exposition et l'étape où vous êtes, et si vous êtes en partie,
                     jamais votre nom, votre e-mail ni votre date de naissance. Vous pouvez la décocher à tout moment.</li>
                 <li><strong>Rien n'est gardé</strong> : votre présence n'est connue que tant qu'une page de Navinum est
                     ouverte, et disparaît dès que vous la fermez ou vous déconnectez. Aucun historique de vos passages
