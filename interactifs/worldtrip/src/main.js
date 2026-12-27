@@ -519,7 +519,8 @@ const branchements = {
     seul: () => chargerDestination(),
     niveau: () => majNiveau(),
     niveaux: () => [...jeu.niveaux.voyages.keys()],
-    finis: (id) => jeu.voyage.flatMap((d, rang) => niveauxFinis(jeu.niveaux, rang, [...reussiesSeul(), id]).map((n) => `${rang}/${n}`)),
+    // Un voyage que le niveau ne change pas n'a rien à ouvrir : rien à écrire
+    finis: (id) => (jeu.niveaux.differents ? jeu.voyage : []).flatMap((d, rang) => niveauxFinis(jeu.niveaux, rang, [...reussiesSeul(), id]).map((n) => `${rang}/${n}`)),
     verrous: () => majVerrou(),
     suivreNiveau: () => {
         if (jeu.monde) rattraperNiveau();
