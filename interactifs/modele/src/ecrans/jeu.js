@@ -4,7 +4,7 @@ import { attendBadge } from '../logique/enigmes.js';
 import { api, etatLocal } from '../etat.js';
 import { basculerRegles } from '../jeu/actions.js';
 import { ouvrirNfc, repondre, repondreAuBadge } from '../jeu/reponse.js';
-import { afficher, alerte } from './commun.js';
+import { afficher, alerte, enCours } from './commun.js';
 
 function panneauRegles(etat) {
     if (!etatLocal.regles) return null;
@@ -35,7 +35,7 @@ function panneauReponse(enigme, total) {
         el('input', { class: 'nv-saisie', name: 'reponse', 'data-cle': `reponse-${etatLocal.enigme}`, required: true, autocomplete: 'off', maxlength: '100' })),
     retour(),
     alerte(),
-    el('button', { class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe }, 'Valider'));
+    el('button', { class: 'nv-bouton nv-bouton--principal', ...enCours() }, 'Valider'));
 }
 
 /**
@@ -51,7 +51,7 @@ function panneauBadge(enigme, total) {
         retour(),
         alerte(),
         nfc ? el('button', { type: 'button', name: 'nfc', class: 'nv-bouton', disabled: etatLocal.occupe, onclick: ouvrirNfc }, 'Lire avec mon téléphone') : null,
-        el('button', { type: 'button', name: 'sans-badge', class: 'nv-bouton nv-bouton--principal', disabled: etatLocal.occupe, onclick: repondreAuBadge }, 'Continuer sans badge'));
+        el('button', { type: 'button', name: 'sans-badge', class: 'nv-bouton nv-bouton--principal', ...enCours(), onclick: repondreAuBadge }, 'Continuer sans badge'));
 }
 
 export function ecranJeu(etat) {

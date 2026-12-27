@@ -6,7 +6,7 @@
 import { el } from '../affichage/dom.js';
 import { api, app, etatLocal } from '../etat.js';
 import { agir } from '../jeu/actions.js';
-import { afficher, afficherPage, alerte } from './commun.js';
+import { afficher, afficherPage, alerte, enCours } from './commun.js';
 
 /** Écrans communs, créés une fois pour la partie de la page et affichés à nouveau à chaque retour à l'accueil. */
 function entree() {
@@ -45,7 +45,7 @@ function ecranNom() {
     el('label', { class: 'nv-champ' }, el('span', {}, 'Ton nom'),
         el('input', { class: 'nv-saisie', name: 'pseudo', required: true, maxlength: '40', autocomplete: 'off' })),
     alerte(),
-    el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', disabled: etatLocal.occupe }, 'Continuer')));
+    el('button', { class: 'nv-bouton nv-bouton--principal nv-bouton--large', ...enCours() }, 'Continuer')));
 }
 
 /** Écrans communs affichés dans la page ? (chaque changement de la partie redessine : ils se suivent seuls) */
