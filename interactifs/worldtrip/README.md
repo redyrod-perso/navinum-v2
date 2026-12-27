@@ -3244,6 +3244,7 @@ fenêtres de l'autre rive.
   secondes après l'entrée, les modèles détaillés arrivent un par un, du plus proche au plus lointain (`ajouterLointain()`,
   `src/logique/quartiers.js`), et seulement quand rien d'autre ne se charge. Leurs matières se compilent quelques maillages par image. Un quartier
   que la brume voile reste allégé.
+  Un fichier absent ne bloque pas les suivants : il est redemandé dix secondes plus tard (0.107.1).
 - **Si l'image ralentit** (moins de 28 i/s pendant 3 s), ce détail part le premier, avant le post-traitement et les crans, même en réglage manuel ;
   sa mémoire est rendue et il ne revient plus (`surveillerDebit()`, `libererDetail()`).
 - **Téléphone** (« basse ») : brume repoussée, détail au loin prévu mais éteint. Pour l'essayer : `?lointain=1`, avec `?ips` pour voir le débit.

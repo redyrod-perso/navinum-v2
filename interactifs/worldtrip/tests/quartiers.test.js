@@ -207,6 +207,20 @@ test('détail au loin (#683) : un quartier à la fois, du plus proche au plus lo
     assert.deepEqual([p4.montrer.c, p4.fond], ['allege', null]);
 });
 
+test('quartiers éloignés (#683) : un fichier absent n’arrête pas les suivants, il est redemandé plus tard', () => {
+    const [ici, loin] = [{ x: 300, z: 100 }, new Set(['b', 'c'])];
+    const plan = (prets) => ajouterLointain(planAffichage(Q, new Set(['a']), prets, { a: 'detail', b: 'allege', c: 'allege' }, 'a'), Q, loin, prets, ici);
+    const prets = { a: { detail: true }, b: { allege: true }, c: { allege: true } };
+    const premier = plan(prets).fond;
+    const second = premier === 'c' ? 'b' : 'c';
+    // Le détail du plus proche vient d'échouer : au tour du suivant ; les deux en échec : rien pour l'instant
+    const rate = { ...prets, [premier]: { allege: true, echec: { detail: true } } };
+    assert.equal(plan(rate).fond, second);
+    assert.equal(plan({ ...rate, [second]: { allege: true, echec: { detail: true } } }).fond, null);
+    // Allégé absent : les détails arrivent quand même
+    assert.equal(plan({ ...prets, [second]: { echec: { allege: true } } }).fond, premier);
+});
+
 test('petits objets (#683) : un réverbère s’efface au loin, jamais un immeuble ni un objet proche', () => {
     assert.ok(!tropPetit(0.5, 100), 'un tonneau à 100 m');
     assert.ok(tropPetit(0.5, 200));
