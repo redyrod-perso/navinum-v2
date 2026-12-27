@@ -3449,6 +3449,18 @@ test('multijoueur (#256) : état partagé versionné, publié au groupe, relu à
     await alice.quitter();
 });
 
+test('multijoueur (#698) : huit joueurs écrivent l’état partagé au même instant, aucune écriture ne se perd', async () => {
+    const { etat, routes } = serveurPartie('Photo');
+    const partie = connecter(makeApi(routes), 'Alice').multijoueur.partie();
+    await partie.rejoindre('Photo', 'Alice');
+    await flush(); await flush();
+    const noms = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    const ecrits = await Promise.allSettled(noms.map((nom) => partie.etatPartage.modifier((e) => ({ ...e, prets: [...(e?.prets ?? []), nom] }))));
+    assert.deepEqual(ecrits.filter((r) => r.status === 'rejected').map((r) => r.reason.code), []);
+    assert.deepEqual([...etat.partage.etat.prets].sort(), noms);
+    await partie.quitter();
+});
+
 test('multijoueur (#256) : éléments verrouillés de l’épreuve et déblocages', async () => {
     const { etat, routes } = serveurPartie('Salles');
     const session = (verrouilles) => ({ ...etat.session, status: 'playing', epreuve: { cle: '/mission/etapes', total: 3, mode: 'cooperatif', partage: true, essais: null, echeance: null, resolus: {}, fin: null, resultat: null, gagnant: null, requiert: { 1: [0], 2: [0, 1] } }, players: etat.session.players.map((p) => ({ ...p, verrouilles })) });

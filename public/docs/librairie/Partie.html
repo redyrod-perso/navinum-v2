@@ -994,7 +994,7 @@ await partie.quitter();</code></pre>
 <li><code>ecrire(etat, version)</code> : <code>version</code> = celle lue ; si un autre joueur a écrit entre-temps, <code>CONFLIT</code> (relire,
 puis réécrire) ;</li>
 <li><code>modifier(fn)</code> : lit, applique <code>fn(etat)</code> (qui renvoie le nouvel état) et écrit, en recommençant sur
-<code>CONFLIT</code> (5 essais) : le plus simple pour ajouter un objet ramassé sans écraser celui d'un autre ;</li>
+<code>CONFLIT</code> (12 essais) : le plus simple pour ajouter un objet ramassé sans écraser celui d'un autre ;</li>
 <li><code>actuel()</code> : dernier état connu, sans appel (null si jamais lu).</li>
 </ul>
 </div>

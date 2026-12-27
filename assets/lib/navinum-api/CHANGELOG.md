@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.111.1] - 2026-12-27
+
+### Fixed
+- `partie.etatPartage.modifier()` (#698) : à six joueurs ou plus qui écrivent au même instant, une écriture pouvait se perdre après cinq
+  essais. Douze essais, avec une courte attente au hasard entre deux.
+
 ## [0.111.0] - 2026-12-27
 
 ### Added

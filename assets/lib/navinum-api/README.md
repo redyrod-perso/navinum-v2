@@ -1970,7 +1970,7 @@ await partie.etatPartage.ecrire({ ...etat, levier: 'bas' }, version);   // CONFL
 ```
 
 - `ecrire(etat, version)` : `version` = celle lue (0 au départ), obligatoire ; `CONFLIT` si l'état a changé : relire
-  puis réécrire, ce que fait `modifier(fn)` (5 essais).
+  puis réécrire, ce que fait `modifier(fn)` (12 essais).
 - `onEtatPartage` reçoit chaque écriture (la nôtre comprise, `moi`) et la relecture faite à chaque (re)connexion
   (`joueur` null) ; les versions plus anciennes que la dernière connue sont ignorées. `actuel()` : dernier état connu.
 - Lobby et partie en cours ; après la fin : `PARTIE_TERMINEE`. Trop gros, ou sans version : `VALIDATION`.

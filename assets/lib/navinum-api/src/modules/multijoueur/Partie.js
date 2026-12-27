@@ -248,8 +248,12 @@ export const ACTIVITE_REPRISE = 30000;
 export const INACTIVITE_DEFAUT = 15;
 /** Paramètre d'adresse « Nouvelle partie » (#540) : `?nvnouvelle=1`, posé par le portail ; la partie gardée est quittée. */
 export const PARAM_NOUVELLE = 'nvnouvelle';
-/** Essais de `etatPartage.modifier()` quand d'autres joueurs écrivent en même temps. */
-const ESSAIS_MODIFIER = 5;
+/**
+ * Essais de `etatPartage.modifier()` quand d'autres joueurs écrivent en même temps : à chaque tour, une seule écriture passe (#698 : cinq
+ * essais ne suffisaient pas à six joueurs). Attente au hasard entre deux (ms, au plus) : ils ne se recroisent pas tous.
+ */
+const ESSAIS_MODIFIER = 12;
+const ATTENTE_MODIFIER = 60;
 
 /** Paramètre d'adresse du lien d'invitation (#105) : `?nvgroupe=<code>`. */
 export const PARAM_INVITATION = 'nvgroupe';
@@ -465,7 +469,7 @@ export class Partie {
          * - `ecrire(etat, version)` : `version` = celle lue ; si un autre joueur a écrit entre-temps, `CONFLIT` (relire,
          *   puis réécrire) ;
          * - `modifier(fn)` : lit, applique `fn(etat)` (qui renvoie le nouvel état) et écrit, en recommençant sur
-         *   `CONFLIT` (5 essais) : le plus simple pour ajouter un objet ramassé sans écraser celui d'un autre ;
+         *   `CONFLIT` (12 essais) : le plus simple pour ajouter un objet ramassé sans écraser celui d'un autre ;
          * - `actuel()` : dernier état connu, sans appel (null si jamais lu).
          * @type {{lire: function(): Promise<{etat: *, version: number}>, ecrire: function(*, number): Promise<{etat: *, version: number}>, modifier: function(function(*): *): Promise<{etat: *, version: number}>, actuel: function(): ({etat: *, version: number}|null)}}
          * @example
@@ -2029,6 +2033,7 @@ export class Partie {
                 return await this.ecrireEtatPartage(fn(etat), version);
             } catch (e) {
                 if (essai >= ESSAIS_MODIFIER || !erreurs.est(e, 'CONFLIT')) throw e;
+                await new Promise((suite) => { setTimeout(suite, Math.random() * ATTENTE_MODIFIER); });
             }
         }
     }
