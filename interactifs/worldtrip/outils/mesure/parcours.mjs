@@ -37,6 +37,8 @@ const { values: o } = parseArgs({
         ambiance: { type: 'string', default: '' },
         scene: { type: 'string', default: 'marseille' }, // grande scène mesurée (une clé de PARCOURS)
         angle: { type: 'string', default: 'vulkan' }, // « gl » si Chrome dit « WebGL not supported » avec Vulkan (#551)
+        libre: { type: 'boolean', default: false }, // sans le plafond de l'écran (60 i/s) : ce que la carte peut donner (#683)
+        plus: { type: 'string', default: '' }, // paramètres de la page en plus : '&lointain=0' (#683)
         etapes: { type: 'string', default: '' }, // essais : quelques étapes seulement (noms séparés par des virgules)
     },
 });
@@ -47,6 +49,7 @@ const profil = mkdtempSync(path.join(tmpdir(), 'mesure-worldtrip-'));
 const chrome = spawn(o.chrome, [
     '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profil}`, '--no-first-run',
     '--ignore-gpu-blocklist', '--enable-gpu', `--use-angle=${o.angle}`,
+    ...(o.libre ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []),
     ...(o.angle === 'vulkan' ? ['--enable-features=Vulkan'] : []), 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 const ferme = new Promise((r) => chrome.on('exit', r));
@@ -66,6 +69,7 @@ process.on('uncaughtException', (e) => {
 let id = 0;
 const attente = new Map();
 let sansWebgl = false;
+let ressourceAbsente = false; // inutile d'attendre : le jeu ne démarrera pas
 let tampon = '';
 chrome.stdio[4].on('data', (morceau) => {
     tampon += morceau.toString();
@@ -74,6 +78,7 @@ chrome.stdio[4].on('data', (morceau) => {
         tampon = tampon.slice(fin + 1);
         if (m.method === 'Runtime.consoleAPICalled' && JSON.stringify(m.params.args).includes('WebGL not supported')) sansWebgl = true;
         if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') console.error('console', m.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 400));
+        if (m.method === 'Runtime.consoleAPICalled' && JSON.stringify(m.params.args).includes('Unable to load')) ressourceAbsente = true;
         if (m.method === 'Runtime.exceptionThrown') console.error('exception', JSON.stringify(m.params.exceptionDetails).slice(0, 400));
         if (m.id && attente.has(m.id)) { attente.get(m.id)(m); attente.delete(m.id); }
     }
@@ -103,11 +108,11 @@ await envoyer('Emulation.setDeviceMetricsOverride', { width: +o.largeur, height:
 await envoyer('Emulation.setTouchEmulationEnabled', { enabled: o.mobile, maxTouchPoints: o.mobile ? 5 : 0 });
 await envoyer('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: o.mobile ? 'coarse' : 'fine' }] });
 // Niveau le plus complet (#574) : les mesures restent comparables à celles d'avant le choix du niveau
-const parametres = `scene=${o.scene}&niveau=explorateur&tutoriel=non&debug&perf=1${o.qualite ? `&qualite=${o.qualite}` : ''}${o.ambiance ? `&ambiance=${o.ambiance}` : ''}`;
+const parametres = `scene=${o.scene}&niveau=explorateur&tutoriel=non&debug&perf=1${o.qualite ? `&qualite=${o.qualite}` : ''}${o.ambiance ? `&ambiance=${o.ambiance}` : ''}${o.plus}`;
 await envoyer('Page.navigate', { url: `${o.url}?${parametres}` });
 
 // « Entrer » (accueil), puis encore « Entrer » une fois le décor chargé : on clique tant que le jeu n'a pas démarré
-for (let i = 0; i < 240 && !sansWebgl && !(await evaluer('!!window.worldtrip?.jeu?.monde?.perf')); i += 1) {
+for (let i = 0; i < 60 && !sansWebgl && !ressourceAbsente && !(await evaluer('!!window.worldtrip?.jeu?.monde?.perf')); i += 1) {
     await evaluer(`[...document.querySelectorAll('button')].find(b=>b.textContent==='Entrer' && b.offsetParent && !b.disabled)?.click()`);
     await dormir(1000);
 }

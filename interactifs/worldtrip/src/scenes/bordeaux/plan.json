@@ -12,6 +12,7 @@
   ],
   "lointain": "modeles/bordeaux-lointain.glb",
   "vue": 7,
+  "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
   "couleurs": {"ciel": [158, 204, 237], "eau": [124, 118, 92], "eauPropre": true, "refletEau": [232, 216, 186], "barriere": [178, 74, 58]},
   "ambiance": "apres-midi",
   "ambiances": {

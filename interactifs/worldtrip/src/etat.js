@@ -23,6 +23,8 @@ export const etatLocal = {
     reduit: preference('(prefers-reduced-motion: reduce)'),
     /** `?qualite=haute|moyenne|basse|minimale` (essais, mesures #520) : l'emporte sur le réglage du menu. */
     qualite: ['haute', 'moyenne', 'basse', 'minimale'].includes(parametres.get('qualite')) ? parametres.get('qualite') : 'auto',
+    /** `?lointain=1|0` (essais, #683) : quartiers éloignés en détail, quel que soit le cran ; null : celui du cran (qualite.js). */
+    lointain: { 1: true, 0: false }[parametres.get('lointain')] ?? null,
     /** `?ips` : affiche les images par seconde et le cran de qualité (mesures du lot 1). */
     afficherIps: parametres.has('ips'),
     /** `?perf=1` (#520) : outil de mesure (images par seconde, 1 % lent, temps processeur et carte, appels de dessin,

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    BUDGETS, CRANS, DEBUT_BRUME, RECUL_ENSEMBLE, cran, decalageBrume, reculNet, cranDepart, depassements, estDisqueOmbre, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
+    BUDGETS, CRANS, DEBUT_BRUME, RECUL_ENSEMBLE, brumeDe, cran, decalageBrume, reculNet, cranDepart, depassements, estDisqueOmbre, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
     sansPostTraitement, surveillerDebit,
 } from '../src/logique/qualite.js';
 import { DISTANCE_ENSEMBLE, DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
@@ -51,14 +51,14 @@ test('à 60 i/s, ou à 30 i/s plafonnés, rien ne baisse', () => {
 
 test('sous 30 i/s pendant 3 s : un cran de moins, puis encore 3 s avant le suivant', () => {
     const s = surveillerDebit();
-    const { annonces } = rendre(s, 0, 13, 20);
-    // #520 : la première baisse coupe le post-traitement (même cran), puis les crans descendent
-    assert.deepEqual(annonces.map((a) => a.nom), ['haute', 'moyenne', 'basse', 'minimale']);
+    const { annonces } = rendre(s, 0, 16.5, 20);
+    // #683 : d'abord le détail au loin ; #520 : puis le post-traitement (même cran), puis les crans descendent
+    assert.deepEqual(annonces.map((a) => a.nom), ['haute', 'haute', 'moyenne', 'basse', 'minimale']);
     assert.ok(annonces[0].t >= 3000 && annonces[0].t < 4100, `première baisse à ${annonces[0].t}`);
     assert.ok(annonces[1].t - annonces[0].t >= 3000);
     assert.equal(s.cran.nom, 'minimale');
     // Plus rien en dessous du dernier cran
-    assert.deepEqual(rendre(s, 13000, 10, 10).annonces, []);
+    assert.deepEqual(rendre(s, 17000, 10, 10).annonces, []);
 });
 
 test('une lenteur passagère (moins de 3 s) ne baisse pas la qualité', () => {
@@ -70,8 +70,50 @@ test('une lenteur passagère (moins de 3 s) ne baisse pas la qualité', () => {
     assert.equal(s.cran.nom, 'haute');
 });
 
+test('détail au loin (#683) : première chose retirée, même en réglage manuel, et il ne revient plus', () => {
+    assert.deepEqual(CRANS.map((c) => c.lointain), [true, true, false, false], 'téléphone : prévu, mais pas par défaut');
+    for (const reglage of ['auto', 'haute']) {
+        const s = surveillerDebit({ reglage });
+        assert.equal(s.cran.lointain, true);
+        rendre(s, 0, 4, 20);
+        assert.deepEqual({ ...s.cran, lointain: true }, cran('haute'), `${reglage} : rien d’autre ne baisse d’abord`);
+        assert.equal(s.cran.lointain, false);
+        rendre(s, 4050, 30, 20);
+        assert.equal(s.cran.lointain, false, reglage);
+        assert.equal(s.cran.nom, reglage === 'auto' ? 'minimale' : 'haute');
+    }
+    assert.equal(cran('haute').lointain, true, 'le cran lui-même n’est pas modifié');
+});
+
+test('?lointain= (#683) : détail au loin essayé sur un téléphone, ou retiré d’un ordinateur ; retiré aussi s’il ralentit', () => {
+    const tel = surveillerDebit({ mobile: true, lointain: true });
+    assert.equal(tel.cran.nom, 'basse');
+    assert.equal(tel.cran.lointain, true);
+    const { annonces } = rendre(tel, 0, 4, 20);
+    assert.deepEqual(annonces.map((a) => a.nom), ['basse']);
+    assert.equal(tel.cran.lointain, false);
+    assert.equal(surveillerDebit({ lointain: false }).cran.lointain, false);
+    assert.equal(surveillerDebit({ mobile: true }).cran.lointain, false);
+});
+
+test('brume (#683) : celle de la ville, cran par cran ; sinon, la distance du cran', () => {
+    const plan = { vue: 7, brume: { haute: [900, 1800] } };
+    assert.deepEqual(brumeDe(plan, cran('haute')), { debut: 900, distance: 1800 });
+    assert.deepEqual(brumeDe(plan, cran('haute'), 0.7), { debut: 630, distance: 1800 }, 'matin brumeux');
+    assert.deepEqual(brumeDe(plan, cran('minimale')), { debut: 192.5, distance: 385 });
+    assert.deepEqual(brumeDe({}, cran('haute')), { debut: 80, distance: 160 });
+    for (const ville of ['bordeaux', 'marseille', 'nantes']) {
+        const p = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url), 'utf8'));
+        for (const [nom, [debut, fin]] of Object.entries(p.brume)) {
+            const avant = brumeDe({ vue: p.vue }, cran(nom));
+            assert.equal(cran(nom).nom, nom, `${ville} : cran inconnu`);
+            assert.ok(debut > avant.debut && fin > avant.distance && fin >= 1.5 * debut, `${ville}, ${nom} : repoussée, et toujours douce`);
+        }
+    }
+});
+
 test('réglage manuel : jamais de baisse ; reprise après un onglet caché : la pause ne compte pas', () => {
-    assert.deepEqual(rendre(surveillerDebit({ reglage: 'haute' }), 0, 10, 10).annonces, []);
+    assert.deepEqual(rendre(surveillerDebit({ reglage: 'haute', lointain: false }), 0, 10, 10).annonces, []);
     const s = surveillerDebit();
     rendre(s, 0, 2, 60);
     s.reprendre();
@@ -116,7 +158,7 @@ test('dézoom (#525) : la brume recule avec la caméra au-delà du recul net, le
 test('grandes villes (#593) : l’autre rive du port est nette, sur ordinateur comme sur téléphone', () => {
     for (const ville of ['marseille', 'bordeaux']) {
         const plan = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url), 'utf8'));
-        const debut = (nom, ambiance) => cran(nom).distance * plan.vue * DEBUT_BRUME * plan.ambiances[ambiance].brume;
+        const debut = (nom, ambiance) => brumeDe(plan, cran(nom), plan.ambiances[ambiance].brume).debut;
         // De l'hôtel de ville au quai de Rive-Neuve : environ 300 m. Avant : 216 m en haute, 108 m en basse.
         for (const nom of ['haute', 'moyenne', 'basse']) assert.ok(debut(nom, plan.ambiance) >= 300, `${ville}, ${nom} : ${debut(nom, plan.ambiance)} m`);
         assert.ok(debut('minimale', plan.ambiance) >= 190, `${ville}, minimale`);
@@ -176,7 +218,7 @@ test('mouvements réduits : pas de halo (il suit le scintillement de l’eau), l
 });
 
 test('la baisse automatique coupe d’abord le post-traitement, qui ne revient plus', () => {
-    const s = surveillerDebit();
+    const s = surveillerDebit({ lointain: false }); // le détail au loin, retiré avant lui (#683), a son test
     const crans = [];
     let t = 0;
     for (; t < 20000; t += 50) {
@@ -191,7 +233,7 @@ test('la baisse automatique coupe d’abord le post-traitement, qui ne revient p
     assert.ok(crans[1].ombres);
     assert.deepEqual(sansPostTraitement(cran('basse')).post, null);
     // Réglage manuel : rien ne change, post-traitement compris
-    const manuel = surveillerDebit({ reglage: 'haute' });
+    const manuel = surveillerDebit({ reglage: 'haute', lointain: false });
     for (let u = 0; u < 20000; u += 50) assert.equal(manuel.image(u), null);
     assert.ok(manuel.cran.post);
 });

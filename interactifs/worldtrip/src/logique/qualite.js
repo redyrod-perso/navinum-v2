@@ -9,7 +9,7 @@
 /**
  * Du plus beau au plus léger. `densite` : pixels de rendu par pixel CSS, au plus (un écran de densité 3 rendu à 1 en
  * « basse » ; un écran de densité 1 reste net jusqu'à « basse ») ; `distance` : distance d'affichage (m), au-delà la
- * brume ; `effets` : eau qui scintille ; `recul` : recul maximal de la caméra (m, #521 ; vue de dessus #525), plus court
+ * brume (une grande ville écrit la sienne, brumeDe()) ; `effets` : eau qui scintille ; `recul` : recul maximal de la caméra (m, #521 ; vue de dessus #525), plus court
  * dans les crans légers (moins de décor à dessiner autour du personnage) ; `ciel` : ciel peint et lumière
  * d'environnement (#520, src/scene/ciel.js), actifs dans tous les crans (ils ne coûtent presque rien : un appel de
  * dessin, 0,5 Mo de textures). L'occlusion ambiante, cuite dans les modèles (outils/blender/ville.py), vaut aussi
@@ -24,20 +24,23 @@
  * Partie 3 de #520 : `eau` = eau riche (reflets du ciel et des façades, vagues, écume au pied des quais,
  * src/scene/eau.js), en « haute » seulement ; les matières texturées des modèles (pierre, tuiles, enduits) valent pour
  * tous les crans, l'allégé (au loin) n'en a pas.
+ *
+ * `lointain` (#683) : quartiers éloignés montrés en détail eux aussi, une fois arrivés en arrière-plan ; `?lointain=1|0`
+ * (essais) l'emporte. C'est la première chose retirée quand l'image ralentit.
  */
 export const CRANS = [
     {
-        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 90, ciel: true, eau: true,
+        nom: 'haute', densite: 2, distance: 160, effets: true, recul: 90, ciel: true, eau: true, lointain: true,
         ombres: { taille: 2048, etendue: 44, filtre: 'moyen' },
         post: { aces: true, msaa: 4, fxaa: false, ssao: true, halo: true },
     },
     {
-        nom: 'moyenne', densite: 1.5, distance: 125, effets: true, recul: 75, ciel: true, eau: false,
+        nom: 'moyenne', densite: 1.5, distance: 125, effets: true, recul: 75, ciel: true, eau: false, lointain: true,
         ombres: { taille: 1024, etendue: 32, filtre: 'bas' },
         post: { aces: true, msaa: 1, fxaa: true, ssao: false, halo: false },
     },
-    { nom: 'basse', densite: 1, distance: 100, effets: false, recul: 55, ciel: true, eau: false, ombres: null, post: null },
-    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 40, ciel: true, eau: false, ombres: null, post: null },
+    { nom: 'basse', densite: 1, distance: 100, effets: false, recul: 55, ciel: true, eau: false, lointain: false, ombres: null, post: null },
+    { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 40, ciel: true, eau: false, lointain: false, ombres: null, post: null },
 ];
 
 /** Taille d'un texel de la carte d'ombre (m) : elle avance par ce pas (pas de scintillement des bords d'ombre). */
@@ -92,6 +95,17 @@ export function depassements(nomCran, releve) {
 
 /** La brume commence à cette part de la distance d'affichage (monde.js : fogStart) : rien n'est voilé avant (#593). */
 export const DEBUT_BRUME = 0.5;
+/**
+ * Brume d'une scène pour un cran (m) : { debut, distance }. Une grande ville écrit la sienne, cran par cran (`plan.brume` :
+ * { <cran>: [début, fin] }, #683) ; sinon, la distance du cran multipliée par `plan.vue`. `facteur` : part du début gardée par
+ * l'ambiance (« matin brumeux »).
+ */
+export function brumeDe(plan, cranChoisi, facteur = 1) {
+    const distance = cranChoisi.distance * (plan.vue ?? 1);
+    const [debut, fin] = plan.brume?.[cranChoisi.nom] ?? [distance * DEBUT_BRUME, distance];
+    return { debut: debut * facteur, distance: fin };
+}
+
 /** Le personnage reste à cette part au plus du début de la brume : bien net, même sur une petite scène (#521). */
 export const PART_NETTE = 0.6;
 /** Recul maximal minimal : la vue d'ensemble (#521) reste possible même dans une petite scène (#525). */
@@ -152,10 +166,13 @@ export function cranDepart(reglage, mobile) {
  * Surveillance du débit d'images. `image(maintenant)` est appelée à chaque image rendue (ms) ; elle rend le nouveau cran
  * quand il faut baisser, sinon null. La mesure se fait par fenêtres d'une seconde ; après une baisse, on attend de
  * nouveau 3 s de lenteur avant la suivante. En réglage manuel, rien ne change. La première baisse coupe le
- * post-traitement (#520 : même cran, `post` null) ; il ne revient plus dans les crans suivants.
+ * post-traitement (#520 : même cran, `post` null) ; il ne revient plus dans les crans suivants. Avant elle, et même en réglage
+ * manuel, les quartiers éloignés quittent leur détail (#683) ; il ne revient plus. `lointain` : true ou false (essais, ou
+ * scène sans quartiers) l'emporte sur le cran de départ.
  */
-export function surveillerDebit({ reglage = 'auto', mobile = false } = {}) {
+export function surveillerDebit({ reglage = 'auto', mobile = false, lointain = null } = {}) {
     let actuel = cranDepart(reglage, mobile);
+    if (lointain !== null) actuel = { ...actuel, lointain };
     let debutFenetre = null;
     let images = 0;
     let lentDepuis = null;
@@ -174,7 +191,7 @@ export function surveillerDebit({ reglage = 'auto', mobile = false } = {}) {
             this.ips = (images * 1000) / ecoule;
             debutFenetre = maintenant;
             images = 0;
-            if (reglage !== 'auto') return null;
+            if (reglage !== 'auto' && !actuel.lointain) return null;
             if (this.ips >= SEUIL_IPS) {
                 lentDepuis = null;
                 return null;
@@ -182,13 +199,17 @@ export function surveillerDebit({ reglage = 'auto', mobile = false } = {}) {
             lentDepuis ??= maintenant - ecoule;
             if (maintenant - lentDepuis < DUREE_LENTE) return null;
             lentDepuis = null;
+            if (actuel.lointain) {
+                actuel = { ...actuel, lointain: false };
+                return actuel;
+            }
             if (actuel.post) {
                 actuel = sansPostTraitement(actuel);
                 return actuel;
             }
             const suivant = CRANS[CRANS.findIndex((c) => c.nom === actuel.nom) + 1];
             if (!suivant) return null;
-            actuel = suivant.post ? sansPostTraitement(suivant) : suivant;
+            actuel = { ...(suivant.post ? sansPostTraitement(suivant) : suivant), lointain: false };
             return actuel;
         },
         /** Après un arrêt du rendu (onglet caché), la mesure repart de zéro : la pause n'est pas de la lenteur. */

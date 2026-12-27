@@ -10,6 +10,7 @@
   ],
   "lointain": "modeles/marseille-lointain.glb",
   "vue": 7,
+  "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
   "couleurs": {"ciel": [158, 204, 237], "eau": [63, 143, 168], "barriere": [178, 74, 58], "ferry": [72, 58, 46], "tendelet": [232, 224, 204], "vapeur": [38, 34, 32], "superstructure": [226, 218, 200], "cheminee": [168, 52, 40], "fumee": [128, 124, 120], "mouette": [240, 240, 236], "pavillon": [40, 70, 150]},
   "ambiance": "apres-midi",
   "ambiances": {

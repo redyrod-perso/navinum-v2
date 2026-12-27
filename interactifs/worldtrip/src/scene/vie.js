@@ -361,6 +361,11 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         regler,
         image,
         ajouterDecor,
+        /** Bateaux d'un modèle retiré de la scène (#683). */
+        retirerDecor(conteneur) {
+            const noeuds = new Set([...conteneur.transformNodes, ...conteneur.meshes]);
+            bateaux.splice(0, bateaux.length, ...bateaux.filter((b) => !noeuds.has(b.noeud)));
+        },
         /** Matières créées ici, qui ne changent plus : monde.js les fige avec celles du décor (#666). */
         matieres: scene.materials.filter((m) => !matieresAvant.has(m)),
         /** Nœuds des passants et des véhicules affichés (la photo souvenir écarte ceux qui passent devant, #653). */

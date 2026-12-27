@@ -11,6 +11,7 @@
     {"id": "q4", "nom": "Le château et la cathédrale", "modele": "modeles/nantes-q4.glb", "allege": "modeles/nantes-q4-allege.glb", "terrain": "terrains/nantes-q4.bin", "ouvreApres": 2, "niveaux": ["explorateur"], "polygone": [[45, -900], [1300, -900], [1300, -500], [900, -340], [560, -190], [480, -335], [60, -335], [45, -470]]}
   ],
   "vue": 7,
+  "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
   "couleurs": {"ciel": [158, 204, 237], "eau": [118, 120, 98], "eauPropre": true, "refletEau": [232, 216, 186], "barriere": [178, 74, 58], "voiture": [112, 34, 30]},
   "ambiance": "apres-midi",
   "ambiances": {

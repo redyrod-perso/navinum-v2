@@ -66,6 +66,11 @@ export function creerEau(scene, { estEau }) {
         return dansLeReflet(Vector3.Distance(centerWorld, scene.activeCamera.globalPosition), radiusWorld);
     };
 
+    /** Un maillage se reflète-t-il ? Liste refaite quatre fois par seconde (#683), et non à chaque image pour les 1 500 maillages d'une ville. */
+    let aRefleter = null;
+    let prochainTri = 0;
+    const trier = () => { if (miroir) miroir.renderList = scene.meshes.filter(aRefleter); };
+
     const creer = () => {
         const vagues = new RawTexture(carteVagues(), TAILLE_VAGUES, TAILLE_VAGUES, Constants.TEXTUREFORMAT_RGBA, scene,
             true, false, Texture.TRILINEAR_SAMPLINGMODE);
@@ -75,8 +80,9 @@ export function creerEau(scene, { estEau }) {
         miroir.mirrorPlane = new Plane(0, -1, 0, hauteur);
         miroir.level = REFLET.niveau;
         // Ni les instances, ni le sol pavé (vu par en dessous, il ne se reflète pas au-dessus des quais)
-        miroir.renderListPredicate = (m) => !eaux.has(m) && !ecumes.has(m) && m.getClassName() !== 'InstancedMesh'
+        aRefleter = (m) => !eaux.has(m) && !ecumes.has(m) && m.getClassName() !== 'InstancedMesh'
             && m.material?.name !== 'paves' && m.isEnabled() && m.isVisible && proche(m);
+        trier();
         miroir.adaptiveBlurKernel = REFLET.flou;
         vaguesTexture = vagues;
         matiereEcume = new StandardMaterial('ecume-haute', scene);
@@ -139,6 +145,14 @@ export function creerEau(scene, { estEau }) {
             }
             if (miroir) miroir.mirrorPlane = new Plane(0, -1, 0, hauteur);
         },
+        /** Maillages d'un modèle retiré de la scène (#683). */
+        retirer(maillages) {
+            for (const m of maillages) {
+                eaux.delete(m);
+                ecumes.delete(m);
+            }
+            prochainTri = 0;
+        },
         regler(nouveau) {
             if (nouveau.riche === reglage.riche) {
                 reglage = nouveau;
@@ -156,6 +170,10 @@ export function creerEau(scene, { estEau }) {
         },
         /** À chaque image (`t` en secondes) : les vagues avancent (sauf mouvements réduits). */
         image(t) {
+            if (miroir && t >= prochainTri) {
+                prochainTri = t + 0.25;
+                trier();
+            }
             if (!miroir || !reglage.animee) return;
             const [u, v] = decalageVagues(t);
             vaguesTexture.uOffset = u;

@@ -31,7 +31,7 @@ import {
     visee,
 } from '../logique/camera.js';
 import {
-    DEBUT_BRUME, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
+    brumeDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
 import { angleVers, distance } from '../logique/proximite.js';
 import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
@@ -48,7 +48,7 @@ import {
 } from '../logique/ferry.js';
 import { eclat, homothetie, monumentDeSilhouette, opacitePied, silhouette } from '../logique/lointain.js';
 import {
-    lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail,
+    DELAI_LOINTAIN, ajouterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
 } from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon,
@@ -101,7 +101,8 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * allégée ; au départ, seuls ceux-là sont chargés (écran de chargement), les autres versions à la demande, en arrière-
  * plan, et montrées une fois prêtes (matières compilées d'avance : bascule sans saccade). Entré dans un quartier dont
  * le détail n'est pas encore là (premier passage), le personnage attend : `onQuartier({ nom, recus, total })` (écran
- * de chargement du quartier, octets), puis `onQuartier(null)`. `fermes` : quartiers fermés (quartiersFermes()),
+ * de chargement du quartier, octets), puis `onQuartier(null)`. Crans à `lointain` (#683 ; `lointain` : true ou false l'emporte) :
+ * les quartiers éloignés passent eux aussi en détail, chargés un à un une fois le joueur entré. `fermes` : quartiers fermés (quartiersFermes()),
  * obstacles pour le personnage, entrées barrées (couleur `couleurs.barriere`) ; `fermerQuartiers()` les change.
  * `vehicule` : ferry-boat ou ligne de la scène (src/logique/ferry.js lireVehicule()), ou null.
  */
@@ -117,7 +118,7 @@ const PAR_LOT = 12;
 const LOT = 0x10000000;
 
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points: pointsPossibles = [], vehicules = [], contenu, presse = () => false, rang = 0, compagnon = null,
+    mobile, reduit, qualite, lointain = null, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points: pointsPossibles = [], vehicules = [], contenu, presse = () => false, rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onElan, onQuartier,
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -242,6 +243,14 @@ export async function creerMonde(canvas, {
             figees.add(m);
         }
     };
+    /** Personnages et véhicules figés eux aussi (#683, 1 à 3 ms par image) : seuls leurs os et leurs places changent. Pas leur disque d'ombre. */
+    const figerPersonnage = (maillages) => figerMatieres(new Set(maillages.map((m) => m.material).filter((m) => m && !estDisqueOmbre(m.name))));
+    /** Sa couleur a changé : dégelée le temps d'une image. */
+    const raviver = (m) => {
+        if (!figees.has(m)) return;
+        m.unfreeze();
+        scene.onAfterRenderObservable.addOnce(() => { if (figees.has(m)) m.freeze(); });
+    };
     /** Maillages immobiles, une fois pour toutes. */
     const immobiliserMaillages = (liste) => {
         for (const m of liste) {
@@ -317,6 +326,7 @@ export async function creerMonde(canvas, {
             const rgb = teinteAvatar(apparence, matiere);
             if (rgb) m.material.albedoColor = lineaire(rgb);
             else if (teintesModele.has(matiere)) m.material.albedoColor = teintesModele.get(matiere).clone();
+            raviver(m.material);
         }
     };
 
@@ -332,8 +342,13 @@ export async function creerMonde(canvas, {
     }
     teindreAvatar(perso.meshes, avatar, (m) => m.material.name);
     const vetement = perso.materials.find((m) => m.name === 'vetement');
-    const teindre = (rgb) => { if (vetement && rgb) vetement.albedoColor = lineaire(rgb); };
+    const teindre = (rgb) => {
+        if (!vetement || !rgb) return;
+        vetement.albedoColor = lineaire(rgb);
+        raviver(vetement);
+    };
     teindre(couleur);
+    figerPersonnage(perso.meshes);
     const animations = Object.fromEntries(perso.animationGroups.map((g) => [g.name, g]));
     for (const g of perso.animationGroups) g.stop();
     let allureJouee = null;
@@ -372,6 +387,7 @@ export async function creerMonde(canvas, {
             rendu.porter(maillages);
             for (const m of maillages) {
                 m.isPickable = false;
+                m.material?.unfreeze(); // copie d'une matière figée : sa couleur, son avatar et son estompe changent
                 if (m.material?.name.split('-').pop() === 'vetement' && rgb) m.material.albedoColor = lineaire(rgb);
             }
             // Son avatar (#519) : relu à chaque image, il peut arriver après sa première position (état partagé)
@@ -429,6 +445,7 @@ export async function creerMonde(canvas, {
         rendu.porter(modeleCompagnon.meshes);
         const veste = modeleCompagnon.materials.find((m) => m.name === 'vetement');
         if (veste && compagnon.couleur) veste.albedoColor = lineaire(compagnon.couleur);
+        figerPersonnage(modeleCompagnon.meshes);
         const gestes = Object.fromEntries(modeleCompagnon.animationGroups.map((g) => [g.name, g]));
         for (const g of modeleCompagnon.animationGroups) g.stop();
         lou = { racine: racineLou, gestes, joue: null, etat: null, petites: modeleCompagnon.meshes.filter((m) => PIECES_RETIREES.includes(m.material?.name)) };
@@ -516,6 +533,7 @@ export async function creerMonde(canvas, {
                     Vector3.CheckExtends(boite.maximumWorld, min, max);
                 }
                 if (!monument) fondrePied(maillages, min.y);
+                figerMatieres(new Set(maillages.map((m) => m.material).filter((m) => m && m.name !== 'or'))); // la statue brille par éclats
                 const racine = new Mesh(monument ? `lointain-${monument}` : 'lointain', scene); // nœud parent vide (sans géométrie)
                 const ors = [...new Set(maillages.map((m) => m.material))].filter((m) => m?.name === 'or');
                 const lointain = { racine, monument, centre: min.add(max).scale(0.5), ors, recul: 0 };
@@ -560,6 +578,7 @@ export async function creerMonde(canvas, {
         eau.ajouter(conteneur.meshes);
         await Promise.all(conteneur.meshes.filter((m) => m.material && m.getTotalVertices() > 0)
             .map((m) => m.material.forceCompilationAsync(m).catch(() => {})));
+        if (arrete) return;
         for (const m of conteneur.materials) {
             if (!estEau(m)) {
                 m.freeze?.();
@@ -570,6 +589,31 @@ export async function creerMonde(canvas, {
             if (!effets) m.emissiveColor = Color3.Black();
         }
         vieVille?.ajouterDecor(conteneur); // ses barques et voiliers tanguent aussi
+    };
+    /** Rend la mémoire du détail d'un quartier (#683) : maillages, matières et textures. Son allégé est à l'écran. */
+    const libererDetail = (d) => {
+        const conteneur = d.detail;
+        d.detail = null;
+        for (const m of conteneur.materials) {
+            figees.delete(m);
+            if (eaux.includes(m)) eaux.splice(eaux.indexOf(m), 1);
+        }
+        eau.retirer(conteneur.meshes);
+        vieVille?.retirerDecor(conteneur);
+        conteneur.dispose();
+    };
+    /** Petits objets des quartiers en détail (#683, tropPetit()) : invisibles de loin, un appel de dessin de moins chacun. */
+    const trierPetits = () => {
+        const c = camera.position;
+        for (const d of Object.values(decorQuartiers)) {
+            if (d.montre !== 'detail' || !d.detail) continue;
+            for (const m of d.detail.meshes) {
+                if (!m.getTotalVertices()) continue;
+                const { centerWorld, radiusWorld } = m.getBoundingInfo().boundingSphere;
+                const visible = !tropPetit(radiusWorld, Vector3.Distance(centerWorld, c));
+                if (m.isVisible !== visible) m.isVisible = visible;
+            }
+        }
     };
     const montrerVersion = (id, version) => {
         const d = decorQuartiers[id];
@@ -591,6 +635,11 @@ export async function creerMonde(canvas, {
             },
         }).then(async (conteneur) => {
             if (arrete) return;
+            // Détail d'un quartier éloigné, abandonné en route (l'image ralentit, #683)
+            if (version === 'detail' && !voulus.has(q.id) && !loin.has(q.id)) {
+                conteneur.dispose();
+                return;
+            }
             await installer(conteneur);
             d[version] = conteneur;
             delete d.echec[version];
@@ -604,6 +653,9 @@ export async function creerMonde(canvas, {
     /** Quartier du joueur dont le détail est attendu (premier passage) : le personnage ne bouge pas. */
     let attente = null;
     let prochaineMaj = 0;
+    /** Quartiers éloignés à montrer en détail (#683), et l'heure à partir de laquelle les charger. */
+    let loin = new Set();
+    let debutLointain = null;
     const majQuartiers = (maintenant) => {
         if (!quartiers.length || maintenant < prochaineMaj) return;
         prochaineMaj = maintenant + 250;
@@ -615,9 +667,21 @@ export async function creerMonde(canvas, {
             prets[q.id] = { detail: Boolean(d.detail), allege: Boolean(d.allege) };
             montres[q.id] = d.montre;
         }
-        const p = planAffichage(quartiers, voulus, prets, montres, quartierDe(quartiers, etat));
+        debutLointain ??= maintenant + DELAI_LOINTAIN;
+        loin = cranCourant.lointain ? quartiersEnDetail(quartiers, etat, loin, affichage.debut) : new Set();
+        const enCours = Object.values(decorQuartiers).some((d) => Object.keys(d.charge).length);
+        const p = ajouterLointain(planAffichage(quartiers, voulus, prets, montres, quartierDe(quartiers, etat)),
+            quartiers, loin, prets, etat, enCours || maintenant < debutLointain);
+        if (p.fond) p.charger.push([p.fond, 'detail']);
         for (const [id, version] of p.charger) lancer(quartiers.find((q) => q.id === id), version, maintenant);
         for (const [id, version] of Object.entries(p.montrer)) if (version !== decorQuartiers[id].montre) montrerVersion(id, version);
+        // Détail au loin retiré : sa mémoire est rendue, un quartier à la fois
+        if (lointainRetire && !cranCourant.lointain) {
+            const d = quartiers.map((q) => decorQuartiers[q.id]).find((x) => x.detail && x.montre === 'allege');
+            if (d) libererDetail(d);
+            else if (!enCours && !p.charger.length) lointainRetire = false; // les quartiers visités ensuite restent en mémoire
+        }
+        trierPetits();
         const avant = attente;
         attente = p.attente;
         if (attente) {
@@ -634,7 +698,10 @@ export async function creerMonde(canvas, {
 
     // Qualité : résolution de rendu, distance d'affichage (brume), effets
     let mouvementsReduits = reduit;
-    let debit = surveillerDebit({ reglage: qualite, mobile });
+    const reglageLointain = quartiers.length ? lointain : false; // une petite scène n'a pas de quartier
+    let debit = surveillerDebit({ reglage: qualite, mobile, lointain: reglageLointain });
+    /** Le détail au loin a été retiré en cours de jeu (l'image ralentissait, ou autre réglage du menu). */
+    let lointainRetire = false;
     /**
      * Dessine une fois ce qui est posé, quelques maillages à la fois (#689) : programmes, textures et géométries partent vers la carte
      * graphique par petits morceaux, au lieu d'arriver ensemble à la première image de la ville. Rien n'en est visible. Le joueur entre déjà
@@ -777,6 +844,7 @@ export async function creerMonde(canvas, {
             const matiere = m.material?.name.split('-').pop();
             if (Array.isArray(apparence[matiere])) m.material.albedoColor = lineaire(apparence[matiere]);
         }
+        figerPersonnage(racinePnj.getChildMeshes());
         detaillable(racinePnj, (m) => pieceVisible(apparence, m.material?.name.split('-').pop()));
         for (const g of pnj.animationGroups) {
             if (g.name.endsWith('repos')) g.start(true, 0.8); else g.stop();
@@ -828,6 +896,7 @@ export async function creerMonde(canvas, {
     if (bateau) {
         const [a, b] = ferry.embarcaderes;
         eloignables.push(bateau);
+        figerPersonnage(bateau.getChildMeshes());
         rendu.porter(bateau.getChildMeshes());
         rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
         if (gabarit.conducteur) {
@@ -887,11 +956,11 @@ export async function creerMonde(canvas, {
         scene.fogEnd = affichage.distance + decalage;
     };
     const appliquer = (cran) => {
+        lointainRetire ||= Boolean(cranCourant?.lointain) && !cran.lointain;
         cranCourant = cran;
         reculMax = reculMaximal(cran, etendue);
         engine.setHardwareScalingLevel(niveauEchelle(cran, window.devicePixelRatio));
-        const portee = cran.distance * (plan.vue ?? 1);
-        affichage = { distance: portee, debut: portee * DEBUT_BRUME * ambiance.brume, decalage: -1 };
+        affichage = { ...brumeDe(plan, cran, ambiance.brume), decalage: -1 };
         poserBrume(0);
         effets = cran.effets && !mouvementsReduits;
         if (!effets) for (const m of eaux) m.emissiveColor = Color3.Black();
@@ -1439,6 +1508,8 @@ export async function creerMonde(canvas, {
         },
         /** Objets mis dans le carnet : ils quittent la place (modèle et obstacle). */
         retirerObjets,
+        /** Pour les essais (`?debug`) : version montrée de chaque quartier, et son détail en mémoire (#683). */
+        get quartiers() { return Object.fromEntries(quartiers.map(({ id }) => [id, `${decorQuartiers[id].montre}${decorQuartiers[id].detail ? ' +' : ''}`])); },
         /** Quartiers fermés posés (#488). */
         get fermes() { return fermes; },
         /** Quartiers fermés (#488, quartiersFermes()) : obstacles et barrières mis à jour (une mission réussie en ouvre). */
@@ -1448,7 +1519,7 @@ export async function creerMonde(canvas, {
             poserBarrieres();
         },
         reglerQualite(reglage) {
-            debit = surveillerDebit({ reglage, mobile });
+            debit = surveillerDebit({ reglage, mobile, lointain: reglageLointain });
             appliquer(debit.cran);
         },
         reduireMouvements(oui) {

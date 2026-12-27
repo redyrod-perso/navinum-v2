@@ -830,6 +830,7 @@ async function chargerDestination() {
             mobile: etatLocal.mobile,
             reduit: mouvementsReduits(jeu.options, etatLocal.reduit),
             qualite: jeu.options.qualite,
+            lointain: etatLocal.lointain,
             sansVie: etatLocal.sansVie,
             perf: etatLocal.perf,
             ambiance: etatLocal.ambiance,
@@ -855,7 +856,7 @@ async function chargerDestination() {
                 activite(true, performance.now()); // écran du musée (#638) : le joueur attend ; un chargement bloqué ne signale rien
                 chargement.progres(0.5 + f * 0.5, `Chargement du décor : ${Math.round(f * 100)} %`);
             },
-            onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}`; },
+            onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}${cran.lointain ? ' · détail au loin' : ''}`; },
             onImage: miseAJourInterface,
         });
         // Déjà « Entrer » (niveau choisi) : on entre ; sinon au clic
