@@ -46,9 +46,10 @@ import { VITESSE_ELAN, pasElan, sansElan, voieLibre } from '../logique/elan.js';
 import {
     ASSISE, GABARITS, aBord, assiette, capALArrivee, finDeTraversee, placeABord, positionBateau, toitDuBateau, traversee as trajetEntre,
 } from '../logique/ferry.js';
+import { champHorizontal } from '../logique/dalles.js';
 import { eclat, homothetie, monumentDeSilhouette, opacitePied, silhouette } from '../logique/lointain.js';
 import {
-    DELAI_LOINTAIN, PART_VISIBLE, ajouterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
+    DELAI_LOINTAIN, PART_VISIBLE, ajouterLointain, limiterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
 } from '../logique/quartiers.js';
 import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon,
@@ -60,6 +61,7 @@ import { creerFigurants } from './figurants.js';
 import { creerOmbresDouces, rayonDisque } from './ombres.js';
 import { construireVehicule } from './vehicule.js';
 import { creerCiel } from './ciel.js';
+import { creerDalles } from './dalles.js';
 import { creerRendu } from './rendu.js';
 import { creerPhoto } from './photo.js';
 import { reglagesCiel } from '../logique/ciel.js';
@@ -616,16 +618,19 @@ export async function creerMonde(canvas, {
         vieVille?.retirerDecor(conteneur);
         conteneur.dispose();
     };
-    /** Petits objets des quartiers en détail (#683, tropPetit()) : invisibles de loin, un appel de dessin de moins chacun. */
+    /**
+     * Petits objets des quartiers en détail (#683, tropPetit()) : invisibles de loin, un appel de dessin de moins chacun. `d.voir` (#715,
+     * reglerDalles()) : maillages des deux versions du quartier à montrer ou non, carreau par carreau.
+     */
     const trierPetits = () => {
         const c = camera.position;
         for (const [id, d] of Object.entries(decorQuartiers)) {
             if (d.montre !== 'detail' || !d.detail) continue;
             const part = voulus.has(id) ? PART_VISIBLE.proche : PART_VISIBLE.loin;
-            for (const m of d.detail.meshes) {
+            for (const m of d.voir ? [...d.detail.meshes, ...d.allege.meshes] : d.detail.meshes) {
                 if (!m.getTotalVertices()) continue;
                 const { centerWorld, radiusWorld } = m.getBoundingInfo().boundingSphere;
-                const visible = !tropPetit(radiusWorld, Vector3.Distance(centerWorld, c), part);
+                const visible = (d.voir?.get(m) ?? true) && !tropPetit(radiusWorld, Vector3.Distance(centerWorld, c), part);
                 if (m.isVisible !== visible) m.isVisible = visible;
             }
         }
@@ -634,6 +639,38 @@ export async function creerMonde(canvas, {
         const d = decorQuartiers[id];
         for (const v of ['detail', 'allege']) for (const n of d[v]?.rootNodes ?? []) n.setEnabled(v === version);
         d.montre = version;
+        oublierDalles(id);
+    };
+    // Carreaux en détail ou en allégé, dans le budget du cran « basse » (#715)
+    const dalles = creerDalles();
+    /** Le quartier n'est plus partagé entre ses deux versions : l'allégé est de nouveau entier, et caché si le détail est montré. */
+    const oublierDalles = (id) => {
+        const d = decorQuartiers[id];
+        dalles.oublier(id);
+        if (!d.voir) return;
+        d.voir = null;
+        for (const m of d.allege.meshes) m.isVisible = true;
+        if (d.montre === 'detail') for (const n of d.allege.rootNodes) n.setEnabled(false);
+    };
+    const reglerDalles = () => {
+        const budget = cranCourant.dalles;
+        const montres = quartiers.map((q) => ({ id: q.id, d: decorQuartiers[q.id] })).filter(({ d }) => d[d.montre]);
+        const partage = ({ d }) => d.montre === 'detail' && d.detail && d.allege;
+        if (!budget) {
+            for (const { id, d } of montres) if (d.voir) oublierDalles(id);
+            return;
+        }
+        dalles.regler({
+            mixtes: montres.filter(partage).map(({ id, d }) => ({
+                id, detail: d.detail, allege: d.allege, proche: voulus.has(id),
+                poser: (voir) => {
+                    if (!d.voir) for (const n of d.allege.rootNodes) n.setEnabled(true);
+                    d.voir = voir;
+                },
+            })),
+            entiers: montres.filter((m) => !partage(m)).map(({ id, d }) => ({ id, version: d.montre, conteneur: d[d.montre] })),
+            position: etat, champ: champHorizontal(CHAMP, engine.getAspectRatio(camera)), budget,
+        });
     };
     /** Après un échec de chargement, nouvel essai au bout de ESSAI ms. */
     const ESSAI = 10000;
@@ -687,11 +724,17 @@ export async function creerMonde(canvas, {
             montres[q.id] = d.montre;
         }
         debutLointain ??= maintenant + DELAI_LOINTAIN;
-        loin = cranCourant.lointain ? quartiersEnDetail(quartiers, etat, loin, affichage.debut) : new Set();
+        const portee = Math.min(affichage.debut, cranCourant.porteeLointain ?? Infinity);
+        loin = cranCourant.lointain
+            ? limiterLointain(quartiers, quartiersEnDetail(quartiers, etat, loin, portee), voulus, etat, cranCourant.quartiersMax, loin) : new Set();
         const enCours = Object.values(decorQuartiers).some((d) => Object.keys(d.charge).length);
         const p = ajouterLointain(planAffichage(quartiers, voulus, prets, montres, quartierDe(quartiers, etat)),
             quartiers, loin, prets, etat, enCours || maintenant < debutLointain);
-        if (p.fond) p.charger.push([p.fond, 'detail']);
+        // Budget par carreau (#715) : il faut aussi l'allégé des quartiers proches, demandé avant le détail des autres, un à la fois
+        const sansAllege = cranCourant.lointain && cranCourant.dalles && !enCours && !p.charger.length && maintenant >= debutLointain
+            && quartiers.find(({ id }) => prets[id].detail && !prets[id].allege && !prets[id].echec.allege);
+        if (sansAllege) p.charger.push([sansAllege.id, 'allege']);
+        else if (p.fond) p.charger.push([p.fond, 'detail']);
         for (const [id, version] of p.charger) lancer(quartiers.find((q) => q.id === id), version, maintenant);
         for (const [id, version] of Object.entries(p.montrer)) if (version !== decorQuartiers[id].montre) montrerVersion(id, version);
         // Détail au loin retiré : sa mémoire est rendue, un quartier à la fois
@@ -700,6 +743,12 @@ export async function creerMonde(canvas, {
             if (d) libererDetail(d);
             else if (!enCours && !p.charger.length) lointainRetire = false; // les quartiers visités ensuite restent en mémoire
         }
+        // Téléphone (#715) : le détail d'un quartier laissé loin derrière est rendu aussi, la mémoire reste bornée
+        if (cranCourant.lointain && cranCourant.porteeLointain) {
+            const d = quartiers.filter((q) => !loin.has(q.id) && !voulus.has(q.id)).map((q) => decorQuartiers[q.id]).find((x) => x.detail && x.montre === 'allege');
+            if (d) libererDetail(d);
+        }
+        reglerDalles();
         trierPetits();
         const avant = attente;
         attente = p.attente;
@@ -1541,6 +1590,8 @@ export async function creerMonde(canvas, {
         retirerObjets,
         /** Pour les essais (`?debug`) : version montrée de chaque quartier, et son détail en mémoire (#683). */
         get quartiers() { return Object.fromEntries(quartiers.map(({ id }) => [id, `${decorQuartiers[id].montre}${decorQuartiers[id].detail ? ' +' : ''}`])); },
+        /** Pour les essais (`?debug`) : carreaux montrés en détail (#715). */
+        get dalles() { return [...dalles.choix]; },
         /** Quartiers fermés posés (#488). */
         get fermes() { return fermes; },
         /** Quartiers fermés (#488, quartiersFermes()) : obstacles et barrières mis à jour (une mission réussie en ouvre). */

@@ -52,8 +52,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   (`import()`) : l'écran de chargement s'affiche aussitôt.
 - Paramètres d'essai : `?ips` (images par seconde et cran affichés), `?perf=1` (outil de mesure, #520),
   `?ambiance=<nom>` (ambiance de lumière déclarée par le plan de la scène, #520),
-  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?lointain=1|0` (quartiers éloignés en détail ou non, quel
-  que soit le cran, #683), `?debug` (`window.worldtrip` : état du
+  `?qualite=haute|moyenne|basse|minimale` (l'emporte sur le réglage du menu), `?lointain=1|0` (quartiers éloignés en détail ou non, quels
+  que soient le cran et l'appareil, #683), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
   `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel et ses bulles, même déjà vus, ou aucun, #581, #582),
   `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
@@ -1506,6 +1506,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   lointain.js     monuments lointains (#490) : homothétie de centre la caméra (sous la distance d'affichage, même
                   taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
                   le vrai dans la brume (#554)
+  dalles.js       carreaux d'une ville en détail ou en allégé, dans le budget du cran « basse » (#715)
   score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
   tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil, la partie et les écrans déjà vus, touches
   apercu.js       aperçu du tutoriel dans l'admin (#580) : écran à montrer pour le champ en cours, repères
@@ -3273,8 +3274,7 @@ fenêtres de l'autre rive.
   Un fichier absent ne bloque pas les suivants : il est redemandé dix secondes plus tard (0.107.1).
 - **Si l'image ralentit** (moins de 28 i/s pendant 3 s), ce détail part le premier, avant le post-traitement et les crans, même en réglage manuel ;
   sa mémoire est rendue et il ne revient plus (`surveillerDebit()`, `libererDetail()`).
-- **Téléphone** (« basse ») : brume repoussée, détail au loin prévu mais éteint. Pour l'essayer : `?lointain=1`, avec `?ips` pour voir le débit.
-  Pour l'activer pour tous : `lointain: true` dans ce cran (`CRANS`), après avoir relevé son budget.
+- **Téléphone** (« basse ») : brume repoussée ; détail au loin activé par #715, dans un budget (section « Quartiers éloignés sur téléphone »).
 - **Ce qui paie le détail** : les matières des personnages et des véhicules sont figées comme celles du décor (1 à 3 ms par image) ; la liste
   des maillages reflétés par l'eau est refaite quatre fois par seconde, et non à chaque image ; un petit objet (tonneau, réverbère) ne se dessine
   plus quand il fait moins de quelques pixels, plus tôt dans un quartier éloigné (`tropPetit()`, `PART_VISIBLE`).
@@ -3312,6 +3312,9 @@ halles de Noailles : 51 à 54 i/s, comme avant (50 à 57), 1 % le plus lent à 2
 1. Écrire `brume` dans le plan, cran par cran ; partir de `[900, 1800]`. La fin vaut au moins 1,5 fois le début, pour un voile progressif.
 2. Regarder depuis les bords de la ville et les lieux dégagés (quais, ponts, places) : si le bout du décor se voit, rapprocher la fin.
 3. Mesurer (`outils/mesure/parcours.mjs`) en « haute » (60 i/s au moins) et en « basse » (budgets de `BUDGETS`) ; trop lourd : rapprocher la brume.
+   En « basse », regarder dans toutes les directions (caméra par défaut : `--tangage 0.24 --distance 6`), une fois tous les quartiers arrivés,
+   et garder la cadence d'écran : avec `--libre`, le débit limité à 30 i/s descend un peu dessous et le jeu baisse de cran à tort.
+   Dépassé : baisser `dalles` du cran (`CRANS`), jamais relever `BUDGETS`. Les deux modèles d'un quartier gardent la même grille de carreaux.
 4. Vérifier l'arrivée des quartiers en marchant et en super course : aucun à-coup de plus qu'avec `?lointain=0`.
 
 ## Lumière du matin (#680)
@@ -3516,3 +3519,34 @@ les pavés.
   `regler()` de `src/scene/vie.js` le replie dans les crans légers.
 - **Pas concernés** : l'ombre peinte des objets à ramasser (encore couleur sable) et celle des groupes à leur poste (déjà sombre).
 - **Tests** : `tests/ombres.test.js`. Manifeste **0.114.1**.
+
+## Quartiers éloignés sur téléphone (#715)
+
+Le détail des quartiers éloignés (#683) est activé au cran « basse », dans les trois villes. « Minimale » ne change pas. `?lointain=0` pour comparer.
+
+- **Budget tenu, carreau par carreau** : avec le cadrage de #713, une vue dépassait déjà le budget sans ce détail (333 k triangles pour 250 k), et
+  allait à 513 k avec. Les modèles détaillé et allégé d'un quartier ont la même grille (carreaux de 250 m environ) : chaque carreau est montré dans
+  l'une ou l'autre version (`src/logique/dalles.js`, `src/scene/dalles.js`). En détail : tout ce qui est à moins de 150 m, puis les carreaux
+  suivants, du plus proche au plus lointain, tant que la vue tient dans `dalles` du cran (170 appels, 190 k triangles pour la ville ; le reste
+  du budget va aux personnes, véhicules et objets).
+- **Rien ne change quand on tourne la tête** : le choix vaut pour toutes les directions. Il est refait tous les 15 m, avec une marge pour ne pas
+  aller et venir. Le quartier du joueur est partagé lui aussi : ses carreaux du fond peuvent passer en allégé.
+- **Mémoire** : au plus trois quartiers en détail à la fois (`quartiersMax`), à moins de 600 m (`porteeLointain`) ; un quartier laissé derrière est
+  libéré.
+- **Chargement** : trois secondes après l'entrée, un modèle à la fois ; d'abord l'allégé du quartier du joueur, puis le détail des autres.
+- **Petits téléphones** (`lointainPermis()`, `src/logique/qualite.js`) : rien de plus n'est chargé si la mémoire annoncée est sous 4 Go, si
+  l'économie de données est active ou si la connexion est lente (3G ou moins). Un iPhone n'annonce rien : il y a droit.
+- **Si l'image ralentit** : ce détail part le premier, sa mémoire est rendue, il ne revient pas.
+
+Pire vue de chaque lieu (12 directions, 812 × 375, « basse », cadence d'écran, 27/12), avant → après :
+
+| Ville | Appels de dessin | Triangles | Textures | Téléchargé en plus (compressé) |
+|---|---|---|---|---|
+| Bordeaux | 258 → 209 | 329 k → 246 k | 57 → 53 Mo | 5,4 Mo |
+| Marseille | 226 → 185 | 298 k → 222 k | 43 → 47 Mo | 3,7 Mo |
+| Nantes | 274 → 214 | 304 k → 229 k | 55 → 53 Mo | 1,6 Mo |
+
+30 images par seconde partout (plafond du téléphone), mesurées sur un ordinateur : l'essai sur un vrai téléphone reste à faire. Le poids est celui du
+lieu de départ ; il augmente en visitant les autres quartiers.
+
+- **Tests** : `tests/dalles.test.js`, `tests/qualite.test.js`, `tests/quartiers.test.js`. Manifeste **0.115.0**. Socle et librairie : rien.

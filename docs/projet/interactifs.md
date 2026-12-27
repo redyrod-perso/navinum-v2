@@ -1933,8 +1933,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   à la ville et au niveau suivants. Tests : `tests/entree-visible.test.js`. Manifeste 0.102.0. **Librairie 0.111.0** : `api.boutons`
   (kit, « Boutons « en cours » »), posé aussi sur le portail, l'entrée en partie et la saisie du nom en borne des autres jeux.
 - **Vue nette au loin (#683)** : dans les trois villes, la brume commence à 900 m (`brume` du plan, par cran) et les quartiers éloignés passent en
-  détail sur ordinateur, un par un, après l'entrée ; premier effet retiré si l'image ralentit. Sur téléphone, brume repoussée seulement ;
-  `?lointain=1` essaie le détail. Modèles des trois villes refaits (normales justes) : 27 ressources à publier au déploiement. Tests :
+  détail sur ordinateur, un par un, après l'entrée ; premier effet retiré si l'image ralentit. Sur téléphone aussi
+  depuis #715 (manifeste 0.115.0), dans un budget réparti par carreaux ; rien de plus sur un petit téléphone ou une connexion lente. Modèles des trois villes refaits (normales justes) : 27 ressources à publier au déploiement. Tests :
   `tests/qualite.test.js`, `tests/quartiers.test.js`, `tests/quantifier.test.js`. Manifeste 0.105.0. **Socle : rien** (limite de JavaScript hors
   moteur relevée à 1 000 000 d'octets).
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour

@@ -225,6 +225,20 @@ export function ajouterLointain(p, quartiers, loin, prets, position, occupe = fa
     return { ...p, montrer, charger, fond };
 }
 
+/**
+ * Téléphone (#715) : au plus `max` quartiers en détail à la fois, ceux du joueur (`voulus`) compris et toujours gardés ; puis les plus
+ * proches de `loin`. Un quartier déjà retenu (`avant`) garde sa place tant qu'un autre n'est pas nettement plus près : sans cela, deux
+ * quartiers à égale distance se chargeraient et se libéreraient tour à tour. Rend l'ensemble des quartiers retenus.
+ */
+export function limiterLointain(quartiers, loin, voulus, position, max = Infinity, avant = new Set()) {
+    if (loin.size <= max) return loin;
+    const autres = quartiers.filter((q) => loin.has(q.id) && !voulus.has(q.id))
+        .map((q) => ({ id: q.id, d: distanceQuartier(q, position) - (avant.has(q.id) ? MARGE_DETAIL : 0) }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, Math.max(0, max - voulus.size));
+    return new Set([...voulus, ...autres.map((q) => q.id)]);
+}
+
 /** Un maillage de rayon `rayon` à `distance` m de la caméra est-il trop petit pour être dessiné ? `part` : une valeur de PART_VISIBLE. */
 export const tropPetit = (rayon, distance, part = PART_VISIBLE.proche) => rayon < part * distance;
 

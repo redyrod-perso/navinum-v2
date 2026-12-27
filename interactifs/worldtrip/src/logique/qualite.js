@@ -26,7 +26,10 @@
  * tous les crans, l'allégé (au loin) n'en a pas.
  *
  * `lointain` (#683) : quartiers éloignés montrés en détail eux aussi, une fois arrivés en arrière-plan ; `?lointain=1|0`
- * (essais) l'emporte. C'est la première chose retirée quand l'image ralentit.
+ * (essais) l'emporte. C'est la première chose retirée quand l'image ralentit. En « basse » (#715) : `porteeLointain`, distance (m) au-delà
+ * de laquelle un quartier reste allégé, sans que son détail soit chargé (sinon : le début de la brume) ; `quartiersMax`, quartiers en
+ * détail à la fois (mémoire) ; `dalles`, ce que la ville peut coûter dans une vue (budget du cran moins personnes, véhicules et objets),
+ * réparti carreau par carreau (src/logique/dalles.js).
  */
 export const CRANS = [
     {
@@ -39,7 +42,10 @@ export const CRANS = [
         ombres: { taille: 1024, etendue: 32, filtre: 'bas' },
         post: { aces: true, msaa: 1, fxaa: true, ssao: false, halo: false },
     },
-    { nom: 'basse', densite: 1, distance: 100, effets: false, recul: 55, ciel: true, eau: false, lointain: false, ombres: null, post: null },
+    {
+        nom: 'basse', densite: 1, distance: 100, effets: false, recul: 55, ciel: true, eau: false, lointain: true, ombres: null, post: null,
+        porteeLointain: 600, quartiersMax: 3, dalles: { appels: 170, triangles: 190000 },
+    },
     { nom: 'minimale', densite: 0.75, distance: 55, effets: false, recul: 40, ciel: true, eau: false, lointain: false, ombres: null, post: null },
 ];
 
@@ -166,6 +172,19 @@ export function cranDepart(reglage, mobile) {
     // Les quatre crans se forcent par `?qualite=` (mesures, #520) ; le menu n'en propose que deux
     if (CRANS.some((c) => c.nom === reglage)) return cran(reglage);
     return cran(mobile ? 'basse' : 'haute');
+}
+
+/** Mémoire annoncée (Go) sous laquelle un téléphone garde les quartiers éloignés en allégé (#715). */
+export const MEMOIRE_LOINTAIN = 4;
+/**
+ * Le détail au loin est-il permis sur cet appareil (#715) ? `navigateur` : navigator. Non sur un téléphone à petite mémoire, en
+ * économie de données ou sur une connexion lente. Un navigateur qui n'annonce rien (iPhone, Firefox) y a droit : l'image qui ralentit le
+ * retire.
+ */
+export function lointainPermis(mobile, navigateur = {}) {
+    const { deviceMemory, connection } = navigateur;
+    if (!mobile) return true;
+    return !(deviceMemory < MEMOIRE_LOINTAIN || connection?.saveData || /2g|3g/.test(connection?.effectiveType ?? ''));
 }
 
 /**

@@ -1818,7 +1818,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   détail le morceau du joueur et ses voisins, les autres en version allégée ; chargez une version en arrière-plan,
   compilez ses matières (`material.forceCompilationAsync(mesh)`) avant de la montrer et gardez l'ancienne à l'écran
   jusque-là : la bascule ne fige pas l'image. Compilez-les quelques-unes par image. Les morceaux éloignés peuvent passer en détail eux aussi, un
-  par un, une fois le joueur entré ; c'est la première chose à retirer si l'image ralentit (#683) (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
+  par un, une fois le joueur entré ; c'est la première chose à retirer si l'image ralentit (#683). Sur téléphone, découpez les
+  deux versions sur la même grille et choisissez carreau par carreau, les plus proches d'abord, jusqu'à un budget de triangles et d'appels de dessin
+  valable dans toutes les directions : rien ne change quand la caméra tourne (#715, `src/logique/dalles.js`). Ne chargez rien de plus si
+  `navigator.deviceMemory` est faible, si `navigator.connection.saveData` est vrai ou si la connexion est lente (exemple : `src/logique/quartiers.js` et `src/scene/monde.js` de
   `interactifs/worldtrip`, #488).
 - **Des milliers d'obstacles** (#488) : rangez-les dans une grille (cases de quelques mètres) et ne testez, à chaque
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
