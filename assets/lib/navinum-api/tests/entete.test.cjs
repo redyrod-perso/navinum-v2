@@ -211,3 +211,10 @@ test('écran du musée : « Terminer » reste dans l’en-tête', async () => {
     assert.equal(e.api.poste.fini, true);
     e.fin();
 });
+
+test('thème : debout, le plein écran reste dans la barre, sauf à côté de « Terminer »', () => {
+    const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../../public/theme/navinum.css'), 'utf8');
+    const regles = css.split('\n').filter((l) => l.includes('.nv-coin--plein-ecran') && l.includes('.nv-tete') && /display: none/.test(l));
+    assert.ok(regles.length > 0);
+    for (const r of regles) assert.match(r, /\.nv-coin--terminer:not\(\[hidden\]\) ~/);
+});

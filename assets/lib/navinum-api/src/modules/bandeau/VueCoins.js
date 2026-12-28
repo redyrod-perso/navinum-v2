@@ -12,7 +12,7 @@ import { dessinerAvatar } from '../avatar/Avatar.js';
  *   (`.nv-popin-profil__cadre`) et un bouton Fermer (`.nv-popin-profil__fermer`) ;
  * - une région `aria-live="polite"` qui annonce les notifications.
  * Avec l'option `entete` (#704), les mêmes boutons sont rangés dans une barre (`header.nv-tete`) : accueil, retour, nom, « Terminer »,
- * plein écran (page couchée ; debout, il est dans le panneau), XP, avatar ou « Se connecter ». `<body>` reçoit alors `nv-avec-entete`.
+ * plein écran (debout avec « Terminer », il est dans le panneau), XP, avatar ou « Se connecter ». `<body>` reçoit alors `nv-avec-entete`.
  *
  * `<body>` reçoit `nv-avec-coins`. Styles : composants `nv-coins`, `nv-profil` et `nv-popin-profil` du thème,
  * variables `--nv-*`.
@@ -145,7 +145,7 @@ export class VueCoins {
             profil(true);
         });
         this.boutonConnexion = action('connexion', 'Se connecter', actions);
-        if (entete) { // page debout : pas de place dans la barre (le thème montre l'un ou l'autre)
+        if (entete) { // debout avec « Terminer » : pas de place dans la barre (le thème montre l'un ou l'autre)
             this.pleinEcranMenu = creer('button', 'nv-profil__action nv-profil__plein-ecran', this.panneau);
             this.pleinEcranMenu.type = 'button';
             this.pleinEcranMenu.addEventListener('click', () => { if (pleinEcran) pleinEcran(); if (panneau) panneau(false); });

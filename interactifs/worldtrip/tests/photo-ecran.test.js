@@ -86,9 +86,9 @@ test('séquence : le premier texte décrit la fenêtre ; coéquipiers attendus, 
     const texte = () => app.querySelector('.wt-sequence__texte');
     assert.equal(texte().textContent, 'Le photographe attend Ada et Léo…');
     assert.equal(app.querySelector('dialog').getAttribute('aria-describedby'), texte().getAttribute('id'));
-    ecran.montrer(sequenceA(9.5, gestes));
+    ecran.montrer(sequenceA(4.5, gestes));
     assert.equal(texte().textContent, 'À toi.');
-    ecran.montrer(sequenceA(18, gestes), { bouge: true });
+    ecran.montrer(sequenceA(13, gestes), { bouge: true });
     assert.match(texte().textContent, /Tu as bougé/);
     assert.equal(app.querySelector('.wt-sequence__consigne').textContent, 'Chut !');
     ecran.fermer();

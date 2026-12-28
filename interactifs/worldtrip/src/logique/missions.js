@@ -181,11 +181,22 @@ export function lieuDeLEtape(mission, rang, ramasses = []) {
  * Collecte en cours (#673), ou objet à ramasser avant de répondre (#690, `ouChercher` d'un quiz ou d'un dialogue) : faut-il encore chercher l'objet, et où ? Rend null (rien à chercher : autre étape, ou un objet
  * du carnet à montrer au personnage), ou { lieu } : l'endroit où chercher, null si la configuration ne le dit pas. Le jeu ne
  * connaît pas le bon objet : il compte les objets du carnet pas encore refusés par le serveur (`essais`, « scène/emplacement »)
- * et, si l'endroit est connu, ramassés à moins de RAYON_RECHERCHE m de lui.
+ * et, si l'endroit est connu, ramassés à moins de RAYON_RECHERCHE m de lui ; endroit inconnu : seulement ceux ramassés depuis le début de
+ * l'étape (`avant` : ceux que le joueur avait déjà), sinon n'importe quel objet du carnet enverrait au personnage les mains vides.
  */
-export function rechercheDeLEtape(destination, etape, { ramasses = [], essais = [] } = {}) {
+export function rechercheDeLEtape(destination, etape, { ramasses = [], essais = [], avant = [] } = {}) {
     if (etape.type !== 'collecte' && !etape.ouChercher) return null;
-    return objetsAMontrer(destination, etape, { ramasses, essais }).length ? null : { lieu: etape.ouChercher ?? null };
+    const comptes = etape.ouChercher ? ramasses : ramasses.filter((id) => !avant.includes(id));
+    return objetsAMontrer(destination, etape, { ramasses: comptes, essais }).length ? null : { lieu: etape.ouChercher ?? null };
+}
+
+/**
+ * Objets déjà au carnet au début de l'étape en cours : `connus` = { cle, ids } de l'appel d'avant, ou null. L'étape a changé (ou la page
+ * vient de s'ouvrir) : ceux d'aujourd'hui.
+ */
+export function objetsAvantLEtape(connus, suivi, ramasses) {
+    const cle = suivi.enCours ? `${suivi.enCours.id}|${suivi.enCours.etape}` : '';
+    return connus?.cle === cle ? connus : { cle, ids: [...ramasses] };
 }
 
 /** Objets du carnet (identifiants) peut-être demandés par cette étape : voir rechercheDeLEtape(). */
@@ -268,9 +279,10 @@ export function texteDeLaReponse(etape, solutions, destination) {
  * mission en cours : on n'en accepte qu'une à la fois), `cible` (le point de l'étape en cours, ou null), `recherche`
  * (rechercheDeLEtape(), #673 : l'objet demandé reste à trouver) et `voir` (#690 : le lieu à découvrir avant de répondre, tant
  * qu'il n'est pas dans `decouverts`). Avec `recherche` ou `voir`, `cible` est null : le repère n'est pas encore sur le personnage.
+ * `avant` : objets déjà au carnet au début de l'étape (objetsAvantLEtape()).
  * `equipe` (#691) : ce que les coéquipiers ont trouvé, vu, ou se sont vu refuser (lireTrouvailles()) vaut aussi pour ce joueur.
  */
-export function marquesDeMission(destination, suivi, ramasses = [], decouverts = [], equipe = null) {
+export function marquesDeMission(destination, suivi, ramasses = [], decouverts = [], equipe = null, avant = []) {
     const missions = destination.missions ?? [];
     const enCours = suivi.enCours ? missions.find((m) => m.id === suivi.enCours.id) : null;
     if (enCours) {
@@ -279,6 +291,7 @@ export function marquesDeMission(destination, suivi, ramasses = [], decouverts =
         const recherche = rechercheDeLEtape(destination, enCours.etapes[rang], {
             ramasses: [...ramasses, ...(equipe?.objets ?? []).map((o) => o.id)],
             essais: [...suivi.enCours.essais, ...(equipe?.refuses ?? []).map((id) => `${destination.scene.id}/${id}`)],
+            avant,
         });
         const { aVoir } = enCours.etapes[rang];
         const voir = !recherche && aVoir && !equipe?.lieu && !decouverts.includes(aVoir.id) ? aVoir : null;

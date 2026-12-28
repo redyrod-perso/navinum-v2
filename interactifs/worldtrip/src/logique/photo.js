@@ -36,7 +36,7 @@ export const lireTenue = (valeur) => (TENUES.includes(valeur) ? valeur : TENUE_P
 const texte = (valeur, max) => (typeof valeur === 'string' ? valeur.trim().slice(0, max) : '');
 
 /** Textes réglables de la séquence (#656) : un par plan (gestes de src/logique/sequence.js), et la consigne de la pose. */
-export const CLES_TEXTES = Object.freeze(['voile', 'mise_au_point', 'bouchon', 'chassis', 'pose', 'consigne']);
+export const CLES_TEXTES = Object.freeze(['voile', 'bouchon', 'chassis', 'pose', 'consigne']);
 const TEXTE_MAX = 120;
 
 /**

@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.127.0",
+  "version": "0.128.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -1209,7 +1209,7 @@
                 "sequence": {
                   "title": "Montrer le photographe au travail",
                   "type": "boolean",
-                  "description": "Cinq plans, 21 secondes, avant la photo. Le joueur peut les passer.",
+                  "description": "Quatre plans, 16 secondes, avant la photo. Le joueur peut les passer.",
                   "default": true
                 },
                 "textes": {
@@ -1224,29 +1224,22 @@
                       "description": "Texte du jeu : Le photographe se glisse sous le voile noir et le serre sous son menton.",
                       "default": ""
                     },
-                    "mise_au_point": {
-                      "title": "Plan 2, la netteté",
-                      "type": "string",
-                      "maxLength": 120,
-                      "description": "Texte du jeu : Il règle la netteté à la loupe : sur le verre, tu es à l’envers !",
-                      "default": ""
-                    },
                     "bouchon": {
-                      "title": "Plan 3, le bouchon",
+                      "title": "Plan 2, le bouchon",
                       "type": "string",
                       "maxLength": 120,
                       "description": "Texte du jeu : Il remet le bouchon : la plaque ne doit pas voir le jour.",
                       "default": ""
                     },
                     "chassis": {
-                      "title": "Plan 4, le châssis",
+                      "title": "Plan 3, le châssis",
                       "type": "string",
                       "maxLength": 120,
                       "description": "Texte du jeu : Il glisse le châssis qui porte la plaque, puis tire la tirette.",
                       "default": ""
                     },
                     "pose": {
-                      "title": "Plan 5, la pose",
+                      "title": "Plan 4, la pose",
                       "type": "string",
                       "maxLength": 120,
                       "description": "Texte du jeu : Il ôte le bouchon : la plaque voit la lumière pendant trois secondes.",

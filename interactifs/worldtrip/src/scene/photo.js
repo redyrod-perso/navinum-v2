@@ -22,7 +22,7 @@ const PAUSE = 120;
 const FINESSE = { ordinateur: 2, mobile: 1.5 };
 /** Temps (s) le plus long compté entre deux images de la séquence : un appareil qui se fige ne saute pas un plan. */
 const PAS_SEQUENCE = 0.5;
-/** Plan le plus proche (m) de la caméra de la séquence : gros plan sur la loupe. */
+/** Plan le plus proche (m) de la caméra de la séquence. */
 const PROCHE_SEQUENCE = 0.05;
 
 /**
@@ -243,7 +243,7 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
                     if (!modelesPrets || !place.chambre) return false;
                     const modeles = await modelesPrets;
                     if (arrete() || rangee) return false;
-                    photographe = installerPhotographe(scene, modeles, place.chambre, image);
+                    photographe = installerPhotographe(scene, modeles, place.chambre);
                     rendu.porter(photographe.maillages);
                     rendu.recevoir(photographe.maillages);
                     const [homme, chambre] = photographe.racines;

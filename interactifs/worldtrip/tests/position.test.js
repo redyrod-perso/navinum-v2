@@ -101,24 +101,24 @@ test('« Te revoilà » : le lieu nommé le plus proche', () => {
     assert.equal(lieuLePlusProche([], P), null);
 });
 
-test('écran de chargement : « Reprendre où j’en étais » d’abord, « Repartir du début » à côté ; sans position, « Entrer » seul', async () => {
+test('écran de chargement : « Continuer » d’abord, « Nouvelle partie » à côté ; ville jamais commencée, « Entrer » seul', async () => {
     const { ecranChargement } = await import('../src/ecrans/chargement.js');
     const appels = [];
-    const ecran = ecranChargement({ titre: 'Ici' }, { entrer: () => appels.push('entrer'), duDebut: () => appels.push('duDebut'), choisir() {}, revoir() {} });
-    const [entrer, debut] = ['entrer', 'debut'].map((n) => ecran.racine.querySelector(`.wt-chargement__${n}`));
+    const ecran = ecranChargement({ titre: 'Ici' }, { entrer: () => appels.push('entrer'), nouvellePartie: () => appels.push('nouvelle'), choisir() {}, revoir() {} });
+    const [entrer, debut] = ['entrer', 'nouvelle'].map((n) => ecran.racine.querySelector(`.wt-chargement__${n}`));
     ecran.reprise(true);
-    assert.deepEqual([entrer.textContent, debut.hidden, debut.getAttribute('disabled')], ['Reprendre où j’en étais', false, '']);
+    assert.deepEqual([entrer.textContent, debut.hidden, debut.getAttribute('disabled')], ['Continuer', false, '']);
     ecran.pret();
     assert.deepEqual([entrer.disabled, debut.disabled], [false, false]);
     entrer.ecoutes.click();
     debut.ecoutes.click();
-    assert.deepEqual(appels, ['entrer', 'duDebut']);
-    ecran.occuper(true);
-    assert.deepEqual([debut.getAttribute('data-attente'), entrer.disabled, debut.disabled], ['On y va…', true, false], 'le bouton touché garde le focus');
+    assert.deepEqual(appels, ['entrer', 'nouvelle']);
+    ecran.occuper();
+    assert.deepEqual([entrer.getAttribute('data-attente'), entrer.disabled, debut.disabled], ['On y va…', false, true], 'le bouton touché garde le focus');
     debut.ecoutes.click();
     assert.equal(appels.length, 2, 'second appui ignoré');
     ecran.liberer();
-    assert.deepEqual([debut.getAttribute('aria-busy'), entrer.disabled, debut.disabled], [null, false, false]);
+    assert.deepEqual([entrer.getAttribute('aria-busy'), entrer.disabled, debut.disabled], [null, false, false]);
     ecran.reprise(false);
     assert.deepEqual([entrer.textContent, debut.hidden], ['Entrer', true]);
 });

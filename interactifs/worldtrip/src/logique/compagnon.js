@@ -29,6 +29,13 @@ export const SUIVI = {
      */
     attente: 6,
     reprise: 4,
+    /**
+     * En montrant le chemin, elle reste à l'écran : hors du cadre depuis `horsVue` ms, elle revient à côté du joueur et montre de quel côté
+     * aller, jusqu'à ce que l'endroit `devant` m plus loin sur le chemin soit à l'écran ; un pas de `pas` m qui l'en ferait sortir attend.
+     */
+    horsVue: 500,
+    devant: 4,
+    pas: 1,
     /** Il court quand le joueur court, ou quand il est à plus de `rattraper` m. */
     rattraper: 6,
     /** Distance de réapparition derrière le joueur. */
@@ -61,6 +68,10 @@ const SANS_MOUVEMENT = { saut: 'oui', danse: 'oui' };
 
 /** Une parole spontanée toutes les `CADENCE` ms au plus ; une réponse à une demande passe toujours. */
 export const CADENCE = 20000;
+/** Montrer le chemin : une parole (« Je t'attends ! », « C'est à gauche ! ») toutes les `CADENCE_GUIDE` ms au plus. */
+export const CADENCE_GUIDE = 45000;
+/** Rien d'autre dans les `ANNONCE` ms qui suivent « Suis-moi ! ». */
+const ANNONCE = 5000;
 /** Erreurs à une même étape après lesquelles il propose un indice (« Tu veux un indice ? »). */
 export const ERREURS_AVANT_INDICE = 2;
 /** Joueur immobile hors d'un panneau pendant `IMMOBILE` ms : « Je te montre le chemin ? ». */
@@ -159,7 +170,7 @@ export function nouveauCompagnon(joueur, contexte) {
         refus: 0,
         /** Guide en cours : { cible, attend, arrive } */
         guide: null,
-        /** Dernier « attend » émis (ms) : pas deux paroles d'attente à moins de CADENCE ms (#673). */
+        /** Dernier « attend » émis (ms) : pas deux paroles d'attente à moins de CADENCE_GUIDE ms (#673). */
         attenteDite: -Infinity,
         /** Geste en cours : { nom, jusqua } */
         geste: null,
@@ -338,9 +349,113 @@ function aSaPlace(c, joueur, contexte) {
 }
 
 /**
+ * Une image du compagnon qui suit le joueur : à sa place à côté de lui, sinon derrière. `contexte` : celui de pasCompagnon() ; ajoute
+ * 'reapparu' à `evenements`. Rend sa vitesse (m/s).
+ */
+function suivre(c, joueur, contexte, evenements) {
+    const { maintenant, dt, obstacles, limites } = contexte;
+    const d = distance(c, joueur);
+    let vitesse = 0;
+    if (aSaPlace(c, joueur, contexte)) {
+        c.trajet = null;
+        c.recherche = null;
+        c.ecart = null;
+        c.progres = null;
+        vitesse = rejoindreSaPlace(c, joueur, c.place, contexte.lacet, contexte) ?? 0;
+        if (!c.enMarche) {
+            c.angle = tournerVers(c.angle, angleVers(c, c.regard && maintenant < c.regard.jusqua ? c.regard : joueur), dt * (c.regard ? 1 : 0.4));
+        }
+    } else if (c.place && resteDerriere(c, joueur, contexte.lacet, maintenant, A_COTE.coince)) {
+        // Un angle de mur le sépare de sa place : il y réapparaît
+        teleporter(c, c.place, joueur);
+        c.enMarche = false;
+        evenements.push('reapparu');
+    } else {
+        // Suivre : il repart au-delà de SUIVI.loin m, s'arrête à SUIVI.pres m
+        const allant = joueur.vitesse > 0.2;
+        if (d > SUIVI.loin) c.enMarche = true;
+        if (d <= SUIVI.pres) c.enMarche = false;
+        if (c.enMarche && allant && ligneLibre(c, joueur, obstacles, limites, MARGE_PLACE)) {
+            // Derrière le joueur qui avance (rue étroite) : elle règle son pas sur le sien, au lieu de courir, s'arrêter et repartir
+            c.ecart = null;
+            c.trajet = null;
+            c.recherche = null;
+            c.progres = null;
+            const vite = (joueur.allure === 'course' || d > SUIVI.rattraper ? VITESSE.course : VITESSE.marche) * (joueur.elan ?? 1);
+            vitesse = marcherVers(c, joueur, Math.min(vite, Math.max(0, joueur.vitesse + 2 * (d - SUIVI.pres - 0.5))), dt, contexte);
+        } else if (c.enMarche) {
+            c.ecart = null;
+            const court = joueur.allure === 'course' || d > SUIVI.rattraper;
+            vitesse = avancerSurTrajet(c, joueur, SUIVI.pres, court ? VITESSE.course * (joueur.elan ?? 1) : VITESSE.marche, contexte) ?? 0;
+            if (distance(c, joueur) <= SUIVI.pres + 0.3) c.enMarche = false;
+            if (c.enMarche && coince(c, maintenant)) {
+                teleporter(c, pointDeReapparition(joueur, contexte), joueur);
+                c.enMarche = false;
+                evenements.push('reapparu');
+            }
+        } else {
+            c.progres = null;
+            c.trajet = null;
+            c.recherche = null;
+            c.ecart = c.ecart && maintenant < c.ecart.jusqua && distance(c, c.ecart) > 0.1 ? c.ecart : pointEcarte(c, joueur, contexte);
+            if (c.ecart) vitesse = marcherVers(c, c.ecart, VITESSE.marche * 0.6, dt, contexte);
+            else if (c.regard && maintenant < c.regard.jusqua) c.angle = tournerVers(c.angle, angleVers(c, c.regard), dt);
+            else if (d > 0.01) c.angle = tournerVers(c.angle, angleVers(c, joueur), dt * 0.4);
+        }
+    }
+    return vitesse;
+}
+
+/** Prochain endroit du chemin que montre le compagnon : la première étape à plus de 1 m de `depuis`, sinon la cible. */
+const suiteDuChemin = (c, depuis) => c.guide.chemin?.etapes.find((e) => distance(depuis, e) > 1) ?? c.guide.cible;
+
+/** Point à `metres` m de `depuis` en allant vers `vers`. */
+function vers(depuis, but, metres) {
+    const d = distance(depuis, but);
+    const t = d > 0 ? Math.min(1, metres / d) : 0;
+    return { x: depuis.x + (but.x - depuis.x) * t, z: depuis.z + (but.z - depuis.z) * t };
+}
+
+/**
+ * Le joueur ne regarde pas du côté du chemin, elle marcherait derrière la caméra : elle se tient à côté de lui, tournée vers le chemin, et le
+ * dit. Rend vrai tant que c'est le cas. Tant que le chemin se calcule (#731), le côté n'est pas connu : rien à montrer.
+ */
+function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
+    const g = c.guide;
+    if (!visible || lacet === undefined || !g.chemin) return false;
+    const enVue = (p) => visible(p) && (p.x - joueur.x) * Math.sin(lacet) + (p.z - joueur.z) * Math.cos(lacet) > -A_COTE.derriere; // pas entre la caméra et lui
+    const suite = suiteDuChemin(c, joueur);
+    if (!g.aCote) {
+        g.horsVue = enVue(c) ? null : g.horsVue ?? maintenant;
+        const perdue = g.horsVue !== null && maintenant - g.horsVue >= SUIVI.horsVue;
+        const depart = !g.partie && !enVue(vers(joueur, suite, SUIVI.devant));
+        g.partie = true;
+        if (!perdue && !depart) return false;
+        Object.assign(g, { aCote: true, attend: false, chemin: c.trajet ?? g.chemin });
+        c.recherche = null; // à côté du joueur, il en cherche un vers lui
+        faireGeste(c, 'signe', maintenant);
+    }
+    if (enVue(vers(joueur, suite, SUIVI.devant))) {
+        // Il regarde du bon côté : elle repart devant ; trop loin du chemin calculé, elle en cherche un autre
+        Object.assign(g, { aCote: false, horsVue: null });
+        c.recherche = null;
+        c.trajet = g.chemin && distance(c, suite) < SUIVI.perdu ? { ...g.chemin, progres: { distance: Infinity, depuis: maintenant } } : null;
+        c.regard = null;
+        return false;
+    }
+    c.regard = { x: suite.x, z: suite.z, jusqua: maintenant + 1000 };
+    if (maintenant - c.attenteDite >= CADENCE_GUIDE) {
+        c.attenteDite = maintenant;
+        evenements.push('tourne');
+    }
+    return true;
+}
+
+/**
  * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure, elan? (super course : il suit au même rythme) } ; `contexte` : { dt (s), maintenant (ms),
  * obstacles, limites, calcul (ms de recherche de chemin par image, CALCUL par défaut), visible(point), voisins (coéquipiers arrêtés, [{ x, z }]), lacet (de la caméra : il se tient à côté du joueur, #713) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
- * resté loin, en montrant le chemin : une fois toutes les CADENCE ms au plus, son geste suffit entre-temps), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
+ * resté loin, en montrant le chemin : une fois toutes les CADENCE_GUIDE ms au plus, son geste suffit entre-temps), 'tourne' (le chemin n'est pas du
+ * côté que regarde le joueur : il le lui dit, resté à côté de lui), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
  * est fini), 'perdu' (cible devenue inaccessible).
  */
 export function pasCompagnon(c, joueur, contexte) {
@@ -364,6 +479,8 @@ export function pasCompagnon(c, joueur, contexte) {
             c.recherche = null;
             c.progres = null;
             evenements.push('fin');
+        } else if (montrerLeCote(c, joueur, contexte, evenements)) {
+            vitesse = suivre(c, joueur, { ...contexte, dt }, evenements);
         } else if (g.arrive) {
             c.angle = tournerVers(c.angle, angleVers(c, joueur), dt);
         } else if (d > (g.attend ? SUIVI.reprise : SUIVI.attente)) {
@@ -371,21 +488,29 @@ export function pasCompagnon(c, joueur, contexte) {
             // Le joueur traîne : il l'attend, tourné vers lui (le suivi de « coincé » repart à sa reprise)
             if (!g.attend) {
                 faireGeste(c, 'signe', maintenant);
-                if (maintenant - c.attenteDite >= CADENCE) {
-                    c.attenteDite = maintenant;
-                    evenements.push('attend');
-                }
+                g.dite = false;
+            }
+            if (!g.dite && maintenant - c.attenteDite >= CADENCE_GUIDE) {
+                g.dite = true;
+                c.attenteDite = maintenant;
+                evenements.push('attend');
             }
             g.attend = true;
             c.progres = null;
             c.angle = tournerVers(c.angle, angleVers(c, joueur), dt);
+        } else if (g.chemin && contexte.visible?.(c) && !contexte.visible(vers(c, suiteDuChemin(c, c), SUIVI.pas))) {
+            // Un pas de plus et elle sort de l'écran (coin de rue) : elle attend là, tournée vers le joueur
+            g.attend = false;
+            c.progres = null;
+            if (c.trajet) c.trajet.progres = { distance: Infinity, depuis: maintenant };
+            c.angle = tournerVers(c.angle, angleVers(c, joueur), dt);
         } else {
             g.attend = false;
             vitesse = avancerSurTrajet(c, g.cible, PORTEE - 1, joueur.allure === 'course' ? VITESSE.course * (joueur.elan ?? 1) : VITESSE.marche, { ...contexte, dt });
-            g.parti ||= Boolean(c.trajet);
+            if (c.trajet) g.chemin = c.trajet;
             if (vitesse === null && !c.trajet && distance(c, g.cible) > PORTEE) {
                 // Coincé en chemin : il réessaie une fois depuis derrière le joueur ; jamais parti : la cible est inaccessible, il le dit tout de suite
-                if (g.parti && !g.reessai) {
+                if (g.chemin && !g.reessai) {
                     g.reessai = true;
                     teleporter(c, pointDeReapparition(joueur, contexte), joueur);
                     evenements.push('reapparu');
@@ -402,43 +527,8 @@ export function pasCompagnon(c, joueur, contexte) {
                 evenements.push('arrive');
             }
         }
-    } else if (aSaPlace(c, joueur, contexte)) {
-        c.trajet = null;
-        c.recherche = null;
-        c.ecart = null;
-        c.progres = null;
-        vitesse = rejoindreSaPlace(c, joueur, c.place, contexte.lacet, { ...contexte, dt }) ?? 0;
-        if (!c.enMarche) {
-            c.angle = tournerVers(c.angle, angleVers(c, c.regard && maintenant < c.regard.jusqua ? c.regard : joueur), dt * (c.regard ? 1 : 0.4));
-        }
-    } else if (c.place && resteDerriere(c, joueur, contexte.lacet, maintenant, A_COTE.coince)) {
-        // Un angle de mur le sépare de sa place : il y réapparaît
-        teleporter(c, c.place, joueur);
-        c.enMarche = false;
-        evenements.push('reapparu');
     } else {
-        // Suivre : il repart au-delà de SUIVI.loin m, s'arrête à SUIVI.pres m
-        if (d > SUIVI.loin) c.enMarche = true;
-        if (d <= SUIVI.pres) c.enMarche = false;
-        if (c.enMarche) {
-            c.ecart = null;
-            const court = joueur.allure === 'course' || d > SUIVI.rattraper;
-            vitesse = avancerSurTrajet(c, joueur, SUIVI.pres, court ? VITESSE.course * (joueur.elan ?? 1) : VITESSE.marche, { ...contexte, dt }) ?? 0;
-            if (distance(c, joueur) <= SUIVI.pres + 0.3) c.enMarche = false;
-            if (c.enMarche && coince(c, maintenant)) {
-                teleporter(c, pointDeReapparition(joueur, contexte), joueur);
-                c.enMarche = false;
-                evenements.push('reapparu');
-            }
-        } else {
-            c.progres = null;
-            c.trajet = null;
-            c.recherche = null;
-            c.ecart = c.ecart && maintenant < c.ecart.jusqua && distance(c, c.ecart) > 0.1 ? c.ecart : pointEcarte(c, joueur, contexte);
-            if (c.ecart) vitesse = marcherVers(c, c.ecart, VITESSE.marche * 0.6, dt, contexte);
-            else if (c.regard && maintenant < c.regard.jusqua) c.angle = tournerVers(c.angle, angleVers(c, c.regard), dt);
-            else if (d > 0.01) c.angle = tournerVers(c.angle, angleVers(c, joueur), dt * 0.4);
-        }
+        vitesse = suivre(c, joueur, { ...contexte, dt }, evenements);
     }
 
     // Animation : marche ou course selon la vitesse réelle ; immobile, le geste en cours, sinon le repos
@@ -458,7 +548,8 @@ export function guider(c, cible, { obstacles, limites, maintenant, calcul }) {
     const trajet = trajetVers(c, cible, PORTEE - 1, { obstacles, limites, calcul }, maintenant);
     if (trajet === null) return false;
     c.mode = 'guider';
-    c.guide = { cible, attend: false, arrive: false, reessai: false, parti: Boolean(trajet) };
+    c.guide = { cible, attend: false, arrive: false, reessai: false, chemin: trajet ?? null, aCote: false, horsVue: null, partie: false };
+    c.attenteDite = maintenant - CADENCE_GUIDE + ANNONCE; // il vient de dire où il va
     c.trajet = trajet ?? null;
     c.progres = null;
     c.enMarche = false;

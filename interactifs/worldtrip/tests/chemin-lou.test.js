@@ -123,3 +123,42 @@ test('grille : unObstaclePres() répond comme obstaclesPres().some(), avec et sa
         }
     }
 });
+
+test('le chemin se calcule encore, cible hors de l’écran : elle ne montre aucun côté au hasard, et la recherche aboutit', () => {
+    // Mur devant une cible au sud ; le chemin contourne par l'est ou l'ouest, et le joueur regarde au nord
+    const obstacles = indexer([boite(-30, -11, 30, -10)]);
+    const joueur = { x: 0, z: 0, angle: 0, allure: 'repos', vitesse: 0 };
+    const contexte = { obstacles, limites, dt: IMAGE / 1000, calcul: 0, lacet: 0, visible: (p) => p.z > -5 };
+    const c = nouveauCompagnon(joueur, contexte);
+    assert.equal(guider(c, { x: 0, z: -40 }, { ...contexte, maintenant: 0 }), true);
+    assert.equal(c.trajet, null, 'elle cherche encore');
+    let k = 0;
+    for (; !c.guide?.chemin && k < 5000; k++) {
+        assert.deepEqual(pasCompagnon(c, joueur, { ...contexte, maintenant: k * IMAGE }), [], 'rien à dire avant de savoir');
+        assert.equal(c.guide.aCote, false);
+    }
+    assert.ok(c.guide.chemin, 'la recherche aboutit même si la cible est hors de l’écran');
+    const ev = [];
+    for (const fin = k + 600; k < fin; k++) ev.push(...pasCompagnon(c, joueur, { ...contexte, maintenant: k * IMAGE }));
+    assert.deepEqual(ev, ['tourne'], 'puis elle montre le côté du chemin, une fois');
+    assert.ok(c.guide.aCote);
+    const etape = c.guide.chemin.etapes[0];
+    assert.ok(Math.abs(c.regard.x - etape.x) < 1e-6 && Math.abs(c.regard.x) > 20, 'vers le bout du mur, pas vers la cible derrière lui');
+    // Il se tourne : elle repart, avec un chemin vers la cible et pas vers lui
+    const vu = { ...contexte, lacet: Math.PI, visible: () => true };
+    for (let n = 0; n < 200; n++, k++) pasCompagnon(c, joueur, { ...vu, maintenant: k * IMAGE });
+    assert.equal(c.guide.aCote, false);
+    assert.equal(c.mode, 'guider');
+    assert.ok(distance(c, joueur) > 3, 'elle marche devant');
+});
+
+test('le chemin se calcule encore, Lou au bord de l’écran : la recherche avance quand même', () => {
+    const obstacles = indexer([boite(-30, -11, 30, -10)]);
+    const joueur = { x: 0, z: 0, angle: 0, allure: 'repos', vitesse: 0 };
+    const contexte = { obstacles, limites, dt: IMAGE / 1000, calcul: 0, lacet: 0 };
+    const c = nouveauCompagnon(joueur, contexte);
+    const bord = c.z - 0.05; // un pas vers la cible, et elle sort de l'écran
+    guider(c, { x: 0, z: -40 }, { ...contexte, maintenant: 0 });
+    for (let k = 0; !c.guide.chemin && k < 5000; k++) pasCompagnon(c, joueur, { ...contexte, visible: (p) => p.z > bord, maintenant: k * IMAGE });
+    assert.ok(c.guide.chemin);
+});

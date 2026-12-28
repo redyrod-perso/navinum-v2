@@ -23,7 +23,7 @@ const corps = (texte, debut) => texte.slice(texte.indexOf(debut), texte.indexOf(
 test('« Entrer » : « On y va… » sur le bouton touché, second appui ignoré, rendu si l’entrée est refusée', async () => {
     const { ecranChargement } = await import('../src/ecrans/chargement.js');
     let entrees = 0;
-    const ecran = ecranChargement({ titre: 'Ici' }, { entrer: () => { entrees += 1; ecran.occuper(false); }, duDebut() {}, choisir() {}, revoir() {} });
+    const ecran = ecranChargement({ titre: 'Ici' }, { entrer: () => { entrees += 1; ecran.occuper(); }, nouvellePartie() {}, choisir() {}, revoir() {} });
     const entrer = ecran.racine.querySelector('.wt-chargement__entrer');
     ecran.pret();
     entrer.ecoutes.click();

@@ -672,7 +672,7 @@ const tutoriel = () => ({
     },
 });
 
-const TITRES_PLANS = { voile: 'le voile noir', mise_au_point: 'la netteté', bouchon: 'le bouchon', chassis: 'le châssis', pose: 'la pose' };
+const TITRES_PLANS = { voile: 'le voile noir', bouchon: 'le bouchon', chassis: 'le châssis', pose: 'la pose' };
 
 /** Photo souvenir de fin de niveau (#653, #656 ; src/logique/photo.js lirePhoto()). */
 const photoSouvenir = () => ({
@@ -683,7 +683,7 @@ const photoSouvenir = () => ({
         active: { title: 'Montrer la photo', type: 'boolean', default: true },
         ville: chaine('Ville écrite sur le carton', 0, 40, { description: 'Vide : celle de la scène (une scène sans ville n\'a pas de photo).', default: '' }),
         annee: chaine('Année écrite sur le carton', 0, 20, { description: 'Vide : celle de la scène. Exemple : 1880.', default: '' }),
-        sequence: { title: 'Montrer le photographe au travail', type: 'boolean', description: 'Cinq plans, 21 secondes, avant la photo. Le joueur peut les passer.', default: true },
+        sequence: { title: 'Montrer le photographe au travail', type: 'boolean', description: 'Quatre plans, 16 secondes, avant la photo. Le joueur peut les passer.', default: true },
         textes: {
             title: 'Textes de la séquence',
             description: 'Un champ vide garde le texte du jeu.',

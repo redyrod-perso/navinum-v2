@@ -3079,7 +3079,7 @@ hauteur manque le plus.
 - **En-tête commun** (#704, remplace les deux coins de #427) :
   - une barre en haut, en portrait comme en paysage : le jeu commence dessous, avec `--nv-entete-place` (encoche comprise) ;
   - **un jeu ne déplace pas l'en-tête** et ne le recouvre pas pendant la partie ; un panneau ou une popin modale peut passer devant ;
-  - **plein écran** : dans l'en-tête quand la page est couchée, dans le menu du profil debout ; masqué là où l'appareil ne le permet pas (iPhone) ;
+  - **plein écran** : dans l'en-tête, debout comme couché (dans le menu du profil debout sur un écran du musée, où « Terminer » prend sa place) ; masqué là où l'appareil ne le permet pas (iPhone) ;
   - vérifier avec un nom d'étape très long, avec et sans compte.
 - **Vérification** : le navigateur de l'app de bureau (`resize_window`, mobile 375 × 812, ou une taille personnalisée
   812 × 375) et un vrai téléphone, au doigt.

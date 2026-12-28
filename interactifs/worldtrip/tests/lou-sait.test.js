@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
-import { lireMissions, marquesDeMission, missionAuPoint } from '../src/logique/missions.js';
+import { RAYON_RECHERCHE, lireMissions, marquesDeMission, missionAuPoint, objetsAvantLEtape } from '../src/logique/missions.js';
 import {
     dejaFaitPour, faitDeLObjectif, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
 } from '../src/logique/objectif.js';
@@ -159,4 +159,31 @@ test('une bulle qui parle de l’objectif disparaît avec lui ; les autres reste
     assert.match(main, /if \(sujet && sujet !== sujetDeLObjectif\(o\)\) \{\s+jeu\.ecran\.bulle\?\.cacher\(\);/);
     assert.match(main, /parole: aPlusieurs \? null : paroleALOuverture\(\)/);
     assert.ok(!/etape\.replique/.test(lire('../src/ecrans/missions.js')), 'le panneau ne lit plus la phrase fixe');
+});
+
+test('fausses pistes : les objets déjà au carnet au début de l’étape n’envoient jamais au personnage ; un objet ramassé pendant l’étape, si', () => {
+    let vues = 0;
+    for (const config of configs) for (const niveau of NIVEAUX) {
+        for (const d of lireVoyage(config, SCENES, { niveau })) for (const mission of d.missions ?? []) mission.etapes.forEach((etape, rang) => {
+            if (etape.type !== 'collecte') return;
+            const nom = `${d.scene.id}, ${mission.id}, étape ${rang + 1}`;
+            const ou = etape.ouChercher;
+            const objets = d.points.filter((p) => p.type === 'objet');
+            const autres = objets.filter((p) => !ou || Math.hypot(p.x - ou.x, p.z - ou.z) > RAYON_RECHERCHE).map((p) => p.id);
+            const suivi = { reussies: [], enCours: { id: mission.id, etape: rang, essais: [] } };
+            const avant = objetsAvantLEtape(null, suivi, autres);
+            const type = (ramasses) => objectifCourant({ destination: d, suivi, marques: marquesDeMission(d, suivi, ramasses, [], null, objetsAvantLEtape(avant, suivi, ramasses).ids) });
+            const o = type(autres);
+            assert.deepEqual([o.type, Boolean(o.cible)], ['recherche', Boolean(ou)], nom);
+            if (ou) return;
+            const [neuf, ...deja] = autres;
+            const sansLui = objetsAvantLEtape(null, suivi, deja);
+            assert.equal(objectifCourant({ destination: d, suivi, marques: marquesDeMission(d, suivi, [...deja, neuf], [], null, objetsAvantLEtape(sansLui, suivi, [...deja, neuf]).ids) }).type, 'rapport', nom);
+            vues += 1;
+        });
+    }
+    assert.ok(vues >= 10, `${vues} collectes sans endroit`);
+    const etape = (n) => ({ enCours: { id: 'm', etape: n } });
+    assert.deepEqual(objetsAvantLEtape({ cle: 'm|0', ids: ['a'] }, etape(1), ['a', 'b']).ids, ['a', 'b'], 'étape suivante : on repart du carnet');
+    assert.match(lire('../src/main.js'), /marquesDeMission\(.*jeu\.objetsAvant\.ids\)/);
 });
