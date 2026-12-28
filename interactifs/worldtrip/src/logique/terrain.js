@@ -97,9 +97,11 @@ export function distanceBord(x, z, polygone) {
         const dz = bz - az;
         const l2 = dx * dx + dz * dz;
         const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
-        min = Math.min(min, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
+        const ex = x - (ax + t * dx);
+        const ez = z - (az + t * dz);
+        min = Math.min(min, ex * ex + ez * ez); // une seule racine, à la fin (#731)
     }
-    return min;
+    return Math.sqrt(min);
 }
 
 /** Le cercle (x, z, rayon) touche-t-il le polygone ? (boîte englobante `min`/`max` testée d'abord) */

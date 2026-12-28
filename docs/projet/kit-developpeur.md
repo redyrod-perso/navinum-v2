@@ -1845,6 +1845,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
   cible (exemple : `src/logique/grille.js` et `chemin()` de `interactifs/worldtrip`). Testez que la grille donne le
   même résultat que le parcours de toute la liste.
+- **Un calcul long ne se fait pas dans une image** (#731) : une recherche de chemin à travers une ville figeait WorldTrip plusieurs secondes sur un processeur de
+  téléphone. Écrivez-la en fonction génératrice, avancez-la quelques millisecondes par image (`chercherChemin()` et `poursuivre()` de `src/logique/trajet.js`), et
+  n'essayez pas de nouveau à chaque image ce qui vient d'échouer. Pour trouver la cause d'un à-coup, ralentissez le processeur 4 fois et enregistrez le profil
+  des images de plus de 50 ms : la moyenne d'images par seconde ne le montre pas.
 - **Hauteurs des obstacles sur un relief** (#523) : décidez si elles se comptent depuis le sol ou en altitude, et
   tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
   terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol

@@ -12,7 +12,8 @@
 export const CASE = 8;
 
 const VIDE = Object.freeze([]);
-const cle = (i, j) => `${i},${j}`;
+/** Rang de la case (i, j) : un nombre, bien plus vite retrouvé qu'un texte (#731) ; cases de −32 768 à 32 767. */
+const cle = (i, j) => (i + 32768) * 65536 + j + 32768;
 
 /** Liste `obstacles` (copiée) munie d'une grille de cases de `taille` m. */
 export function indexer(obstacles, taille = CASE) {
@@ -57,6 +58,22 @@ export function obstaclesPres(obstacles, x, z, rayon) {
         }
     }
     return resultat;
+}
+
+/**
+ * Un obstacle voisin du cercle (x, z, rayon) répond-il vrai à `test` ? Comme obstaclesPres(…).some(test), sans créer de liste : le
+ * calcul d'un chemin (src/logique/trajet.js) pose la question des dizaines de milliers de fois (#731).
+ */
+export function unObstaclePres(obstacles, x, z, rayon, test) {
+    const g = obstacles.grille;
+    if (!g) return obstacles.some(test);
+    const i1 = Math.floor((x + rayon) / g.taille);
+    const j0 = Math.floor((z - rayon) / g.taille);
+    const j1 = Math.floor((z + rayon) / g.taille);
+    for (let i = Math.floor((x - rayon) / g.taille); i <= i1; i++) {
+        for (let j = j0; j <= j1; j++) if (g.cases.get(cle(i, j))?.some(test)) return true;
+    }
+    return g.partout.some(test);
 }
 
 /**

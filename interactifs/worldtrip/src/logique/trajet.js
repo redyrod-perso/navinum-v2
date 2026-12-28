@@ -6,7 +6,7 @@
  * marge) y tient. Recherche A* en 8 directions, sans couper les coins, jusqu'à une case d'où le point est à portée ;
  * puis le chemin est raccourci (on saute les étapes visibles en ligne droite). Sur une grande scène (#488), la recherche
  * reste dans la boîte qui englobe le départ et la cible, élargie de DETOUR m. Sans chemin dans cette boîte (un bassin à contourner,
- * #724), une seconde recherche s'éloigne jusqu'à GRAND_DETOUR m.
+ * #724), une seconde recherche s'éloigne jusqu'à GRAND_DETOUR m, sauf si la première a buté sur des murs de tous côtés (#731).
  */
 import { RAYON, libre as cercleLibre } from './deplacement.js';
 import { distance } from './proximite.js';
@@ -18,6 +18,17 @@ export const DETOUR = 40;
 /** Écart (m) de la seconde recherche, quand la première ne trouve rien. */
 export const GRAND_DETOUR = 240;
 
+/** Premier écart (en points de 10 cm, une puissance de 2) entre les points contrôlés par premierObstacle(). */
+const PREMIER_ECART = 32;
+/** Cases explorées, et lignes droites essayées, entre deux pauses possibles de la recherche (poursuivre()) : moins de 1 ms. */
+const CASES_PAR_FOIS = 128;
+const LIGNES_PAR_FOIS = 32;
+/** Autour d'un départ collé à un mur, où chercher la première case libre (m). */
+const PORTEE_DEPART = 1.5;
+/** Le point d'un cercle de rayon 1 le plus loin de son centre, en pas dans 8 directions. */
+const RAYON_8 = Math.hypot(1, Math.SQRT2 - 1);
+const VOISINES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
 function libre(x, z, obstacles, limites, marge = MARGE) {
     const r = RAYON + marge;
     if (x < limites.minX + r || x > limites.maxX - r || z < limites.minZ + r || z > limites.maxZ - r) return false;
@@ -26,12 +37,23 @@ function libre(x, z, obstacles, limites, marge = MARGE) {
 
 /** La ligne droite de `a` à `b` est-elle praticable (contrôlée tous les 10 cm) ? `marge` (m) : place gardée en plus du personnage. */
 export function ligneLibre(a, b, obstacles, limites, marge = MARGE) {
+    return premierObstacle(a, b, obstacles, limites, marge, 0) < 0;
+}
+
+/**
+ * Un point pris sur la ligne droite de `a` à `b` : son rang (tous les 10 cm depuis `a`), ou -1 si elle est praticable. Tous les points
+ * sont contrôlés, dans l'ordre où un mur se trouve vite (#731) : `indice` d'abord (là où la ligne voisine a buté), puis un point tous
+ * les 3,2 m, puis ceux du milieu…
+ */
+function premierObstacle(a, b, obstacles, limites, marge, indice) {
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.1));
-    for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        if (!libre(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, obstacles, limites, marge)) return false;
+    const pris = (i) => !libre(a.x + (b.x - a.x) * (i / n), a.z + (b.z - a.z) * (i / n), obstacles, limites, marge);
+    if (indice <= n && pris(indice)) return indice;
+    for (let i = 0; i <= n; i += PREMIER_ECART) if (pris(i)) return i;
+    for (let e = PREMIER_ECART / 2; e >= 1; e /= 2) {
+        for (let i = e; i <= n; i += 2 * e) if (pris(i)) return i;
     }
-    return true;
+    return -1;
 }
 
 /**
@@ -39,17 +61,53 @@ export function ligneLibre(a, b, obstacles, limites, marge = MARGE) {
  * Rend la liste des étapes { x, z } (sans le départ), [] si l'on y est déjà, null si c'est impossible.
  */
 export function chemin(depart, cible, contexte) {
+    return poursuivre(chercherChemin(depart, cible, contexte), Infinity).etapes;
+}
+
+/**
+ * Le même chemin, cherché en plusieurs fois (#731) : à travers une ville, le calcul prend des centaines de ms sur un téléphone, et
+ * figerait l'image. À avancer par poursuivre(), un peu à chaque image.
+ */
+export function chercherChemin(depart, cible, contexte) {
+    return parEtapes({ x: depart.x, z: depart.z }, { x: cible.x, z: cible.z }, contexte);
+}
+
+/** Avance une recherche pendant `duree` ms environ : { etapes } (comme chemin()) quand elle est finie, sinon null. */
+export function poursuivre(recherche, duree, horloge = () => performance.now()) {
+    const fin = duree === Infinity ? Infinity : horloge() + duree;
+    for (;;) {
+        const { done, value } = recherche.next();
+        if (done) return { etapes: value };
+        if (fin !== Infinity && horloge() >= fin) return null;
+    }
+}
+
+function* parEtapes(depart, cible, contexte) {
     if (Math.hypot(cible.x - depart.x, cible.z - depart.z) <= contexte.portee) return [];
-    return rechercher(depart, cible, contexte, DETOUR) ?? (depasse(depart, cible, contexte.limites) ? rechercher(depart, cible, contexte, GRAND_DETOUR) : null);
+    const sortie = decoller(depart, contexte);
+    const pres = yield* rechercher(sortie, cible, contexte, DETOUR);
+    // Rien trouvé sans jamais atteindre le bord de la boîte : tout ce qui est accessible a été exploré, chercher plus loin est inutile
+    const etapes = pres.etapes ?? (pres.bord ? (yield* rechercher(sortie, cible, contexte, GRAND_DETOUR)).etapes : null);
+    return etapes && sortie !== depart ? [sortie, ...etapes] : etapes;
 }
 
-/** La place continue-t-elle au-delà de la première boîte de recherche ? Sinon, tout a déjà été exploré. */
-function depasse(a, b, { minX, maxX, minZ, maxZ }) {
-    return Math.min(a.x, b.x) - DETOUR > minX || Math.max(a.x, b.x) + DETOUR < maxX || Math.min(a.z, b.z) - DETOUR > minZ || Math.max(a.z, b.z) + DETOUR < maxZ;
+/**
+ * Départ de la recherche : `depart`, ou, s'il est collé à un mur (la marge n'y tient pas : la recherche n'en sortirait jamais, #731), le
+ * point libre le plus proche qu'il atteint tout droit. `depart` s'il n'y en a pas.
+ */
+function decoller(depart, { obstacles, limites }) {
+    if (libre(depart.x, depart.z, obstacles, limites)) return depart;
+    for (let r = PAS / 2; r <= PORTEE_DEPART; r += PAS / 2) {
+        for (let k = 0; k < 16; k++) {
+            const p = { x: depart.x + Math.sin((k * Math.PI) / 8) * r, z: depart.z + Math.cos((k * Math.PI) / 8) * r };
+            if (libre(p.x, p.z, obstacles, limites) && ligneLibre(depart, p, obstacles, limites, 0)) return p;
+        }
+    }
+    return depart;
 }
 
-/** Recherche dans la boîte départ-cible élargie de `detour` m. */
-function rechercher(depart, cible, { obstacles, limites, portee }, detour) {
+/** Recherche dans la boîte départ-cible élargie de `detour` m : { etapes (ou null), bord : une case du bord de la boîte a été atteinte }. */
+function* rechercher(depart, cible, { obstacles, limites, portee }, detour) {
     const colonnes = Math.floor((limites.maxX - limites.minX) / PAS);
     const lignes = Math.floor((limites.maxZ - limites.minZ) / PAS);
     const centre = (i, j) => ({ x: limites.minX + (i + 0.5) * PAS, z: limites.minZ + (j + 0.5) * PAS });
@@ -72,22 +130,34 @@ function rechercher(depart, cible, { obstacles, limites, portee }, detour) {
     };
     // Arrivée : à portée, en gardant une marge pour que le point reste à portée une fois arrivé
     const arrive = (c) => Math.hypot(cible.x - c.x, cible.z - c.z) <= portee - PAS;
-    const estimation = (c) => Math.max(0, Math.hypot(cible.x - c.x, cible.z - c.z) - (portee - PAS));
+    // Reste du trajet au mieux, en 8 directions comme les pas : une distance à vol d'oiseau, trop optimiste, ferait explorer presque toute
+    // la boîte (#731). Le léger surpoids départage les nombreux chemins de même longueur (1 pour 10 000 de détour au plus)
+    const estimation = (x, z) => {
+        const dx = Math.abs(cible.x - x);
+        const dz = Math.abs(cible.z - z);
+        return Math.max(0, Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz) - RAYON_8 * (portee - PAS)) * 1.0001;
+    };
 
     const [i0, j0] = caseDe(depart);
     const cout = new Float64Array(cases).fill(Infinity);
     cout[cle(i0, j0)] = 0;
     const venuDe = new Int32Array(cases).fill(-1);
     const ouverts = new Tas();
-    ouverts.ajouter({ i: i0, j: j0, f: estimation(centre(i0, j0)) });
+    ouverts.ajouter(cle(i0, j0), 0);
     const fermes = new Uint8Array(cases);
+    let bord = false;
+    let vues = 0;
     while (ouverts.taille) {
-        const { i, j } = ouverts.retirer();
-        const k = cle(i, j);
+        if (++vues % CASES_PAR_FOIS === 0) yield;
+        const k = ouverts.retirer();
         if (fermes[k]) continue;
         fermes[k] = 1;
-        if (arrive(centre(i, j))) return raccourcir(depart, reconstruire(venuDe, k, (n) => centre(iMin + (n % large), jMin + Math.floor(n / large))), obstacles, limites);
-        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const i = iMin + (k % large);
+        const j = jMin + Math.floor(k / large);
+        if (arrive(centre(i, j))) return { bord, etapes: yield* raccourcir(depart, reconstruire(venuDe, k, (n) => centre(iMin + (n % large), jMin + Math.floor(n / large))), obstacles, limites) };
+        // Un bord de la boîte qui n'est pas celui de la place : il y a peut-être un chemin au-delà
+        bord ||= (i === iMin && iMin > 0) || (j === jMin && jMin > 0) || (i === iMax && iMax < colonnes - 1) || (j === jMax && jMax < lignes - 1);
+        for (const [di, dj] of VOISINES) {
             const ni = i + di;
             const nj = j + dj;
             if (ni < iMin || nj < jMin || ni > iMax || nj > jMax || !estLibre(ni, nj)) continue;
@@ -97,46 +167,51 @@ function rechercher(depart, cible, { obstacles, limites, portee }, detour) {
             if (g >= cout[nk]) continue;
             cout[nk] = g;
             venuDe[nk] = k;
-            ouverts.ajouter({ i: ni, j: nj, f: g + estimation(centre(ni, nj)) });
+            ouverts.ajouter(nk, g + estimation(limites.minX + (ni + 0.5) * PAS, limites.minZ + (nj + 0.5) * PAS));
         }
     }
-    return null;
+    return { bord, etapes: null };
 }
 
-/** File de priorité (tas binaire) des cases à explorer, la plus petite `f` d'abord. */
+/** File de priorité (tas binaire) des cases à explorer, la plus petite `f` d'abord ; deux listes de nombres, sans objet par case (#731). */
 class Tas {
-    constructor() { this.cases = []; }
+    constructor() { this.cases = []; this.f = []; }
 
     get taille() { return this.cases.length; }
 
-    ajouter(c) {
-        const t = this.cases;
-        t.push(c);
-        for (let n = t.length - 1; n > 0;) {
+    ajouter(k, f) {
+        const { cases, f: fs } = this;
+        let n = cases.length;
+        while (n > 0) {
             const p = (n - 1) >> 1;
-            if (t[p].f <= t[n].f) break;
-            [t[p], t[n]] = [t[n], t[p]];
+            if (fs[p] <= f) break;
+            cases[n] = cases[p];
+            fs[n] = fs[p];
             n = p;
         }
+        cases[n] = k;
+        fs[n] = f;
     }
 
     retirer() {
-        const t = this.cases;
-        const premier = t[0];
-        const dernier = t.pop();
-        if (t.length) {
-            t[0] = dernier;
-            for (let n = 0; ;) {
-                const g = 2 * n + 1;
-                const d = g + 1;
-                let m = n;
-                if (g < t.length && t[g].f < t[m].f) m = g;
-                if (d < t.length && t[d].f < t[m].f) m = d;
-                if (m === n) break;
-                [t[m], t[n]] = [t[n], t[m]];
-                n = m;
-            }
+        const { cases, f: fs } = this;
+        const premier = cases[0];
+        const k = cases.pop();
+        const f = fs.pop();
+        const taille = cases.length;
+        if (!taille) return premier;
+        let n = 0;
+        for (;;) {
+            let m = 2 * n + 1;
+            if (m >= taille) break;
+            if (m + 1 < taille && fs[m + 1] < fs[m]) m += 1;
+            if (fs[m] >= f) break;
+            cases[n] = cases[m];
+            fs[n] = fs[m];
+            n = m;
         }
+        cases[n] = k;
+        fs[n] = f;
         return premier;
     }
 }
@@ -148,14 +223,17 @@ function reconstruire(venuDe, fin, centreDe) {
 }
 
 /** Saute les étapes intermédiaires quand la ligne droite est praticable. */
-function raccourcir(depart, etapes, obstacles, limites) {
+function* raccourcir(depart, etapes, obstacles, limites) {
     const resultat = [];
     let depuis = depart;
     let n = 0;
     while (n < etapes.length) {
         let loin = n;
+        let mur = 0;
         for (let m = etapes.length - 1; m > n; m--) {
-            if (ligneLibre(depuis, etapes[m], obstacles, limites)) { loin = m; break; }
+            mur = premierObstacle(depuis, etapes[m], obstacles, limites, MARGE, mur);
+            if (mur < 0) { loin = m; break; }
+            if (m % LIGNES_PAR_FOIS === 0) yield;
         }
         resultat.push(etapes[loin]);
         depuis = etapes[loin];

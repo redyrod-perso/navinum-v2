@@ -415,7 +415,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Suivre** (`src/logique/compagnon.js`) : depuis #713, il marche **à côté** du joueur (`placeACote()`, « Cadrage » plus bas). Sans place à côté
   (ruelle, mur, coéquipiers), il suit derrière : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
-  sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
+  sinon la recherche de `trajet.js`, étalée sur plusieurs images depuis #731). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
 - **« Où aller ? »** (`choisirCible()`) : depuis #690, la cible de l'objectif courant, la même que la ligne « À faire » ; dans l'ordre, l'endroit où chercher l'objet demandé (`ouChercher`, #673 : « Cherchons par ici » ; s'il
   n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le PNJ de
@@ -523,7 +523,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (`reculLibre()`) ne testent que les obstacles des cases voisines, plus la mer (sans emprise, toujours testée). Une
   liste sans grille donne le même résultat, plus lentement (petites scènes, listes filtrées).
 - **Trajets** : `chemin()` cherche dans la boîte qui englobe le départ et la cible, élargie de `DETOUR` (40 m), avec
-  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (240 m, #724 : un bassin à contourner) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
+  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (240 m, #724 : un bassin à contourner), sauf si des murs l'ont arrêté de tous côtés (#731) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
 - **Lieux proches** limités à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
   le trajet est calculé par le monde (`cheminVers()`), donc avec les bâtiments et la mer des terrains.
 - **Bornes** : `LIMITES` de `voyage.js` passent à 16 PNJ et 24 objets (grande scène) ; mémoire du pire cas (3
@@ -3867,3 +3867,41 @@ aucune ressource à publier, aucun nom de ville dans le code.
 | « Basse », 812 × 375, quai des Salinières | 31 et 31 images par seconde (plafond), 145 appels, 153 k triangles | 31 et 31, 156 appels, 166 k |
 
 Carte graphique intégrée d'un ordinateur portable : l'écart d'un passage à l'autre dépasse celui entre les deux versions. Essai sur un vrai téléphone à faire.
+
+## Ralentissements passagers de la promenade (#731)
+
+**Mesure** : promenade de 3 minutes par ville (marche et course par tranches de 10 s, « Où aller ? » demandé à Lou à chaque lieu atteint), « Basse »,
+812 × 375, processeur ralenti 4 fois, profil des fonctions pendant chaque image de plus de 50 ms. Ordinateur portable, les quatre villes en même temps.
+
+| | Images de plus de 50 ms | de plus de 100 ms | de plus de 250 ms | La plus longue | Temps cumulé |
+|---|---|---|---|---|---|
+| Marseille | 94 → 21 | 7 → 2 | 1 → 0 | 297 → 206 ms | 5,9 → 1,5 s |
+| Bordeaux | 72 → 34 | 20 → 5 | 12 → 2 | 815 → 320 ms | 10,1 → 2,7 s |
+| Nantes | 391 → 21 | 9 → 3 | 3 → 1 | 467 → 334 ms | 23,3 → 1,7 s |
+| La Rochelle | 35 → 7 | 16 → 1 | 8 → 1 | 609 → 379 ms | 6,0 → 0,7 s |
+
+**Cause principale : le chemin de Lou**, 529 des 592 images lentes et 88 % de leur temps cumulé. Deux défauts :
+
+- **Recherche refaite à chaque image** : collée à un mur (sa marge n'y tient pas), Lou ne trouvait aucun chemin et recommençait à l'image suivante,
+  en explorant à chaque fois jusqu'à 240 m autour d'elle pour rien. Elle se décolle maintenant du mur (`decoller()`), la recherche s'arrête quand elle est enfermée,
+  et un échec n'est réessayé qu'après `REESSAI` (500 ms).
+- **Longs trajets calculés dans une seule image** : jusqu'à 18 s d'image figée pour un lieu à 1,4 km (Nantes, processeur ralenti). `chercherChemin()` et `poursuivre()`
+  (`trajet.js`) étalent la recherche, `CALCUL` (6 ms) par image. Pendant ce temps, Lou attend sur place. La recherche est aussi plus rapide : estimation adaptée aux
+  8 directions, file sans objet par case, murs trouvés en quelques essais (`premierObstacle()`), obstacles voisins sans liste créée (`unObstaclePres()`).
+
+| « Où aller ? », processeur ralenti 4 fois | Image la plus longue | Lou part après |
+|---|---|---|
+| Marseille, 257 m | 345 → 51 ms | 0,7 s |
+| Marseille, 639 m | 4 072 → 101 ms | 5,0 s |
+| Bordeaux, 894 m | 4 755 → 59 ms | 0,3 s |
+| Bordeaux, 1 206 m (de l'autre côté du fleuve) | 11 150 → 102 ms | plus de 9 s |
+| Nantes, 200 m | 563 → 39 ms | 0,8 s |
+| Nantes, 1 380 m | 18 326 → 129 ms | 6,6 s |
+| La Rochelle, 251 m | 1 397 → 46 ms | 1,6 s |
+
+- **Trajets** : mêmes départs et arrivées dans 96 essais au hasard, aucun chemin perdu, aucune ligne dans un mur, longueur à 1 % près.
+- **Endroit inaccessible** : si on ne l'apprend qu'après plusieurs images, `guider()` a déjà répondu vrai ; l'événement `perdu` le dit alors.
+- **Ce qui reste**, non corrigé : première compilation d'une matière quand elle apparaît à l'écran (une à quatre images de 100 à 380 ms par promenade), arrivée d'un quartier
+  (une ou deux images de 90 à 180 ms), ramasse-miettes (moins de 70 ms). La sauvegarde n'apparaît dans aucune image lente, mais l'essai tourne sans serveur Navinum.
+- **`cheminVers()`** (lieu proche choisi dans la bulle, 60 m au plus) reste calculé d'un coup.
+- **Image** : inchangée. **Tests** : `tests/chemin-lou.test.js`. Manifeste **0.127.0**. Ressources, socle et librairie : rien. Essai sur un vrai téléphone à faire.

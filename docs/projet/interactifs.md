@@ -1559,7 +1559,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 7, partie 2/8 (#488, partie 1/2) : Marseille jouable, scène et collisions** : la scène `marseille` entre au
   catalogue (10 emplacements autour du quai des Belges, sortie au bord du quai ; manifeste 0.13.0). Les obstacles (près
   de 5 000 avec les terrains) sont rangés dans une grille de cases de 8 m (`src/logique/grille.js`) : déplacement,
-  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m (240 m si rien n'est trouvé, #724) ;
+  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m (240 m si rien n'est trouvé, #724), et le chemin de Lou est cherché en plusieurs images (#731) ;
   la liste des lieux proches se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
   bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
   Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
@@ -1763,6 +1763,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`src/scene/bateau.js`), places et traversée inchangées. Manifeste 0.125.0. **Socle : rien.**
 - **Chevaux, calèches, charrettes et tramways (#730)** : formes lisses calculées (`src/scene/attelage.js`), jambes articulées au trot et au pas sans pied
   qui glisse, roues à rayons, version simple au loin ; mêmes tailles et mêmes trajets, toutes les villes. Manifeste 0.126.0. **Socle : rien.**
+- **Ralentissements de la promenade (#731)** : le chemin de Lou figeait l'image ; il est cherché en plusieurs images (`chercherChemin()`, `poursuivre()`) et n'est plus
+  refait à chaque image quand il n'existe pas. Mesures des quatre villes dans le README du jeu. Manifeste 0.127.0. **Socle : rien.**
 - **Personnages réalistes, partie 3/3 (#519)** : la tête de l'avatar du joueur (#404) sur son personnage 3D
   (`src/logique/avatar3d.js`) : couleurs de peau et de cheveux, coupe (huit coiffures MakeHuman CC0), accessoire
   (lunettes, lunettes de soleil, chapeau, foulard, casquette), tenue (seul ; à plusieurs, la couleur du rang) ; chaque

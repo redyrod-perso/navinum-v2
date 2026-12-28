@@ -7,7 +7,7 @@
  * (`polygone`, boîte englobante en min/max) ou la mer d'un relief (`mer`, src/logique/terrain.js) : voir src/scenes/<id>/plan.json.
  * Une liste d'obstacles peut être indexée par `indexer()` (src/logique/grille.js) : même résultat, plus rapide.
  */
-import { obstaclesPres } from './grille.js';
+import { unObstaclePres } from './grille.js';
 import { hauteurSol, NIVEAU_MER, touchePolygone } from './terrain.js';
 
 export const RAYON = 0.35;
@@ -59,7 +59,7 @@ export function touche(x, z, rayon, obstacle) {
 
 /** Le cercle (x, z, rayon) est-il libre ? Avec une liste indexée (grille.js), seuls les obstacles voisins sont testés. */
 export function libre(x, z, rayon, obstacles) {
-    return !obstaclesPres(obstacles, x, z, rayon).some((o) => touche(x, z, rayon, o));
+    return !unObstaclePres(obstacles, x, z, rayon, (o) => touche(x, z, rayon, o));
 }
 
 /** Écarts essayés quand le pas voulu est bloqué (#518) : on glisse le long d'un mur de biais, sans le traverser. */
