@@ -112,6 +112,11 @@ Depuis #609, une de plus pour `create` (deux), `start`, `verifier` et `indice` :
 - **Configuration** : les fichiers gardent la forme `framework: mailer: …` (toujours acceptée) ; les recettes de 8.2
   écrivent `mailer: …` à la racine. `config/reference.php` est régénéré (et commité) ; `config/schema.json`, son schéma
   JSON pour les éditeurs, est ignoré par git.
+- **Tâches planifiées** (#735) : `scheduler.use_messenger_routing: true` (`config/packages/scheduler.yaml`, valeur par
+  défaut de Symfony 9). Un message planifié suit le routage de sa classe dans `messenger.yaml` ; `RunCommandMessage`,
+  le seul utilisé par `src/Schedule.php`, n'y est pas routé et reste donc exécuté par le worker du planificateur. Ne pas
+  le router (ni ajouter de règle `'*'`) sans le vouloir : `tests/Functional/ScheduleTest.php` le vérifie. Sans ce
+  réglage, le worker écrit une dépréciation à chaque tâche.
 - **Tests** : le client rattache maintenant aux assertions de Mailer les e-mails de **toutes** les requêtes du test
   (`assertQueuedEmailCount`, `getMailerMessage`) ; pour la dernière requête seule, voir `EmailsCompteTest`. Après une
   requête du client, le noyau a redémarré : reprendre `EntityManagerInterface` dans `static::getContainer()` avant

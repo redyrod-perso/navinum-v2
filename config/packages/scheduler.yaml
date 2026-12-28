@@ -1,0 +1,5 @@
+# Tâches planifiées (src/Schedule.php). Valeur par défaut de Symfony 9 : un message planifié passe par le transport réglé
+# pour sa classe dans messenger.yaml ; sans transport réglé (cas de RunCommandMessage), le worker du planificateur
+# l'exécute lui-même. Ne pas router RunCommandMessage : les tâches changeraient de transport.
+scheduler:
+    use_messenger_routing: true
