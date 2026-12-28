@@ -112,10 +112,14 @@ export function touchePolygone(x, z, rayon, { min, max, polygone }) {
 
 const MAGIE = 'WTT1';
 const VERSION = 1;
+const VERSION_LOIN = 2; // polygones comptés depuis un point du quartier, loin de l'origine de la ville (#750)
 const SORTE_POLYGONE = 1;
 const SORTE_BOITE = 2;
 const SORTE_CERCLE = 3;
 const SORTE_VOUTE = 4;
+
+/** Coordonnée au décimètre `dm` comptée depuis `origine` (m), sans l'erreur d'arrondi d'une somme. */
+const decale = (origine, dm) => (origine * 10 + dm) / 10;
 
 /**
  * Terrain d'un quartier lu depuis ses octets (ArrayBuffer ou Uint8Array, format décrit dans outils/ign/terrain.py) :
@@ -141,7 +145,7 @@ export function lireTerrain(octets) {
     const signature = String.fromCharCode(u8(), u8(), u8(), u8());
     if (signature !== MAGIE) throw new Error('Terrain illisible : signature inconnue.');
     const version = u16();
-    if (version !== VERSION) throw new Error(`Terrain illisible : version ${version} inconnue.`);
+    if (version !== VERSION && version !== VERSION_LOIN) throw new Error(`Terrain illisible : version ${version} inconnue.`);
     const solMin = u16() / 10;
     const x0 = f64();
     const z0 = f64();
@@ -149,6 +153,7 @@ export function lireTerrain(octets) {
     const nx = u16();
     const nz = u16();
     if (nx < 2 || nz < 2 || !(pas > 0)) throw new Error('Terrain illisible : grille du relief vide.');
+    const [ox, oz] = version === VERSION_LOIN ? [f64(), f64()] : [0, 0];
     const altitudes = new Float64Array(nx * nz);
     for (let i = 0; i < altitudes.length; i++) altitudes[i] = i16() / 10;
     const relief = solMin ? { x0, z0, pas, nx, nz, altitudes, solMin } : { x0, z0, pas, nx, nz, altitudes };
@@ -168,8 +173,8 @@ export function lireTerrain(octets) {
             let maxX = -Infinity;
             let maxZ = -Infinity;
             for (let p = 0; p < points; p++) {
-                const x = i16() / 10;
-                const z = i16() / 10;
+                const x = decale(ox, i16());
+                const z = decale(oz, i16());
                 polygone.push([x, z]);
                 minX = Math.min(minX, x);
                 maxX = Math.max(maxX, x);

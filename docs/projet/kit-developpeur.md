@@ -1800,6 +1800,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   marche, donnez au relief la même valeur sous toutes les eaux : aucune règle de plus dans le jeu.
 - **Une ville au bord de la mer** (#717) : quand la vue porte à 1 800 m, dessinez l'eau et les terres au-delà de la brume, et vérifiez par un test
   qu'aucune direction ne tombe dans le vide.
+- **Vérifier qu'on ne marche pas sur l'eau** (WorldTrip, Paris, #750) : regarder la carte ne suffit pas. Un test qui avance de mètre en mètre depuis chaque
+  départ, partout où le personnage peut aller, a trouvé deux trous invisibles dans un mur de quai. Il tient en vingt lignes (`tests/paris.test.js`).
+- **Calculer les trajets avant de modeler** (même ville) : longueur, durée et retours sur ses pas se mesurent dès que le terrain existe
+  (`outils/ign/trajets.mjs`), quand déplacer un personnage ne coûte encore rien.
 - **Un monument beau de près sans image de plus** (La Rochelle, #719) : modelez ce qui porte une ombre (baies creusées, corbeaux, cordon), laissez les
   joints à une petite texture répétée, et cachez la répétition par une patine dans la couleur des sommets. 8 300 triangles et 0,65 Mo pour une tour de 37 m.
 - **Un passage sous un bâtiment** (La Rochelle, #720) : des obstacles pour les piles ne suffisent pas. Si le joueur relève la caméra, elle entre dans la

@@ -54,6 +54,12 @@ Commons, regardées seulement. Noms des rues : ouvrages du domaine public cités
 Bateaux échoués, feux d'alignement, piles de bois et filets (#723, `port.py`, `feu_d_alignement.py`) : dessinés par script (CC0 ci-dessus), d'après les images
 d'archives déjà citées, regardées seulement.
 
+**Grande scène « Paris, juillet 1880 »** (`outils/blender/paris.py`, modèles et terrains de `ressources/`, publiés hors Git, #750) :
+mêmes données IGN et même licence que Marseille (extrait `outils/ign/paris/extrait.json`, rues `voies.json`). Rives, île, ponts et emprise des
+Tuileries comparés au plan de Paris de Charles Smith (Logerot, 1880 ; Paris Musées, domaine public, sur Wikimedia Commons) et aux plans du guide
+Baedeker *Paris and its environs* (1881, archive.org) : référence seulement, aucune image copiée. Quais bas, pontons, niveau de la Seine et terres
+au loin : dessin plausible, marqué `provisoire` dans `outils/ign/paris/1880.json`.
+
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour
 l'ordonnance et les proportions, aucune n'est copiée ni distribuée. Sources :

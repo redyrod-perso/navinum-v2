@@ -23,8 +23,11 @@ Appelé aussi par outils/blender/ville.py (même relief que le modèle). Sans Bl
 
 Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
 
-    'WTT1'  u16 version (1)  u16 sol minimal de la terre en dm (#522, SOL_MIN ; 0 : aucun)
-    f64 x0  f64 z0  f64 pas  u16 nx  u16 nz  i16[nx × nz] altitudes en dm (lignes de z croissant)
+    'WTT1'  u16 version (1 ou 2)  u16 sol minimal de la terre en dm (#522, SOL_MIN ; 0 : aucun)
+    f64 x0  f64 z0  f64 pas  u16 nx  u16 nz
+    version 2 seulement (#750, quartier à plus de 3 276 m de l'origine) : f64 ox  f64 oz, point d'où se comptent les x, z des
+    polygones et des voûtes ; en version 1, ils se comptent depuis l'origine de la ville
+    i16[nx × nz] altitudes en dm (lignes de z croissant)
     u32 nombre d'obstacles, puis pour chacun un octet de sorte :
       1 polygone : u16 n  i16 haut (dm)  n × (i16 x, i16 z) en dm      → min [x, -1000, z], max [x, haut, z]
       2 boîte    : f64 × 6 (min x y z, max x y z)
@@ -47,6 +50,7 @@ import villes  # noqa: E402
 
 JEU = os.path.dirname(os.path.dirname(ICI))
 VERSION = 1
+VERSION_LOIN = 2  # polygones comptés depuis un point du quartier (#750)
 SOL_MIN = 1.2      # m : la terre affichée et marchée est au moins à cette hauteur
 MER_MAX = 0.1      # m : au-dessous, c'est la mer (laissée telle quelle)
 HAUTEUR_DEFAUT = 6.0
@@ -72,8 +76,9 @@ def charger(retouches=True):
     contour = decoupage.get('contour')
     if contour:
         donnees['contour'] = contour
-        donnees['batiments'] = [b for b in donnees['batiments']
-                                if len(b['emprise']) >= 3 and dans(*centre(b['emprise']), contour)]
+        zones = decoupage.get('decor', [])  # bâtiments montrés sans détail, hors du contour (#750)
+        donnees['batiments'] = [b if dans(*centre(b['emprise']), contour) else dict(b, decor=True) for b in donnees['batiments']
+                                if len(b['emprise']) >= 3 and any(dans(*centre(b['emprise']), c) for c in [contour, *zones])]
     chemin_voies = villes.chemin(ville, 'voies.json')
     if os.path.exists(chemin_voies):  # rues nommées d'aujourd'hui, renommées pour 1880 par les retouches
         with open(chemin_voies) as f:
@@ -81,6 +86,9 @@ def charger(retouches=True):
     if retouches:
         import retouches as r
         donnees, _ = r.appliquer(donnees, r.charger(villes.chemin(ville, '1880.json')))
+    if contour and zones:
+        donnees['decor'] = [b for b in donnees['batiments'] if b.get('decor')]
+        donnees['batiments'] = [b for b in donnees['batiments'] if not b.get('decor')]
     if ville.get('berges'):
         donnees['relief'] = prolonger_berges(donnees['relief'], max(donnees['bassin'], key=len),
                                              [n['contour'] for n in donnees.get('nappes', [])], ville.get('pointes'))
@@ -135,9 +143,9 @@ def prolonger_berges(relief, bassin, nappes=(), pointes=False):
     mer, traitées comme elle : le relief y est à 0, on n'y marche pas. `pointes` (#717) : un bout de quai qui entre dans une case sans atteindre aucun de ses
     points est prolongé lui aussi, sinon il plongeait dans l'eau."""
     nx, nz, pas = relief['nx'], relief['nz'], relief['pas']
-    x0, z0, x1, z1 = boite(bassin)
-    mouille = [(x0 <= x <= x1 and z0 <= z <= z1 and dans(x, z, bassin)) or any(dans(x, z, n) for n in nappes)
-               for z in (relief['z0'] + j * pas for j in range(nz)) for x in (relief['x0'] + i * pas for i in range(nx))]
+    colonnes = [relief['x0'] + i * pas for i in range(nx)]
+    mouille = [any(m) for z in (relief['z0'] + j * pas for j in range(nz))
+               for m in zip(*(rangee(colonnes, z, eau) for eau in (bassin, *nappes)))]
     a = combler(relief['altitudes'], mouille, nx, nz)
     # À terre, le sol est affiché et marché à SOL_MIN au moins : la grille le dit aussi (#552), sinon une case affinée du
     # bord de l'eau et sa voisine ne se rejoignent pas (on voyait l'eau par la fente)
@@ -337,6 +345,44 @@ def obstacles_ponts(donnees):
     return res
 
 
+# ---------- ports (#750) ----------
+
+ACCES_PORT = 7.0  # m : longueur du haut d'un port, à niveau avec la rue, où le bord du quai s'ouvre
+
+
+def acces_ports(donnees):
+    """Entrée de chaque port, sous la forme d'un tablier : le bord du quai s'y ouvre (hors_des_ponts())."""
+    return [dict(p, a=point_pont(p, ACCES_PORT, 0), largeur=p['largeur'] + 3) for p in donnees.get('ports', [])]
+
+
+def bords_port(port, bassin):
+    """Côtés du port qui donnent sur l'eau : [(a, b, normale vers le port)], sans celui du mur de quai."""
+    lg, demi = repere_pont(port)[4], port['largeur'] / 2
+    res = []
+    for (ta, va), (tb, vb), (dt, dv) in (((0, -demi), (lg, -demi), (0, 1)), ((0, demi), (lg, demi), (0, -1)),
+                                         ((0, -demi), (0, demi), (1, 0)), ((lg, -demi), (lg, demi), (-1, 0))):
+        a, b = point_pont(port, ta, va), point_pont(port, tb, vb)
+        x, z = point_pont(port, (ta + tb) / 2 - 2 * dt, (va + vb) / 2 - 2 * dv)
+        if dans(x, z, bassin):
+            _, _, ux, uz, _ = repere_pont(port)
+            res.append((a, b, (dt * ux - dv * uz, dt * uz + dv * ux)))
+    return res
+
+
+def obstacles_ports(donnees):
+    """(centre, obstacle) du bord de l'eau de chaque port : une bande fine, plus basse que lui (jamais la caméra)."""
+    if not donnees.get('ports'):
+        return []
+    bassin = max(donnees['bassin'], key=len)
+    res = []
+    for port in donnees['ports']:
+        for k, (a, b, n) in enumerate(bords_port(port, bassin)):
+            e = bande(*a, *b, *n, MARGE_QUAI, LARGEUR_QUAI)
+            x0, z0, x1, z1 = boite(e)
+            res.append((centre(e), {'nom': f"{port['id']}-bord-{k}", 'min': [x0, -1000, z0], 'max': [x1, SOL_MIN, z1], 'polygone': e}))
+    return res
+
+
 def obstacles_contour(donnees):
     """(centre, obstacle) du bord du contour sur la terre : une bande fine, plus basse que le sol (elle arrête le
     personnage, jamais la caméra)."""
@@ -380,6 +426,12 @@ def dans(x, z, poly):
             c = not c
         j = i
     return c
+
+
+def rangee(colonnes, z, poly):
+    """dans(x, z, poly) pour chaque x de `colonnes` : les croisements de la rangée ne sont calculés qu'une fois (#750)."""
+    bords = [(xj - xi) * (z - zi) / (zj - zi) + xi for (xi, zi), (xj, zj) in zip(poly, poly[-1:] + poly[:-1]) if (zi > z) != (zj > z)]
+    return [sum(x < b for b in bords) % 2 == 1 for x in colonnes]
 
 
 def quartier_de(quartiers, x, z):
@@ -472,7 +524,7 @@ def obstacles_quais(donnees):
             continue
         if donnees.get('contour') and not dans(mx + nx * 1.5, mz + nz * 1.5, donnees['contour']):
             continue
-        for (xc, zc), (xd, zd) in hors_des_ponts((xa, za), (xb, zb), donnees.get('ponts', [])):
+        for (xc, zc), (xd, zd) in hors_des_ponts((xa, za), (xb, zb), donnees.get('ponts', []) + acces_ports(donnees)):
             e = bande(xc, zc, xd, zd, nx, nz, MARGE_QUAI, LARGEUR_QUAI)
             x0, z0, x1, z1 = boite(e)
             res.append((((xc + xd) / 2, (zc + zd) / 2),
@@ -522,18 +574,23 @@ def dm(v):
 
 def encoder(relief, obstacles):
     """Octets du terrain (format en tête du fichier)."""
-    morceaux = [b'WTT1', struct.pack('<HH', VERSION, dm(relief.get('solMin', 0))),
+    # Au-delà de la portée d'un i16 (±3 276,7 m), les polygones se comptent depuis le milieu du relief du quartier (#750)
+    loin = any(abs(c) > 3276.7 for o in obstacles for pt in o.get('polygone', []) for c in pt)
+    ox, oz = ((round(relief[o] + relief['pas'] * (relief[n] // 2)) for o, n in (('x0', 'nx'), ('z0', 'nz'))) if loin else (0, 0))
+    morceaux = [b'WTT1', struct.pack('<HH', VERSION_LOIN if loin else VERSION, dm(relief.get('solMin', 0))),
                 struct.pack('<dddHH', relief['x0'], relief['z0'], relief['pas'], relief['nx'], relief['nz']),
+                struct.pack('<dd', ox, oz) if loin else b'',
                 struct.pack(f'<{len(relief["altitudes"])}h', *(dm(a) for a in relief['altitudes'])),
                 struct.pack('<I', len(obstacles))]
     for o in obstacles:
         if 'polygone' in o and o['min'][1] > 0:
             p = o['polygone']
-            morceaux.append(struct.pack(f'<BHhh{2 * len(p)}h', 4, len(p), dm(o['min'][1]), dm(o['max'][1]), *(dm(c) for pt in p for c in pt)))
+            morceaux.append(struct.pack(f'<BHhh{2 * len(p)}h', 4, len(p), dm(o['min'][1]), dm(o['max'][1]),
+                                        *(dm(c) for x, z in p for c in (x - ox, z - oz))))
         elif 'polygone' in o:
             p = o['polygone']
             morceaux.append(struct.pack(f'<BHh{2 * len(p)}h', 1, len(p), dm(o['max'][1]),
-                                        *(dm(c) for pt in p for c in pt)))
+                                        *(dm(c) for x, z in p for c in (x - ox, z - oz))))
         elif 'cercle' in o:
             c = o['cercle']
             morceaux.append(struct.pack('<B9d', 3, c['x'], c['z'], c['r'], *o['min'], *o['max']))
@@ -546,7 +603,7 @@ def terrains(donnees, quartiers):
     """{ id du quartier : (relief, obstacles) }."""
     relief = donnees['relief']
     tous = (obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
-            + obstacles_ponts(donnees) + obstacles_contour(donnees) + obstacles_voutes(donnees))
+            + obstacles_ponts(donnees) + obstacles_ports(donnees) + obstacles_contour(donnees) + obstacles_voutes(donnees))
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]

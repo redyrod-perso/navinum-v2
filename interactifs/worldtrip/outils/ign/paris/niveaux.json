@@ -1,0 +1,50 @@
+{
+ "description": "Les trois niveaux prévus de « Paris, juillet 1880 » (#749, « Trois niveaux, un seul sens de marche ») : départ, puis ce que l'on fait, dans l'ordre conseillé. `vers` : un emplacement de src/scenes/paris/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `bateau` : trajet en bateau, en secondes (hypothèse, #756) ; `mots` : mots à lire dans les textes. Le jeu ne lit pas ce fichier : un départ par niveau et un troisième niveau viennent avec #760. Lu par outils/ign/trajets.mjs et tests/paris.test.js.",
+ "niveaux": [
+  {"id": "decouverte", "titre": "L'île de la Cité", "depart": {"x": -560, "z": -418, "angle": 1.15}, "mots": 860, "etapes": [
+    {"vers": "pont-neuf", "fait": "rencontre"},
+    {"vers": "pont-neuf", "fait": "etape"},
+    {"vers": "pont-neuf-caisse", "fait": "etape"},
+    {"vers": "pont-neuf", "fait": "etape"},
+    {"vers": "pont-neuf", "fait": "monument"},
+    {"vers": "tour-de-l-horloge", "fait": "monument"},
+    {"vers": "sainte-chapelle", "fait": "monument"},
+    {"vers": "marche-aux-fleurs", "fait": "trajet"},
+    {"vers": "parvis-marche", "fait": "rencontre"},
+    {"vers": "parvis-marche", "fait": "etape"},
+    {"vers": "parvis-marche", "fait": "etape"},
+    {"vers": "notre-dame-tour", "fait": "etape"},
+    {"vers": "notre-dame", "fait": "monument"},
+    {"vers": "hotel-dieu", "fait": "monument"},
+    {"vers": "parvis-marche", "fait": "etape"}
+  ]},
+  {"id": "explorateur", "titre": "La ville qui se refait", "depart": {"x": 172, "z": -352, "angle": 1.3}, "mots": 900, "etapes": [
+    {"vers": "hotel-de-ville", "fait": "rencontre"},
+    {"vers": "hotel-de-ville", "fait": "etape"},
+    {"vers": "hotel-de-ville", "fait": "monument"},
+    {"vers": "tour-saint-jacques", "fait": "monument"},
+    {"vers": "place-du-chatelet", "fait": "etape"},
+    {"vers": "place-du-chatelet-fontaine", "fait": "etape"},
+    {"vers": "place-du-chatelet", "fait": "etape"},
+    {"vers": "place-du-chatelet", "fait": "monument"},
+    {"vers": "place-du-chatelet", "fait": "etape"},
+    {"vers": "quai-de-gesvres", "fait": "etape"},
+    {"vers": "place-du-chatelet", "fait": "etape"}
+  ]},
+  {"id": "troisieme", "titre": "Au fil de la Seine", "depart": {"x": 54.1, "z": -328.5, "angle": -1.1}, "mots": 810, "etapes": [
+    {"vers": "ponton-tuileries", "fait": "trajet", "bateau": 70},
+    {"vers": "jardin-des-tuileries", "fait": "rencontre"},
+    {"vers": "jardin-des-tuileries", "fait": "etape"},
+    {"vers": "ruines-des-tuileries", "fait": "etape"},
+    {"vers": "ruines-des-tuileries", "fait": "monument"},
+    {"vers": "jardin-des-tuileries", "fait": "etape"},
+    {"vers": "jardin-des-tuileries", "fait": "etape"},
+    {"vers": "ponton-tuileries", "fait": "trajet"},
+    {"vers": "ponton-champ-de-mars", "fait": "trajet", "bateau": 90},
+    {"vers": "champ-de-mars", "fait": "rencontre"},
+    {"vers": "champ-de-mars-trocadero", "fait": "monument"},
+    {"vers": "champ-de-mars", "fait": "etape"},
+    {"vers": "champ-de-mars", "fait": "etape"}
+  ]}
+ ]
+}

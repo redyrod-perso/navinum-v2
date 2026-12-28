@@ -713,10 +713,77 @@ def terres(lots):
     """Terres au loin (`terres`, #717) : un aplat et ses bords, un seul objet par quartier."""
     for t in D.get('terres', []):
         c, y = t['contour'], t['hauteur']
-        cle = f"{QUARTIERS[0]['id']}-loin"
+        cle = f"{t.get('quartier', QUARTIERS[0]['id'])}-loin"
         aplat(lots, cle, 'couleurs', rgb(t['couleur']), c, y)
         for (xa, za), (xb, zb) in zip(c, c[1:] + c[:1]):
             lots.ajouter(cle, 'couleurs', rgb(t['rive']), [(xa, -3, za), (xb, -3, zb), (xb, y, zb), (xa, y, za)], [(0, 1, 2, 3), (3, 2, 1, 0)])
+
+
+def ports(lots, detail):
+    """Quais bas au bord du fleuve (`ports`, #750) : le dessus, en pente depuis la rue puis à plat, et ses murs côté eau."""
+    for port in D.get('ports', []):
+        lg, demi = terrain.repere_pont(port)[4], port['largeur'] / 2
+        coupes = sorted({0.0, lg, *(t for t, _ in port['profil'] if 0 < t < lg), *(8.0 * k for k in range(1, int(lg // 8) + 1))})
+
+        def p(t, v, y=None, port_=port):
+            x, z = terrain.point_pont(port_, t, v)
+            return (x, terrain.niveau_tablier(port_, t) if y is None else y, z)
+        for t0, t1 in zip(coupes, coupes[1:]):
+            pts = [p(t0, -demi), p(t1, -demi), p(t1, demi), p(t0, demi)]
+            cle, face = lot((pts[0][0] + pts[2][0]) / 2, (pts[0][2] + pts[2][2]) / 2), (3, 2, 1, 0)
+            if detail:
+                uv = [(q[0] / PAVE, -q[2] / PAVE) for q in pts]
+                lots.ajouter(cle, 'paves', rgb(SOL, 0.92), pts, [face], [[uv[k] for k in face]])
+            else:
+                lots.ajouter(cle, 'couleurs', rgb(SOL, 0.92), pts, [face])
+        for (xa, za), (xb, zb), _ in terrain.bords_port(port, BASSIN):
+            n = max(1, math.ceil(math.hypot(xb - xa, zb - za) / 8))
+            for k in range(n):
+                q = [(xa + (xb - xa) * u, za + (zb - za) * u) for u in (k / n, (k + 1) / n)]
+                hauts = [terrain.niveau_tablier(port, terrain.sur_pont(port, *c)[0]) for c in q]
+                pts = [(q[0][0], -3, q[0][1]), (q[1][0], -3, q[1][1]), (q[1][0], hauts[1], q[1][1]), (q[0][0], hauts[0], q[0][1])]
+                faces = [(0, 1, 2, 3), (3, 2, 1, 0)]
+                large = math.dist(*q)
+                uv = [(0, -3 / MOTIF), (large / MOTIF, -3 / MOTIF), (large / MOTIF, hauts[1] / MOTIF), (0, hauts[0] / MOTIF)]
+                lots.ajouter(lot(*q[0]), 'pierre' if detail else 'couleurs', rgb(PIERRE), pts, faces, [[uv[i] for i in f] for f in faces] if detail else None)
+    return len(D.get('ports', []))
+
+
+DECOR_BAS = 2.0      # m : pied des murs du décor léger, sous le niveau des `terres`
+DECOR_SIMPLE = 1.5   # m : détail oublié dans le contour d'un bâtiment du décor léger
+DECOR_AIRE = 60      # m² : au-dessous, un bâtiment du décor léger n'est pas dessiné
+
+
+def decor_leger(lots):
+    """Bâtiments hors du contour (`decor` de quartiers.json, #750) : murs et toit sans détail, un seul objet par quartier, sans obstacle ni
+    occlusion (couleurs assombries, sinon ils paraissent plus clairs que les vrais). Le sol est celui des `terres`."""
+    if not D.get('decor'):
+        return 0
+    sol_ = max(t['hauteur'] for t in D['terres'])
+    n = 0
+    for b in D['decor']:
+        e = [tuple(p) for p in b['emprise']]
+        k = len(e) // 2
+        poly = retouches.simplifier(e[:k + 1], DECOR_SIMPLE)[:-1] + retouches.simplifier(e[k:] + e[:1], DECOR_SIMPLE)[:-1]
+        aire = sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(poly, poly[1:] + poly[:1])) / 2
+        if len(poly) < 3 or abs(aire) < DECOR_AIRE:
+            continue
+        if aire > 0:
+            poly = poly[::-1]
+        cx, cz = terrain.centre(poly)
+        graine = int(abs(cx * 7.3 + cz * 3.1))
+        haut = sol_ + (b.get('hauteur') or terrain.HAUTEUR_DEFAUT)
+        cle, toit = f'{quartier(cx, cz)}-loin', rgb(('#7f868d', '#767c84', '#8a8f94')[graine % 3], 0.9)
+        murs(lots, cle, poly, DECOR_BAS, haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
+        k = len(poly)
+        if convexe(poly) and k <= 6 and largeur_min(poly) > 5:  # comble à pans coupés
+            faite = decaler(poly, -min(0.3 * largeur_min(poly), 3.5))
+            sommets = [(x, haut, z) for x, z in poly] + [(x, haut + 3, z) for x, z in faite]
+            lots.ajouter(cle, 'couleurs', toit, sommets, [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)] + [tuple(k + i for i in range(k))])
+        else:
+            aplat(lots, cle, 'couleurs', toit, poly, haut)
+        n += 1
+    return n
 
 
 # ---------- rails et arbres (#552) ----------
@@ -1878,6 +1945,8 @@ def construire(detail, habiller, amarres=()):
     nappes(lots)
     vases(lots, detail)
     terres(lots)
+    ports(lots, detail)
+    nb_decor = decor_leger(lots)
     obstacles = []
     nb_ponts = ponts(lots, detail) + ponts_decor(lots, detail, obstacles)
     nb_rails = rails(lots, detail)
@@ -1892,6 +1961,8 @@ def construire(detail, habiller, amarres=()):
     habillage = habiller(lots, obstacles, detail)
     if nb_rails or nb_arbres:
         habillage += f', {nb_rails} lignes de rails, {nb_arbres} arbres'
+    if nb_decor:
+        habillage += f', {nb_decor} bâtiments de décor'
     if detail:
         with open(villes.chemin(VILLE, 'marche.json'), 'w') as f:
             json.dump(obstacles, f)
