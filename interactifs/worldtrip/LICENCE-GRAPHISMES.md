@@ -60,6 +60,9 @@ Tuileries comparés au plan de Paris de Charles Smith (Logerot, 1880 ; Paris Mus
 Baedeker *Paris and its environs* (1881, archive.org) : référence seulement, aucune image copiée. Quais bas, pontons, niveau de la Seine et terres
 au loin : dessin plausible, marqué `provisoire` dans `outils/ign/paris/1880.json`. Façades, toits de zinc (textures dessinées par `immeubles_zinc.py`), ponts
 et îlots au loin (#751) : dessin du projet, d'après des textes consultés (Fondation Napoléon, Ville de Paris, Wikipédia, Grace's Guide).
+Notre-Dame, sa sacristie et la maison du parvis (#752, `monuments/notre_dame.py`) : dessin du projet. Dimensions : article « Cathédrale Notre-Dame de Paris » de
+Wikipédia. Proportions relevées sur des photographies du XIXe siècle, domaine public, sur Wikimedia Commons : Édouard Baldus (façade et abside, années 1850 à
+1870), Ernest Ladrey (vers 1875), et une vue de la maison au sud-ouest (Médiathèque du patrimoine, APMH00005275). Référence seulement, aucune image copiée.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

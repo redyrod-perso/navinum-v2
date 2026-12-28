@@ -4288,3 +4288,27 @@ Essai sur un vrai téléphone à faire.
   pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
 - **Encore de simples volumes**, habillés de façades ordinaires : Notre-Dame, Palais de Justice, Hôtel de Ville, Louvre, tour Saint-Jacques, ruines des
   Tuileries (#752 à #755). Manifeste **0.131.0**.
+
+### Notre-Dame et le parvis (#752)
+
+`outils/blender/monuments/notre_dame.py`, au-dessus de `gothique.py`. Emprise de l'IGN ; étages, travées, arcs-boutants et pinacles mesurés sur les photographies
+d'Édouard Baldus.
+
+- **Façade ouest** : trois portails creusés à voussures et statues, **28 rois** (une statue par roi, une colonne entre deux), rose de 9,70 m, Adam, Ève et la
+  Vierge, grande galerie vraiment à jour entre les tours, tours de 69 m à abat-sons. Les rois se comptent depuis la place d'Augustine (`parvis-marche`).
+- **Chimères** de Viollet-le-Duc sur la galerie, au pied des tours, à 47 m. Nombre et place plausibles.
+- **Flèche de 1859** : 96 m, deux étages à jour, coq, et seize statues de cuivre le long des noues.
+- **Nef, transept, chevet** : arcs-boutants d'une seule volée, roses de 13 m au nord et au sud, culées à pinacles, sacristie.
+- **Parvis** : vide au sud, sans statue de Charlemagne (1882). La **maison de pierre** au sud-ouest est celle d'une photographie des années 1880. Au chevet et au
+  sud, promenade plantée ; une construction d'aujourd'hui est ôtée du quai. L'Hôtel-Dieu et la préfecture gardent des façades ordinaires (#754).
+- **Dessin plausible** : détail des statues, des remplages et des tympans, sacristie, nombre d'arbres.
+
+| | Notre-Dame | Règle d'une tour (#719) | Cathédrale de Bordeaux |
+|---|---|---|---|
+| Triangles, détaillé | 18 640 | 12 000 | 23 950 |
+| Triangles, allégé (et silhouette au loin) | 1 490 | 1 500 | 1 102 |
+| Matières | 2 | 2 | 9 |
+
+Le détaillé dépasse la règle, écrite pour une tour de 37 m : l'église fait 128 m de long, et les 28 rois en prennent 2 600 à eux seuls. Elle est rangée case
+par case (`reparti`), donc on n'en dessine jamais plus que ce qu'on voit. **Pire vue** en « basse », 812 × 375, 12 directions par lieu : **107 appels et
+180 k triangles** (104 et 165 k avant), 30 images par seconde (plafond). `q1` passe à 5,44 Mo détaillé et 2,20 Mo allégé. Manifeste **0.132.0**.

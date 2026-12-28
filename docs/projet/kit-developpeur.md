@@ -1804,6 +1804,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   départ, partout où le personnage peut aller, a trouvé deux trous invisibles dans un mur de quai. Il tient en vingt lignes (`tests/paris.test.js`).
 - **Une façade, une texture** (WorldTrip, Paris, #751) : boutiques, étages et comble dans une seule image, étirée à la hauteur de l'immeuble. Un quadrilatère
   par mur et par bande suffit, et chaque morceau de ville coûte un appel de rendu de moins qu'avec une matière par étage.
+- **Un détail dont dépend une question se vérifie depuis la place du joueur** (WorldTrip, Paris, #752) : les 28 rois de Notre-Dame sont comptés par un test, puis
+  regardés à l'écran du téléphone depuis l'endroit où la question est posée. Les voir dans Blender ne prouve rien.
 - **Calculer les trajets avant de modeler** (même ville) : longueur, durée et retours sur ses pas se mesurent dès que le terrain existe
   (`outils/ign/trajets.mjs`), quand déplacer un personnage ne coûte encore rien.
 - **Un monument beau de près sans image de plus** (La Rochelle, #719) : modelez ce qui porte une ombre (baies creusées, corbeaux, cordon), laissez les

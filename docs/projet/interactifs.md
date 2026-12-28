@@ -2019,6 +2019,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Paris, juillet 1880, partie 2/10 (#751) : la ville, ses ponts, ses toits et ses façades** : immeubles à toit de zinc, ponts de 1880 (pont des Arts à neuf
   arches, pont Notre-Dame à cinq), bâtiments récents ôtés ou abaissés, ville au loin jusque dans la brume. Nouveau dans la chaîne : `immeubles`, `style` des
   ponts, `horizon`. Poids avant les monuments : 104 appels et 165 k triangles au pire en « basse ». Manifeste 0.131.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 3/10 (#752) : Notre-Dame et le parvis** : façade aux 28 rois, chimères, flèche de 1859, arcs-boutants, chevet, sacristie ; parvis
+  vide au sud, promenade plantée. Version proche, allégée et silhouette au loin (`paris-lointain.glb`). Pire vue en « basse » : 107 appels et 180 k triangles.
+  Manifeste 0.132.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
