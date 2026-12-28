@@ -33,6 +33,27 @@ mêmes données IGN et même licence que Marseille (extrait `outils/ign/nantes/e
 [Place de la Petite-Hollande](https://fr.wikipedia.org/wiki/Place_de_la_Petite-Hollande) (#660). Gares, navires, réverbères, marchandises et
 rive sud : dessinés pour le jeu, d'après la carte pour leur place, sans modèle ni image de tiers.
 
+**Grande scène « La Rochelle vers 1880 »** (`outils/blender/la-rochelle.py`, modèles et terrains de `ressources/`, publiés hors Git, #717) :
+mêmes données IGN et même licence que Marseille (extrait `outils/ign/la-rochelle/extrait.json`, rues `voies.json`). Rives du port, chenal et
+bassins d'après le plan général du port de mai 1873 (16FI 70, Archives municipales et communautaires de La Rochelle) ; côte de la baie et
+digue d'après la carte de l'état-major (IGN) : référence seulement, aucune image copiée. Vase, hauteur des bassins et terres au loin :
+dessin plausible, marqué `provisoire` dans `outils/ign/la-rochelle/1880.json`. Rempart du Gabut et église Saint-Jean-du-Pérot (#718,
+`outils/blender/monuments/rempart_du_gabut.py`, `eglise_saint_jean_du_perot.py`) : dessinés pour le jeu, d'après le même plan, une gravure de 1868
+(16FI 16), une photographie de 1884 (34FI 3514) et les notices IA17000002, PA00104878 et PA00105306 de la base Mérimée : référence
+seulement, aucune image copiée. Tour Saint-Nicolas (#719, `tour_saint_nicolas.py`, `pierre_usee.py`) : dessinée par script d'après les
+photographies 34FI 3513 et 34FI 3514, la même gravure, l'article [Tour Saint-Nicolas](https://fr.wikipedia.org/wiki/Tour_Saint-Nicolas)
+(CC BY-SA 4.0, faits seulement) et des photographies de Wikimedia Commons, **regardées** pour les proportions, aucune copiée.
+Tours de la Chaîne et de la Lanterne, Grosse Horloge (#720, `tour_de_la_chaine.py`, `tour_de_la_lanterne.py`, `grosse_horloge.py`) : dessinées par
+script d'après les mêmes images d'archives, le dessin de Lancelot publié en 1873 (17FI 43), le « Front sur la mer, état actuel » de Juste Lisch, la coupe
+de la Lanterne par Viollet-le-Duc, et des photographies de Wikimedia Commons, **regardées** pour les proportions, aucune copiée.
+Hôtel de ville, hôtel Fleuriau, Bourse, temple et cathédrale (#721, `hotel_de_ville_renaissance.py`, `hotel_fleuriau.py`, `hotel_de_la_bourse.py`,
+`temple_saint_michel.py`, `cathedrale_classique.py`, `facades.py`) : dessinés par script sur les emprises de l'IGN ; images **regardées** seulement,
+aucune copiée ni distribuée. Titre, auteur, lien et licence de chacune : `sources` de `outils/ign/la-rochelle/1880.json`.
+Arcades des rues (#722, `galerie_arcades.py`) : dessinées par script d'après Couneau (*La Rochelle disparue*, 1904) et des photographies de Wikimedia
+Commons, regardées seulement. Noms des rues : ouvrages du domaine public cités dans le même fichier.
+Bateaux échoués, feux d'alignement, piles de bois et filets (#723, `port.py`, `feu_d_alignement.py`) : dessinés par script (CC0 ci-dessus), d'après les images
+d'archives déjà citées, regardées seulement.
+
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour
 l'ordonnance et les proportions, aucune n'est copiée ni distribuée. Sources :
@@ -313,7 +334,7 @@ Les monuments faits à la main (`outils/blender/monuments/`, #490) sont dessiné
 tierce. Les tracés marqués `provisoire` sont simplifiés (îlots tirés à graine fixe le long d'une rue) et restent à valider par
 le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
 
-**Humains réalistes** (`ressources/modeles/personnage.glb`, `homme.glb`, `femme.glb`, `ancien.glb` et `compagnon.glb`, publiés hors Git, construit par
+**Humains réalistes** (`ressources/modeles/personnage.glb`, `homme.glb`, `femme.glb`, `femme1880.glb` (robe dessinée par `outils/blender/robe.py`, #728 ; ressources du même pack), `ancien.glb` et `compagnon.glb`, publiés hors Git, construit par
 `outils/blender/humains.py` et `outils/blender/mocap.py`, #519) :
 
 - générés avec **MakeHuman / MPFB 2.0.18** (extension de Blender, http://static.makehumancommunity.org/mpfb.html) :

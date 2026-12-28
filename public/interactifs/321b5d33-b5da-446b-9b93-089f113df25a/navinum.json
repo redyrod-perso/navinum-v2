@@ -8,18 +8,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.116.0",
+  "version": "0.128.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
     {
-      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux et de Nantes : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
+      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux, de Nantes et de La Rochelle : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
       "auteur": "IGN",
       "source": "https://geoservices.ign.fr/",
       "licence": "Licence Ouverte Etalab 2.0",
-      "modifications": "Données retouchées pour retrouver les trois villes vers 1880."
+      "modifications": "Données retouchées pour retrouver les quatre villes vers 1880."
     },
     {
       "titre": "Personnages : corps, visages, coiffures et vêtements (MakeHuman)",
@@ -64,6 +64,10 @@
     {
       "type": "monuments.decouverts.nantes",
       "description": "Tous les monuments de Nantes au niveau joué découverts (#667). Même payload que monuments.decouverts."
+    },
+    {
+      "type": "monuments.decouverts.la-rochelle",
+      "description": "Tous les monuments de La Rochelle au niveau joué découverts (#724). Même payload que monuments.decouverts."
     }
   ],
   "gamification": {
@@ -130,6 +134,16 @@
           "si": "difficulte == 'explorateur'"
         },
         {
+          "medaille": "Premiers pas à La Rochelle",
+          "evenement": "monuments.decouverts.la-rochelle",
+          "si": "difficulte == 'decouverte'"
+        },
+        {
+          "medaille": "La Rochelle 1880",
+          "evenement": "monuments.decouverts.la-rochelle",
+          "si": "difficulte == 'explorateur'"
+        },
+        {
           "medaille": "En équipe",
           "evenement": "mission.terminee",
           "si": "termine and joueurs > 1"
@@ -186,6 +200,18 @@
         "libelle": "Nantes 1880",
         "description": "Tous les monuments de Nantes vers 1880 dans le carnet de voyage.",
         "condition": "Niveau 2 · Toute la ville : approche-toi des 10 monuments de Nantes vers 1880.",
+        "unique": true
+      },
+      {
+        "libelle": "Premiers pas à La Rochelle",
+        "description": "Tes trois premiers monuments de La Rochelle sont dans ton carnet.",
+        "condition": "Niveau 1 · Premiers pas : approche-toi des 3 monuments du port.",
+        "unique": true
+      },
+      {
+        "libelle": "La Rochelle 1880",
+        "description": "Tous les monuments de La Rochelle vers 1880 dans le carnet de voyage.",
+        "condition": "Niveau 2 · Toute la ville : approche-toi des 8 monuments de La Rochelle vers 1880.",
         "unique": true
       },
       {
@@ -253,8 +279,8 @@
             "duree": "environ 15 à 20 min",
             "details": [
               "Carte : le cœur du port et ses abords, ouverts dès le départ",
-              "Missions : 2, de 2 étapes chacune, 3 indices par étape",
-              "Monuments : 4 pages du carnet",
+              "Missions : 2, de 2 à 4 étapes, 3 indices par étape",
+              "Monuments : 3 ou 4 pages du carnet",
               "Médaille : les premiers pas dans la ville"
             ]
           },
@@ -397,6 +423,60 @@
               }
             }
           },
+          "la-rochelle": {
+            "sousTitre": "vers 1880",
+            "texte": "La mer est partie, et les bateaux dorment sur la vase, entre deux grosses tours. Juste à côté, un bassin reste plein d'eau. Comment est-ce possible ?\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/la-rochelle-vieux-port.webp",
+              "texteAlternatif": "Les deux tours et les bateaux couchés sur la vase, vus du quai Duperré"
+            },
+            "etapes": [
+              {
+                "titre": "Le bateau de Mathurin",
+                "texte": "Mathurin, le pêcheur, attend le retour de la mer : aide-le à comprendre son port. Armand, le pilote, cherche où bâtir celui de demain.",
+                "image": {
+                  "fichier": "fiche/la-rochelle-mathurin.webp",
+                  "texteAlternatif": "Mathurin devant son bateau couché"
+                },
+                "niveau": "decouverte"
+              },
+              {
+                "titre": "L'hôtel de ville",
+                "texte": "Samuel te raconte un siège de plus d'un an, et une légende à vérifier. Devant une belle maison, Adèle t'explique d'où venait l'argent de ses murs.",
+                "image": {
+                  "fichier": "fiche/la-rochelle-hotel-de-ville.webp",
+                  "texteAlternatif": "L'hôtel de ville et son mur crénelé"
+                },
+                "niveau": "explorateur",
+                "apres": "decouverte"
+              }
+            ],
+            "arrivee": {
+              "titre": "Ton carnet complet",
+              "texte": "Huit monuments, des tours du port à l'hôtel Fleuriau, et la médaille « La Rochelle 1880 ».",
+              "niveau": "explorateur",
+              "image": {
+                "fichier": "fiche/la-rochelle-arrivee.webp",
+                "texteAlternatif": "Les deux tours du port, vues du cours Richard"
+              }
+            },
+            "niveaux": {
+              "decouverte": {
+                "texte": "Autour du vieux port, avec un pêcheur et un pilote.",
+                "image": {
+                  "fichier": "fiche/la-rochelle-mathurin.webp",
+                  "texteAlternatif": "Mathurin devant son bateau couché"
+                }
+              },
+              "explorateur": {
+                "texte": "Des trois tours aux rues à arcades, jusqu'à l'hôtel Fleuriau.",
+                "image": {
+                  "fichier": "fiche/la-rochelle-hotel-de-ville.webp",
+                  "texteAlternatif": "L'hôtel de ville et son mur crénelé"
+                }
+              }
+            }
+          },
           "nantes": {
             "sousTitre": "vers 1880",
             "texte": "La Loire se partage en plusieurs bras, et l'eau passe au milieu de la ville. Sur les quais, un drôle de tramway avance sans chevaux et sans fumée.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
@@ -454,6 +534,11 @@
           "fichier": "bordeaux-carte-2c29ba7e.webp",
           "taille": 477134,
           "sha256": "2c29ba7ea1e0a771fbc72c680255300eb9c82611dd2692382ec67018653f319c"
+        },
+        "images/la-rochelle-carte.webp": {
+          "fichier": "la-rochelle-carte-deb361be.webp",
+          "taille": 237126,
+          "sha256": "deb361be5313d3148f5901c7a65fa009e508cde82ca2d71ac9ee6fce4cb12d2f"
         },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-216ee97a.webp",
@@ -555,10 +640,35 @@
           "taille": 827224,
           "sha256": "b144de86fceb62b00a7b1766d22f9179e0b7c765d5de1b2dee8dff8b80db7b63"
         },
+        "modeles/femme1880.glb": {
+          "fichier": "femme1880-b69ff360.glb",
+          "taille": 807348,
+          "sha256": "b69ff3602878d41ccf1b36769255f5eebacd5a2c8eea4a87e6b97fa63bd960b7"
+        },
         "modeles/homme.glb": {
           "fichier": "homme-1774dda8.glb",
           "taille": 831208,
           "sha256": "1774dda81d78d95eb2471cab7c34ac6fa334445a63097c93e8f0b011bdc45f85"
+        },
+        "modeles/la-rochelle-q1-allege.glb": {
+          "fichier": "la-rochelle-q1-allege-8b56ed01.glb",
+          "taille": 1676116,
+          "sha256": "8b56ed017912088b907780dae3aa26d65ffb29a32877790e3e38ad55911c7933"
+        },
+        "modeles/la-rochelle-q1.glb": {
+          "fichier": "la-rochelle-q1-bd2a8e03.glb",
+          "taille": 6410796,
+          "sha256": "bd2a8e030aa8caf90236414d7f2ba0f0c110260017bb1c186a4bda7fdf194216"
+        },
+        "modeles/la-rochelle-q2-allege.glb": {
+          "fichier": "la-rochelle-q2-allege-cd174f4f.glb",
+          "taille": 1952524,
+          "sha256": "cd174f4f7b8e6e186a3e89b2964b7b0f741122883a66c8cf81912dbe5dbf4b1c"
+        },
+        "modeles/la-rochelle-q2.glb": {
+          "fichier": "la-rochelle-q2-384b2c90.glb",
+          "taille": 7979460,
+          "sha256": "384b2c90f1935ee68df9f49f2b820b5fdbd9e6cbab1ecf95fbbca166dd3213e2"
         },
         "modeles/marseille-lointain.glb": {
           "fichier": "marseille-lointain-b924e31d.glb",
@@ -675,6 +785,16 @@
           "taille": 30198,
           "sha256": "177003f87059c749e05e81e537e62262e700753af948ae6e02490b8a04195366"
         },
+        "terrains/la-rochelle-q1.bin": {
+          "fichier": "la-rochelle-q1-7786fcb1.bin",
+          "taille": 38664,
+          "sha256": "7786fcb1bef1c955b84eeab594a97e8e8d313d8bd80638b94d7630314c3c6165"
+        },
+        "terrains/la-rochelle-q2.bin": {
+          "fichier": "la-rochelle-q2-fa1c46c3.bin",
+          "taille": 51477,
+          "sha256": "fa1c46c36ef56392d3e955f7a371348b8c8c6bbbe394141e855dc0bb474ca1c9"
+        },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",
           "taille": 147123,
@@ -737,6 +857,7 @@
                 "marche",
                 "village",
                 "bordeaux",
+                "la-rochelle",
                 "nantes"
               ],
               "options": {
@@ -745,6 +866,7 @@
                   "Le marché",
                   "Le village côtier",
                   "Bordeaux, le port de la Lune",
+                  "La Rochelle vers 1880",
                   "Nantes, la ville au milieu de l'eau"
                 ]
               },
@@ -858,6 +980,20 @@
                     "bordeaux/marche-des-capucins",
                     "bordeaux/etal-de-louise",
                     "bordeaux/grosse-cloche",
+                    "la-rochelle/quai-duperre",
+                    "la-rochelle/pied-de-la-grosse-horloge",
+                    "la-rochelle/carte-des-fonds",
+                    "la-rochelle/ecluse-du-bassin",
+                    "la-rochelle/registre-des-marees",
+                    "la-rochelle/filet-de-peche",
+                    "la-rochelle/cours-richard",
+                    "la-rochelle/hotel-de-ville",
+                    "la-rochelle/hotel-fleuriau",
+                    "la-rochelle/recit-du-siege",
+                    "la-rochelle/liste-des-navires",
+                    "la-rochelle/quai-duperre-est",
+                    "la-rochelle/cours-richard-haut",
+                    "la-rochelle/cours-richard-milieu",
                     "nantes/place-du-commerce",
                     "nantes/devant-la-bourse",
                     "nantes/quai-amont",
@@ -934,6 +1070,20 @@
                       "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                       "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                       "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                      "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                      "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                      "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                      "La Rochelle vers 1880 · devant les portes du bassin à flot",
+                      "La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                      "La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                      "La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                      "La Rochelle vers 1880 · devant l'hôtel de ville",
+                      "La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                      "La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                      "La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                      "La Rochelle vers 1880 · au bout du quai Duperré",
+                      "La Rochelle vers 1880 · en haut du cours Richard",
+                      "La Rochelle vers 1880 · au milieu du cours Richard",
                       "Nantes, la ville au milieu de l'eau · place du Commerce",
                       "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                       "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
@@ -1189,6 +1339,20 @@
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
                       "bordeaux/grosse-cloche",
+                      "la-rochelle/quai-duperre",
+                      "la-rochelle/pied-de-la-grosse-horloge",
+                      "la-rochelle/carte-des-fonds",
+                      "la-rochelle/ecluse-du-bassin",
+                      "la-rochelle/registre-des-marees",
+                      "la-rochelle/filet-de-peche",
+                      "la-rochelle/cours-richard",
+                      "la-rochelle/hotel-de-ville",
+                      "la-rochelle/hotel-fleuriau",
+                      "la-rochelle/recit-du-siege",
+                      "la-rochelle/liste-des-navires",
+                      "la-rochelle/quai-duperre-est",
+                      "la-rochelle/cours-richard-haut",
+                      "la-rochelle/cours-richard-milieu",
                       "nantes/place-du-commerce",
                       "nantes/devant-la-bourse",
                       "nantes/quai-amont",
@@ -1264,6 +1428,20 @@
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                         "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                        "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                        "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                        "La Rochelle vers 1880 · devant les portes du bassin à flot",
+                        "La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                        "La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                        "La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                        "La Rochelle vers 1880 · devant l'hôtel de ville",
+                        "La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                        "La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                        "La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                        "La Rochelle vers 1880 · au bout du quai Duperré",
+                        "La Rochelle vers 1880 · en haut du cours Richard",
+                        "La Rochelle vers 1880 · au milieu du cours Richard",
                         "Nantes, la ville au milieu de l'eau · place du Commerce",
                         "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                         "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
@@ -1327,6 +1505,8 @@
                       "jardiniere",
                       "poissonniere",
                       "marchande1880",
+                      "ouvriere1880",
+                      "dame1880",
                       "passeur",
                       "officier",
                       "restaurateur",
@@ -1340,8 +1520,10 @@
                         "Gilet brun, cheveux blancs",
                         "T-shirt rouge, cheveux noirs",
                         "T-shirt vert, cheveux roux",
-                        "1880 : poissonnière (foulard, tablier blanc)",
-                        "1880 : marchande (foulard, tablier bleu)",
+                        "1880 : poissonnière (robe, foulard, tablier blanc)",
+                        "1880 : marchande (robe, foulard, tablier bleu)",
+                        "1880 : ouvrière (robe grise, coiffe blanche, tablier)",
+                        "1880 : institutrice, dame (robe prune, châle, chapeau)",
                         "1880 : marin (vareuse bleue, casquette)",
                         "1880 : officier de santé (redingote noire, chapeau)",
                         "1880 : restaurateur (veste blanche, tablier)",
@@ -1462,6 +1644,20 @@
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
                       "bordeaux/grosse-cloche",
+                      "la-rochelle/quai-duperre",
+                      "la-rochelle/pied-de-la-grosse-horloge",
+                      "la-rochelle/carte-des-fonds",
+                      "la-rochelle/ecluse-du-bassin",
+                      "la-rochelle/registre-des-marees",
+                      "la-rochelle/filet-de-peche",
+                      "la-rochelle/cours-richard",
+                      "la-rochelle/hotel-de-ville",
+                      "la-rochelle/hotel-fleuriau",
+                      "la-rochelle/recit-du-siege",
+                      "la-rochelle/liste-des-navires",
+                      "la-rochelle/quai-duperre-est",
+                      "la-rochelle/cours-richard-haut",
+                      "la-rochelle/cours-richard-milieu",
                       "nantes/place-du-commerce",
                       "nantes/devant-la-bourse",
                       "nantes/quai-amont",
@@ -1535,6 +1731,20 @@
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                         "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                        "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                        "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                        "La Rochelle vers 1880 · devant les portes du bassin à flot",
+                        "La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                        "La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                        "La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                        "La Rochelle vers 1880 · devant l'hôtel de ville",
+                        "La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                        "La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                        "La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                        "La Rochelle vers 1880 · au bout du quai Duperré",
+                        "La Rochelle vers 1880 · en haut du cours Richard",
+                        "La Rochelle vers 1880 · au milieu du cours Richard",
                         "Nantes, la ville au milieu de l'eau · place du Commerce",
                         "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                         "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
@@ -1726,6 +1936,20 @@
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
                       "bordeaux/grosse-cloche",
+                      "la-rochelle/quai-duperre",
+                      "la-rochelle/pied-de-la-grosse-horloge",
+                      "la-rochelle/carte-des-fonds",
+                      "la-rochelle/ecluse-du-bassin",
+                      "la-rochelle/registre-des-marees",
+                      "la-rochelle/filet-de-peche",
+                      "la-rochelle/cours-richard",
+                      "la-rochelle/hotel-de-ville",
+                      "la-rochelle/hotel-fleuriau",
+                      "la-rochelle/recit-du-siege",
+                      "la-rochelle/liste-des-navires",
+                      "la-rochelle/quai-duperre-est",
+                      "la-rochelle/cours-richard-haut",
+                      "la-rochelle/cours-richard-milieu",
                       "nantes/place-du-commerce",
                       "nantes/devant-la-bourse",
                       "nantes/quai-amont",
@@ -1801,6 +2025,20 @@
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                         "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                        "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                        "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                        "La Rochelle vers 1880 · devant les portes du bassin à flot",
+                        "La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                        "La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                        "La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                        "La Rochelle vers 1880 · devant l'hôtel de ville",
+                        "La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                        "La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                        "La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                        "La Rochelle vers 1880 · au bout du quai Duperré",
+                        "La Rochelle vers 1880 · en haut du cours Richard",
+                        "La Rochelle vers 1880 · au milieu du cours Richard",
                         "Nantes, la ville au milieu de l'eau · place du Commerce",
                         "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                         "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
@@ -1840,6 +2078,21 @@
                         ]
                       }
                     }
+                  },
+                  "ton": {
+                    "title": "Ton",
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "sobre"
+                    ],
+                    "options": {
+                      "enum_titles": [
+                        "Habituel",
+                        "Sobre : un sujet grave"
+                      ]
+                    },
+                    "description": "Sobre : le compagnon ne saute pas, ne danse pas et ne plaisante pas pendant cette mission."
                   },
                   "titre": {
                     "title": "Titre",
@@ -1963,6 +2216,20 @@
                             "bordeaux/marche-des-capucins",
                             "bordeaux/etal-de-louise",
                             "bordeaux/grosse-cloche",
+                            "la-rochelle/quai-duperre",
+                            "la-rochelle/pied-de-la-grosse-horloge",
+                            "la-rochelle/carte-des-fonds",
+                            "la-rochelle/ecluse-du-bassin",
+                            "la-rochelle/registre-des-marees",
+                            "la-rochelle/filet-de-peche",
+                            "la-rochelle/cours-richard",
+                            "la-rochelle/hotel-de-ville",
+                            "la-rochelle/hotel-fleuriau",
+                            "la-rochelle/recit-du-siege",
+                            "la-rochelle/liste-des-navires",
+                            "la-rochelle/quai-duperre-est",
+                            "la-rochelle/cours-richard-haut",
+                            "la-rochelle/cours-richard-milieu",
                             "nantes/place-du-commerce",
                             "nantes/devant-la-bourse",
                             "nantes/quai-amont",
@@ -2040,6 +2307,20 @@
                               "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                               "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                               "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                              "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                              "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                              "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                              "La Rochelle vers 1880 · devant les portes du bassin à flot",
+                              "La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                              "La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                              "La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                              "La Rochelle vers 1880 · devant l'hôtel de ville",
+                              "La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                              "La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                              "La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                              "La Rochelle vers 1880 · au bout du quai Duperré",
+                              "La Rochelle vers 1880 · en haut du cours Richard",
+                              "La Rochelle vers 1880 · au milieu du cours Richard",
                               "Nantes, la ville au milieu de l'eau · place du Commerce",
                               "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                               "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
@@ -2123,6 +2404,20 @@
                             "bordeaux/marche-des-capucins",
                             "bordeaux/etal-de-louise",
                             "bordeaux/grosse-cloche",
+                            "la-rochelle/quai-duperre",
+                            "la-rochelle/pied-de-la-grosse-horloge",
+                            "la-rochelle/carte-des-fonds",
+                            "la-rochelle/ecluse-du-bassin",
+                            "la-rochelle/registre-des-marees",
+                            "la-rochelle/filet-de-peche",
+                            "la-rochelle/cours-richard",
+                            "la-rochelle/hotel-de-ville",
+                            "la-rochelle/hotel-fleuriau",
+                            "la-rochelle/recit-du-siege",
+                            "la-rochelle/liste-des-navires",
+                            "la-rochelle/quai-duperre-est",
+                            "la-rochelle/cours-richard-haut",
+                            "la-rochelle/cours-richard-milieu",
                             "nantes/place-du-commerce",
                             "nantes/devant-la-bourse",
                             "nantes/quai-amont",
@@ -2200,6 +2495,20 @@
                               "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                               "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                               "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                              "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                              "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                              "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                              "La Rochelle vers 1880 · devant les portes du bassin à flot",
+                              "La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                              "La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                              "La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                              "La Rochelle vers 1880 · devant l'hôtel de ville",
+                              "La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                              "La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                              "La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                              "La Rochelle vers 1880 · au bout du quai Duperré",
+                              "La Rochelle vers 1880 · en haut du cours Richard",
+                              "La Rochelle vers 1880 · au milieu du cours Richard",
                               "Nantes, la ville au milieu de l'eau · place du Commerce",
                               "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                               "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
@@ -2262,6 +2571,18 @@
                             "bordeaux/gare-d-orleans",
                             "bordeaux/place-du-pont",
                             "bordeaux/saint-andre",
+                            "la-rochelle/quai-duperre",
+                            "la-rochelle/grosse-horloge",
+                            "la-rochelle/cours-richard",
+                            "la-rochelle/tour-de-la-chaine",
+                            "la-rochelle/tour-de-la-lanterne",
+                            "la-rochelle/tour-saint-nicolas",
+                            "la-rochelle/bassin-a-flot",
+                            "la-rochelle/bourse",
+                            "la-rochelle/hotel-de-ville",
+                            "la-rochelle/temple",
+                            "la-rochelle/hotel-fleuriau",
+                            "la-rochelle/cathedrale",
                             "nantes/commerce",
                             "nantes/bourse",
                             "nantes/petite-hollande",
@@ -2310,6 +2631,18 @@
                               "Bordeaux, le port de la Lune · Gare d’Orléans",
                               "Bordeaux, le port de la Lune · Place du Pont",
                               "Bordeaux, le port de la Lune · Cathédrale Saint-André",
+                              "La Rochelle vers 1880 · Quai Duperré",
+                              "La Rochelle vers 1880 · Grosse Horloge",
+                              "La Rochelle vers 1880 · Cours Richard",
+                              "La Rochelle vers 1880 · Tour de la Chaîne",
+                              "La Rochelle vers 1880 · Tour de la Lanterne",
+                              "La Rochelle vers 1880 · Tour Saint-Nicolas",
+                              "La Rochelle vers 1880 · Bassin à flot",
+                              "La Rochelle vers 1880 · Hôtel de la Bourse",
+                              "La Rochelle vers 1880 · Hôtel de ville",
+                              "La Rochelle vers 1880 · Temple",
+                              "La Rochelle vers 1880 · Hôtel Fleuriau",
+                              "La Rochelle vers 1880 · Cathédrale",
                               "Nantes, la ville au milieu de l'eau · Place du Commerce",
                               "Nantes, la ville au milieu de l'eau · Place de la Bourse",
                               "Nantes, la ville au milieu de l'eau · Petite-Hollande",
@@ -2448,6 +2781,20 @@
                                   "bordeaux/marche-des-capucins",
                                   "bordeaux/etal-de-louise",
                                   "bordeaux/grosse-cloche",
+                                  "la-rochelle/quai-duperre",
+                                  "la-rochelle/pied-de-la-grosse-horloge",
+                                  "la-rochelle/carte-des-fonds",
+                                  "la-rochelle/ecluse-du-bassin",
+                                  "la-rochelle/registre-des-marees",
+                                  "la-rochelle/filet-de-peche",
+                                  "la-rochelle/cours-richard",
+                                  "la-rochelle/hotel-de-ville",
+                                  "la-rochelle/hotel-fleuriau",
+                                  "la-rochelle/recit-du-siege",
+                                  "la-rochelle/liste-des-navires",
+                                  "la-rochelle/quai-duperre-est",
+                                  "la-rochelle/cours-richard-haut",
+                                  "la-rochelle/cours-richard-milieu",
                                   "nantes/place-du-commerce",
                                   "nantes/devant-la-bourse",
                                   "nantes/quai-amont",
@@ -2521,6 +2868,20 @@
                                     "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                                     "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                                     "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                                    "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                                    "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                                    "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                                    "La Rochelle vers 1880 · devant les portes du bassin à flot",
+                                    "La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                                    "La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                                    "La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                                    "La Rochelle vers 1880 · devant l'hôtel de ville",
+                                    "La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                                    "La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                                    "La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                                    "La Rochelle vers 1880 · au bout du quai Duperré",
+                                    "La Rochelle vers 1880 · en haut du cours Richard",
+                                    "La Rochelle vers 1880 · au milieu du cours Richard",
                                     "Nantes, la ville au milieu de l'eau · place du Commerce",
                                     "Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                                     "Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",
@@ -2619,6 +2980,20 @@
                               "bordeaux/marche-des-capucins",
                               "bordeaux/etal-de-louise",
                               "bordeaux/grosse-cloche",
+                              "la-rochelle/quai-duperre",
+                              "la-rochelle/pied-de-la-grosse-horloge",
+                              "la-rochelle/carte-des-fonds",
+                              "la-rochelle/ecluse-du-bassin",
+                              "la-rochelle/registre-des-marees",
+                              "la-rochelle/filet-de-peche",
+                              "la-rochelle/cours-richard",
+                              "la-rochelle/hotel-de-ville",
+                              "la-rochelle/hotel-fleuriau",
+                              "la-rochelle/recit-du-siege",
+                              "la-rochelle/liste-des-navires",
+                              "la-rochelle/quai-duperre-est",
+                              "la-rochelle/cours-richard-haut",
+                              "la-rochelle/cours-richard-milieu",
                               "nantes/place-du-commerce",
                               "nantes/devant-la-bourse",
                               "nantes/quai-amont",
@@ -2696,6 +3071,20 @@
                                 "Objet : Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                                 "Objet : Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                                 "Objet : Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                                "Objet : La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
+                                "Objet : La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
+                                "Objet : La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
+                                "Objet : La Rochelle vers 1880 · devant les portes du bassin à flot",
+                                "Objet : La Rochelle vers 1880 · près des portes du bassin à flot, de l'autre côté du passage",
+                                "Objet : La Rochelle vers 1880 · au milieu du cours Richard, sous les arbres",
+                                "Objet : La Rochelle vers 1880 · au bout du cours Richard, vers les tours",
+                                "Objet : La Rochelle vers 1880 · devant l'hôtel de ville",
+                                "Objet : La Rochelle vers 1880 · devant l'hôtel Fleuriau",
+                                "Objet : La Rochelle vers 1880 · devant le temple, rue Saint-Michel",
+                                "Objet : La Rochelle vers 1880 · rue du Palais, près de l'entrée de l'hôtel de la Bourse",
+                                "Objet : La Rochelle vers 1880 · au bout du quai Duperré",
+                                "Objet : La Rochelle vers 1880 · en haut du cours Richard",
+                                "Objet : La Rochelle vers 1880 · au milieu du cours Richard",
                                 "Objet : Nantes, la ville au milieu de l'eau · place du Commerce",
                                 "Objet : Nantes, la ville au milieu de l'eau · devant le palais de la Bourse",
                                 "Objet : Nantes, la ville au milieu de l'eau · sur le quai, en allant vers l'Erdre",

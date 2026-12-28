@@ -4,29 +4,34 @@
  * l'affichage. L'avant est vers +z, comme le personnage.
  *
  * Coût réduit : une forme est dessinée une fois (tout le véhicule en un maillage, ses couleurs dans les sommets), et chaque
- * véhicule en est une instance ; de même les jambes du cheval, les roues, l'ombre et l'homme de conduite.
+ * véhicule en est une instance ; de même le cheval et ses jambes, les roues, l'ombre et l'homme de conduite. Fiacres, charrettes,
+ * chevaux et roues (src/scene/attelage.js, #730) ont une version simple pour le loin, que chaque instance choisit selon sa distance.
  *
  * Dessins plausibles, pas des relevés (#549) : aucun texte du jeu ne doit les présenter comme des faits.
  */
 import { FORMES_CIRCUIT } from '../logique/vie.js';
 import { creerFigurants, colorer } from './figurants.js';
-import { HANCHE, JAMBES, creerOutils, piecesCheval, piecesJambe } from './vehicule.js';
+import {
+    JAMBES, ROUES_CALECHE, ROUES_CHARRETTE, formesCaleche, formesCharrette, formesCheval, formesJambe, formesRoue, poseCheval,
+} from './attelage.js';
+import { creerOutils, poserJambes, rvb } from './vehicule.js';
 
-/** Amplitude (rad) du mouvement des jambes, par forme : le trot du fiacre, le pas de la charrette. */
-const BALANCEMENT = { fiacre: 0.48, charrette: 0.3 };
+/** Allure du cheval, par forme : le trot du fiacre, le pas de la charrette (src/scene/attelage.js). */
+const ALLURE = { fiacre: 'trot', charrette: 'pas' };
 /** Au-delà de cette distance (m) de la caméra, jambes et roues ne bougent plus : on ne les distingue pas. */
 export const PORTEE_ANIMATION = 70;
 
 /** Teintes par défaut (RVB 0-255) ; `couleurs` du plan de la scène les remplace. */
 const TEINTES = {
     fiacre: [38, 40, 48], fiacreCapote: [24, 24, 26], charrette: [128, 98, 66], roue: [92, 66, 42], fer: [44, 42, 42], cheval: [120, 82, 54],
-    crin: [38, 30, 26], barrique: [122, 86, 54], coqueGabare: [74, 58, 43], pont: [150, 118, 82], voile: [214, 200, 172], coqueVoilier: [52, 50, 54], mat: [109, 85, 59],
+    crin: [38, 30, 26], cuir: [40, 30, 24], banquette: [104, 62, 42], barrique: [122, 86, 54], coqueGabare: [74, 58, 43], pont: [150, 118, 82], voile: [214, 200, 172], coqueVoilier: [52, 50, 54], mat: [109, 85, 59],
     coquePlate: [66, 54, 44], sac: [190, 172, 136],
 };
 
 /**
  * Prépare les formes `noms` (clés de FORMES_CIRCUIT). `couleurs` : celles du plan ; `figurants` : { modeles, lineaire,
- * babylon } (figurants.js). Rend { creer(forme, nom) → { noeud, animer(metres) }, avec des instances }.
+ * babylon } (figurants.js). Rend { creer(forme, nom) → { noeud, animer(metres) }, avec des instances, regler(distance) : là où
+ * commence la version simple (m) }.
  */
 export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
     const { lineaire, babylon } = figurants;
@@ -63,77 +68,43 @@ export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
         const { loin } = creerFigurants(scene, [qui], { nom, seulementLoin: true, ...figurants });
         return loin.map(cacher);
     };
-    let roue = null;
-    /** Roue de rayon 1, dans le plan yz : jante à douze pans et trois rayons doubles. */
-    const roueCommune = () => {
-        roue ??= modele([
-            [teinte.fer, Array.from({ length: 12 }, (_, k) => (2 * Math.PI * k) / 12).map((a) => boite('jante', [0.09, 0.54, 0.09], [0, Math.cos(a) * 0.95, Math.sin(a) * 0.95], a + Math.PI / 2))],
-            [teinte.roue, [0, 1, 2].map((k) => boite('rayon', [0.05, 1.86, 0.1], [0, 0, 0], (k * Math.PI) / 3)).concat(boite('moyeu', [0.22, 0.24, 0.24], [0, 0, 0]))],
-        ]);
-        return roue;
-    };
-    let jambe = null;
-    const jambeCommune = () => {
-        if (!jambe) {
-            const p = piecesJambe(outils, 0);
-            jambe = modele([[teinte.cheval, [p.jambe]], [teinte.crin, [p.sabot]]]);
+    /** Forme calculée en deux versions, de près et de loin : `dessiner(fin)`. Une seule fois par nom. */
+    const doubles = new Map();
+    const double = (nom, dessiner) => {
+        if (!doubles.has(nom)) {
+            const [pres, loin] = [true, false].map((fin) => outils.tracer(`${nom}-${fin ? 'detail' : 'loin'}`, dessiner(fin), attelages));
+            pres.addLODLevel(PORTEE_ANIMATION, loin); // jusqu'à regler()
+            doubles.set(nom, { pres: cacher(pres), loin });
         }
-        return jambe;
+        return doubles.get(nom).pres;
     };
+    const attelages = outils.matiere('attelages', lineaire([255, 255, 255]), 0.62);
+    const t = rvb(teinte);
+    const cheval = () => ({
+        corps: double('cheval', (fin) => formesCheval({ robe: t.cheval, crin: t.crin, cuir: t.cuir, fer: t.fer }, fin)),
+        jambes: JAMBES.map(({ devant }) => ['haut', 'bas'].map((part) => double(`cheval-${devant ? 'avant' : 'arriere'}-${part}`,
+            (fin) => formesJambe({ robe: t.cheval, crin: t.crin }, devant, fin)[part]))),
+    });
+    const roueCommune = () => double('roue', (fin) => formesRoue({ bois: t.roue, fer: t.fer }, fin));
+    const desDeuxCotes = (roues) => roues.flatMap(({ x, z, r }) => [{ x: -x, z, r }, { x, z, r }]);
 
     const dessins = {
-        /** Voiture de place fermée à un cheval : caisse, cocher devant, deux roues basses devant, deux hautes derrière. */
-        fiacre() {
-            const cheval = piecesCheval(outils, 0, 2.55);
-            const cotes = [-1, 1];
-            return {
-                corps: modele([
-                    [teinte.fiacre, [
-                        boite('caisse', [1.3, 0.75, 1.5], [0, 0.98, -0.75]),
-                        boite('dos', [1.3, 0.72, 0.1], [0, 1.7, -1.45]), boite('devant', [1.3, 0.3, 0.08], [0, 1.5, -0.04]),
-                        ...cotes.flatMap((s) => [-1.42, -0.72, -0.04].map((z) => boite('montant', [0.07, 0.72, 0.09], [s * 0.62, 1.7, z]))),
-                        boite('siege', [1.0, 0.5, 0.5], [0, 1.1, 0.35]), boite('tablier', [1.0, 0.55, 0.06], [0, 0.95, 0.98], 0.35),
-                        boite('plancher', [0.95, 0.07, 0.75], [0, 0.72, 0.6]),
-                    ]],
-                    [teinte.fiacreCapote, [
-                        boite('toit', [1.42, 0.09, 1.66], [0, 2.1, -0.75]),
-                        ...cotes.flatMap((s) => [-1.07, -0.38].map((z) => boite('vitre', [0.02, 0.6, 0.6], [s * 0.6, 1.72, z]))), // glaces sombres
-                    ]],
-                    [teinte.fer, [
-                        boite('essieu', [1.6, 0.08, 0.08], [0, 0.52, -0.95]), boite('essieu', [1.5, 0.08, 0.08], [0, 0.42, 0.55]),
-                        ...cotes.flatMap((s) => [boite('ressort', [0.06, 0.1, 0.8], [s * 0.5, 0.62, -0.95]), boite('lanterne', [0.12, 0.22, 0.12], [s * 0.72, 1.55, 0.1])]),
-                    ]],
-                    [teinte.roue, cotes.map((s) => boite('brancard', [0.07, 0.07, 2.4], [s * 0.42, 0.93, 1.85], -0.04))],
-                    [teinte.cheval, cheval.robe], [teinte.crin, cheval.crin],
-                ]),
-                homme: homme('cocher', { apparence: FORMES_CIRCUIT.fiacre.homme, pose: 'conduite', x: 0, y: 1.35, z: 0.32, angle: 0 }),
-                roues: cotes.flatMap((s) => [{ x: s * 0.78, z: -0.95, r: 0.52 }, { x: s * 0.72, z: 0.55, r: 0.42 }]),
-                cheval: 2.55,
-                ombre: [1.7, 5.4, 1.1],
-            };
-        },
+        /** Voiture de place à un cheval : calèche à capote relevée, cocher devant. */
+        fiacre: () => ({
+            corps: double('fiacre', (fin) => formesCaleche({ caisse: t.fiacre, capote: t.fiacreCapote, bois: t.roue, fer: t.fer, cuir: t.banquette }, fin)),
+            homme: homme('cocher', { apparence: FORMES_CIRCUIT.fiacre.homme, pose: 'conduite', x: 0, y: 1.35, z: 0.32, angle: 0 }),
+            roues: desDeuxCotes(ROUES_CALECHE),
+            cheval: { z: 2.55, ...cheval() },
+            ombre: [1.7, 5.4, 1.1],
+        }),
         /** Charrette à deux hautes roues, chargée de barriques, au pas ; le charretier assis sur le devant. */
-        charrette() {
-            const cheval = piecesCheval(outils, 0, 2.35);
-            const cotes = [-1, 1];
-            const barrique = (x, y, z) => fuseau('barrique', x, [[y, z - 0.45, 0.24, 0.24], [y, z - 0.2, 0.31, 0.31], [y, z + 0.2, 0.31, 0.31], [y, z + 0.45, 0.24, 0.24]]);
-            return {
-                corps: modele([
-                    [teinte.charrette, [
-                        boite('plateau', [1.3, 0.09, 2.9], [0, 0.98, -0.55]),
-                        ...cotes.flatMap((s) => [boite('ridelle', [0.06, 0.08, 2.8], [s * 0.64, 1.42, -0.6]), boite('longeron', [0.09, 0.1, 5.1], [s * 0.42, 0.9, 0.6]),
-                            ...[-1.9, -1.2, -0.5, 0.2].map((z) => boite('ranchet', [0.05, 0.45, 0.05], [s * 0.64, 1.22, z]))]),
-                    ]],
-                    [teinte.fer, [boite('essieu', [1.75, 0.1, 0.1], [0, 0.72, -0.55])]],
-                    [teinte.barrique, [-1.5, -0.5].flatMap((z) => cotes.map((s) => barrique(s * 0.32, 1.34, z))).concat(barrique(0, 1.85, -1))],
-                    [teinte.cheval, cheval.robe], [teinte.crin, cheval.crin],
-                ]),
-                homme: homme('charretier', { apparence: FORMES_CIRCUIT.charrette.homme, pose: 'conduite', x: 0, y: 1.05, z: 0.5, angle: 0 }),
-                roues: cotes.map((s) => ({ x: s * 0.85, z: -0.55, r: 0.72 })),
-                cheval: 2.35,
-                ombre: [1.8, 5.6, 0.8],
-            };
-        },
+        charrette: () => ({
+            corps: double('charrette', (fin) => formesCharrette({ bois: t.charrette, barrique: t.barrique, fer: t.fer }, fin)),
+            homme: homme('charretier', { apparence: FORMES_CIRCUIT.charrette.homme, pose: 'conduite', x: 0, y: 1.05, z: 0.5, angle: 0 }),
+            roues: desDeuxCotes(ROUES_CHARRETTE),
+            cheval: { z: 2.35, ...cheval() },
+            ombre: [1.8, 5.6, 0.8],
+        }),
         /** Gabare de rivière, 18 m : coque large et basse, un mât, sa voile carrée gonflée, des barriques, un homme à la barre. */
         gabare() {
             const voile = [[9.6, 0], [8, 0.55], [6.2, 0.75], [4.4, 0.6], [3, 0.2]];
@@ -212,11 +183,15 @@ export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
             poser(f.corps, 'corps');
             for (const m of f.homme) poser(m, 'homme');
             if (f.ombreSol) poser(f.ombreSol, 'ombre-sol');
-            const jambes = f.cheval === undefined ? [] : JAMBES.map(({ cote, avant, phase }) => {
-                const j = poser(jambeCommune(), 'jambe');
-                j.position.set(cote, HANCHE, f.cheval + avant);
-                return { j, phase };
-            });
+            const corps = f.cheval && poser(f.cheval.corps, 'cheval');
+            corps?.position.set(0, 0, f.cheval.z);
+            const jambes = f.cheval?.jambes.map((parts) => parts.map((p) => poser(p, 'jambe')));
+            const marcher = (metres, foulee) => {
+                const pose = poseCheval(metres, foulee, ALLURE[forme]);
+                corps.position.y = pose.corps;
+                poserJambes(pose, jambes, 0, f.cheval.z);
+            };
+            if (jambes) marcher(0, 0);
             const roues = (f.roues ?? []).map(({ x, z, r }) => {
                 const m = poser(roueCommune(), 'roue');
                 m.position.set(x, r, z);
@@ -227,11 +202,17 @@ export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
                 noeud,
                 /** Jambes et roues après `metres` parcourus, `foulee` m par cycle des jambes. */
                 animer(metres, foulee) {
-                    const a = foulee > 0 ? BALANCEMENT[forme] * Math.sin((2 * Math.PI * metres) / foulee) : 0;
-                    for (const { j, phase } of jambes) j.rotation.x = a * phase;
+                    if (jambes) marcher(metres, foulee);
                     for (const { m, r } of roues) m.rotation.x = (metres / r) % (2 * Math.PI);
                 },
             };
+        },
+        /** Version simple au-delà de `distance` m de la caméra. */
+        regler(distance) {
+            for (const { pres, loin } of doubles.values()) {
+                pres.removeLODLevel(loin);
+                pres.addLODLevel(distance, loin);
+            }
         },
     };
 }

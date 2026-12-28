@@ -105,7 +105,7 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, aVoirDe, signal
 
 /**
  * Missions d'une destination (`d.missions` de la configuration) → [{ id, destination, index, pnj, titre,
- * introduction, conclusion, etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
+ * introduction, conclusion, sobre? (ton de la mission, #724), etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
  * `points` : les points d'intérêt déjà posés de la destination ; `emplacementDe(valeur)` : l'emplacement de la scène
  * désigné par une valeur de la configuration ; `emplacements` : ceux de la scène ([{ id, x, z }], où chercher) ; `lieux` : lieux de la carte à ce niveau ([{ id, x, z, nom }], à voir) ; `ids` : identifiants déjà pris dans le voyage (complété ici) ;
  * `garder(m)` : la mission est-elle du niveau joué (#573) ? Une mission d'un autre niveau est passée sans changer
@@ -145,6 +145,7 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
             titre: texte(m.titre, 60) || 'Mission',
             introduction: texte(m.introduction, 600),
             conclusion: texte(m.conclusion, 600),
+            ...(m.ton === 'sobre' ? { sobre: true } : {}),
             etapes,
         });
         return null;

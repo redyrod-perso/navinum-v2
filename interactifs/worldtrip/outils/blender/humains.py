@@ -481,7 +481,7 @@ def generer(cle, r):
     mhmat = mhmat_de(chemin(r['costume']['mhclo']))
     diffuse = texture_de(mhmat, 'diffuseTexture')
     normale = texture_de(mhmat, 'normalmapTexture')
-    carte = image_brute(normale, px(512), 'costume-n', couleur=False) if normale else None
+    carte = image_brute(normale, px(512), 'costume-n', couleur=False) if normale and 'robe' not in r else None
     detail = image_detail(diffuse, px(1024), 'costume') if any(p.get('detail') for p in r['costume']['pieces'].values()) else None
     morceaux = separer_par_couleur(pieces.pop('costume'), r['costume']['pieces'], diffuse)
     for nom, obj in morceaux.items():
@@ -516,6 +516,12 @@ def generer(cle, r):
         mat_tablier = matiere('tablier', [238, 234, 222], rugosite=0.9)
         for k in ('vetement', 'pantalon'):
             mettre(coquille(pieces[k], tablier, 0.012, f'tablier-{k}'), mat_tablier)
+
+    # Robe d'époque (#728, outils/blender/robe.py) : jupe et ses os, tablier, châle, coiffes
+    coupe = None
+    if r.get('robe'):
+        import robe
+        coupe = robe.habiller(pieces, armature, r['robe'])
 
     # Lunettes de l'avatar (#519, partie 3) : monture (`lunettes`) et verres teintés (`verres`, lunettes de soleil),
     # dessinées ici devant les yeux, attachées à la tête ; cachées par le jeu sauf si l'avatar les porte
@@ -580,6 +586,10 @@ def generer(cle, r):
     tri_loin = triangles(loin) if loin else None
 
     animations = animer(armature, r.get('gestes', False))
+    if coupe:
+        robe.animer(armature, coupe, animations, r['robe'].get('pas', 1.0))
+        for allure, part in robe.controler(armature, corps, animations).items():
+            animations[allure]['traverse'] = part  # tests/personnages.test.js
     return armature, corps, animations, tri_par_matiere, sommet, tri_loin
 
 

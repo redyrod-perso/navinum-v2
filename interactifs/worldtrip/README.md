@@ -207,8 +207,10 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `ancien` | gilet brun, cheveux blancs |
 | `jeune` | t-shirt rouge, peau foncée, cheveux noirs |
 | `jardiniere` | t-shirt vert, cheveux roux |
-| `poissonniere` | 1880 : foulard, tablier blanc (#493) |
-| `marchande1880` | 1880 : foulard, tablier bleu (#493) |
+| `poissonniere` | 1880 : robe, foulard, tablier blanc (#493, #728) |
+| `marchande1880` | 1880 : robe, foulard, tablier bleu (#493, #728) |
+| `ouvriere1880` | 1880 : robe grise, coiffe blanche, tablier (#728) |
+| `dame1880` | 1880 : robe prune, châle, chapeau (#728) |
 | `passeur` | 1880 : vareuse bleue, casquette (aussi le passeur du ferry-boat) (#493) |
 | `officier` | 1880 : redingote noire, chapeau (#493) |
 | `restaurateur` | 1880 : veste blanche, tablier (#493) |
@@ -414,7 +416,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
 - **Suivre** (`src/logique/compagnon.js`) : depuis #713, il marche **à côté** du joueur (`placeACote()`, « Cadrage » plus bas). Sans place à côté
   (ruelle, mur, coéquipiers), il suit derrière : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
-  sinon `chemin()` de `trajet.js`). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
+  sinon la recherche de `trajet.js`, étalée sur plusieurs images depuis #731). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
   hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
 - **Lou reste à l'écran quand elle guide** (0.116.0, `montrerLeCote()`) : si le chemin n'est pas du côté que regarde la caméra, elle se tient à côté
   du joueur, tournée vers le chemin, et dit « C'est à gauche ! » ; il se tourne, elle passe devant. À un coin de rue, elle attend avant de
@@ -526,7 +528,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (`reculLibre()`) ne testent que les obstacles des cases voisines, plus la mer (sans emprise, toujours testée). Une
   liste sans grille donne le même résultat, plus lentement (petites scènes, listes filtrées).
 - **Trajets** : `chemin()` cherche dans la boîte qui englobe le départ et la cible, élargie de `DETOUR` (40 m), avec
-  une file de priorité en tas ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
+  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (240 m, #724 : un bassin à contourner), sauf si des murs l'ont arrêté de tous côtés (#731) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
 - **Lieux proches** limités à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
   le trajet est calculé par le monde (`cheminVers()`), donc avec les bâtiments et la mer des terrains.
 - **Bornes** : `LIMITES` de `voyage.js` passent à 16 PNJ et 24 objets (grande scène) ; mémoire du pire cas (3
@@ -737,8 +739,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Passeur** : un PNJ à chaque quai (en gilet brun, marin de 1880 depuis #493) (point d'intérêt « ferry », obstacle comme un PNJ, repère, « Autour de
   moi »), bouton **« Monter à bord · Le passeur du ferry-boat »**. Son panneau dit où va le bateau, combien de temps, son
   histoire, puis « Monter à bord ». **Retour** : le passeur d'en face ramène.
-- **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (boîtes : coque, pont, tendelet à l'avant sur
-  quatre montants) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
+- **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (redessiné depuis #729, tendelet à l'avant) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
   entre deux), le personnage à l'arrière et Lou à côté ; la caméra reste celle du joueur (il peut la tourner). Bandeau
   « Vers … · 26 s » et bouton **« Passer »** (44 px, focus dessus au départ ; accéléré depuis #676) ; **E ou Entrée**
   passent aussi. Pendant la traversée : pas de marche, ni carte agrandie ni voyage rapide. À l'arrivée, le personnage
@@ -820,7 +821,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 ## Lot 7, partie 8/8 : vie de la ville (#494)
 
 - **Section `vie` du plan** (`src/logique/vie.js`, sans Babylon.js, testé ; affichage dans `src/scene/vie.js`) :
-  `trajets` des passants (polylignes `[[x, z], …]`), `vapeurs` amarrés `{ x, z, angle }`, cercles des `mouettes`
+  `trajets` des passants (polylignes `[[x, z], …]`), `vapeurs` amarrés `{ x, z, angle, hauteur?, echoue? }` (#723 : posé sur la vase), cercles des `mouettes`
   `{ x, z, rayon, hauteur }` ; teintes dans `couleurs` (`vapeur`, `superstructure`, `cheminee`, `fumee`, `mouette`,
   `pavillon`). Une scène sans `vie` (marché, village) n'a rien de tout cela. Tout est fonction du temps : rien n'est
   mémorisé d'une image à l'autre, ni envoyé aux autres joueurs (chacun voit sa propre foule).
@@ -1184,7 +1185,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   réduits : vagues figées.
 - **Ambiances de lumière** (`src/logique/ambiance.js`) déclarées par le plan de la scène (`ambiances`, `ambiance` par
   défaut) : `apres-midi` (fin d'après-midi chaude, défaut jusqu'à #680), `midi` (réglages des parties 1 et 2), `matin` (matin
-  brumeux), et `matin-rasant` depuis #680, défaut des trois villes de 1880 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
+  brumeux), et `matin-rasant` depuis #680, défaut des villes de 1880 (« Lumière du matin » plus bas). Chacune règle le soleil (direction, couleur, intensité), les lumières hémisphérique et d'environnement, le
   ciel (couleur ou teinte, clarté de l'horizon, nuages, #616), la brume (début), l'obscurité des ombres et la
   correction tonale. Recette : `?ambiance=matin` (absent en temps normal ; nom inconnu → défaut). Une scène sans
   ambiance garde les réglages neutres d'avant. Valeurs bornées à la lecture.
@@ -1262,7 +1263,7 @@ la partie 3.
   1,22 m, cheveux `short03`, chapeau de voyage `fedora01` gonflé pour que les cheveux ne le percent pas, sac à dos).
   Mêmes noms de matières et même squelette (53 os) pour tous.
 - **Costumes de 1880** : chaque apparence de `APPARENCES` (`src/logique/voyage.js`) choisit son modèle (`modele` :
-  poissonnière et marchandes → `femme`, marin, officier, restaurateur, cordier, portefaix → `homme`, ancien →
+  poissonnière et marchandes → `femme` (depuis #728 : `femme1880`), marin, officier, restaurateur, cordier, portefaix → `homme`, ancien →
   `ancien`), teint comme avant ; foulard, casquette et tablier sont tirés du corps et du costume de chaque modèle, à
   des hauteurs relatives à sa taille. Le joueur n'a plus d'accessoires de 1880 (inutiles : il ne les montre pas).
   Le costume est coupé en `vetement` et `pantalon` par **îlot UV** (une pièce du patron entière par pièce, vote à la
@@ -1545,6 +1546,9 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
                           projection des repères, boucle de rendu, qualité
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
+src/scene/bateau.js       formes du ferry-boat et carte du bois, calculées sans moteur 3D (#729)
+src/scene/attelage.js     formes des chevaux, calèches, charrettes, roues et voitures de ligne, allures, calculées sans moteur 3D (#730)
+src/scene/tracer.js       outils de tracé communs à bateau.js et attelage.js : pièces, tubes, volumes et surfaces lissés
 src/scene/vehicule.js     Babylon.js : ferry-boat (#492), voiture à chevaux (#555) et automotrice (#662)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un chantier, étals, paniers, sacs (#666)
@@ -1583,6 +1587,7 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
 | `ressources/modeles/personnage.glb` (hors Git, #519) | 2 268 856 octets | le joueur et les autres joueurs : huit coupes, accessoires et lunettes de l'avatar (18 067 triangles en tout, 9 000 vus au plus ; 3 613 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
+| `ressources/modeles/femme1880.glb` (hors Git, #728) | 807 348 octets | habitantes et passantes de 1880, en robe |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
 | `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 438 860 octets | photographe de 1880 : 22 620 triangles, 5 gestes |
@@ -2852,7 +2857,7 @@ La voiture d'une ligne (#555) peut rouler **sans chevaux** : une option du plan,
   son gabarit (`GABARITS.automotrice` de `src/logique/ferry.js`). Embarquement, arrêts, trajets, places et ronde ne changent pas.
 - **Automotrice** (`construireVoiture()`) : la même caisse, sans attelage. La plate-forme avant est plus longue et porte un réservoir
   cylindrique debout devant le conducteur, sous le toit : ni cheminée, ni fumée. 9 m au lieu de 11. Couleur : `couleurs.voitureReservoir`.
-  `fuseau()` et `facettes()` ont une option `endroit` : sans elle, un maillage se voit de l'intérieur (c'est le cas des chevaux, laissés tels quels).
+  `fuseau()` et `facettes()` ont une option `endroit` : sans elle, un maillage se voit de l'intérieur (voitures et chevaux n'en dépendent plus depuis #730).
 - **Ligne de Nantes** : Sainte-Anne, Quai de la Fosse, Place du Commerce, Bouffay, Château, sur les rails de #660 (un test compare les deux
   tracés). 2,4 km en 205 s, à 12 m/s : c'est le temps du jeu, pas une vitesse d'époque. En **Découverte** : Place du Commerce et Bouffay.
 - **Texte du conducteur** : seulement les faits de #658 (ouverture en février 1879, air comprimé, eau très chaude de la « bouillotte »).
@@ -3496,14 +3501,15 @@ La fiche, le choix du niveau et le tutoriel parlaient des trois villes à la foi
   serveur : on dit seulement qu'il y en a.
 - **« S'ouvre quand le niveau 1 est fini »** sur la fiche : le portail le retire d'après `niveauxFinis` { ville: [niveaux] } de la mémoire du
   joueur, répété depuis `villes[ville].finis` (`src/logique/carnet.js`). Un joueur d'avant #706 le voit disparaître à sa prochaine visite du jeu.
-- **Images** : `public/fiche/<scène>-<sujet>.webp` (1 600 × 1 000), vues provisoires prises dans le jeu. #707 les remplace sous les mêmes noms.
+- **Images** : `public/fiche/<scène>-<sujet>.webp` (1 600 × 1 000), vues prises dans le jeu ; celles de Marseille, Bordeaux et Nantes
+  sont provisoires, #707 les remplace sous les mêmes noms.
 - **Tests** : `tests/fiche-ville.test.js`, chaque ville du jeu de données et une ville fictive. Manifeste **0.114.0**, librairie **0.116.0**.
 
 ### Recette d'une ville : la fiche et le choix du niveau
 
 1. Ajouter la scène à `TEXTES` : affiche, une étape et une phrase par niveau, d'où à où vont les monuments (`du`), textes alternatifs et sujets
-   des trois images. Ne pas y écrire de nombre de monuments ni de nom de médaille.
-2. Poser les trois images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
+   des trois images (une quatrième, facultative, illustre l'arrivée). Ne pas y écrire de nombre de monuments ni de nom de médaille.
+2. Prendre les images dans le jeu (`outils/vues/prendre.mjs`, `outils/README.md`). Poser les images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
 3. `node outils/schema.js`, puis `npm test` : la ville est vérifiée d'office (noms des autres villes, nombres, médailles, personnages présents
    au niveau dit, images livrées). Sans texte, elle garde la fiche commune, qui ne cite aucune ville.
 
@@ -3559,3 +3565,351 @@ Pire vue de chaque lieu (12 directions, 812 × 375, « basse », cadence d'écra
 lieu de départ ; il augmente en visitant les autres quartiers.
 
 - **Tests** : `tests/dalles.test.js`, `tests/qualite.test.js`, `tests/quartiers.test.js`. Manifeste **0.115.0**. Socle et librairie : rien.
+
+## La Rochelle vers 1880 : un port vide, un bassin plein (#717)
+
+Quatrième ville de la chaîne (lot #716), partie 1/8. Scène `src/scenes/la-rochelle/plan.json`, `enPreparation` jusqu'à #724 : ouverte par `?scene=la-rochelle` seulement.
+Origine : la Grosse Horloge. Deux quartiers. Tours et monuments sont encore de simples volumes de l'IGN.
+
+- **Deux hauteurs d'eau** : la mer est basse (0 m du jeu, -2,8 m NGF, basse mer de vive-eau), les deux bassins à flot sont pleins, 4,8 m plus haut.
+  Ces `nappes` { contour, hauteur } sont une donnée de `outils/ign/la-rochelle/1880.json`, dessinées dans le modèle ; **rien à déclarer dans le plan**.
+- **On ne marche ni sur la vase, ni sur l'eau** : la chaîne met le relief à 0 sous les nappes comme sous la mer, et pose le même bord de quai. Le jeu
+  n'a pas de règle nouvelle et les `murs` n'ont pas servi : aucun mur invisible (test tous les 5 m).
+- **Vase** (`vases`) : du quai vers le chenal, en pente douce. Dessin plausible : le relief de l'IGN, relevé sur l'eau, n'en dit rien.
+- **Un seul miroir** (cran « haute », `niveauDuMiroir()`, `src/logique/eau.js`) : un miroir ne vaut que pour une hauteur et redessine la ville. Il se
+  pose sur le bassin à moins de 120 m de la caméra, sinon sur la mer. L'autre eau garde ses vagues et le reflet du ciel, sans les
+  façades. Une seule hauteur d'eau (les trois autres villes) : rien ne change.
+- **Horizon** : eau jusqu'à 3 km, baie, autre rive, restes de la digue de Richelieu, terres (`terres`) tout autour. Test : aucun trou jusqu'au bout
+  de la brume (1 800 m), dans toutes les directions, depuis cinq endroits.
+- **Marseille, Bordeaux et Nantes** reconstruites : 42 fichiers identiques à l'octet près.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le port | 3,9 Mo | 1,1 Mo | 33 Ko |
+| `q2` La ville | 4,3 Mo | 1,4 Mo | 47 Ko |
+
+Mesures du 27/12, sur un ordinateur : « haute » 1920 × 1080, 58 à 60 images par seconde, 200 appels et 233 k triangles au pire ; « basse » 812 × 375, pire
+vue de chaque lieu dans 12 directions : 118 appels, 141 k triangles, 33 Mo de textures, 30 images par seconde (plafond). Essai sur un vrai téléphone à faire.
+
+- **Tests** : `tests/la-rochelle.test.js`, `tests/eau.test.js`, `tests/eau-scene.test.js`, et les tests communs aux scènes. Manifeste **0.116.0**. Socle et
+  librairie : rien.
+
+### La ville de 1880 : Gabut, canal Maubec, remparts, gares (#718)
+
+Partie 2/8. Tout est dans `outils/ign/la-rochelle/1880.json` (raison et sources à chaque règle), sauf le décor au loin, dans `outils/blender/la-rochelle.py`.
+
+- **Gabut** (`rempart_du_gabut.py`) : rempart et bastion n° 1 du plan de 1873, à moitié démolis. **Dessin plausible : l'état du rempart en 1880 est
+  inconnu.** Mur, échauguette et pierres au sol d'après la gravure de 1868. On passe par les brèches.
+- **Canal Maubec** : ouvert, plein jusqu'à ses vannes (`nappes`), avec sa retenue hors de la zone de marche. Largeur : IGN ; hauteur de l'eau et vannes : plausibles.
+- **Canal de la Verdière : pas dessiné.** L'avenue Jean-Guiton est à 1,8 km à l'ouest, hors de la carte, et ni le plan de 1873 ni la carte de
+  l'état-major ne montrent ce canal ouvert dans la ville.
+- **Saint-Jean-du-Pérot** (`eglise_saint_jean_du_perot.py`) : trois vaisseaux, toit d'ardoise, clocher octogonal de 1754, toujours debout. Façade et dôme : plausibles.
+- **Maisons accolées à Saint-Sauveur** : cinq, le long du canal. Leur nombre et leur côté ne sont pas connus.
+- **Rails et plaque tournante** des bassins, mur de mer, hangars du chantier de construction, arbres du cours Richard et jardin du quai Valin : plan de 1873.
+- **Bâti d'aujourd'hui** : Gabut, esplanade et kiosques ôtés ; immeubles d'après 1880, ou sans année à l'IGN (`sans_annee`), ramenés à la hauteur de
+  leurs voisins d'avant 1880.
+- **Au loin**, sans y aller : remparts et fossé (`terres`), gare d'Orléans et gare des Charentes, et le reste de la ville close, en maisons sans détail.
+- **Caméra** : quinze sortes d'objets essayées (buter, longer, tourner), aucun bond.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le port | 4,2 Mo | 1,3 Mo | 34 Ko |
+| `q2` La ville | 4,8 Mo | 1,8 Mo | 47 Ko |
+
+Mesures du 27/12, sur un ordinateur : « haute » 1920 × 1080, 60 images par seconde sur six lieux, 231 appels et 281 k triangles au pire ; « basse »
+812 × 375, pire vue de chaque lieu dans 12 directions : 124 appels, 158 k triangles, 34 Mo de textures, 30 images par seconde (plafond). Essai sur un
+vrai téléphone à faire.
+
+- **Tests** : `tests/la-rochelle.test.js` (brèches et mur du Gabut, tour du canal, hauteur du bâti récent, voies libres, remparts hors de la ville, sources).
+  Manifeste **0.117.0**. Socle et librairie : rien. Scripts communs (`ville.py`, `retouches.py`, `terrain.py`) inchangés.
+
+
+### La tour Saint-Nicolas, premier monument détaillé de près (#719)
+
+Partie 3/8. `outils/blender/monuments/tour_saint_nicolas.py`, sur les outils communs de `pierre_usee.py`. Règle de détail et budget :
+`outils/README.md`, « La Rochelle vers 1880 ».
+
+- **État de 1880** : parapet arasé, **sans créneaux** (refaits par Lisch de 1884 à 1888) ; corbeaux en partie tombés, petits toits, tourelle d'escalier
+  et mât. Pas d'échafaudage : il n'est vu qu'en 1884. D'après les photographies 34FI 3513 et 34FI 3514 et la gravure de 1868.
+- **Forme** : quatre tourelles rondes engagées et une tour carrée plus haute au sud-ouest, 37 m, 24 cm de dévers **vers l'est**.
+- **Rampe et courtine de 1695**, à l'est : la porte du bas est fermée, on n'y monte pas.
+- **Dessin plausible** : meurtrières et corbeaux un à un, toits de la terrasse, pente et bas de la rampe.
+- **Tests** : `tests/la-rochelle.test.js` (budget de chaque monument, version allégée de même étendue, hauteur, corbeaux, dévers, sources).
+  Manifeste **0.118.0**. Socle et librairie : rien. `ville.py` accepte une couleur par sommet ; les fichiers des trois autres villes ne changent pas.
+
+| `q1` Le port | Avant (#718) | Avec la tour |
+|---|---|---|
+| Détaillé | 4,2 Mo | 4,9 Mo |
+| Allégé | 1,25 Mo | 1,30 Mo |
+| « Basse », 812 × 375, pire vue | 124 appels, 158 k triangles | 125 appels, 166 k triangles |
+| « Haute », 1920 × 1080, pire étape | 231 appels, 281 k triangles | 232 appels, 290 k triangles |
+
+Images par seconde, sur un ordinateur : 60 en « haute », 30 (plafond) en « basse ». Essai sur un vrai téléphone à faire.
+
+### Les tours de la Chaîne et de la Lanterne, la Grosse Horloge où l'on passe (#720)
+
+Partie 4/8, au niveau de détail de la tour Saint-Nicolas. Un script par monument dans `outils/blender/monuments/`, tous sur `pierre_usee.py`.
+
+- **Tour de la Chaîne** (`tour_de_la_chaine.py`) : 21 m, **ni toit ni créneaux**, ouverte sur le ciel depuis l'explosion de 1651, un grand mât vers
+  l'ouest. L'ouvrage bas à embrasures, à l'est, vient du plan de 1873 : le bord du quai a été ramené à sa vraie place (7 m plus à l'est).
+- **Tour de la Lanterne** (`tour_de_la_lanterne.py`) : 55 m, **flèche haute et pointue** (1868, 1873, 1884). Ni créneaux, ni balustrade, ni pinacle sur la
+  tourelle d'escalier : l'« état actuel » de Lisch et la photographie de 1884 ne les montrent pas.
+- **Grosse Horloge** (`grosse_horloge.py`) : une seule arcade, 5,9 m de large, 6,6 m sous la clé. On y passe du port à la ville.
+- **Pas de grande arche** entre les deux tours du port : simple hypothèse de Lisch.
+- **Voûte et caméra** : les personnages passent entre les deux `pieces` ; la donnée `voutes` (obstacle de sorte 4 des terrains) arrête la caméra sous la pierre
+  quand on relève la vue. Une ville sans `voutes` garde ses terrains à l'octet près.
+- **Dessin plausible** : petites baies une à une, hauteurs exactes de la Grosse Horloge, sculptures simplifiées, hauteurs de l'ouvrage de la Chaîne.
+- **Tests** : `tests/la-rochelle.test.js` (budget, étendue de l'allégé, hauteurs, passage libre, voûte), `tests/terrain.test.js` (sorte 4).
+  Manifeste **0.119.0**. Socle et librairie : rien.
+
+| Triangles | Détaillé (12 000 au plus) | Allégé (1 500 au plus) |
+|---|---|---|
+| Tour de la Chaîne | 2 700 | 449 |
+| Tour de la Lanterne | 5 732 | 872 |
+| Grosse Horloge | 6 802 | 1 294 |
+
+| `q1` Le port | Avant (#719) | Avec les trois monuments |
+|---|---|---|
+| Détaillé | 4,9 Mo | 5,8 Mo |
+| Allégé | 1,30 Mo | 1,42 Mo |
+| « Basse », 812 × 375, pire vue | 125 appels, 166 k triangles | 126 appels, 177 k triangles |
+
+### L'hôtel de ville, l'hôtel Fleuriau, la Bourse, le temple et la cathédrale (#721)
+
+Partie 5/8. Les trois monuments du carnet au niveau de détail de la tour Saint-Nicolas, le temple et la cathédrale en décor plus simple. Un script par
+monument dans `outils/blender/monuments/`, tous sur `facades.py`, nouveau module des façades classiques (`outils/README.md`).
+
+- **Hôtel de ville** (`hotel_de_ville_renaissance.py`) : mur crénelé, tour et son **petit clocher de 1878**, grande galerie Renaissance sur la cour,
+  perron, aile du sud refaite à partir de 1874. **On entre dans la cour** par la grande porte et on marche sous la galerie. Ni horloge ni drapeaux.
+- **Hôtel Fleuriau** (`hotel_fleuriau.py`) : maison **habitée**, porte close, sans plaque ni enseigne (le musée date de 1982).
+- **Bourse** (`hotel_de_la_bourse.py`) : années 1760, sept arcades sous lesquelles on marche. La cour à colonnade n'est pas faite : aucun plan sûr.
+- **Temple** (`temple_saint_michel.py`), rue Saint-Michel. **Cathédrale** (`cathedrale_classique.py`) : **sans ses deux tours**, jamais bâties ; le
+  clocher de Saint-Barthélemy, à côté, en volume simple.
+- **Dessin plausible** : hauteurs, sculptures simplifiées, couleur du petit clocher, bois brun des portes, nombre de travées de la Bourse, volume du
+  clocher de Saint-Barthélemy ; façade de l'hôtel de ville sur la rue dessinée finie, alors que le chantier dure jusqu'en 1885.
+- **Tests** : `tests/la-rochelle.test.js` (budget, étendue de l'allégé, porte, cour, galerie et arcades libres, voûtes, porte close de Fleuriau).
+  Manifeste **0.120.0**. Socle, librairie et moteur du jeu : rien.
+
+| Triangles | Détaillé (12 000 au plus) | Allégé (1 500 au plus) |
+|---|---|---|
+| Hôtel de ville | 11 973 | 1 492 |
+| Hôtel Fleuriau | 4 231 | 574 |
+| Bourse | 3 421 | 464 |
+| Temple | 2 542 | 202 |
+| Cathédrale | 8 526 | 1 330 |
+
+| `q2` La ville | Avant (#720) | Avec les cinq monuments |
+|---|---|---|
+| Détaillé | 4,8 Mo | 6,7 Mo |
+| Allégé | 1,76 Mo | 1,93 Mo |
+| « Basse », 812 × 375, pire vue de la ville | 126 appels, 177 k triangles | 137 appels, 209 k triangles |
+
+### Les arcades de la rue du Palais, la carte, les plaques et le voyage rapide (#722)
+
+Partie 6/8.
+
+- **Rue du Palais, côté ouest : on marche sous les arcades**, du carrefour de la rue Chef-de-Ville à la Bourse, sous elle, puis jusqu'à la rue Dupaty.
+  Le rez-de-chaussée des maisons de l'IGN recule de 3,3 m sous l'étage ; un pilier arrête, l'étage est une voûte qui n'arrête que la caméra. La règle
+  `galerie` et son dessin (`outils/ign/galeries.py`, `outils/blender/monuments/galerie_arcades.py`) ne nomment aucune ville (`outils/README.md`).
+- **Décor en creux** (70 cm, on n'y entre pas) : côté est de la rue du Palais, côté nord de la rue Chef-de-Ville, rue des Merciers.
+- **Mini-carte** : vase brune, chenal et bassins pleins bleus (`vases` lues par `carte.py`).
+- **Plaques** : 51 noms, chacun avec l'ouvrage où il se lit (plan de 1873, Jourdan 1861, Delayant 1870, Musset 1890, Couneau 1904). Le cours des Dames
+  porte « Cours Richard ». 41 voies sans nom ni plaque, faute de source : Rue Admyrauld, Rue Eugène Fromentin, Rue Thiers, Rue Léonce Vieljeux, Rue Saint Jean du Pérot (noms changés à une date inconnue), et
+  36 dont aucun ouvrage consulté ne parle (`rues` de `1880.json`).
+- **Voyage rapide** : six lieux au port, cinq en ville. **« La ville »** n'existe qu'au niveau `explorateur`, ouverte dès l'arrivée.
+- **Dessin plausible** : nombre et forme des arcades (une par travée régulière), maisons de la rue des Merciers et de la rue Chef-de-Ville qui en avaient.
+- **Tests** : `tests/la-rochelle.test.js`. Manifeste **0.121.0**. Socle, librairie et moteur du jeu : rien.
+
+| `q2` La ville | Avant (#721) | Avec les arcades |
+|---|---|---|
+| Détaillé | 6,7 Mo | 8,0 Mo |
+| Allégé | 1,93 Mo | 1,95 Mo |
+| « Basse », 812 × 375, pire vue de la rue du Palais et des rues à arcades | non mesuré | 121 appels, 215 k triangles |
+
+### Le port vivant : bateaux couchés, vie des quais, soleil du matin (#723)
+
+Partie 7/8.
+
+- **Bateaux de pêche couchés sur la vase** : 73 voiliers, tous différents (longueur, teintes, voile serrée ou qui sèche), serrés aux trois quais puis épars au
+  milieu, hors du chenal. Ils sont fondus dans le décor : aucun appel de rendu de plus.
+- **Cinq trois-mâts à flot** dans les deux bassins, 4,8 m plus haut que la mer. **Vapeur de l'île de Ré** au quai Duperré : celui de Nantes, posé
+  sur la vase. Nouvelles clés facultatives d'un vapeur de `vie` : `hauteur` (m) et `echoue` (ni tangage ni fumée).
+- **Deux feux d'alignement** (`feu_d_alignement.py`), à leur place du plan de 1873 : tour blanche à huit pans du quai Valin, tour ronde du Gabut.
+- **Quais** : piles de bois du Nord au bassin extérieur, filets qui sèchent, charrettes, marchandises, bornes d'amarrage ; passants dans les deux
+  quartiers, charrettes attelées, cinq groupes au travail, mouettes. Costumes du jeu ; la coiffe de 16FI 234 n'est pas faite (il faudrait un modèle).
+- **Matin rasant propre à la ville** : soleil à l'est, un peu au nord (24° de haut, un matin de juin). Il éclaire les façades du cours Richard, l'est et le nord
+  des tours. Les façades du quai Duperré, tournées vers le sud, sont à l'ombre : on ne peut pas avoir les deux.
+- **Vase mouillée** : matière `vase` à elle, un peu plus lisse, qui luit face au soleil.
+- **Portée** (`portee`, clé facultative de `vie`) : passants et groupes à plus de 130 m sont éteints ; sans elle, ils étaient dessinés derrière les maisons.
+- **Mouvements réduits** : bateaux, passants, charrettes, pavillons arrêtés ; pas de mouettes.
+- **Dessin plausible** : place, nombre et couleurs des bateaux et des marchandises, hauteur des feux, marée basse à cette heure-là.
+- **Tests** : `tests/la-rochelle.test.js` (bateaux sur la vase, hors du chenal et sans se toucher, trajets libres, soleil possible à cette latitude), `tests/vie.test.js`.
+  Manifeste **0.122.0**. Socle et librairie : rien.
+
+| Pire vue | Avant (#722) | Avec le port vivant |
+|---|---|---|
+| `q1` Le port, détaillé / allégé | 5,8 Mo / 1,42 Mo | 6,4 Mo / 1,68 Mo |
+| « Basse », 812 × 375, douze directions | 137 appels, 215 k triangles | 160 appels, 239 k triangles, 30 images par seconde (plafond) |
+| « Haute », 1920 × 1080, en marchant et en courant | non remesuré | 347 appels, 513 k triangles, 60 images par seconde |
+| « Haute », super course sur les quais | 60 images par seconde | 56 images par seconde (60 le long des bassins) |
+
+Carte graphique intégrée (Intel) d'un ordinateur portable. En super course, la foule fait perdre 4 images par seconde ; Nantes est à 51 à 56 dans la même mesure.
+Essai sur un vrai téléphone à faire.
+
+### Missions, deux niveaux, médailles et fiche (#724)
+
+Partie 8/8. La scène n'est plus `enPreparation` : elle est proposée dans l'admin. Textes validés par le porteur, repris mot pour mot.
+
+| Niveau | Missions | Monuments | Durée calculée (rapide à lent) |
+|---|---|---|---|
+| 1 · Premiers pas | « Le port qui se vide » (Mathurin), « Un port pour demain » (Armand) | 3 | 21 min (14 à 34) |
+| 2 · Toute la ville | « Derrière la façade » (Adèle), puis « La ville assiégée » (Samuel) : ordre conseillé, pas imposé | 8 | 27 min (18 à 46) |
+
+Durées calculées sur les vrais terrains, mêmes hypothèses que « Recette des niveaux et durées ». Tout le niveau 1 est côté port.
+
+- **Exposition à part** : « Le tour du monde en 3D : la suite » (`tour-du-monde-suite`), car une exposition a cinq parcours au plus (#598).
+- **Récompenses** : événement `monuments.decouverts.la-rochelle`, une règle et une médaille par niveau (« Premiers pas à La Rochelle », « La Rochelle 1880 »).
+- **Mission sobre** : `ton: sobre` sur une mission (champ « Ton » de l'admin). Lou n'y plaisante pas et ne crie pas de joie (situations `…Sobre` de
+  `src/logique/repliques.js`), hoche la tête au lieu de sauter ou de danser. Sans `ton`, rien ne change. Mission d'Adèle seulement pour l'instant.
+- **Lou contourne les bassins** : du quai Duperré à l'écluse, le chemin s'écarte de 70 m de la ligne directe ; Lou disait « je ne trouve pas le
+  chemin ». Seconde recherche plus large (`GRAND_DETOUR`), seulement quand la première échoue.
+- **Fond de la photo** : `photo.fonds` du plan, `{ "<emplacement>": { "x", "z" } }`, dit ce qu'on doit voir derrière le groupe quand la dernière mission
+  finit là. Au bout du cours Richard : les deux tours, comme Armand l'annonce. Facultatif ; une autre ville garde sa place habituelle.
+- **Lieux** : Mathurin est au bord du quai, devant les bateaux ; la Grosse Horloge est un lieu ; trois arbres du cours Richard, qui cachaient la tour
+  Saint-Nicolas au départ, sont ôtés.
+- **Fiche** : quatre images prises dans le jeu (affiche, un niveau chacun, arrivée), au choix du porteur avant la mise en ligne.
+- **Tests** : `JeuWorldTripLaRochelleMissionsTest`, `JeuWorldTripGamificationTest`, `JeuWorldTripVoyageAPlusieursTest`, et côté jeu `missions`, `monuments`,
+  `lou-sait`, `repliques`, `compagnon`, `photo`, `bord-quai`, `fiche-ville`. Manifeste **0.123.0**. Socle et librairie : rien.
+
+## Robes d'époque des habitantes et des passantes (#728)
+
+Dans les villes de 1880, les femmes portaient le tailleur court du modèle `femme`. Elles ont maintenant leur modèle, `femme1880` : corsage, jupe
+froncée jusqu'aux chevilles, col montant. Le marché et le village, d'aujourd'hui, gardent `femme` ; les joueuses ne changent pas.
+
+| Apparence | Robe | Qui |
+|---|---|---|
+| `poissonniere` | corsage violet, jupe bleu nuit, fichu rouge, tablier blanc | Rosa, Louise, passantes |
+| `marchande1880` | corsage ocre, jupe brique, fichu jaune, tablier bleu | Fanny, Madeleine, Hortense, passantes |
+| `ouvriere1880` | robe gris-bleu, coiffe blanche, tablier écru | Perrine, Jeanne, étals de Nantes |
+| `dame1880` | robe prune, châle, chapeau, chignon | Adèle, passantes, voyageuses des tramways |
+
+- **Fabrication** : `outils/blender/robe.py`, appelé par `humains.py` quand un humain a un réglage `robe`. Il reprend les outils des costumes de la
+  photo (`costumes1880.py`), mais pas `costume1880-jupe` lui-même : 4,4 Mo, une seule pose, jupe attachée au bassin, que les jambes traverseraient.
+- **Marche** : la jupe a seize os (huit panneaux, articulés au genou). À chaque image, chaque panneau s'écarte juste assez pour les jambes. Pas plus
+  courts (`pas`), avec leur propre foulée : les pieds ne glissent pas. La part des points des jambes qui traversent l'étoffe est mesurée à la
+  fabrication (`traverse` de `src/personnages.json`, 1 % au plus dans les tests) : 0,1 % en marchant, 0,8 % en courant.
+- **Doigts** : ils ne bougeaient jamais ; leurs os sont ôtés. Le squelette compte moins d'os que les autres, jupe comprise.
+- **Assise** : le modèle a sa pose `assis`, que `src/scene/figurants.js` préfère à celle de `POSES` quand elle existe.
+- **Passantes** : une silhouette de plus (`dame1880`), trois robes sur six ; version de loin d'un quart des triangles, comme les autres.
+- **Tests** : `tests/personnages.test.js`, `tests/scenes.test.js`. Manifeste **0.124.0**. Socle et librairie : rien.
+
+| | Avant (`femme`) | Avec les robes (`femme1880`) |
+|---|---|---|
+| Modèle | 827 Ko, 8 849 triangles (2 211 de loin) | 807 Ko, 9 260 triangles (2 314 de loin) |
+| « Haute », super course à La Rochelle (trois quais) | 55, 56 et 60 images par seconde | 55, 56 et 60 images par seconde |
+| « Basse », 812 × 375, étal de Nantes | 171 appels, 215 k triangles | 172 appels, 215 k triangles |
+
+Carte graphique intégrée d'un ordinateur portable. Essai sur un vrai téléphone à faire. Formes et couleurs plausibles, sans source.
+
+## Ferry-boat d'après les photographies (#729)
+
+Le bateau de Marseille était fait de quelques boîtes. C'est maintenant un petit vapeur de traversée, avec ce que montrent les photographies anciennes.
+
+| Élément | Source |
+|---|---|
+| Ligne ouverte en 1880 (le 3 juin selon [3]), deux vapeurs, *Mouche IV* et *Mouche VII* | [1], [2], [3] concordent ; aucun document de 1880 n'a été vu |
+| Coque sombre à liston clair, bouts relevés, garde-corps à balustres clairs, mince cheminée noire qui traverse la toile, grands bancs au milieu du pont, roue à un bout | photographie du bateau de profil, sans date ni légende [2] |
+| Toile à deux pans sur des montants fins, bouts larges et ouverts où l'on monte, défenses en cordage | carte postale « La Traversée du Bâteau Mouche » [3], après 1880, sans date |
+| 13 m sur 4,70 m environ, 45 passagers | bateau **actuel** [1] ; les cotes de 1880 ne sont pas connues. Le nôtre garde 13,4 × 4 m |
+
+Sources : [1] https://fr.wikipedia.org/wiki/Ferry_Boat_(Marseille) ; [2] page « Bref historique » de l'ancien exploitant,
+https://web.archive.org/web/20160215062723/http://ferryboat-marseille-info.com/page-d-exemple/ ; [3]
+https://provenceetmoi.canalblog.com/pages/notre-ferry-boat/39899612.html (cite aussi l'*Indicateur marseillais* : « Compagnie des Bateaux-mouches
+de Marseille »). Aucune de ces images n'est dans le dépôt. Les archives municipales n'ont pas été consultées : rien trouvé en ligne.
+
+**Supposé** : les couleurs (photographies en noir et blanc), la forme de la barre et de la chaufferie. **Écart voulu** : sur les photographies la toile
+couvre tout le pont ; ici sa partie arrière est roulée, sinon elle cacherait les joueurs à la caméra. Aucun texte du jeu ne décrit ces détails.
+
+- **Formes** (`src/scene/bateau.js`, calculées, aucune ressource à publier) : coque bordée de virures, pont de seize planches, bancs, toile creusée
+  entre ses arceaux. Deux maillages (bois et toile, fer) au lieu de trois ; couleurs par sommet, tirées de `couleurs` du plan (`ferry`, `tendelet`,
+  `voitureBois`, `voitureFer`).
+- **Matières** : une carte du bois de 64 × 64 calculée au chargement (veines, joints entre les planches) et son relief.
+- **Inchangés** : places des joueurs et de Lou, obstacle de la caméra, route, embarquement, traversée à plusieurs (`tests/ferry*.test.js` tels quels).
+- **Tests** (`tests/vehicule-scene.test.js`) : coque dans la route dégagée, aucune pièce dans la place d'un joueur ou de Lou, pont sous chacun, faces
+  du bon côté, 5 500 triangles au plus. Manifeste **0.125.0**. Socle et librairie : rien.
+
+| Pendant la traversée | Avant | Après |
+|---|---|---|
+| « Haute », 1920 × 1080, sans plafond d'écran (deux passages) | 78 et 78 images par seconde, 431 appels, 323 k triangles | 77 et 76, 427 et 428 appels, 337 k |
+| « Basse », 812 × 375 | 31,8 images par seconde (plafond), 135 appels, 116 k triangles | 31,8, 134 appels, 121 k |
+
+`outils/mesure/parcours.mjs --etapes ferry`, carte graphique intégrée d'un ordinateur portable. Essai sur un vrai téléphone à faire.
+
+## Chevaux, calèches et charrettes (#730)
+
+Chevaux et voitures étaient faits de boîtes et de facettes. Toutes les villes ont maintenant les mêmes formes lisses, calculées au chargement :
+aucune ressource à publier, aucun nom de ville dans le code.
+
+- **Cheval** : corps, encolure et tête d'un trait, crinière en mèches, queue, sabots ; collier, sellette, avaloire, traits, bride à œillères et rênes.
+- **Allures** (`poseCheval()`) : chaque jambe a deux os. Le genou plie vers l'avant, le jarret vers l'arrière. Au trot, les pieds se posent en diagonale ;
+  au pas, l'un après l'autre. Un pied posé recule exactement d'autant que le cheval avance : il ne glisse pas. À l'arrêt et en mouvements réduits, le cheval se tient debout.
+- **Voiture de place** (`fiacre`) : une calèche à capote relevée (cerceaux, banquette, lanternes, garde-boue, ressorts) remplace la caisse fermée.
+- **Charrette** : plateau de planches, ridelles, barriques cerclées de fer et tenues par une corde.
+- **Roues** : rondes, à douze rayons, huit de loin. Celles du tramway tournent aussi.
+- **Tramway** (`construireVoiture()`) : flancs rentrés vers les roues, baies arrondies, toit bombé, tablier galbé, garde-corps à barreaux. Celui de Nantes,
+  sans chevaux, en profite. Places, arrêts, obstacles et trajets inchangés.
+- **Version simple au loin** : moins de la moitié des triangles, au-delà de `distanceDetail(cran)` (30 m en « Haute », 14 m en « Basse »), comme les humains.
+- **Couleurs** du plan (`couleurs`) : celles d'avant, et `cuir` (harnais), `banquette`. Pour les circuits, `fiacreCapote` est la toile de la capote.
+- **Inchangés** : emprises, trajets, vitesses. Seule la foulée change (`FORMES_CIRCUIT`) : 2,4 m au trot, 1,5 m au pas.
+- **Plausible, jamais présenté comme un fait** (#549) : modèle de voiture, harnais, couleurs. Aucun texte du jeu n'en parle.
+- **Tests** : `tests/attelage.test.js` (pieds, os, emprises, sens des faces, versions simples) et `tests/vehicule-scene.test.js` (tramway, places libres).
+  Manifeste **0.126.0**. Socle et librairie : rien.
+
+| Bordeaux, deux passages | Avant | Après |
+|---|---|---|
+| « Haute », 1920 × 1080, sans plafond d'écran, quai de la Bourse | 74 et 66 images par seconde, 374 à 382 appels, 377 à 398 k triangles | 81 et 76, 382 appels, 381 k |
+| « Haute », quai des Salinières | 77 et 69 images par seconde, 336 appels, 398 k triangles | 79 et 76, 355 appels, 418 k |
+| « Basse », 812 × 375, quai de la Bourse | 30 et 32 images par seconde (plafond), 193 appels, 184 k triangles | 30 et 30, 201 appels, 188 k |
+| « Basse », 812 × 375, quai des Salinières | 31 et 31 images par seconde (plafond), 145 appels, 153 k triangles | 31 et 31, 156 appels, 166 k |
+
+Carte graphique intégrée d'un ordinateur portable : l'écart d'un passage à l'autre dépasse celui entre les deux versions. Essai sur un vrai téléphone à faire.
+
+## Ralentissements passagers de la promenade (#731)
+
+**Mesure** : promenade de 3 minutes par ville (marche et course par tranches de 10 s, « Où aller ? » demandé à Lou à chaque lieu atteint), « Basse »,
+812 × 375, processeur ralenti 4 fois, profil des fonctions pendant chaque image de plus de 50 ms. Ordinateur portable, les quatre villes en même temps.
+
+| | Images de plus de 50 ms | de plus de 100 ms | de plus de 250 ms | La plus longue | Temps cumulé |
+|---|---|---|---|---|---|
+| Marseille | 94 → 21 | 7 → 2 | 1 → 0 | 297 → 206 ms | 5,9 → 1,5 s |
+| Bordeaux | 72 → 34 | 20 → 5 | 12 → 2 | 815 → 320 ms | 10,1 → 2,7 s |
+| Nantes | 391 → 21 | 9 → 3 | 3 → 1 | 467 → 334 ms | 23,3 → 1,7 s |
+| La Rochelle | 35 → 7 | 16 → 1 | 8 → 1 | 609 → 379 ms | 6,0 → 0,7 s |
+
+**Cause principale : le chemin de Lou**, 529 des 592 images lentes et 88 % de leur temps cumulé. Deux défauts :
+
+- **Recherche refaite à chaque image** : collée à un mur (sa marge n'y tient pas), Lou ne trouvait aucun chemin et recommençait à l'image suivante,
+  en explorant à chaque fois jusqu'à 240 m autour d'elle pour rien. Elle se décolle maintenant du mur (`decoller()`), la recherche s'arrête quand elle est enfermée,
+  et un échec n'est réessayé qu'après `REESSAI` (500 ms).
+- **Longs trajets calculés dans une seule image** : jusqu'à 18 s d'image figée pour un lieu à 1,4 km (Nantes, processeur ralenti). `chercherChemin()` et `poursuivre()`
+  (`trajet.js`) étalent la recherche, `CALCUL` (6 ms) par image. Pendant ce temps, Lou attend sur place. La recherche est aussi plus rapide : estimation adaptée aux
+  8 directions, file sans objet par case, murs trouvés en quelques essais (`premierObstacle()`), obstacles voisins sans liste créée (`unObstaclePres()`).
+
+| « Où aller ? », processeur ralenti 4 fois | Image la plus longue | Lou part après |
+|---|---|---|
+| Marseille, 257 m | 345 → 51 ms | 0,7 s |
+| Marseille, 639 m | 4 072 → 101 ms | 5,0 s |
+| Bordeaux, 894 m | 4 755 → 59 ms | 0,3 s |
+| Bordeaux, 1 206 m (de l'autre côté du fleuve) | 11 150 → 102 ms | plus de 9 s |
+| Nantes, 200 m | 563 → 39 ms | 0,8 s |
+| Nantes, 1 380 m | 18 326 → 129 ms | 6,6 s |
+| La Rochelle, 251 m | 1 397 → 46 ms | 1,6 s |
+
+- **Trajets** : mêmes départs et arrivées dans 96 essais au hasard, aucun chemin perdu, aucune ligne dans un mur, longueur à 1 % près.
+- **Endroit inaccessible** : si on ne l'apprend qu'après plusieurs images, `guider()` a déjà répondu vrai ; l'événement `perdu` le dit alors.
+- **Ce qui reste**, non corrigé : première compilation d'une matière quand elle apparaît à l'écran (une à quatre images de 100 à 380 ms par promenade), arrivée d'un quartier
+  (une ou deux images de 90 à 180 ms), ramasse-miettes (moins de 70 ms). La sauvegarde n'apparaît dans aucune image lente, mais l'essai tourne sans serveur Navinum.
+- **`cheminVers()`** (lieu proche choisi dans la bulle, 60 m au plus) reste calculé d'un coup.
+- **Image** : inchangée. **Tests** : `tests/chemin-lou.test.js`. Manifeste **0.127.0**. Ressources, socle et librairie : rien. Essai sur un vrai téléphone à faire.
+- **Avec le guidage à l'écran** (0.128.0, `montrerLeCote()`) : tant que son chemin se calcule, Lou ne montre aucun côté (vers la cible à vol d'oiseau, ce serait
+  parfois le mauvais), et la recherche avance même si la cible est hors de l'écran. Deux tests dans `tests/chemin-lou.test.js`.

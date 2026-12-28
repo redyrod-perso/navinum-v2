@@ -178,7 +178,7 @@ test('Marseille (terrains générés) : passeurs et arrivées à terre et libres
     });
 
 // Route du ferry et bateaux du port (#516). Même géométrie que outils/blender/marseille.py (COQUE_FERRY,
-// DEGAGEMENT_FERRY, rectangle(), se_coupent()) : coque du ferry (construireBateau() de src/scene/monde.js)
+// DEGAGEMENT_FERRY, rectangle(), se_coupent()) : coque du ferry (COQUE de src/scene/bateau.js)
 // élargie du dégagement, à chaque instant de la traversée, contre la coque de chaque bateau.
 const COQUE_FERRY = { longueur: 13.4, largeur: 4 };
 const DEGAGEMENT_FERRY = 2;

@@ -26,6 +26,27 @@ export function dansLeReflet(distance, rayon) {
     return distance - rayon < REFLET.portee;
 }
 
+/** Deux plans d'eau à moins de tant de m de hauteur l'un de l'autre partagent le miroir. */
+export const ECART_NIVEAUX = 1;
+/** Un bassin plus haut que la mer prend le miroir à moins de tant de m de la caméra (#717). */
+export const PORTEE_NAPPE = 120;
+
+/**
+ * Hauteur du plan du miroir (#717). Un miroir ne vaut que pour une hauteur, et redessine la ville : on n'en a qu'un, posé sur
+ * l'eau qu'on voit de près. `eaux` : [{ hauteur, min, max }] (boîte [x, z] de chaque plan d'eau), `camera` { x, z }. Toutes à la même
+ * hauteur : la dernière arrivée. Sinon, la plus petite des eaux proches (la mer s'étend sous toute la ville), à défaut la plus grande.
+ */
+export function niveauDuMiroir(eaux, camera) {
+    if (!eaux.length) return null;
+    const { hauteur } = eaux.at(-1);
+    if (eaux.every((e) => Math.abs(e.hauteur - hauteur) < ECART_NIVEAUX)) return hauteur;
+    const aire = ({ min, max }) => (max[0] - min[0]) * (max[1] - min[1]);
+    const ecart = (v, a, b) => Math.max(a - v, 0, v - b);
+    const triees = [...eaux].sort((a, b) => aire(a) - aire(b));
+    const proche = triees.find(({ min, max }) => Math.hypot(ecart(camera.x, min[0], max[0]), ecart(camera.z, min[1], max[1])) < PORTEE_NAPPE);
+    return (proche ?? triees.at(-1)).hauteur;
+}
+
 /** Réglages de l'eau pour un cran et les mouvements réduits : { riche, animee } (riche : cran qui a `eau`). */
 export function reglagesEau(cran, mouvementsReduits = false) {
     const riche = Boolean(cran?.eau);

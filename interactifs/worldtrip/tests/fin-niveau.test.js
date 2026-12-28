@@ -39,9 +39,9 @@ const niveauxDe = (ville, proposes = declares) => ({
     declares, proposes: { niveaux: proposes, defaut }, voyages: new Map(declares.map((n) => [n.id, [destination(ville, n.id)]])),
 });
 
-test('le jeu de données est bien lu : trois villes à deux niveaux, des missions à chacun', () => {
+test('le jeu de données est bien lu : quatre villes à deux niveaux, des missions à chacun', () => {
     const aNiveaux = villes.filter((v) => v.missions.some((m) => m.niveaux.length));
-    assert.ok(aNiveaux.length >= 3, `${aNiveaux.length} villes`);
+    assert.ok(aNiveaux.length >= 4, `${aNiveaux.length} villes`);
     for (const v of villes) assert.ok(v.missions.length, v.scene);
 });
 

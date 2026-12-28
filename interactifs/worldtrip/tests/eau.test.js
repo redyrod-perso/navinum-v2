@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REFLET, TAILLE_ECUME, TAILLE_VAGUES, carteEcume, carteVagues, dansLeReflet, decalageVagues, hauteurVagues, reglagesEau } from '../src/logique/eau.js';
+import { REFLET, TAILLE_ECUME, TAILLE_VAGUES, carteEcume, carteVagues, dansLeReflet, decalageVagues, hauteurVagues, niveauDuMiroir, reglagesEau } from '../src/logique/eau.js';
 import { CRANS, cran } from '../src/logique/qualite.js';
 
 test('eau riche (reflets, vagues, écume) en cran « haute » seulement ; vagues figées en mouvements réduits', () => {
@@ -47,4 +47,14 @@ test('les vagues avancent avec le temps, décalage borné', () => {
     assert.deepEqual(decalageVagues(0), [0, 0]);
     const [u, v] = decalageVagues(10);
     assert.ok(u > 0 && u < 1 && v > 0 && v < 1);
+});
+
+test('miroir à deux hauteurs d\'eau (#717) : la nappe toute proche, sinon la mer ; une seule hauteur : rien ne change', () => {
+    const mer = { hauteur: 0.05, min: [-3000, 0], max: [400, 3000] };
+    const bassin = { hauteur: 4.85, min: [152, 124], max: [296, 233] };
+    assert.equal(niveauDuMiroir([], { x: 0, z: 0 }), null);
+    assert.equal(niveauDuMiroir([mer, bassin], { x: 140, z: 190 }), 4.85, 'au bord du bassin');
+    assert.equal(niveauDuMiroir([bassin, mer], { x: 140, z: 190 }), 4.85, 'peu importe l\'ordre d\'arrivée');
+    assert.equal(niveauDuMiroir([mer, bassin], { x: -150, z: 300 }), 0.05, 'loin du bassin, le chenal');
+    assert.equal(niveauDuMiroir([mer, { ...mer, hauteur: 0.3 }], { x: 9e4, z: 9e4 }), 0.3, 'presque à la même hauteur : la dernière arrivée, comme avant');
 });

@@ -63,6 +63,23 @@
       "loin": 0.25,
       "textures": 512
     },
+    "femme1880": {
+      "fichier": "femme1880.glb",
+      "phenotype": { "gender": 0.0, "age": 0.5, "muscle": 0.45, "weight": 0.55, "proportions": 0.5, "height": 0.45, "cupsize": 0.5, "firmness": 0.5, "race": { "asian": 0.05, "caucasian": 0.8, "african": 0.15 } },
+      "corps": { "proxy": "proxymeshes/female1605/female1605.proxy", "peau": "skins/young_caucasian_female/young_caucasian_female.mhmat", "couleur": [225, 175, 140] },
+      "yeux": { "mhclo": "eyes/low-poly/low-poly.mhclo", "texture": "eyes/materials/brown_eye.png" },
+      "sourcils": { "mhclo": "eyebrows/eyebrow010/eyebrow010.mhclo", "triangles": 200 },
+      "cheveux": { "mhclo": "hair/ponytail01/ponytail01.mhclo", "triangles": 1300, "couleur": [70, 45, 30] },
+      "costume": { "mhclo": "clothes/female_elegantsuit01/female_elegantsuit01.mhclo", "triangles": 2600, "pieces": {
+        "vetement": { "repere": [[38, 31, 32], [84, 61, 64], [150, 50, 70]], "couleur": [150, 110, 70], "detail": false },
+        "pantalon": { "repere": [73, 78, 72], "couleur": [80, 60, 50], "detail": false }
+      } },
+      "chaussures": { "mhclo": "clothes/shoes03/shoes03.mhclo", "triangles": 500, "couleur": [40, 30, 25] },
+      "robe": { "pas": 0.7, "ourlet": 0.04, "cheveux": [70, 45, 30], "evase": 0.17, "tournure": 0.05, "jupe": [80, 60, 50], "chemisette": [232, 224, 206], "tablier": [238, 234, 222],
+        "chale": [120, 70, 60], "foulard": [196, 72, 52], "bonnet": [240, 238, 230], "chapeau": [42, 42, 48] },
+      "loin": 0.25,
+      "textures": 512
+    },
     "ancien": {
       "fichier": "ancien.glb",
       "phenotype": { "gender": 1.0, "age": 0.9, "muscle": 0.4, "weight": 0.6, "proportions": 0.45, "height": 0.4, "cupsize": 0.5, "firmness": 0.4, "race": { "asian": 0.05, "caucasian": 0.85, "african": 0.1 } },

@@ -205,8 +205,9 @@ test('costumes de 1880 (#493) : accessoires du personnage montrés aux seuls PNJ
     assert.ok(matieres.includes('sac'), 'matière sac absente de personnage.glb');
     // Les accessoires sont sur les modèles des PNJ (homme, femme, ancien), pas sur celui du joueur
     for (const m of ['homme', 'femme', 'ancien']) {
-        for (const a of ACCESSOIRES) assert.ok(a in personnages[m].triangles, `matière ${a} absente de ${m}.glb`);
+        for (const a of ['chapeau', 'casquette', 'foulard', 'tablier']) assert.ok(a in personnages[m].triangles, `matière ${a} absente de ${m}.glb`);
     }
+    for (const a of ['foulard', 'bonnet', 'chapeau', 'chignon', 'chale', 'tablier']) assert.ok(a in personnages.femme1880.triangles, `matière ${a} absente de femme1880.glb`);
     // Le joueur (sans apparence) : ni chapeau, ni tablier… mais son t-shirt et son sac
     for (const a of ACCESSOIRES) assert.equal(pieceVisible(null, a), false, a);
     assert.ok(pieceVisible(null, 'vetement') && pieceVisible(null, 'sac'));

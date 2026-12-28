@@ -240,6 +240,42 @@ export const REPLIQUES = {
         'On a réussi ! Je savais qu’on y arriverait.',
         'Hourra ! On a aidé {pnj} !',
     ],
+    /** Mission au ton sobre (#724, `ton` de la configuration) : `<situation>Sobre` remplace `<situation>`, ni cri de joie ni plaisanterie. */
+    etapeJusteSobre: [
+        'C’est bien ça.',
+        'Oui, c’est la bonne réponse.',
+        'C’est juste. Continuons.',
+    ],
+    erreurSobre: [
+        'Ce n’est pas ça. Prends ton temps.',
+        'Relis bien la question.',
+        'Essaie encore, sans te presser.',
+    ],
+    missionReussieSobre: [
+        'Merci d’avoir écouté {pnj}.',
+        'C’est important de le savoir.',
+        'Je m’en souviendrai.',
+    ],
+    objetSobre: [
+        'Lis bien sa page.',
+        'Gardons-le dans le carnet.',
+        'Prenons le temps de le lire.',
+    ],
+    suiteMissionSobre: [
+        'Cette mission est déjà commencée.',
+        'Une partie de la mission est déjà faite.',
+        'La mission peut continuer d’ici.',
+    ],
+    faitObjetSobre: [
+        '{avoir} trouvé {quoi}.',
+        'C’est fait : {avoir} trouvé {quoi}.',
+        'Voilà, {avoir} trouvé {quoi}.',
+    ],
+    faitLieuSobre: [
+        '{avoir} vu {quoi}.',
+        'C’est fait : {avoir} vu {quoi}.',
+        'Voilà, {avoir} vu {quoi}.',
+    ],
     /** Plus d'indice pour l'étape en cours. */
     plusIndice: [
         'Je n’ai plus d’indice pour cette étape. Tu vas y arriver !',
@@ -265,12 +301,13 @@ export function remplacer(phrase, valeurs = {}) {
 /**
  * Tireur de phrases : `dire(situation, valeurs)` rend une phrase de REPLIQUES[situation] (remplacements faits), jamais
  * la même que la dernière de cette situation (s'il y en a plusieurs) ; null pour une situation inconnue. `hasard()`
- * (0 ≤ x < 1) : Math.random par défaut, remplacé dans les tests.
+ * (0 ≤ x < 1) : Math.random par défaut, remplacé dans les tests. `sobre` : la version sobre de la situation, s'il y en a une.
  */
 export function tireur(hasard = Math.random, repliques = REPLIQUES) {
     const dernieres = new Map();
     return {
-        dire(situation, valeurs = {}) {
+        dire(situation0, valeurs = {}, { sobre = false } = {}) {
+            const situation = sobre && repliques[`${situation0}Sobre`] ? `${situation0}Sobre` : situation0;
             const liste = repliques[situation];
             if (!liste?.length) return null;
             const avant = dernieres.get(situation);

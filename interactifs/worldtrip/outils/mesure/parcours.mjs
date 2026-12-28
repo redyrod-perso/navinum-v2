@@ -3,7 +3,7 @@
  *
  * Lance un Chrome sans tête sur la vraie carte graphique et le pilote par le protocole DevTools, sur un tube
  * (`--remote-debugging-pipe` : ni réseau ni dépendance ; Chrome est toujours refermé à la fin), sur la grande scène
- * « Marseille vers 1880 » (ou `--scene bordeaux`, #551 ; `nantes`, #659) avec `?scene=<scène>&debug&perf=1` : quai des Belges en marchant, Canebière en courant,
+ * « Marseille vers 1880 » (ou `--scene bordeaux`, #551 ; `nantes`, #659 ; `la-rochelle`, #717) avec `?scene=<scène>&debug&perf=1` : quai des Belges en marchant, Canebière en courant,
  * halles de Noailles en marchant, traversée du ferry, puis recul de la caméra au maximum au quai des Belges. Un
  * premier passage, non mesuré, charge d'abord le détail de tous les quartiers : chaque mesure trouve le même décor.
  * Puis, pour chaque étape : quartier chargé, 8 s de mesure (outil `?perf=1`, src/scene/perf.js) et deux captures (vue
@@ -164,6 +164,14 @@ const PARCOURS = { marseille: [
     { nom: 'graslin', lieu: { x: -347, z: 2, angle: 1.6 }, lacet: 1.6, allure: 'marche' },
     { nom: 'chateau', lieu: { x: 560, z: -205, angle: 2.0 }, lacet: 2.0, allure: 'marche' },
     { nom: 'recul-maximal', lieu: { x: -8, z: -14, angle: 0.6 }, lacet: 0.6, recul: true },
+], 'la-rochelle': [
+    { nom: 'quai-duperre', lieu: { x: 20, z: 36, angle: 0.1 }, lacet: 0.1, allure: 'marche' },
+    { nom: 'havre', lieu: { x: 120, z: 0, angle: -0.4 }, lacet: -0.4, allure: 'marche' },
+    { nom: 'cours-richard', lieu: { x: -28, z: 180, angle: 0.25 }, lacet: 0.25, allure: 'marche' },
+    { nom: 'bassin-a-flot', lieu: { x: 150, z: 170, angle: 1.2 }, lacet: 1.2, allure: 'marche' },
+    { nom: 'ecluse', lieu: { x: 146, z: 210, angle: 3 }, lacet: 3, allure: 'marche' },
+    { nom: 'chantier', lieu: { x: -150, z: 360, angle: -1 }, lacet: -1, allure: 'course' },
+    { nom: 'recul-maximal', lieu: { x: 20, z: 36, angle: 0.1 }, lacet: 0.1, recul: true },
 ] };
 const ETAPES = PARCOURS[o.scene];
 if (!ETAPES) {

@@ -55,9 +55,9 @@ export const FORMES = {
  * (vêtement, pantalon, peau, cheveux ; RVB 0-255, comme les matières des .glb). Les noms des matières sont ceux de
  * outils/blender/humains.py. Costumes de 1880 (#493) : `accessoires`
  * montre des pièces du personnage cachées sinon (chapeau, casquette, foulard, tablier : une matière chacune, teinte
- * possible comme les autres) ; `sans` cache des pièces visibles sinon (le sac à dos du voyageur).
+ * possible comme les autres ; robe de 1880, #728, modèle `femme1880` : aussi `bonnet`, `chale` et `chignon`) ; `sans` cache des pièces visibles sinon (le sac à dos du voyageur).
  */
-export const ACCESSOIRES = ['chapeau', 'casquette', 'foulard', 'tablier'];
+export const ACCESSOIRES = ['chapeau', 'casquette', 'foulard', 'tablier', 'bonnet', 'chale', 'chignon'];
 export const APPARENCES = {
     marchande: { libelle: 'T-shirt bleu, cheveux bruns', modele: 'femme', vetement: [47, 109, 181], pantalon: [52, 73, 94], peau: [217, 162, 122], cheveux: [59, 42, 32] },
     pecheur: { libelle: 'Ciré jaune, cheveux gris', modele: 'homme', vetement: [224, 178, 40], pantalon: [40, 55, 80], peau: [196, 140, 100], cheveux: [150, 150, 150] },
@@ -66,12 +66,20 @@ export const APPARENCES = {
     jardiniere: { libelle: 'T-shirt vert, cheveux roux', modele: 'femme', vetement: [80, 140, 70], pantalon: [110, 85, 60], peau: [240, 200, 170], cheveux: [170, 80, 40] },
     // Costumes de 1880 (#493)
     poissonniere: {
-        libelle: '1880 : poissonnière (foulard, tablier blanc)', modele: 'femme', vetement: [96, 70, 120], pantalon: [70, 50, 45], peau: [214, 160, 120],
+        libelle: '1880 : poissonnière (robe, foulard, tablier blanc)', modele: 'femme1880', vetement: [96, 70, 120], jupe: [58, 62, 84], peau: [214, 160, 120],
         cheveux: [50, 35, 28], foulard: [196, 72, 52], tablier: [238, 234, 222], accessoires: ['foulard', 'tablier'], sans: ['sac'],
     },
     marchande1880: {
-        libelle: '1880 : marchande (foulard, tablier bleu)', modele: 'femme', vetement: [150, 110, 70], pantalon: [80, 60, 50], peau: [230, 180, 145],
+        libelle: '1880 : marchande (robe, foulard, tablier bleu)', modele: 'femme1880', vetement: [150, 110, 70], jupe: [96, 54, 48], peau: [230, 180, 145],
         cheveux: [90, 55, 30], foulard: [232, 196, 90], tablier: [70, 100, 150], accessoires: ['foulard', 'tablier'], sans: ['sac'],
+    },
+    ouvriere1880: {
+        libelle: '1880 : ouvrière (robe grise, coiffe blanche, tablier)', modele: 'femme1880', vetement: [92, 108, 124], jupe: [72, 78, 90], peau: [226, 176, 142],
+        cheveux: [120, 80, 45], bonnet: [242, 240, 232], tablier: [168, 160, 142], accessoires: ['bonnet', 'tablier'], sans: ['sac'],
+    },
+    dame1880: {
+        libelle: '1880 : institutrice, dame (robe prune, châle, chapeau)', modele: 'femme1880', vetement: [84, 62, 92], jupe: [70, 48, 74], peau: [234, 190, 160],
+        cheveux: [70, 45, 30], chignon: [70, 45, 30], chapeau: [44, 38, 50], chale: [132, 58, 56], accessoires: ['chapeau', 'chignon', 'chale'], sans: ['sac'],
     },
     passeur: {
         libelle: '1880 : marin (vareuse bleue, casquette)', modele: 'homme', vetement: [40, 60, 110], pantalon: [230, 226, 214], peau: [196, 140, 100],

@@ -1559,7 +1559,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 7, partie 2/8 (#488, partie 1/2) : Marseille jouable, scène et collisions** : la scène `marseille` entre au
   catalogue (10 emplacements autour du quai des Belges, sortie au bord du quai ; manifeste 0.13.0). Les obstacles (près
   de 5 000 avec les terrains) sont rangés dans une grille de cases de 8 m (`src/logique/grille.js`) : déplacement,
-  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m ;
+  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m (240 m si rien n'est trouvé, #724), et le chemin de Lou est cherché en plusieurs images (#731) ;
   la liste des lieux proches se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
   bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
   Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
@@ -1740,7 +1740,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   mouvements réduits. Les crans « basse » et « minimale » ne changent pas. Manifeste 0.33.0. **Socle : rien.**
 - **Rendu plus réaliste, partie 3/3 (#520)** : matières de 1880 dans les modèles (pierre de taille des quais, tuiles
   des toits, textures deux fois plus fines avec grain, tous crans) ; eau riche en « haute » (reflets du ciel et des
-  façades, vagues, écume au pied des quais, `src/scene/eau.js`) ; quatre ambiances de lumière (« Matin rasant », #680, par défaut dans les trois villes de 1880) déclarées par le plan de
+  façades, vagues, écume au pied des quais, `src/scene/eau.js`) ; quatre ambiances de lumière (« Matin rasant », #680, par défaut dans les villes de 1880) déclarées par le plan de
   la scène (`ambiances`, `src/logique/ambiance.js`), choisies pour la recette par `?ambiance=`. Pas de KTX2 (gain trop
   faible pour le poids du décodeur). Manifeste 0.34.0. **Socle : rien.**
 
@@ -1757,6 +1757,14 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (un quart des triangles) au-delà d'une distance par cran (30, 22, 14, 10 m), avec hystérésis ; passants de loin en
   une matière unie (couleurs par sommet). Mesures sur l'Intel UHD intégré au niveau de la partie 1 ou mieux, téléphone
   approché à 30 i/s. Tests : `tests/personnages.test.js`. Manifeste 0.30.0. **Socle : rien.**
+- **Robes de 1880 (#728)** : habitantes et passantes ont leur modèle, `femme1880` (jupe à ses propres os, que les jambes ne traversent pas).
+  Manifeste 0.124.0. **Socle : rien.**
+- **Ferry-boat de Marseille (#729)** : petit vapeur dessiné d'après des photographies anciennes (sources dans le README du jeu), formes et bois calculés
+  (`src/scene/bateau.js`), places et traversée inchangées. Manifeste 0.125.0. **Socle : rien.**
+- **Chevaux, calèches, charrettes et tramways (#730)** : formes lisses calculées (`src/scene/attelage.js`), jambes articulées au trot et au pas sans pied
+  qui glisse, roues à rayons, version simple au loin ; mêmes tailles et mêmes trajets, toutes les villes. Manifeste 0.126.0. **Socle : rien.**
+- **Ralentissements de la promenade (#731)** : le chemin de Lou figeait l'image ; il est cherché en plusieurs images (`chercherChemin()`, `poursuivre()`) et n'est plus
+  refait à chaque image quand il n'existe pas. Mesures des quatre villes dans le README du jeu. Manifeste 0.127.0. **Socle : rien.**
 - **Personnages réalistes, partie 3/3 (#519)** : la tête de l'avatar du joueur (#404) sur son personnage 3D
   (`src/logique/avatar3d.js`) : couleurs de peau et de cheveux, coupe (huit coiffures MakeHuman CC0), accessoire
   (lunettes, lunettes de soleil, chapeau, foulard, casquette), tenue (seul ; à plusieurs, la couleur du rang) ; chaque
@@ -1937,6 +1945,24 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   depuis #715 (manifeste 0.115.0), dans un budget réparti par carreaux ; rien de plus sur un petit téléphone ou une connexion lente. Modèles des trois villes refaits (normales justes) : 27 ressources à publier au déploiement. Tests :
   `tests/qualite.test.js`, `tests/quartiers.test.js`, `tests/quantifier.test.js`. Manifeste 0.105.0. **Socle : rien** (limite de JavaScript hors
   moteur relevée à 1 000 000 d'octets).
+- **La Rochelle vers 1880, partie 1/8 (#717) : terrain, deux hauteurs d'eau, horizon sur la mer** : quatrième ville de la chaîne, port vide à marée basse
+  à côté de deux bassins pleins (`nappes`, `vases`, `terres` des retouches), un seul miroir posé sur l'eau proche. Scène **en préparation** jusqu'à #724, ouverte par
+  `?scene=la-rochelle`. Manifeste 0.116.0. Détail : `interactifs/worldtrip/README.md`, « La Rochelle vers 1880 ». **Socle : rien.**
+- **La Rochelle vers 1880, partie 2/8 (#718) : la ville de 1880** : Gabut à moitié démoli (dessin plausible), canal Maubec ouvert, église
+  Saint-Jean-du-Pérot, rails, bâti récent ôté ou abaissé ; remparts, fossé, gares et reste de la ville au loin. Manifeste 0.117.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 3/8 (#719) : la tour Saint-Nicolas**, premier monument au nouveau niveau de détail : état de 1880, sans créneaux.
+  Budget par monument (12 000 triangles, 0,8 Mo, 2 matières) et méthode dans `interactifs/worldtrip/outils/README.md`. Manifeste 0.118.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 4/8 (#720) : tours de la Chaîne et de la Lanterne, Grosse Horloge** où l'on passe du port à la ville. Terrains : nouvelle
+  sorte d'obstacle « voûte », suspendue, qui arrête la caméra et pas les personnages (`voutes` d'un monument). Manifeste 0.119.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 5/8 (#721) : hôtel de ville** (on entre dans la cour), **hôtel Fleuriau, Bourse** (on marche sous les arcades), temple
+  et cathédrale sans tours. Module de façades `outils/blender/monuments/facades.py`. Manifeste 0.120.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 6/8 (#722) : arcades de la rue du Palais** où l'on marche jusqu'à la Bourse (règle `galerie`, `outils/ign/galeries.py`),
+  autres rues en creux, mini-carte (vase, chenal, bassins pleins), plaques aux noms de 1880, voyage rapide ; « La ville » au niveau 2 seulement.
+  Manifeste 0.121.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 8/8 (#724) : missions, deux niveaux, médailles et fiche** : 4 missions, 8 monuments, « La Rochelle 1880 » et sa médaille de
+  niveau 1 ; proposée dans l'admin. Dans une exposition à part (cinq parcours au plus par exposition). Nouveautés pour toutes les villes : mission au ton
+  sobre (`ton`), fond voulu de la photo (`photo.fonds`), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
+  `JeuWorldTripLaRochelleMissionsTest`. Manifeste 0.123.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

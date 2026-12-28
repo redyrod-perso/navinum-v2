@@ -29,7 +29,7 @@
     "passeur": "Le conducteur",
     "apparence": "officier",
     "traction": "automotrice",
-    "voyageurs": ["marchande1880", "officier", "portefaix", "poissonniere", "passeur", "cordier"],
+    "voyageurs": ["dame1880", "officier", "portefaix", "poissonniere", "passeur", "cordier"],
     "pause": 14,
     "histoire": "Ouvert en février 1879, ce tramway roule sans chevaux ni fumée : c'est de l'air comprimé qui le fait avancer. Dans la « bouillotte », de l'eau très chaude réchauffe cet air.",
     "vitesse": 12,
@@ -189,7 +189,7 @@
       {"id": "petite-hollande-poisson", "gens": [
         {"x": -21.55, "z": 112.12, "angle": -1, "apparence": "poissonniere", "pose": "ouvrage"},
         {"x": -21.01, "z": 112.96, "angle": -1, "apparence": "poissonniere", "pose": "ouvrage"},
-        {"x": -23.1, "z": 113.05, "angle": 1.89, "apparence": "marchande1880", "pose": "ouvrage"},
+        {"x": -23.1, "z": 113.05, "angle": 1.89, "apparence": "ouvriere1880", "pose": "ouvrage"},
         {"x": -22.63, "z": 114.06, "angle": 2.39, "apparence": "officier", "pose": "debout"}
       ], "objets": [
         {"x": -22, "z": 113, "angle": -1, "forme": "etal", "contenu": "poisson"},
@@ -197,7 +197,7 @@
       ]},
       {"id": "petite-hollande-legumes", "gens": [
         {"x": 21.13, "z": 124.54, "angle": 0.55, "apparence": "marchande1880", "pose": "ouvrage"},
-        {"x": 21.98, "z": 124.01, "angle": 0.55, "apparence": "marchande1880", "pose": "ouvrage"},
+        {"x": 21.98, "z": 124.01, "angle": 0.55, "apparence": "ouvriere1880", "pose": "ouvrage"},
         {"x": 22.03, "z": 126.1, "angle": -2.84, "apparence": "poissonniere", "pose": "ouvrage"},
         {"x": 23.04, "z": 125.65, "angle": -2.34, "apparence": "cordier", "pose": "debout"}
       ], "objets": [
@@ -205,7 +205,7 @@
         {"x": 23.23, "z": 123.66, "angle": 0.95, "forme": "paniers", "contenu": "legume"}
       ]},
       {"id": "petite-hollande-fruits", "gens": [
-        {"x": 33.57, "z": 109.63, "angle": -2.4, "apparence": "marchande1880", "pose": "ouvrage"},
+        {"x": 33.57, "z": 109.63, "angle": -2.4, "apparence": "dame1880", "pose": "ouvrage"},
         {"x": 32.76, "z": 107.93, "angle": 0.49, "apparence": "officier", "pose": "ouvrage"},
         {"x": 31.85, "z": 108.56, "angle": 0.99, "apparence": "poissonniere", "pose": "debout"}
       ], "objets": [

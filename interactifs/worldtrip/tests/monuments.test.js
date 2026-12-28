@@ -2,7 +2,7 @@
  * Pages de monuments du carnet (#493) : monuments du plan relus (un monument abîmé ou sans lieu est ignoré), pages du
  * voyage découvertes avec leur lieu, événement de la médaille envoyé une seule fois par destination (quand sa dernière
  * page entre dans le carnet, #557), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, une médaille par niveau ;
- * Bordeaux (#557) : neuf, dont quatre en Découverte ; Nantes (#667) : dix, dont quatre en Découverte.
+ * Bordeaux (#557) : neuf, dont quatre en Découverte ; Nantes (#667) : dix, dont quatre en Découverte ; La Rochelle (#724) : huit, dont trois.
  * Voyage par défaut : Marseille vers 1880, sans mission (tous les quartiers ouverts).
  */
 import { test } from 'node:test';
@@ -18,7 +18,8 @@ import { lireVoyage } from '../src/logique/voyage.js';
 const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url)));
 const BORDEAUX = lire('../src/scenes/bordeaux/plan.json');
 const NANTES = lire('../src/scenes/nantes/plan.json');
-const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json'), bordeaux: BORDEAUX, nantes: NANTES };
+const LA_ROCHELLE = lire('../src/scenes/la-rochelle/plan.json');
+const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json'), bordeaux: BORDEAUX, nantes: NANTES, 'la-rochelle': LA_ROCHELLE };
 const manifeste = lire('../public/navinum.json');
 
 const PLAN = {
@@ -180,11 +181,28 @@ test('Nantes : dix monuments, chacun sur son propre lieu ; en Découverte, les q
     assert.equal(medailleDuPlan(planDuNiveau(NANTES, 'explorateur')), 'Nantes 1880');
 });
 
+test('La Rochelle : huit monuments, chacun sur son propre lieu ; au premier niveau, trois sur le port ; une médaille par niveau (#724)', () => {
+    const ids = (niveau) => lireMonuments(planDuNiveau(LA_ROCHELLE, niveau)).map((m) => m.id);
+    assert.equal(lireMonuments(LA_ROCHELLE).length, LA_ROCHELLE.monuments.length, 'aucun monument ignoré');
+    assert.deepEqual(ids('decouverte'), ['grosse-horloge', 'tour-de-la-chaine', 'bassin-a-flot']);
+    assert.deepEqual(ids('explorateur'), ['grosse-horloge', 'tour-de-la-chaine', 'tour-saint-nicolas', 'tour-de-la-lanterne', 'bassin-a-flot',
+        'hotel-de-ville', 'hotel-de-la-bourse', 'hotel-fleuriau']);
+    const monuments = lireMonuments(LA_ROCHELLE);
+    assert.equal(new Set(monuments.map((m) => m.lieu)).size, 8, 'un lieu par monument');
+    for (const m of monuments) {
+        assert.ok(m.saviez, `${m.id} : « Le savais-tu ? »`);
+        for (const t of [m.nom, m.texte, m.saviez]) assert.doesNotMatch(t, /[<>]/, m.id);
+        assert.ok(m.texte.length <= 440 && m.saviez.length <= 320, `${m.id} : texte court`);
+    }
+    assert.equal(medailleDuPlan(planDuNiveau(LA_ROCHELLE, 'decouverte')), 'Premiers pas à La Rochelle');
+    assert.equal(medailleDuPlan(planDuNiveau(LA_ROCHELLE, 'explorateur')), 'La Rochelle 1880');
+});
+
 test('manifeste : un événement par ville, une médaille unique par ville et par niveau de difficulté', () => {
     const { regles, medailles } = manifeste.gamification;
     const { niveaux } = manifeste.configSchema['x-navinum'].difficultes;
     const villes = Object.values(SCENES).filter((plan) => lireMonuments(plan).length);
-    assert.deepEqual(villes.map((v) => v.id), ['marseille', 'bordeaux', 'nantes']);
+    assert.deepEqual(villes.map((v) => v.id), ['marseille', 'bordeaux', 'nantes', 'la-rochelle']);
     const evenements = villes.map(evenementDuPlan);
     assert.equal(new Set(evenements).size, villes.length, 'jamais le même événement : une ville donnerait la médaille de l’autre');
     // #477 : les règles ne lisent que les valeurs contrôlées par le serveur, ici le niveau (#573) ; jamais la scène ni le compte

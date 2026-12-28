@@ -75,7 +75,7 @@ for (const ville of VILLES) {
         assert.ok(fiche, 'une version par ville');
         assert.deepEqual(intrus(JSON.stringify([fiche, FICHE.texte, FICHE.duree, DIFFICULTES, programmes(ville)]), ville, VILLES), []);
         assert.deepEqual(intrus(JSON.stringify([ECRANS_PAR_DEFAUT, ville.config.tutoriel ?? {}, ville.config.destinations[0].accueilTutoriel ?? {}]), ville, VILLES), []);
-        for (const image of [fiche.image, ...(fiche.etapes ?? []).map((e) => e.image), ...Object.values(fiche.niveaux ?? {}).map((n) => n.image)]) {
+        for (const image of [fiche.image, ...(fiche.etapes ?? []).map((e) => e.image), ...(fiche.arrivee?.image ? [fiche.arrivee.image] : []), ...Object.values(fiche.niveaux ?? {}).map((n) => n.image)]) {
             assert.ok(image.fichier.startsWith(`fiche/${ville.id}-`) && image.texteAlternatif, 'une image de cette ville, décrite');
             assert.ok(existsSync(ici(`../public/${image.fichier}`)), image.fichier);
             assert.ok(statSync(ici(`../public/${image.fichier}`)).size < 600_000, `${image.fichier} : trop lourde`);

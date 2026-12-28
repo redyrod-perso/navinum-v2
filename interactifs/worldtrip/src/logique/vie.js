@@ -4,10 +4,12 @@
  * d'une image à l'autre, et `src/scene/monde.js` n'a qu'à poser les copies.
  *
  * Le plan de la scène déclare `vie` :
- *   { trajets: [{ id, points: [[x, z], …] }], vapeurs: [{ x, z, angle }], mouettes: [{ x, z, rayon, hauteur }] },
+ *   { trajets: [{ id, points: [[x, z], …] }], vapeurs: [{ x, z, angle, hauteur, echoue }], mouettes: [{ x, z, rayon, hauteur }] },
+ * un vapeur (#723) flotte à `hauteur` m (0 : la mer) ; `echoue` : posé sur la vase à marée basse, il ne tangue ni ne fume ;
  * et, pour une grande ville (#558), trois sections facultatives :
  * - `ecart` (m) : un passant tous les `ecart` m de chaque trajet ; seuls les plus proches de la caméra se voient. Sans
  *   lui, les passants du cran sont répartis sur tous les trajets, où qu'ils soient ;
+ * - `portee` (m, #723) : au-delà, passants et groupes sont éteints même s'ils sont les plus proches ; sans elle, toute la portée de la vue ;
  * - `circuits` : [{ id, forme, points, largeur (m), vitesse (m/s), nombre }], fiacres, charrettes et bateaux (FORMES)
  *   qui tournent sur une boucle : l'aller à droite de la ligne `points`, un demi-tour, le retour de l'autre côté ;
  * - `amarres` : [{ nom, ampleur, mat (m) }], bateaux du décor posés par le lanceur de la ville, qui tanguent aussi ;
@@ -35,8 +37,8 @@ export const FOULE = {
  * `homme` de conduite (apparence de src/logique/voyage.js).
  */
 export const FORMES_CIRCUIT = Object.freeze({
-    fiacre: { demi: 1.2, emprise: { demiLargeur: 0.95, arriere: -1.7, avant: 4.1 }, surEau: false, vitesse: 2.8, foulee: 3.2, homme: 'officier' },
-    charrette: { demi: 1.2, emprise: { demiLargeur: 1, arriere: -2.1, avant: 3.9 }, surEau: false, vitesse: 1.3, foulee: 1.7, homme: 'portefaix' },
+    fiacre: { demi: 1.2, emprise: { demiLargeur: 0.95, arriere: -1.7, avant: 4.1 }, surEau: false, vitesse: 2.8, foulee: 2.4, homme: 'officier' },
+    charrette: { demi: 1.2, emprise: { demiLargeur: 1, arriere: -2.1, avant: 3.9 }, surEau: false, vitesse: 1.3, foulee: 1.5, homme: 'portefaix' },
     gabare: { demi: 6, emprise: { demiLargeur: 2.6, arriere: -9.8, avant: 9.4 }, surEau: true, vitesse: 1.3, foulee: 0, homme: 'passeur' },
     voilier: { demi: 6, emprise: { demiLargeur: 2.4, arriere: -9.5, avant: 12 }, surEau: true, vitesse: 1.7, foulee: 0, homme: 'passeur' },
     'bateau-plat': { demi: 3.5, emprise: { demiLargeur: 1.4, arriere: -6.2, avant: 6 }, surEau: true, vitesse: 0.8, foulee: 0, homme: 'portefaix' },
@@ -51,7 +53,7 @@ export const CONTENUS_POSTE = ['legume', 'fruit', 'poisson'];
 export const POSTE = Object.freeze({ poses: ['debout', 'ouvrage'], gensMax: 8, objetsMax: 4, rayon: 0.3 });
 
 /** Apparences des passants (src/logique/voyage.js APPARENCES) : une silhouette animée par apparence, des copies. */
-export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880'];
+export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880', 'dame1880'];
 
 /** Vitesse de marche des passants (m/s), entre ces deux bornes : plus lents que le joueur (VITESSE_MARCHE). */
 export const VITESSE_MIN = 1.0;
@@ -61,7 +63,7 @@ const nombre = (v) => typeof v === 'number' && Number.isFinite(v);
 const point = (p) => Array.isArray(p) && p.length === 2 && p.every(nombre);
 
 /**
- * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, circuits, amarres, postes } sûrs (éléments abîmés ignorés) ;
+ * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, portee, circuits, amarres, postes } sûrs (éléments abîmés ignorés) ;
  * vide sans `vie`. Un circuit porte sa `boucle` (boucleDe()).
  */
 export function lireVie(plan) {
@@ -73,7 +75,7 @@ export function lireVie(plan) {
         .map((t) => ({ ...t, longueur: longueurDe(t.points) }))
         .filter((t) => t.longueur > 0);
     const vapeurs = liste(vie.vapeurs).filter((v) => nombre(v?.x) && nombre(v?.z))
-        .map((v) => ({ x: v.x, z: v.z, angle: nombre(v.angle) ? v.angle : 0 }));
+        .map((v) => ({ x: v.x, z: v.z, angle: nombre(v.angle) ? v.angle : 0, hauteur: nombre(v.hauteur) ? v.hauteur : 0, echoue: v.echoue === true }));
     const mouettes = liste(vie.mouettes).filter((m) => nombre(m?.x) && nombre(m?.z))
         .map((m) => ({ x: m.x, z: m.z, rayon: nombre(m.rayon) ? m.rayon : 20, hauteur: nombre(m.hauteur) ? m.hauteur : 15 }));
     const circuits = liste(vie.circuits).filter((c) => c && Object.hasOwn(FORMES_CIRCUIT, c.forme)).map((c) => ({
@@ -93,7 +95,7 @@ export function lireVie(plan) {
         const milieu = (axe) => gens.reduce((s, g) => s + g[axe], 0) / gens.length;
         return { id: String(p?.id ?? ''), gens, objets, x: milieu('x'), z: milieu('z') };
     }).filter((p) => p.gens.length);
-    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, circuits, amarres, postes };
+    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, portee: nombre(vie.portee) && vie.portee > 0 ? vie.portee : Infinity, circuits, amarres, postes };
 }
 
 /** Obstacles des gens à leur poste et de leurs objets, au format des obstacles d'une scène : ils ne bougent pas, on les contourne. */
@@ -176,10 +178,10 @@ export function habitants(trajets, ecart) {
     return liste;
 }
 
-/** Indices des `n` `positions` [{ x, z }, …] les plus proches de `centre`, de la plus proche à la plus lointaine. */
-export function lesPlusProches(positions, centre, n) {
+/** Indices des `n` `positions` [{ x, z }, …] les plus proches de `centre`, à moins de `portee` m, de la plus proche à la plus lointaine. */
+export function lesPlusProches(positions, centre, n, portee = Infinity) {
     return positions.map((p, i) => ({ i, d: (p.x - centre.x) ** 2 + (p.z - centre.z) ** 2 }))
-        .sort((a, b) => a.d - b.d || a.i - b.i).slice(0, n).map(({ i }) => i);
+        .filter(({ d }) => d < portee * portee).sort((a, b) => a.d - b.d || a.i - b.i).slice(0, n).map(({ i }) => i);
 }
 
 /** Côtés du demi-tour d'une boucle (un demi-cercle à facettes). */

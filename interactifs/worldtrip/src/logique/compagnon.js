@@ -9,7 +9,7 @@
  */
 import { VITESSE_COURSE, VITESSE_MARCHE, allure, avancer, ecartAngle, tournerVers } from './deplacement.js';
 import { PORTEE, angleVers, distance } from './proximite.js';
-import { chemin, commandeVers, ligneLibre, nouveauTrajet, suivreTrajet } from './trajet.js';
+import { chercherChemin, commandeVers, ligneLibre, nouveauTrajet, poursuivre, suivreTrajet } from './trajet.js';
 
 /** Configuration par défaut (`compagnon` à la racine de la configuration, outils/schema.js). */
 export const COMPAGNON_PAR_DEFAUT = { actif: true, nom: 'Lou' };
@@ -165,6 +165,9 @@ export function nouveauCompagnon(joueur, contexte) {
         vers: null,
         /** Dernière position où il a avancé, pour savoir s'il est coincé : { x, z, depuis }. */
         progres: null,
+        /** Chemin en cours de calcul (#731) : { suite, vers, fini }, ou null ; `refus` : heure avant laquelle ne pas en chercher d'autre. */
+        recherche: null,
+        refus: 0,
         /** Guide en cours : { cible, attend, arrive } */
         guide: null,
         /** Dernier « attend » émis (ms) : pas deux paroles d'attente à moins de CADENCE_GUIDE ms (#673). */
@@ -193,21 +196,52 @@ function teleporter(c, p, joueur) {
     c.trajet = null;
     c.vers = null;
     c.progres = null;
+    c.refus = 0;
+    if (c.mode !== 'guider') c.recherche = null; // vers le joueur : de là où il était, elle ne sert plus
 }
 
+/** Temps de calcul d'un chemin (ms) par image, au plus : une image de téléphone en dure 33. */
+export const CALCUL = 6;
+/** Sans chemin (ms) : délai avant d'en chercher un autre, au lieu de recommencer à chaque image (#731). */
+export const REESSAI = 500;
+/** Première étape si proche (m) qu'il la rejoint même collé à un mur (trajet.js, départ d'un chemin). */
+const REPRISE = 1.6;
+
 /**
- * Trajet vers `cible` : en ligne droite si elle est libre, sinon par chemin() (trajet.js) jusqu'à `portee` m. Rend
- * le trajet, ou null si la cible est inaccessible.
+ * Trajet vers `cible` : en ligne droite si elle est libre, sinon par la recherche de trajet.js jusqu'à `portee` m. Rend
+ * le trajet, null si la cible est inaccessible, ou undefined tant que la recherche continue (`c.recherche`, #731) : elle avance de
+ * CALCUL ms par image, pour que l'image ne se fige pas. Après un refus, pas de nouvelle recherche avant REESSAI ms.
  */
-function trajetVers(c, cible, portee, { obstacles, limites }, maintenant) {
-    if (distance(c, cible) <= portee) return nouveauTrajet([], maintenant);
-    if (ligneLibre(c, cible, obstacles, limites)) {
+function trajetVers(c, cible, portee, { obstacles, limites, calcul }, maintenant) {
+    if (distance(c, cible) <= portee || ligneLibre(c, cible, obstacles, limites)) {
+        c.recherche = null;
+        c.vers = { x: cible.x, z: cible.z };
+        if (distance(c, cible) <= portee) return nouveauTrajet([], maintenant);
         const d = distance(c, cible);
         const t = (d - portee + 0.2) / d;
         return nouveauTrajet([{ x: c.x + (cible.x - c.x) * t, z: c.z + (cible.z - c.z) * t }], maintenant);
     }
-    const etapes = chemin(c, cible, { obstacles, limites, portee });
-    return etapes === null ? null : nouveauTrajet(etapes, maintenant);
+    if (maintenant < c.refus) return null;
+    c.recherche ??= { suite: chercherChemin(c, cible, { obstacles, limites, portee }), vers: { x: cible.x, z: cible.z }, fini: null };
+    avancerRecherche(c, calcul);
+    if (!c.recherche.fini) return undefined;
+    const { fini: { etapes }, vers } = c.recherche;
+    c.recherche = null;
+    if (etapes === null) {
+        c.refus = maintenant + REESSAI;
+        return null;
+    }
+    c.vers = vers;
+    // Il a pu bouger pendant la recherche : il reprend le chemin à l'étape la plus avancée qu'il atteint tout droit ; à défaut, il recommence
+    let n = etapes.length - 1;
+    while (n >= 0 && !ligneLibre(c, etapes[n], obstacles, limites)) n -= 1;
+    if (n < 0 && etapes.length && distance(c, etapes[0]) > REPRISE) return undefined;
+    return nouveauTrajet(etapes.slice(Math.max(n, 0)), maintenant);
+}
+
+/** La recherche en cours, s'il y en a une, avance de CALCUL ms. */
+function avancerRecherche(c, calcul = CALCUL) {
+    if (c.recherche && !c.recherche.fini) c.recherche.fini = poursuivre(c.recherche.suite, calcul);
 }
 
 /** Un pas vers `etape` à `vitesse` m/s : avance (collisions, rayon du compagnon) et se tourne. */
@@ -228,10 +262,11 @@ function marcherVers(c, etape, vitesse, dt, { obstacles, limites }) {
  * Suit le trajet en cours vers `vers` (recalculé si `vers` a bougé de plus de 1 m) ; rend la vitesse (m/s), ou null
  * si le trajet est fini (arrivé ou coincé : `c.trajet` vaut alors null).
  */
-function avancerSurTrajet(c, vers, portee, vitesse, { dt, maintenant, obstacles, limites }) {
+function avancerSurTrajet(c, vers, portee, vitesse, { dt, maintenant, obstacles, limites, calcul }) {
     if (!c.trajet || !c.vers || distance(c.vers, vers) > 1) {
-        c.trajet = trajetVers(c, vers, portee, { obstacles, limites }, maintenant);
-        c.vers = { x: vers.x, z: vers.z };
+        const trajet = trajetVers(c, vers, portee, { obstacles, limites, calcul }, maintenant);
+        if (trajet !== undefined) c.trajet = trajet;
+        else if (!c.trajet) return 0; // il cherche encore : il attend sur place
         if (!c.trajet) return null;
     }
     const suite = suivreTrajet(c.trajet, c, maintenant);
@@ -323,6 +358,7 @@ function suivre(c, joueur, contexte, evenements) {
     let vitesse = 0;
     if (aSaPlace(c, joueur, contexte)) {
         c.trajet = null;
+        c.recherche = null;
         c.ecart = null;
         c.progres = null;
         vitesse = rejoindreSaPlace(c, joueur, c.place, contexte.lacet, contexte) ?? 0;
@@ -343,6 +379,7 @@ function suivre(c, joueur, contexte, evenements) {
             // Derrière le joueur qui avance (rue étroite) : elle règle son pas sur le sien, au lieu de courir, s'arrêter et repartir
             c.ecart = null;
             c.trajet = null;
+            c.recherche = null;
             c.progres = null;
             const vite = (joueur.allure === 'course' || d > SUIVI.rattraper ? VITESSE.course : VITESSE.marche) * (joueur.elan ?? 1);
             vitesse = marcherVers(c, joueur, Math.min(vite, Math.max(0, joueur.vitesse + 2 * (d - SUIVI.pres - 0.5))), dt, contexte);
@@ -359,6 +396,7 @@ function suivre(c, joueur, contexte, evenements) {
         } else {
             c.progres = null;
             c.trajet = null;
+            c.recherche = null;
             c.ecart = c.ecart && maintenant < c.ecart.jusqua && distance(c, c.ecart) > 0.1 ? c.ecart : pointEcarte(c, joueur, contexte);
             if (c.ecart) vitesse = marcherVers(c, c.ecart, VITESSE.marche * 0.6, dt, contexte);
             else if (c.regard && maintenant < c.regard.jusqua) c.angle = tournerVers(c.angle, angleVers(c, c.regard), dt);
@@ -380,11 +418,11 @@ function vers(depuis, but, metres) {
 
 /**
  * Le joueur ne regarde pas du côté du chemin, elle marcherait derrière la caméra : elle se tient à côté de lui, tournée vers le chemin, et le
- * dit. Rend vrai tant que c'est le cas.
+ * dit. Rend vrai tant que c'est le cas. Tant que le chemin se calcule (#731), le côté n'est pas connu : rien à montrer.
  */
 function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
     const g = c.guide;
-    if (!visible || lacet === undefined) return false;
+    if (!visible || lacet === undefined || !g.chemin) return false;
     const enVue = (p) => visible(p) && (p.x - joueur.x) * Math.sin(lacet) + (p.z - joueur.z) * Math.cos(lacet) > -A_COTE.derriere; // pas entre la caméra et lui
     const suite = suiteDuChemin(c, joueur);
     if (!g.aCote) {
@@ -394,11 +432,13 @@ function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
         g.partie = true;
         if (!perdue && !depart) return false;
         Object.assign(g, { aCote: true, attend: false, chemin: c.trajet ?? g.chemin });
+        c.recherche = null; // à côté du joueur, il en cherche un vers lui
         faireGeste(c, 'signe', maintenant);
     }
     if (enVue(vers(joueur, suite, SUIVI.devant))) {
         // Il regarde du bon côté : elle repart devant ; trop loin du chemin calculé, elle en cherche un autre
         Object.assign(g, { aCote: false, horsVue: null });
+        c.recherche = null;
         c.trajet = g.chemin && distance(c, suite) < SUIVI.perdu ? { ...g.chemin, progres: { distance: Infinity, depuis: maintenant } } : null;
         c.regard = null;
         return false;
@@ -413,7 +453,7 @@ function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
 
 /**
  * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure, elan? (super course : il suit au même rythme) } ; `contexte` : { dt (s), maintenant (ms),
- * obstacles, limites, visible(point), voisins (coéquipiers arrêtés, [{ x, z }]), lacet (de la caméra : il se tient à côté du joueur, #713) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
+ * obstacles, limites, calcul (ms de recherche de chemin par image, CALCUL par défaut), visible(point), voisins (coéquipiers arrêtés, [{ x, z }]), lacet (de la caméra : il se tient à côté du joueur, #713) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
  * resté loin, en montrant le chemin : une fois toutes les CADENCE_GUIDE ms au plus, son geste suffit entre-temps), 'tourne' (le chemin n'est pas du
  * côté que regarde le joueur : il le lui dit, resté à côté de lui), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
  * est fini), 'perdu' (cible devenue inaccessible).
@@ -436,6 +476,7 @@ export function pasCompagnon(c, joueur, contexte) {
             c.mode = 'suivre';
             c.guide = null;
             c.trajet = null;
+            c.recherche = null;
             c.progres = null;
             evenements.push('fin');
         } else if (montrerLeCote(c, joueur, contexte, evenements)) {
@@ -443,6 +484,7 @@ export function pasCompagnon(c, joueur, contexte) {
         } else if (g.arrive) {
             c.angle = tournerVers(c.angle, angleVers(c, joueur), dt);
         } else if (d > (g.attend ? SUIVI.reprise : SUIVI.attente)) {
+            avancerRecherche(c, contexte.calcul);
             // Le joueur traîne : il l'attend, tourné vers lui (le suivi de « coincé » repart à sa reprise)
             if (!g.attend) {
                 faireGeste(c, 'signe', maintenant);
@@ -456,7 +498,7 @@ export function pasCompagnon(c, joueur, contexte) {
             g.attend = true;
             c.progres = null;
             c.angle = tournerVers(c.angle, angleVers(c, joueur), dt);
-        } else if (contexte.visible?.(c) && !contexte.visible(vers(c, suiteDuChemin(c, c), SUIVI.pas))) {
+        } else if (g.chemin && contexte.visible?.(c) && !contexte.visible(vers(c, suiteDuChemin(c, c), SUIVI.pas))) {
             // Un pas de plus et elle sort de l'écran (coin de rue) : elle attend là, tournée vers le joueur
             g.attend = false;
             c.progres = null;
@@ -467,8 +509,8 @@ export function pasCompagnon(c, joueur, contexte) {
             vitesse = avancerSurTrajet(c, g.cible, PORTEE - 1, joueur.allure === 'course' ? VITESSE.course * (joueur.elan ?? 1) : VITESSE.marche, { ...contexte, dt });
             if (c.trajet) g.chemin = c.trajet;
             if (vitesse === null && !c.trajet && distance(c, g.cible) > PORTEE) {
-                // Coincé en chemin ou cible inaccessible : il réessaie une fois depuis derrière le joueur
-                if (!g.reessai) {
+                // Coincé en chemin : il réessaie une fois depuis derrière le joueur ; jamais parti : la cible est inaccessible, il le dit tout de suite
+                if (g.chemin && !g.reessai) {
                     g.reessai = true;
                     teleporter(c, pointDeReapparition(joueur, contexte), joueur);
                     evenements.push('reapparu');
@@ -499,16 +541,16 @@ export function pasCompagnon(c, joueur, contexte) {
 
 /**
  * « Où aller ? » : Lou montre le chemin jusqu'à `cible` (un point d'intérêt { x, z }). Rend faux si elle est
- * inaccessible (rien ne change). Le joueur garde toujours la main : il n'est jamais déplacé.
+ * inaccessible (rien ne change) ; si la recherche dure, il part dès qu'elle aboutit, sinon 'perdu' le dira (pasCompagnon()). Le joueur garde toujours la main : il n'est jamais déplacé.
  */
-export function guider(c, cible, { obstacles, limites, maintenant }) {
-    const trajet = trajetVers(c, cible, PORTEE - 1, { obstacles, limites }, maintenant);
-    if (!trajet) return false;
+export function guider(c, cible, { obstacles, limites, maintenant, calcul }) {
+    Object.assign(c, { recherche: null, refus: 0 });
+    const trajet = trajetVers(c, cible, PORTEE - 1, { obstacles, limites, calcul }, maintenant);
+    if (trajet === null) return false;
     c.mode = 'guider';
-    c.guide = { cible, attend: false, arrive: false, reessai: false, chemin: trajet, aCote: false, horsVue: null, partie: false };
+    c.guide = { cible, attend: false, arrive: false, reessai: false, chemin: trajet ?? null, aCote: false, horsVue: null, partie: false };
     c.attenteDite = maintenant - CADENCE_GUIDE + ANNONCE; // il vient de dire où il va
-    c.trajet = trajet;
-    c.vers = { x: cible.x, z: cible.z };
+    c.trajet = trajet ?? null;
     c.progres = null;
     c.enMarche = false;
     return true;
@@ -520,6 +562,7 @@ export function arreterGuide(c) {
     c.mode = 'suivre';
     c.guide = null;
     c.trajet = null;
+    c.recherche = null;
     c.progres = null;
 }
 
@@ -621,11 +664,11 @@ export function placerBulle(projection, { largeur, hauteur, marge = 24 }) {
 /**
  * Réaction du compagnon au verdict d'une étape (il ne connaît pas la solution : seulement le verdict du serveur).
  * `erreurs` : réponses fausses à cette étape, celle-ci comprise ; `resteIndices` : indices encore à demander (null :
- * inconnu, rien n'a encore été demandé). Rend { geste, situation } (src/logique/repliques.js) : étape juste → saut ;
+ * inconnu, rien n'a encore été demandé) ; `sobre` : mission au ton sobre (#724), il fait oui de la tête au lieu de sauter. Rend { geste, situation } (src/logique/repliques.js) : étape juste → saut ;
  * erreur → hochement (non), et à la ERREURS_AVANT_INDICE-ième s'il reste peut-être un indice, il en propose un.
  */
-export function reactionAuVerdict({ juste, erreurs = 0, resteIndices = null }) {
-    if (juste) return { geste: 'saut', situation: 'etapeJuste' };
+export function reactionAuVerdict({ juste, erreurs = 0, resteIndices = null, sobre = false }) {
+    if (juste) return { geste: sobre ? 'oui' : 'saut', situation: 'etapeJuste' };
     const proposer = erreurs === ERREURS_AVANT_INDICE && resteIndices !== 0;
     return { geste: 'non', situation: proposer ? 'proposeIndice' : 'erreur' };
 }

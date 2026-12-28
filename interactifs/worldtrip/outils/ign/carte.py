@@ -10,7 +10,7 @@ Sans Blender ni réseau : Python 3 et Pillow. Mêmes entrées, mêmes octets.
 - Plan : il couvre exactement les `limites` du plan de la scène (src/scenes/<ville>/plan.json), à ECHELLE pixels par
   mètre (`carte.echelle` de villes.py pour une scène plus étendue), nord en haut (z croît vers le sud, comme l'image) ; sol, rues de 1880, bassin, bâtiments à la couleur de leur
   toit, monuments en pierre, halles de Noailles à la couleur de leur toit (outils/ign/halles.py, #512). S'y ajoutent, quand la ville en a (#556) :
-  les sols sans pavés, les ponts par-dessus l'eau, les voies ferrées, et une teinte plus sombre hors du `contour` (on n'y
+  la vase d'un port vide à marée basse (`vases`, #722), les sols sans pavés, les ponts par-dessus l'eau, les voies ferrées, et une teinte plus sombre hors du `contour` (on n'y
   va pas). La ligne du véhicule (`ligne: true` dans `rails`) n'y est pas : le jeu la dessine selon la difficulté. Rangé dans le
   plan de la scène sous `carte` ({ image, minX, minZ, maxX, maxZ }).
 - Plaques : un carrefour est un point où se croisent (à moins de CROISEMENT m) au moins deux rues de 1880 de noms
@@ -46,6 +46,7 @@ SOL = (214, 198, 164)
 RUE = (232, 220, 192)
 MER = (112, 152, 170)
 MONUMENT = (200, 186, 160)
+VASE = (142, 124, 98)    # fond découvert à marée basse (#722), loin de la couleur d'un bassin plein et de celle du sol
 CONTOUR = (96, 78, 64)
 HORS = (188, 174, 146)   # hors du contour de la scène
 PONT = (222, 208, 178)
@@ -125,7 +126,7 @@ def visibles(liste, donnees):
     liste = [c for c in liste if not any(distance_segment(c['x'], c['z'], r['de'], r['a']) < r['largeur'] / 2 + 0.5
                                          for r in donnees.get('rampes', []))]
     return [c for c in liste if terrain.dans(c['x'], c['z'], contour)
-            and (not any(terrain.dans(c['x'], c['z'], b) for b in donnees['bassin'])
+            and (not any(terrain.dans(c['x'], c['z'], b) for b in donnees['bassin'] + [n['contour'] for n in donnees.get('nappes', [])])
                  or any(distance_segment(c['x'], c['z'], p['de'], p['a']) < p['largeur'] / 2 for p in ponts))]
 
 
@@ -134,10 +135,15 @@ def couleur_toit(hexa):
     return tuple(round(int(hexa[i:i + 2], 16) * 0.92) for i in (1, 3, 5))
 
 
+def largeur_du_chenal(vase):
+    """Largeur en eau (m) du chenal d'une vase : là où son fond (ville.fond_de_vase()) passe sous la basse mer."""
+    return vase['largeur'] + 2 * vase['pente'] * (0.4 / (vase['bord'] + 0.4)) ** 2
+
+
 def dessiner(donnees, limites, chemin, format='WEBP', echelle=ECHELLE, halles=HALLES):
     """Plan vu du dessus dans `chemin` ; (largeur, hauteur) en pixels. `format` 'PNG' : sans perte (tests) ; `echelle` :
     pixels par mètre ; `halles` : celles que la ville dessine à part."""
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageChops, ImageDraw
     x0, z0 = limites['minX'], limites['minZ']
     largeur = round((limites['maxX'] - x0) * echelle)
     hauteur = round((limites['maxZ'] - z0) * echelle)
@@ -159,8 +165,16 @@ def dessiner(donnees, limites, chemin, format='WEBP', echelle=ECHELLE, halles=HA
         dehors = Image.new('L', im.size, 255)
         ImageDraw.Draw(dehors).polygon([p(q) for q in contour], fill=0)
         im.paste(HORS, mask=dehors)
-    for b in donnees['bassin']:
+    for b in donnees['bassin'] + [n['contour'] for n in donnees.get('nappes', [])]:
         d.polygon([p(q) for q in b], fill=MER)
+    for vase in donnees.get('vases', []):  # port vide : la vase, et l'eau du chenal seulement
+        fond, ou = Image.new('RGB', im.size, VASE), Image.new('L', im.size, 0)
+        ImageDraw.Draw(fond).line([p(q) for q in vase['chenal']], fill=MER, width=round(largeur_du_chenal(vase) * echelle), joint='curve')
+        for b in donnees['bassin']:
+            ImageDraw.Draw(ou).polygon([p(q) for q in b], fill=255)
+        zone = Image.new('L', im.size, 0)
+        ImageDraw.Draw(zone).polygon([p(q) for q in vase['zone']], fill=255)
+        im.paste(fond, mask=ImageChops.multiply(ou, zone))
     for pont in donnees.get('ponts_decor', []) + donnees.get('ponts', []) + donnees.get('rampes', []):
         large = round(pont['largeur'] * echelle)
         d.line([p(pont['de']), p(pont['a'])], fill=CONTOUR, width=large + 2)

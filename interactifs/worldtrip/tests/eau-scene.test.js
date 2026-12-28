@@ -59,3 +59,33 @@ test('hors du cran « haute », l\'eau retrouve la matière de son modèle et l\
     assert.equal(eau.material, origine);
     assert.equal(ecume.isEnabled(), false);
 });
+
+test('deux hauteurs d\'eau (#717) : un seul miroir, à la hauteur de l\'eau proche ; l\'autre garde ses vagues sans lui', async (t) => {
+    const { FreeCamera } = await import('@babylonjs/core/Cameras/freeCamera');
+    const { Vector3 } = await import('@babylonjs/core/Maths/math.vector');
+    const { scene, eau: mer, riche } = plan(t);
+    const bassin = CreateGround('bassin', { width: 30, height: 30 }, scene);
+    bassin.material = mer.material;
+    bassin.position.set(400, 5, 0);
+    bassin.computeWorldMatrix(true);
+    const camera = new FreeCamera('camera', new Vector3(390, 10, 0), scene);
+    camera.computeWorldMatrix(true);
+    riche.ajouter([bassin]);
+    riche.regler({ riche: true, animee: false });
+    riche.image(1);
+    const miroir = bassin.material.reflectionTexture;
+    assert.equal(miroir.name, 'reflet');
+    assert.equal([...scene.textures, ...scene.customRenderTargets].filter((x) => x.name === 'reflet' && x !== miroir).length, 0, 'un seul miroir');
+    assert.equal(miroir.mirrorPlane.d, 5);
+    assert.notEqual(mer.material.reflectionTexture, miroir);
+    assert.ok(mer.material.bumpTexture, 'des vagues quand même');
+
+    camera.position.set(0, 10, 0);
+    camera.computeWorldMatrix(true);
+    riche.image(2);
+    assert.equal(miroir.mirrorPlane.d, 0);
+    assert.equal(mer.material.reflectionTexture, miroir);
+    assert.notEqual(bassin.material.reflectionTexture, miroir);
+    riche.regler({ riche: false, animee: false });
+    assert.equal(bassin.material.name, 'eau');
+});

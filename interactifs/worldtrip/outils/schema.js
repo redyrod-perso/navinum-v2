@@ -58,8 +58,8 @@ export const DIFFICULTES = {
             duree: 'environ 15 à 20 min',
             details: [
                 'Carte : le cœur du port et ses abords, ouverts dès le départ',
-                'Missions : 2, de 2 étapes chacune, 3 indices par étape',
-                'Monuments : 4 pages du carnet',
+                'Missions : 2, de 2 à 4 étapes, 3 indices par étape',
+                'Monuments : 3 ou 4 pages du carnet',
                 'Médaille : les premiers pas dans la ville',
             ],
         },
@@ -521,6 +521,9 @@ const mission = () => ({
         }),
         pnj: { ...emplacements('pnj'), title: 'Personnage qui confie la mission', description: 'L\'emplacement d\'un personnage de cette destination.' },
         niveaux: niveaux('cette mission est confiée'),
+        ton: choixParmi('Ton', ['', 'sobre'], ['Habituel', 'Sobre : un sujet grave'], {
+            description: 'Sobre : le compagnon ne saute pas, ne danse pas et ne plaisante pas pendant cette mission.',
+        }),
         titre: chaine('Titre', 1, 60),
         introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
         conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),

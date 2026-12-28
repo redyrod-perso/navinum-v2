@@ -232,8 +232,8 @@ export function assiette(vehicule, sol, demi) {
 
 /**
  * Tendelet (toit en toile) du ferry-boat dans le repère du bateau (#521) : demi-largeur, avant et arrière (m, vers
- * +z), bas et haut (m). construireBateau() (src/scene/monde.js) en tire la toile (4,2 × 4,6 m centrée 3 m vers
- * l'avant, à 2,5 m) ; le bas de l'obstacle est un peu sous la toile pour garder la caméra au-dessous.
+ * +z), bas et haut (m). src/scene/bateau.js en tire la toile (deux pans, de 2,4 m au
+ * bord à 2,7 m au milieu) ; le bas de l'obstacle est un peu sous la toile pour garder la caméra au-dessous.
  */
 export const TENDELET = { demiLargeur: 2.1, arriere: 0.7, avant: 5.3, bas: 2.35, haut: 2.6 };
 

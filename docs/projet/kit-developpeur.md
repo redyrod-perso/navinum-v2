@@ -1765,9 +1765,21 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   déterministe). Un fleuve à quais hauts, un pont praticable et une ville trop grande pour être montrée entière ont
   demandé trois ajouts, décrits dans `interactifs/worldtrip/outils/README.md`. Une scène inachevée porte
   `"enPreparation": true` dans son plan : elle s'ouvre par `?scene=<id>` et n'est pas proposée dans l'admin.
+- **Un sujet grave dans un jeu gai** (La Rochelle, #724 : la traite) : prévoyez un ton par contenu (`ton: sobre`), lu par tout ce qui réagit seul
+  (compagnon, gestes, fin), et relisez la mission jouée en entier : une phrase générique y arrive souvent par un chemin oublié.
 - **Une rivière qui n'existe plus** (Nantes, #659) : les données d'aujourd'hui ne l'ont pas, une carte ancienne la montre avec des
   dizaines de mètres de décalage. Calez-la sur des angles de façades encore debout, annoncez l'écart mesuré, et gardez une île comme une
   règle du fichier de retouches. Méthode : `interactifs/worldtrip/outils/README.md`.
+- **Deux plans d'eau à des hauteurs différentes** (La Rochelle, #717 : port à marée basse, bassin plein) : un miroir (`MirrorTexture`) ne vaut que
+  pour une hauteur, et chacun redessine la scène. Gardez-en un seul, posé sur l'eau proche de la caméra ; l'autre reflète seulement le ciel. Côté
+  marche, donnez au relief la même valeur sous toutes les eaux : aucune règle de plus dans le jeu.
+- **Une ville au bord de la mer** (#717) : quand la vue porte à 1 800 m, dessinez l'eau et les terres au-delà de la brume, et vérifiez par un test
+  qu'aucune direction ne tombe dans le vide.
+- **Un monument beau de près sans image de plus** (La Rochelle, #719) : modelez ce qui porte une ombre (baies creusées, corbeaux, cordon), laissez les
+  joints à une petite texture répétée, et cachez la répétition par une patine dans la couleur des sommets. 8 300 triangles et 0,65 Mo pour une tour de 37 m.
+- **Un passage sous un bâtiment** (La Rochelle, #720) : des obstacles pour les piles ne suffisent pas. Si le joueur relève la caméra, elle entre dans la
+  voûte. Donnez-lui un obstacle suspendu, plus haut qu'une tête, et essayez douze directions et plusieurs inclinaisons au milieu du passage.
+  Sous une galerie (#721), dessinez aussi le dos des murs : la caméra monte plus haut que les chapiteaux.
 - **Reconstituer un état ancien** (Bordeaux en 1880, #552) : gardez les données d'aujourd'hui intactes et écrivez chaque
   écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
   l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et
@@ -1778,6 +1790,12 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   chargée d'un fichier se répète. Hors du premier motif, elle étire ses pixels du bord : surface lisse et traits droits, sans aucune
   erreur. Réglez toujours `wrapU` et `wrapV`. Le montage d'une scène se teste dans Node avec `NullEngine` (modèle :
   `interactifs/worldtrip/tests/eau-scene.test.js`).
+- **Petit objet détaillé sans ressource à télécharger** (ferry-boat, #729) : calculez ses formes dans un module sans moteur 3D, qui rend positions,
+  normales et couleurs par sommet. Tout tient en un ou deux maillages, donc un ou deux appels de dessin, et Node vérifie l'encombrement, les places
+  libres et le sens des faces. Une seule carte de bois calculée, un joint au bord de chaque planche, suffit pour la coque, le pont et les bancs.
+- **Animal ou roue sans squelette** (chevaux de WorldTrip, #730) : un corps et deux morceaux par jambe, posés à chaque image. Partez du **pied** : posé, il recule
+  d'autant que le véhicule avance, puis deux os rejoignent la hanche. Il ne glisse jamais, à n'importe quelle vitesse, et la pose se teste dans Node.
+  Des instances et `addLODLevel()` donnent une version simple au loin ; en Babylon.js, l'instance choisit la sienne selon sa distance.
 - **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
   atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
   (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en
@@ -1827,6 +1845,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   pas, que ceux des cases voisines ; bornez aussi la recherche de chemin à une fenêtre autour du départ et de la
   cible (exemple : `src/logique/grille.js` et `chemin()` de `interactifs/worldtrip`). Testez que la grille donne le
   même résultat que le parcours de toute la liste.
+- **Un calcul long ne se fait pas dans une image** (#731) : une recherche de chemin à travers une ville figeait WorldTrip plusieurs secondes sur un processeur de
+  téléphone. Écrivez-la en fonction génératrice, avancez-la quelques millisecondes par image (`chercherChemin()` et `poursuivre()` de `src/logique/trajet.js`), et
+  n'essayez pas de nouveau à chaque image ce qui vient d'échouer. Pour trouver la cause d'un à-coup, ralentissez le processeur 4 fois et enregistrez le profil
+  des images de plus de 50 ms : la moyenne d'images par seconde ne le montre pas.
 - **Hauteurs des obstacles sur un relief** (#523) : décidez si elles se comptent depuis le sol ou en altitude, et
   tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
   terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol
@@ -2810,13 +2832,14 @@ plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.vo
 
 | Clé | Rôle | Valeurs actuelles |
 |---|---|---|
-| `fichier` | `ressources/modeles/<fichier>` | `personnage.glb`, `homme.glb`, `femme.glb`, `ancien.glb`, `compagnon.glb` |
+| `fichier` | `ressources/modeles/<fichier>` | `personnage.glb`, `homme.glb`, `femme.glb`, `femme1880.glb`, `ancien.glb`, `compagnon.glb` |
 | `phenotype` | corps MakeHuman (0 à 1) : `gender`, `age`, `muscle`, `weight`, `proportions`, `height`, `cupsize`, `firmness`, `race` | joueur : genre 0,62, âge 0,42 (adolescent, 1,59 m) ; homme 1,0 / 0,55 (1,79 m) ; femme 0,0 / 0,5 (1,59 m) ; ancien 1,0 / 0,9 (1,67 m) ; Lou 0,8 / 0,15 (1,22 m) |
 | `corps` | maillage simplifié (`proxy`), peau (`.mhmat`), couleur de base | `male1591` (hommes, Lou), `female1605` (femmes) ; peaux `young_caucasian_male`, `middleage_…`, `old_…`, `young_caucasian_female` |
 | `yeux`, `sourcils`, `cheveux` | `.mhclo`, budget `triangles`, `couleur` | yeux `low-poly` ; sourcils 200 triangles ; cheveux 1 000 à 1 400 |
 | `costume` | `.mhclo`, `triangles` (2 600), `pieces` : `vetement`, `pantalon`, chacune `repere` (couleur ou liste de couleurs de la texture qui la désigne), `couleur`, `detail` (garder le grain) | t-shirt et jean `male_casualsuit06` (joueur), `male_casualsuit03`, `male_casualsuit05`, `female_elegantsuit01` |
 | `chaussures`, `chapeau` | `.mhclo`, `triangles` (500, 900), `couleur` ; `gonfler` (m) : le chapeau s'écarte pour que les cheveux ne le percent pas | `shoes01` à `06`, `fedora01` (gonfler 0,012 joueur, 0,018 Lou) |
 | `accessoires` | `true` : foulard (coquille du crâne à 18 mm), casquette (14 mm, visière), tablier (12 mm sur le costume), hauteurs relatives à la taille | PNJ et joueur |
+| `robe` | robe de 1880 (#728, `outils/blender/robe.py`) : `ourlet` (part de la taille), `evase`, `tournure` (m), `pas` (longueur des pas), une couleur par pièce (`jupe`, `chemisette`, `tablier`, `chale`, `foulard`, `bonnet`, `chapeau`, `cheveux` pour le chignon) ; à la place d'`accessoires` | `femme1880` |
 | `sac`, `ombre` | sac à dos (couleur, `taille` en m), nom de la matière de l'ombre peinte | joueur, Lou |
 | `lunettes` | monture et verres teintés dessinés devant les yeux : `couleur`, `verres`, `rayon` (0,021 m), `avance` (0,012 m) | joueur (avatar) |
 | `coiffures` | coupes supplémentaires (`cheveux_<coupe>` : `.mhclo`, `triangles`), cachées sauf celle de l'avatar | joueur : `short01`, `short04`, `bob01`, `bob02`, `long01`, `afro01`, `ponytail01` |
@@ -2858,6 +2881,10 @@ de la scène (`estEnScene()`).
 (`modele`), ses couleurs par pièce et ses `accessoires` ; les passants prennent les `SILHOUETTES` de `vie.js`. Pour
 une autre ville : de nouvelles apparences (et au besoin un nouvel humain dans `humains.json`, avec un costume du pack),
 les mêmes captures et les mêmes budgets.
+
+**Un vêtement long** (#728) : attaché au bassin, il laisse passer les jambes ; attaché aux jambes, il devient un pantalon. Lui donner ses propres os,
+et calculer leur mouvement à la fabrication, image par image, d'après la place des jambes : rien à calculer dans le jeu. Mesurer ce qui traverse
+encore, et raccourcir les pas. Penser à la pose assise.
 
 **Avatar du joueur** (`src/logique/avatar3d.js`) : couleurs de peau, de cheveux et de tenue du catalogue de l'avatar
 (`api.avatar.couleurs()`), coupe → coiffure (rasés `short01`, courts `short02`, hérissés `short04`, frange `bob01`,

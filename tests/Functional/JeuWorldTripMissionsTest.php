@@ -266,7 +266,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
                 }
             }
         }
-        $this->assertSame(4, $avec);
+        $this->assertSame(8, $avec);
         $this->assertSame(2, $avant);
         $this->assertEqualsCanonicalizing([
             'etal-de-rosa, étape 3', // devinette : quel objet garde l'huile ?

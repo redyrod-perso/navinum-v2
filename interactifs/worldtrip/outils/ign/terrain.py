@@ -29,6 +29,8 @@ Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
       1 polygone : u16 n  i16 haut (dm)  n × (i16 x, i16 z) en dm      → min [x, -1000, z], max [x, haut, z]
       2 boîte    : f64 × 6 (min x y z, max x y z)
       3 cercle   : f64 × 3 (x, z, r), f64 × 6 (min, max)
+      4 voûte    : u16 n  i16 bas (dm)  i16 haut (dm)  n × (i16 x, i16 z) en dm → polygone suspendu, hauteurs comptées
+                   depuis le sol (#720, `voutes` d'un monument) : il arrête la caméra, pas les personnages
 
 La version JSON de l'essai ({ relief, obstacles }, `--fixture`) donne exactement les mêmes valeurs.
 """
@@ -80,7 +82,8 @@ def charger(retouches=True):
         import retouches as r
         donnees, _ = r.appliquer(donnees, r.charger(villes.chemin(ville, '1880.json')))
     if ville.get('berges'):
-        donnees['relief'] = prolonger_berges(donnees['relief'], max(donnees['bassin'], key=len))
+        donnees['relief'] = prolonger_berges(donnees['relief'], max(donnees['bassin'], key=len),
+                                             [n['contour'] for n in donnees.get('nappes', [])], ville.get('pointes'))
     if donnees.get('cales'):
         donnees['relief'] = poser_cales(donnees['relief'], donnees['cales'], max(donnees['bassin'], key=len))
     if donnees.get('ponts'):
@@ -125,13 +128,15 @@ def combler(altitudes, mouille, nx, nz):
     return a
 
 
-def prolonger_berges(relief, bassin):
+def prolonger_berges(relief, bassin, nappes=(), pointes=False):
     """Relief d'un quai haut (fleuve) : chaque point de la grille sur l'eau qui touche la terre prend l'altitude moyenne
     de ses voisins à terre. Sans cela, l'interpolation ferait descendre le quai vers l'eau sur toute une case ; le bord
-    est tenu par obstacles_quais(), l'eau dessinée ne suit que le bassin."""
+    est tenu par obstacles_quais(), l'eau dessinée ne suit que le bassin. `nappes` (#717) : contours des eaux plus hautes que la
+    mer, traitées comme elle : le relief y est à 0, on n'y marche pas. `pointes` (#717) : un bout de quai qui entre dans une case sans atteindre aucun de ses
+    points est prolongé lui aussi, sinon il plongeait dans l'eau."""
     nx, nz, pas = relief['nx'], relief['nz'], relief['pas']
     x0, z0, x1, z1 = boite(bassin)
-    mouille = [x0 <= x <= x1 and z0 <= z <= z1 and dans(x, z, bassin)
+    mouille = [(x0 <= x <= x1 and z0 <= z <= z1 and dans(x, z, bassin)) or any(dans(x, z, n) for n in nappes)
                for z in (relief['z0'] + j * pas for j in range(nz)) for x in (relief['x0'] + i * pas for i in range(nx))]
     a = combler(relief['altitudes'], mouille, nx, nz)
     # À terre, le sol est affiché et marché à SOL_MIN au moins : la grille le dit aussi (#552), sinon une case affinée du
@@ -144,6 +149,23 @@ def prolonger_berges(relief, bassin):
             terre = [res[n * nx + m] for n in range(max(0, j - 1), min(nz, j + 2))
                      for m in range(max(0, i - 1), min(nx, i + 2)) if not mouille[n * nx + m]]
             res[j * nx + i] = round(max(SOL_MIN, sum(terre) / len(terre)), 1) if terre else min(a[j * nx + i], 0.0)
+    if pointes:
+        cases = set()  # cases où passe le bord d'une eau (points espacés de 1 m)
+        for eau in (bassin, *nappes):
+            for (xa, za), (xb, zb) in retouches.aretes(eau):
+                n = max(1, math.ceil(math.hypot(xb - xa, zb - za)))
+                cases |= {(math.floor((xa + (xb - xa) * t / n - relief['x0']) / pas), math.floor((za + (zb - za) * t / n - relief['z0']) / pas))
+                          for t in range(n + 1)}
+        hauts = list(res)
+        for i, j in sorted(cases):
+            if not (0 <= i < nx - 1 and 0 <= j < nz - 1):
+                continue
+            coins = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, (j + 1) * nx + i + 1]
+            secs = [res[k] for k in coins if res[k] >= SOL_MIN]
+            for k in coins:
+                if secs and res[k] < SOL_MIN:
+                    hauts[k] = max(hauts[k], round(sum(secs) / len(secs), 1))
+        res = hauts
     return dict(relief, altitudes=res)
 
 
@@ -329,7 +351,7 @@ def obstacles_contour(donnees):
         nx, nz = -(b[1] - a[1]) / lg, (b[0] - a[0]) / lg
         for m in range(n):
             p, q = ([a[i] + (b[i] - a[i]) * f / n for i in (0, 1)] for f in (m, m + 1))
-            if dans(*p, bassin) and dans(*q, bassin):
+            if any(dans(*p, e) and dans(*q, e) for e in [bassin] + [n['contour'] for n in donnees.get('nappes', [])]):
                 continue
             e = bande(*p, *q, nx, nz, 0.3, 0.3)
             x0, z0, x1, z1 = boite(e)
@@ -402,7 +424,9 @@ def obstacles_batiments(donnees):
     relief = donnees['relief']
     res = []
     for k, b in enumerate(donnees['batiments']):
-        e = [[round(x, 1), round(z, 1)] for x, z in b['emprise']]
+        # Maison à galerie où l'on marche (#722) : ses murs du rez-de-chaussée ; l'étage est une voûte
+        ouverte = b.get('galerie', {}).get('ouverte')
+        e = [[round(x, 1), round(z, 1)] for x, z in (b['galerie']['sol'] if ouverte else b['emprise'])]
         if len(e) < 3:
             continue
         sol = min(altitude(relief, x, z) for x, z in e)
@@ -431,7 +455,9 @@ def obstacles_quais(donnees):
     zone = (relief['x0'], relief['z0'],
             relief['x0'] + (relief['nx'] - 1) * relief['pas'], relief['z0'] + (relief['nz'] - 1) * relief['pas'])
     res = []
-    for k, ((xa, za), (xb, zb)) in enumerate(retouches.aretes(bassin)):
+    rives = [(a, b, bassin) for a, b in retouches.aretes(bassin)]
+    rives += [(a, b, n['contour']) for n in donnees.get('nappes', []) for a, b in retouches.aretes(n['contour'])]
+    for k, ((xa, za), (xb, zb), eau) in enumerate(rives):
         lg = math.hypot(xb - xa, zb - za)
         if lg < 0.2:
             continue
@@ -440,7 +466,7 @@ def obstacles_quais(donnees):
             continue
         nx, nz = -(zb - za) / lg, (xb - xa) / lg
         # (nx, nz) tourné vers la terre ; si la terre est encore la mer (entrée du port), pas de mur : la mer arrête
-        if dans(mx + nx * 1.5, mz + nz * 1.5, bassin):
+        if dans(mx + nx * 1.5, mz + nz * 1.5, eau):
             nx, nz = -nx, -nz
         if altitude(relief, mx + nx * 1.5, mz + nz * 1.5) <= MER_MAX:
             continue
@@ -451,6 +477,18 @@ def obstacles_quais(donnees):
             x0, z0, x1, z1 = boite(e)
             res.append((((xc + xd) / 2, (zc + zd) / 2),
                         {'nom': f'quai-{k}', 'min': [x0, -1000, z0], 'max': [x1, SOL_MIN, z1], 'polygone': e}))
+    return res
+
+
+def obstacles_voutes(donnees):
+    """(centre, obstacle) des voûtes des monuments où l'on passe dessous (`voutes` de 1880.json, #720), hauteurs depuis le sol."""
+    res = []
+    for m in donnees.get('monuments', []):
+        for v in m.get('voutes', []):
+            e = [[round(x, 1), round(z, 1)] for x, z in v['emprise']]
+            x0, z0, x1, z1 = boite(e)
+            res.append(((sum(p[0] for p in e) / len(e), sum(p[1] for p in e) / len(e)),
+                        {'nom': f"voute-{v['id']}", 'min': [x0, v['dessous'], z0], 'max': [x1, v['hauteur'], z1], 'polygone': e}))
     return res
 
 
@@ -489,7 +527,10 @@ def encoder(relief, obstacles):
                 struct.pack(f'<{len(relief["altitudes"])}h', *(dm(a) for a in relief['altitudes'])),
                 struct.pack('<I', len(obstacles))]
     for o in obstacles:
-        if 'polygone' in o:
+        if 'polygone' in o and o['min'][1] > 0:
+            p = o['polygone']
+            morceaux.append(struct.pack(f'<BHhh{2 * len(p)}h', 4, len(p), dm(o['min'][1]), dm(o['max'][1]), *(dm(c) for pt in p for c in pt)))
+        elif 'polygone' in o:
             p = o['polygone']
             morceaux.append(struct.pack(f'<BHh{2 * len(p)}h', 1, len(p), dm(o['max'][1]),
                                         *(dm(c) for pt in p for c in pt)))
@@ -505,7 +546,7 @@ def terrains(donnees, quartiers):
     """{ id du quartier : (relief, obstacles) }."""
     relief = donnees['relief']
     tous = (obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
-            + obstacles_ponts(donnees) + obstacles_contour(donnees))
+            + obstacles_ponts(donnees) + obstacles_contour(donnees) + obstacles_voutes(donnees))
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]

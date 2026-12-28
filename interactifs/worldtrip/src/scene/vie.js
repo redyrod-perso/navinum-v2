@@ -106,12 +106,12 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         superstructure: matiere('vapeur-superstructure', couleurs.superstructure ?? [226, 218, 200]),
         cheminee: matiere('vapeur-cheminee', couleurs.cheminee ?? [168, 52, 40]),
     } : null;
-    const vapeurs = vie.vapeurs.map((v, i) => {
+    const cheminees = vie.vapeurs.map((v, i) => {
         const noeud = construireVapeur(scene, i, matieresVapeur);
-        noeud.position.set(v.x, 0, v.z);
+        noeud.position.set(v.x, v.hauteur, v.z);
         noeud.rotation.y = v.angle;
         const b = {
-            noeud, base: noeud.rotation.clone(), y0: 0, phase: phaseDe(v.x, v.z), ampleur: 0.25,
+            noeud, base: noeud.rotation.clone(), y0: v.hauteur, phase: phaseDe(v.x, v.z), ampleur: v.echoue ? 0 : 0.25,
             enfants: noeud.getChildMeshes(), pavillons: [], bouge: false,
         };
         const p = pavillon.createInstance(`pavillon-vapeur-${i}`);
@@ -120,16 +120,16 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         b.pavillons.push(p);
         bateaux.push(b);
         // Haut de la cheminée, dans le monde (le tangage, faible, est négligé)
-        return { x: v.x + Math.sin(v.angle) * 1, z: v.z + Math.cos(v.angle) * 1, y: 10.2 };
-    });
+        return { x: v.x + Math.sin(v.angle) * 1, z: v.z + Math.cos(v.angle) * 1, y: v.hauteur + 10.2, fume: !v.echoue };
+    }).filter((c) => c.fume);
     // Bouffées : des cubes, comme le reste du décor (et aucun constructeur de plus dans le moteur, vendor-babylon)
-    const fumee = vapeurs.length ? CreateBox('fumee', { size: 1 }, scene) : null;
+    const fumee = cheminees.length ? CreateBox('fumee', { size: 1 }, scene) : null;
     const bouffees = [];
     if (fumee) {
         fumee.material = matiere('fumee', couleurs.fumee ?? [128, 124, 120], 0.55);
         fumee.isPickable = false;
         fumee.isVisible = false; // seules ses instances se voient
-        for (const c of vapeurs) for (let k = 0; k < BOUFFEES; k++) bouffees.push({ c, k, m: fumee.createInstance(`fumee-${bouffees.length}`) });
+        for (const c of cheminees) for (let k = 0; k < BOUFFEES; k++) bouffees.push({ c, k, m: fumee.createInstance(`fumee-${bouffees.length}`) });
     }
 
     // Mouettes : un V blanc, plané
@@ -258,13 +258,13 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         prochaineReleve = secondes + RELEVE;
         if (tous) {
             const places = tous.map((p) => positionPassant(p, vie.trajets[p.trajet], secondes, { reduit }));
-            montrerPassants(lesPlusProches(places, camera, nbPassants).map((i) => tous[i]));
+            montrerPassants(lesPlusProches(places, camera, nbPassants, vie.portee).map((i) => tous[i]));
         }
         const places = posesVehicules.map(({ v, circuit }) => positionCircuit(v, circuit, secondes, { reduit }));
         const proches = new Set(lesPlusProches(places, camera, nbCircuits)
             .filter((i) => Math.hypot(places[i].x - camera.x, places[i].z - camera.z) < portee));
         circulent = posesVehicules.filter((_, i) => proches.has(i));
-        const pres = new Set(lesPlusProches(vie.postes, camera, nbPostes));
+        const pres = new Set(lesPlusProches(vie.postes, camera, nbPostes, vie.portee));
         postes.forEach((p, i) => {
             const d = Math.hypot(vie.postes[i].x - camera.x, vie.postes[i].z - camera.z);
             p.montrer(pres.has(i) && d < portee ? niveauDetail(d, seuil, p.montre) : 'aucun');
@@ -298,6 +298,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
             sil.fusion.removeLODLevel(sil.loin);
             sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);
         }
+        formes?.regler(distanceDetail(cran));
         const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length, circuits: vehicules.length, postes: postes.length });
         nbPassants = n.passants;
         nbCircuits = n.circuits;

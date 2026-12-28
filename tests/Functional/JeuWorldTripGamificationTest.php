@@ -21,7 +21,7 @@ use Symfony\Component\Clock\MockClock;
  * indice » (uniques). Carnet des monuments (#493) : `monuments.decouverts` quand la dernière page de monuments entre
  * dans le carnet, une médaille unique par niveau de difficulté (#573 : « Premiers pas à Marseille » en Découverte,
  * « Marseille 1880 » en Explorateur) par les règles du manifeste, aucun XP. Bordeaux (#557) a son propre événement,
- * `monuments.decouverts.bordeaux`, et ses deux médailles ; Nantes (#667) de même, `monuments.decouverts.nantes`.
+ * `monuments.decouverts.bordeaux`, et ses deux médailles ; Nantes (#667) et La Rochelle (#724) de même, `monuments.decouverts.nantes` et `monuments.decouverts.la-rochelle`.
  */
 class JeuWorldTripGamificationTest extends WebTestCase
 {
@@ -52,7 +52,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
         }
         $em->flush(); // avant toute requête : chacune remet le gestionnaire d'entités à zéro
         ksort($this->lancements);
-        $this->assertSame(['bordeaux', 'marche', 'marseille', 'nantes', 'village'], array_keys($this->lancements), 'un placement par voyage');
+        $this->assertSame(['bordeaux', 'la-rochelle', 'marche', 'marseille', 'nantes', 'village'], array_keys($this->lancements), 'un placement par voyage');
         foreach ($this->lancements as $jeton) {
             $this->client->jsonRequest('POST', "/api/launch/$jeton/visiteur", [], $this->enTetesJoueur($this->client, 'Lea'));
             $this->assertResponseIsSuccessful();
@@ -227,6 +227,16 @@ class JeuWorldTripGamificationTest extends WebTestCase
         $this->assertSame([], $gains['xp'], 'une médaille, pas d’XP');
         $this->assertSame(['Nantes 1880'], self::medailles($this->monuments(10, 10, 'explorateur', 'nantes')));
         $this->assertSame([], $this->monuments(10, 10, 'explorateur', 'nantes')['medailles'], 'unique');
+    }
+
+    /** #724 : La Rochelle aussi ; trois monuments au premier niveau, huit au second. */
+    public function testLesMonumentsDeLaRochelleDonnentLesMedaillesDeLaRochelle(): void
+    {
+        $gains = $this->monuments(3, 3, 'decouverte', 'la-rochelle');
+        $this->assertSame(['Premiers pas à La Rochelle'], self::medailles($gains));
+        $this->assertSame([], $gains['xp'], 'une médaille, pas d’XP');
+        $this->assertSame(['La Rochelle 1880'], self::medailles($this->monuments(8, 8, 'explorateur', 'la-rochelle')));
+        $this->assertSame([], $this->monuments(8, 8, 'explorateur', 'la-rochelle')['medailles'], 'unique');
     }
 
     public function testNiveauAbsentOuInconnuCeluiParDefaut(): void

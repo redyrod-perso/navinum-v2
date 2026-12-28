@@ -1,0 +1,138 @@
+{
+  "id": "la-rochelle",
+  "titre": "La Rochelle vers 1880",
+  "description": "Grande scène « La Rochelle vers 1880 » (#716 à #724) : la ville de 1880 d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), le port à marée basse d'après le plan de mai 1873, ses deux bassins à flot plus hauts que la mer et la baie au loin (outils/ign/la-rochelle/1880.json). Tour Saint-Nicolas dans son état de 1880, sans créneaux (#719) ; tours de la Chaîne et de la Lanterne, Grosse Horloge où l'on passe (#720) ; hôtel de ville où l'on entre dans la cour, hôtel Fleuriau, Bourse, temple, cathédrale sans tours (#721) ; rues à arcades (#722) ; bateaux couchés sur la vase, trois-mâts à flot, vie du port, soleil du matin (#723) ; « evenementMonuments », « medailles », « monuments » et les emplacements du voyage (#724). Même forme que nantes/plan.json.",
+  "texte": "La Rochelle vers 1880, à marée basse : le vieux port s’est vidé, les bateaux sont couchés sur la vase entre les quais. Ton personnage est quai Duperré ; au bout du port, deux grosses tours gardent l'entrée, et à gauche un bassin est resté plein d'eau.",
+  "quartiers": [
+    {"id": "q1", "nom": "Le port", "modele": "modeles/la-rochelle-q1.glb", "allege": "modeles/la-rochelle-q1-allege.glb", "terrain": "terrains/la-rochelle-q1.bin", "polygone": [[-900, -20], [900, -20], [900, 1000], [-900, 1000]]},
+    {"id": "q2", "nom": "La ville", "modele": "modeles/la-rochelle-q2.glb", "allege": "modeles/la-rochelle-q2-allege.glb", "terrain": "terrains/la-rochelle-q2.bin", "niveaux": ["explorateur"], "polygone": [[-900, -900], [900, -900], [900, -20], [-900, -20]]}
+  ],
+  "vue": 7,
+  "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
+  "couleurs": {"ciel": [158, 204, 237], "eau": [112, 120, 108], "eauPropre": true, "refletEau": [222, 220, 206], "barriere": [178, 74, 58]},
+  "ambiance": "matin-rasant",
+  "ambiances": {"apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}}, "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}}, "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}, "matin-rasant": {"titre": "Matin rasant", "soleil": {"direction": [-0.9, -0.41, 0.14], "couleur": [1, 0.85, 0.66], "intensite": 3.4}, "hemisphere": 0.65, "environnement": 1.3, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.45}, "brume": 1, "ombres": {"obscurite": 0.12}, "tons": {"exposition": 1.45, "contraste": 1.12, "saturation": 24}}},
+  "limites": {"minX": -310, "maxX": 385, "minZ": -440, "maxZ": 440},
+  "photo": {"ville": "La Rochelle", "annee": "1880", "fonds": {"cours-richard": {"x": -12, "z": 255}}},
+  "depart": {"x": 20, "z": 36, "angle": 0.1},
+  "sortie": {"libelle": "Prendre le bateau", "x": 52, "z": 28, "angle": -2.4},
+  "carte": {"image": "images/la-rochelle-carte.webp", "minX": -310, "maxX": 385, "minZ": -440, "maxZ": 440, "source": "Plan d’après l’IGN (BD TOPO, Licence Ouverte Etalab 2.0) et le plan du port de mai 1873, retouché pour 1880 (tracés et noms provisoires)."},
+  "lieux": [
+    {"id": "quai-duperre", "nom": "Quai Duperré", "x": 38, "z": 58, "angle": -0.16},
+    {"id": "grosse-horloge", "nom": "Grosse Horloge", "x": 0, "z": 5, "angle": 0.4},
+    {"id": "cours-richard", "nom": "Cours Richard", "x": -35, "z": 140, "angle": 0.39},
+    {"id": "tour-de-la-chaine", "nom": "Tour de la Chaîne", "x": -60, "z": 226, "angle": 0.57},
+    {"id": "tour-de-la-lanterne", "nom": "Tour de la Lanterne", "x": -232, "z": 252, "angle": -1.43},
+    {"id": "tour-saint-nicolas", "nom": "Tour Saint-Nicolas", "x": 38, "z": 248, "angle": -0.79},
+    {"id": "bassin-a-flot", "nom": "Bassin à flot", "x": 157, "z": 164, "angle": 1.4},
+    {"id": "bourse", "nom": "Hôtel de la Bourse", "x": 9, "z": -190, "angle": -1.79},
+    {"id": "hotel-de-ville", "nom": "Hôtel de ville", "x": 158, "z": -187, "angle": 1.27},
+    {"id": "temple", "nom": "Temple", "x": 270, "z": -157, "angle": 1.86},
+    {"id": "hotel-fleuriau", "nom": "Hôtel Fleuriau", "x": 206, "z": -365, "angle": -2.16},
+    {"id": "cathedrale", "nom": "Cathédrale", "x": 52, "z": -425, "angle": -0.56}
+  ],
+  "evenementMonuments": "monuments.decouverts.la-rochelle",
+  "medailles": [
+    {"nom": "Premiers pas à La Rochelle", "niveaux": ["decouverte"]},
+    {"nom": "La Rochelle 1880", "niveaux": ["explorateur"]}
+  ],
+  "monuments": [
+    {"id": "grosse-horloge", "lieu": "grosse-horloge", "nom": "La Grosse Horloge", "texte": "C'est une ancienne porte de la ville, entre le port et les rues marchandes. En 1478, on y installe une horloge et une cloche. Elle avait deux passages : en 1672, on les réunit en une seule grande arcade. Le haut est refait au XVIIIe siècle.", "saviez": "Passe dessous : tu quittes le port et tu entres dans la ville, comme les marchands d'autrefois."},
+    {"id": "tour-de-la-chaine", "lieu": "tour-de-la-chaine", "nom": "La tour de la Chaîne", "texte": "Le soir, une grosse chaîne était tendue entre cette tour et la tour Saint-Nicolas, pour fermer le port. En 1651, la poudre gardée à l'intérieur explose. En 1880, la tour n'a toujours pas retrouvé son toit.", "saviez": "Elle est restée à ciel ouvert pendant près de trois cents ans."},
+    {"id": "tour-saint-nicolas", "lieu": "tour-saint-nicolas", "niveaux": ["explorateur"], "nom": "La tour Saint-Nicolas", "texte": "Achevée à la fin du XIVe siècle, elle garde l'entrée du port. En 1880, son sommet est arasé : les créneaux que l'on voit aujourd'hui sont refaits quelques années plus tard. Elle est protégée comme monument historique depuis 1879.", "saviez": "Regarde-la bien : elle penche de plus de vingt centimètres, car le sol est fait de vase."},
+    {"id": "tour-de-la-lanterne", "lieu": "tour-de-la-lanterne", "niveaux": ["explorateur"], "nom": "La tour de la Lanterne", "texte": "Cette tour du XVe siècle a servi de phare, puis de prison. Des marins prisonniers ont gravé des dessins et des noms dans ses murs. En 1822, on y enferme quatre jeunes sergents, accusés de comploter contre le roi. Ils sont exécutés à Paris.", "saviez": "On l'appelle aussi la tour des Quatre Sergents."},
+    {"id": "bassin-a-flot", "lieu": "bassin-a-flot", "nom": "Le bassin à flot", "texte": "Dans le vieux port, les bateaux se posent sur la vase à marée basse. Ici, des portes gardent l'eau : les navires flottent toujours. Les travaux commencent en 1778, et le bassin ne sert qu'à partir de 1808.", "saviez": "Un second bassin, plus près de la mer, est terminé en 1862."},
+    {"id": "hotel-de-ville", "lieu": "hotel-de-ville", "niveaux": ["explorateur"], "nom": "L'hôtel de ville", "texte": "Derrière un mur qui ressemble à celui d'un château, une façade de la Renaissance est bâtie à partir de 1595. L'architecte Juste Lisch vient de la restaurer. En 1878, il ajoute un petit clocher, sans preuve qu'il y en ait eu un autrefois.", "saviez": "En 1880, ce petit clocher n'a que deux ans."},
+    {"id": "hotel-de-la-bourse", "lieu": "bourse", "niveaux": ["explorateur"], "nom": "L'hôtel de la Bourse", "texte": "Bâti dans les années 1760, il réunit les négociants de la ville. La Chambre de commerce s'y trouve. C'est elle qui demande un nouveau port, pour les navires devenus trop grands.", "saviez": "Au XVIIIe siècle, une partie de la richesse des négociants vient de la traite et des colonies."},
+    {"id": "hotel-fleuriau", "lieu": "hotel-fleuriau", "niveaux": ["explorateur"], "nom": "L'hôtel Fleuriau", "texte": "Cette riche maison est construite dans les années 1740. En 1772, Aimé-Benjamin Fleuriau l'achète. Sa fortune vient d'une sucrerie de Saint-Domingue, où travaillaient des hommes et des femmes réduits en esclavage.", "saviez": "Depuis 1982, c'est le musée du Nouveau Monde. Il raconte aussi l'histoire de l'esclavage."}
+  ],
+  "reperes": [
+    {"id": "repere-canal-maubec", "nom": "Canal Maubec", "x": 330, "z": -68},
+    {"id": "repere-chantier", "nom": "Chantier de construction", "x": -170, "z": 325},
+    {"id": "repere-place-d-armes", "nom": "Place d’Armes", "x": -40, "z": -420}
+  ],
+  "emplacements": [
+    {"id": "quai-duperre", "libelle": "quai Duperré, devant les bateaux couchés", "x": 63, "z": 19, "angle": -1.2, "pour": ["pnj", "objet"]},
+    {"id": "pied-de-la-grosse-horloge", "libelle": "au pied de la Grosse Horloge, côté port", "x": 4, "z": 14, "angle": 0.6, "pour": ["pnj", "objet"]},
+    {"id": "carte-des-fonds", "libelle": "au pied de la Grosse Horloge, sur une caisse", "x": 10, "z": 14, "angle": 0.6, "pour": ["pnj", "objet"]},
+    {"id": "ecluse-du-bassin", "libelle": "devant les portes du bassin à flot", "x": 153, "z": 180, "angle": -2.2, "pour": ["pnj", "objet"]},
+    {"id": "registre-des-marees", "libelle": "près des portes du bassin à flot, de l'autre côté du passage", "x": 153, "z": 207, "angle": -1.6, "pour": ["pnj", "objet"]},
+    {"id": "filet-de-peche", "libelle": "au milieu du cours Richard, sous les arbres", "x": -22, "z": 122, "angle": 1.0, "pour": ["pnj", "objet"]},
+    {"id": "cours-richard", "libelle": "au bout du cours Richard, vers les tours", "x": -45, "z": 170, "angle": 1.0, "pour": ["pnj", "objet"]},
+    {"id": "hotel-de-ville", "libelle": "devant l'hôtel de ville", "x": 152, "z": -178, "angle": 1.4, "pour": ["pnj", "objet"]},
+    {"id": "hotel-fleuriau", "libelle": "devant l'hôtel Fleuriau", "x": 198, "z": -368, "angle": 1.2, "pour": ["pnj", "objet"]},
+    {"id": "recit-du-siege", "libelle": "devant le temple, rue Saint-Michel", "x": 262, "z": -150, "angle": 1.9, "pour": ["pnj", "objet"]},
+    {"id": "liste-des-navires", "libelle": "rue du Palais, près de l'entrée de l'hôtel de la Bourse", "x": 4, "z": -180, "angle": 1.2, "pour": ["pnj", "objet"]},
+    {"id": "quai-duperre-est", "libelle": "au bout du quai Duperré", "x": 95, "z": -8, "angle": -0.3, "pour": ["pnj", "objet"]},
+    {"id": "cours-richard-haut", "libelle": "en haut du cours Richard", "x": -16, "z": 90, "angle": 1.0, "pour": ["pnj", "objet"]},
+    {"id": "cours-richard-milieu", "libelle": "au milieu du cours Richard", "x": -30, "z": 130, "angle": 1.0, "pour": ["pnj", "objet"]}
+  ],
+  "vie": {
+    "ecart": 26,
+    "portee": 130,
+    "trajets": [
+      {"id": "bassin-sud", "points": [[170, 243], [280, 243]]},
+      {"id": "rue-du-palais-sud", "points": [[-14, -62], [-4, -118]]},
+      {"id": "rue-chef-de-ville-ouest", "points": [[-175, -42], [-125, -32]]},
+      {"id": "rue-chef-de-ville-ouest-2", "points": [[-110, -28], [-75, -24]]},
+      {"id": "temple", "points": [[262, -157], [237, -164]]},
+      {"id": "cathedrale", "points": [[52, -425], [53, -402]]},
+      {"id": "cathedrale-2", "points": [[52, -425], [20, -425]]},
+      {"id": "place-d-armes", "points": [[-60, -420], [-10, -425]]},
+      {"id": "place-d-armes-2", "points": [[-20, -430], [10, -430]]},
+      {"id": "rue-fleuriau", "points": [[206, -365], [190, -365]]},
+      {"id": "rue-saint-jean", "points": [[-60, -24], [-110, -30]]},
+      {"id": "quai-duperre-ouest", "points": [[52, 8], [108, -10]]},
+      {"id": "quai-duperre-est", "points": [[112, 4], [165, 4]]},
+      {"id": "quai-duperre-maisons", "points": [[110, -10], [205, -10]]},
+      {"id": "grosse-horloge", "points": [[12, 20], [40, 14]]},
+      {"id": "cours-richard-quai", "points": [[58, 30], [16, 108]]},
+      {"id": "cours-richard-quai-bas", "points": [[14, 116], [-22, 186]]},
+      {"id": "cours-richard-maisons", "points": [[6, 64], [-32, 122]]},
+      {"id": "cours-richard-allee", "points": [[14, 66], [-28, 144]]},
+      {"id": "cours-richard-tours", "points": [[-40, 190], [-60, 222]]},
+      {"id": "quai-valin", "points": [[222, 42], [180, 104]]},
+      {"id": "quai-valin-bas", "points": [[172, 116], [146, 158]]},
+      {"id": "jardin-valin", "points": [[232, 40], [264, 96]]},
+      {"id": "bassin-nord", "points": [[227, 114], [285, 114]]},
+      {"id": "bassin-est", "points": [[302, 132], [320, 215]]},
+      {"id": "ecluse", "points": [[146, 170], [148, 225]]},
+      {"id": "saint-nicolas", "points": [[50, 256], [110, 232]]},
+      {"id": "bassin-exterieur", "points": [[130, 343], [240, 338]]},
+      {"id": "bassin-exterieur-est", "points": [[312, 270], [312, 380]]},
+      {"id": "gabut", "points": [[150, 300], [270, 320]]},
+      {"id": "lanterne", "points": [[-230, 252], [-100, 257]]},
+      {"id": "chantier", "points": [[-190, 310], [-90, 310]]},
+      {"id": "sur-les-murs", "points": [[-250, 204], [-170, 212]]},
+      {"id": "rue-du-palais-nord", "points": [[-4, -125], [8, -185]]},
+      {"id": "rue-chef-de-ville", "points": [[-75, -26], [-20, -34]]},
+      {"id": "quai-maubec-sud", "points": [[261, -4], [320, -45]]},
+      {"id": "place-hotel-de-ville", "points": [[150, -187], [158, -170]]},
+      {"id": "saint-sauveur", "points": [[180, -75], [230, -68]]}
+    ],
+    "circuits": [
+      {"id": "cours-richard", "forme": "charrette", "points": [[33, 64], [8, 110]], "largeur": 5, "nombre": 1},
+      {"id": "bassin-nord", "forme": "charrette", "points": [[198, 109], [278, 108]], "largeur": 5, "nombre": 2},
+      {"id": "bassin-exterieur", "forme": "charrette", "points": [[150, 334], [270, 330]], "largeur": 6, "nombre": 2}
+    ],
+    "amarres": [
+      {"nom": "trois-mats", "ampleur": 0.25, "mat": 28.1}
+    ],
+    "vapeurs": [
+      {"x": 118, "z": 12.8, "angle": 1.553, "hauteur": 2.0, "echoue": true}
+    ],
+    "mouettes": [
+      {"x": 100, "z": 70, "rayon": 24, "hauteur": 19},
+      {"x": 35, "z": 170, "rayon": 22, "hauteur": 18},
+      {"x": 225, "z": 178, "rayon": 26, "hauteur": 20}
+    ],
+    "postes": [
+      {"id": "poisson-du-matin", "gens": [{"x": 66, "z": -6.5, "angle": 0.3, "apparence": "poissonniere", "pose": "ouvrage"}, {"x": 68.2, "z": -7.2, "angle": -0.4, "apparence": "poissonniere", "pose": "ouvrage"}, {"x": 65.6, "z": -9.2, "angle": 2.6, "apparence": "officier", "pose": "debout"}], "objets": [{"x": 67, "z": -8.2, "angle": 0, "forme": "paniers", "contenu": "poisson"}]},
+      {"id": "filet-du-cours", "gens": [{"x": 41.4, "z": 43.4, "angle": -2.05, "apparence": "cordier", "pose": "ouvrage"}, {"x": 40.4, "z": 45.35, "angle": -2.05, "apparence": "cordier", "pose": "ouvrage"}]},
+      {"id": "filet-de-valin", "gens": [{"x": 184.6, "z": 104.4, "angle": 0.98, "apparence": "cordier", "pose": "ouvrage"}, {"x": 188.4, "z": 105.6, "angle": -2.16, "apparence": "portefaix", "pose": "debout"}], "objets": [{"x": 185.5, "z": 102.6, "angle": 0, "forme": "paniers", "contenu": "poisson"}]},
+      {"id": "dockers-du-bassin", "gens": [{"x": 217.6, "z": 115.6, "angle": -1.4, "apparence": "portefaix", "pose": "debout"}, {"x": 219.2, "z": 117.4, "angle": -2.2, "apparence": "portefaix", "pose": "ouvrage"}, {"x": 221, "z": 115.2, "angle": -1.7, "apparence": "cordier", "pose": "debout"}], "objets": [{"x": 219.8, "z": 119.4, "angle": 0, "forme": "sacs"}]},
+      {"id": "bois-du-nord", "gens": [{"x": 222, "z": 341, "angle": -0.8, "apparence": "portefaix", "pose": "debout"}, {"x": 220.6, "z": 342.6, "angle": 2.2, "apparence": "portefaix", "pose": "debout"}, {"x": 224, "z": 342.4, "angle": -1.4, "apparence": "officier", "pose": "debout"}]}
+    ]
+  },
+  "obstacles": []
+}

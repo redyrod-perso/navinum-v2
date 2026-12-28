@@ -43,7 +43,8 @@ const TEXTE_MAX = 120;
  * Réglage de la photo d'une destination : { ville, annee, sequence (le photographe avant la photo), textes (ceux qui remplacent
  * ceux du jeu), telechargerSurPoste (« Télécharger » aussi sur un appareil partagé) } ou null (pas de photo). `config` : `destinations[].photo` de la
  * configuration ; un champ vide prend la valeur de la scène (`photo` du plan). Sans ville ou sans année, pas de photo : les
- * costumes n'ont de sens que dans une ville de cette époque.
+ * costumes n'ont de sens que dans une ville de cette époque. `fonds` (plan seulement, #724) : { <emplacement>: { x, z } }, ce que la
+ * photo d'une mission finie là doit montrer derrière le groupe.
  */
 export function lirePhoto(config, plan) {
     const c = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
@@ -53,7 +54,7 @@ export function lirePhoto(config, plan) {
     if (!ville || !annee) return null;
     const ecrits = c.textes && typeof c.textes === 'object' && !Array.isArray(c.textes) ? c.textes : {};
     const textes = Object.fromEntries(CLES_TEXTES.map((cle) => [cle, texte(ecrits[cle], TEXTE_MAX)]).filter(([, t]) => t));
-    return { ville, annee, sequence: c.sequence !== false, textes, telechargerSurPoste: c.telechargerSurPoste === true };
+    return { ville, annee, sequence: c.sequence !== false, textes, telechargerSurPoste: c.telechargerSurPoste === true, ...(plan?.photo?.fonds ? { fonds: plan.photo.fonds } : {}) };
 }
 
 /** Au-delà (m), le lieu nommé le plus proche n'est plus celui de la photo. */
@@ -164,6 +165,9 @@ const FOND_BON = [14, 70];
 const FOND_MAX = 110;
 /** Distance (m) derrière chacun où un poteau se verrait au-dessus de sa tête. */
 const DERRIERE = 14;
+/** Fond demandé : ce qu'il ajoute à la note, bien dans l'axe, et l'écart (radians) au-delà duquel il ne compte plus. */
+const FOND_VOULU = 8;
+const ECART_FOND = 0.5;
 
 /**
  * Place du groupe : { x, z, y, angle, oeil, cible, chambre } ou null (rien de dégagé), près de `centre` (où finit la mission).
@@ -172,9 +176,9 @@ const DERRIERE = 14;
  * absent, pas de chambre.
  *
  * `obstacles` (sol, indexés), `vue` (obstacles de la caméra, indexés), `sol(x, z)`, `limites`, `soleil` : direction
- * { x, z } de la lumière. Un quartier fermé est déjà un obstacle au sol.
+ * { x, z } de la lumière. `fond` { x, z } : ce qu'on préfère voir derrière le groupe (#724). Un quartier fermé est déjà un obstacle au sol.
  */
-export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil, photographe = null }) {
+export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil, photographe = null, fond: voulu = null }) {
     const autour = photographe && autourDeLaChambre(photographe);
     const { recul, hauteur, vise } = cadreDuGroupe(n);
     const demi = demiLargeur(n);
@@ -248,6 +252,11 @@ export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil, 
             if (d < FOND_MIN) fond -= 2;
             else if (d >= FOND_BON[0] && d <= FOND_BON[1]) fond += 1;
             else fond += 0.4;
+        }
+        if (voulu) {
+            const l = Math.hypot(voulu.x - oeil.x, voulu.z - oeil.z) || 1;
+            const axe = -(avant.x * (voulu.x - oeil.x) + avant.z * (voulu.z - oeil.z)) / l;
+            fond += FOND_VOULU * Math.max(0, 1 - Math.acos(Math.max(-1, Math.min(1, axe))) / ECART_FOND);
         }
         // Rien qui semble pousser sur une tête : poteau, arbre ou personnage juste derrière, dans l'axe de l'appareil
         for (const { cote: c, avant: a } of places) {

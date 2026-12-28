@@ -47,7 +47,7 @@ const parcours = configs.flatMap((config, c) => NIVEAUX.flatMap((niveau) => lire
     .flatMap((d) => [false, true].map((equipe) => ({ nom: `configuration ${c + 1}, ${d.scene.id}, ${niveau}, ${equipe ? 'à plusieurs' : 'seul'}`, d, equipe, niveau })))));
 
 test('le jeu de données a toutes les grandes villes, à tous les niveaux', () => {
-    for (const ville of ['bordeaux', 'marseille', 'nantes']) for (const n of NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);
+    for (const ville of ['bordeaux', 'la-rochelle', 'marseille', 'nantes']) for (const n of NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);
 });
 
 for (const { nom, d, equipe, niveau } of parcours) {
@@ -60,7 +60,7 @@ for (const { nom, d, equipe, niveau } of parcours) {
             const o = p.objectif();
             types.add(o.type);
             assert.ok(o.texte && o.texte.length <= LIGNE_MAX, `« ${o.texte} » : ${o.texte.length} caractères`);
-            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Continue|Tout est fait)/, 'un verbe d’abord');
+            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Continue|Relis|Compare|Sépare|Tout est fait)/, 'un verbe d’abord');
             assert.notEqual(o.cle, avant, `bloqué sur « ${o.texte} »`);
             avant = o.cle;
             const detail = detailDeLObjectif(o, d, p.suivi, null);

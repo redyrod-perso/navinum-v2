@@ -167,7 +167,7 @@ test('« Où aller ? » : cible inaccessible refusée ; « Arrête-toi » arrêt
     const c = nouveauCompagnon(joueur, contexte);
     // Au milieu de la fontaine, jamais à portée d'un endroit libre… si la portée est petite : on teste hors des limites
     const loin = { x: 500, z: 500 };
-    assert.equal(guider(c, loin, { ...contexte, maintenant: 0 }), false);
+    assert.equal(guider(c, loin, { ...contexte, maintenant: 0, calcul: Infinity }), false);
     assert.equal(c.mode, 'suivre');
     assert.equal(guider(c, { x: -9, z: -0.5 }, { ...contexte, maintenant: 0 }), true);
     arreterGuide(c);
@@ -224,6 +224,7 @@ test('bulle : au-dessus de la tête à l’écran, collée au bord avec une flè
 
 test('verdicts : saut si juste, hochement sinon, indice proposé à la 2e erreur de l’étape s’il en reste peut-être', () => {
     assert.deepEqual(reactionAuVerdict({ juste: true, erreurs: 3 }), { geste: 'saut', situation: 'etapeJuste' });
+    assert.deepEqual(reactionAuVerdict({ juste: true, sobre: true }), { geste: 'oui', situation: 'etapeJuste' }, 'sujet grave : il ne saute pas (#724)');
     assert.deepEqual(reactionAuVerdict({ juste: false, erreurs: 1 }), { geste: 'non', situation: 'erreur' });
     assert.equal(ERREURS_AVANT_INDICE, 2);
     assert.equal(reactionAuVerdict({ juste: false, erreurs: 2 }).situation, 'proposeIndice');

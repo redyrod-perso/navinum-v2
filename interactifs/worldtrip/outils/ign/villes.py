@@ -21,11 +21,13 @@ Clés d'une ville :
   case sur l'eau (terrain.prolonger_berges()), sinon la grille de 10 m ferait descendre le quai en pente vers l'eau ;
 - `bras_etroits` (#659) : vrai si un bras d'eau ou la pointe d'une île peut passer entre deux points du relief (10 m) : les
   cases que traverse le bord de l'eau sont alors affinées, même quand leurs quatre coins sont du même côté ;
+- `pointes` (#717) : vrai si un bout de quai peut entrer dans une case du relief sans atteindre aucun de ses points
+  (terrain.prolonger_berges()) ;
 - `facades` : couleurs des façades ;
 - `couleur_eau` : couleur (linéaire) de l'eau des modèles (#552), absente : celle de la mer ;
 - `bateaux` : `pas` (m entre deux places de barque le long des quais), `voiliers` (nombre de grands voiliers), `cap`
   ([min, max], ou absent : le long de la rive la plus proche), `ecart` (m entre deux voiliers), `zone` (polygone où ils
-  mouillent ; absent : toute l'eau) ;
+  mouillent ; absent : toute l'eau) ; None (#717) : aucun bateau tiré au sort ;
 - `carte` : { echelle } : pixels par mètre du plan de la mini-carte (carte.py, #556) ; absent : ECHELLE de carte.py ;
 - `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
 """
@@ -86,6 +88,26 @@ VILLES = {
                     # Au large du quai de la Fosse : les bras de la ville, étroits et coupés de ponts, n'ont que des barques
                     'zone': [[-420, 330], [-420, 400], [-900, 640], [-1150, 830], [-1150, 760], [-800, 520]]},
         'carte': {'echelle': 1.25},
+    },
+    'la-rochelle': {
+        'dossier': os.path.join(ICI, 'la-rochelle'),
+        'extrait': 'extrait.json',
+        # Du bassin extérieur (sud) à la cathédrale (nord), de la tour de la Lanterne (ouest) au canal Maubec (est)
+        'zone': (46.1528, -1.1590, 46.1624, -1.1480),
+        'origine': (46.15812, -1.15368),  # Grosse Horloge
+        'eau': 'bassin portuaire',
+        # Basse mer de vive-eau (#717) : 0,7 m au-dessus du zéro des cartes marines (maree.info), lui-même à 3,5 m environ sous le
+        # zéro NGF. Le bassin à flot, plein, est une nappe de 1880.json
+        'niveau_eau': -2.8,
+        'berges': True,
+        'bras_etroits': True,
+        'pointes': True,
+        'couleur_eau': (0.15, 0.17, 0.14),  # eau chargée de vase
+        # Calcaire clair et enduits : teintes plausibles, sans source (#717)
+        'facades': ['#f1ebdc', '#e8dfcb', '#ddd2bb', '#f5f0e4', '#e2d9c8', '#d6cbb5', '#ece3cf', '#dacfba'],
+        # Aucun bateau tiré au sort : à marée basse, ils sont couchés sur la vase et posés un à un (#716)
+        'bateaux': None,
+        'carte': {'echelle': 2},
     },
 }
 

@@ -9,7 +9,8 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
-  `marseille.py`, `bordeaux.py` et `nantes.py` → `ressources/` (hors Git, ci-dessous) : trois lanceurs de `ville.py`, le
+  `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
+  `marseille.py`, `bordeaux.py`, `nantes.py` et `la-rochelle.py` → `ressources/` (hors Git, ci-dessous) : quatre lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -116,6 +117,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
     (Bordeaux) : édition du **15 septembre 2026**, vérifiée le 24/12 (tous leurs bâtiments s'y retrouvent à l'identique) ;
   - BD ORTHO : `date_vol` de la couche `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho`. Marseille : 24 juin 2023 et
     16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ; Nantes (extrait du 26/12/2026) : 15 mai 2025 ;
+    La Rochelle (extrait du 27/12/2026) : 25 juillet 2024 ;
   - RGE ALTI : le service ne donne **aucune date** pour ces zones ; le crédit porte le mois de l'extraction.
 
 ## Bordeaux vers 1880, et une ville de plus (#551)
@@ -179,6 +181,13 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 `src/scenes/index.js`. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
 
+## Images de la fiche d'une ville (#724)
+
+`NAVINUM_URL=http://localhost:8002 node outils/vues/prendre.mjs <scène> [--vue <nom>] [--sortie <dossier>]` ouvre le vrai jeu, cache les boutons et
+prend chaque vue de `outils/vues/<scène>.json`, couchée (1 600 × 1 000) et debout (1 000 × 1 600). Le jeu de données et les ressources de la ville doivent être
+chargés, et les paquets de `tests/parties` installés. Le format du fichier est en tête du script. Regarder chaque image avant de la convertir : personne coupé, tour entière ;
+`attente` (s) laisse un passant s'éloigner.
+
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
 Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/nantes/`, lanceur `blender/nantes.py`).
@@ -239,6 +248,70 @@ Avec les rues (#663) :
   local sur les noms de rues, avec sa table des noms anciens : à Nantes, un seul ouvrage de 1906 en règle les trois quarts. Repérez dans ses
   notices les changements datés **après** 1880 : le nom donné en titre n'est alors pas le bon.
 - **Rond-point d'aujourd'hui** : la `zone` d'un nom ne garde qu'un côté de l'anneau. Vérifiez que les carrefours voisins ont gardé leur plaque.
+
+## La Rochelle vers 1880 : deux hauteurs d'eau, et la mer à l'horizon (#717)
+
+Mêmes fichiers et mêmes commandes, avec `la-rochelle`. Règles nouvelles de `1880.json` (format en tête de `ign/retouches.py`) :
+
+- **`nappes`** : eau retenue plus haut que la mer (bassin à flot, écluse, canal). Murs de quai, bord qui arrête, écume et mini-carte suivent. Laissez une
+  bande de terre de 10 m entre une nappe et la mer, sinon le relief (pas de 10 m) n'a plus de quai où passer.
+- **`vases`** : fond découvert à marée basse, au large du quai. **`niveau_eau`** (`ign/villes.py`) se compte alors depuis la basse mer.
+- **`terres`** : ce qui entoure la ville jusque dans la brume. Prenez le même tracé que `rives` et `contour`, point par point : un écart fait un trou.
+  Le plan d'`eau` du quartier du port doit dépasser la brume (1 800 m).
+- **`pointes`** (`ign/villes.py`) : un bout de quai plus étroit que la maille du relief est prolongé, sinon il plonge dans l'eau.
+- **`bateaux: None`** : aucun bateau tiré au sort (port à sec).
+- **Mur au bord de la vase** : coupé au ras du sol et en panneaux de 5 m ; enfoui d'un seul tenant, il noircit à la cuisson de l'occlusion.
+
+Avec la ville de 1880 (#718) :
+
+- **Rempart ou fossé au loin** : une règle `terres` de plus, en bande (`hauteur` 11,5 m pour le talus, 0,3 m au-dessus du sol voisin pour l'eau d'un
+  fossé). Gardez-la hors du `contour`.
+- **Canal qui sort de la scène** : une seule `nappe`, plus longue que le `contour` ; les `terres` voisines suivent ses rives point par point.
+- **Contour plus petit que la ville** : des maisons sans détail au-delà (`ville_au_loin()` du lanceur, lot `-loin`, sans occlusion) évitent une ville
+  coupée net vue du drone. Assombrissez leurs couleurs : sans occlusion, elles paraissent plus claires que les vraies.
+- **Mur en ruine** (`monuments/rempart_du_gabut.py`) : hauteurs, brèches et tas de pierres viennent des `murs` et `pieces` des données.
+- **Avant de dessiner un bâtiment disparu**, cherchez ce qu'il en reste dans l'extrait : le clocher de Saint-Jean y est encore et place toute l'église.
+
+Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on voit de près**. À reprendre pour les monuments suivants, ici et ailleurs (#707) :
+
+| | Règle | Tour Saint-Nicolas |
+|---|---|---|
+| Triangles, détaillé | 12 000 au plus | 8 323 |
+| Triangles, allégé | 1 500 au plus | 1 127 |
+| Poids ajouté au quartier | 0,8 Mo au plus | 0,65 Mo |
+| Matières (appels de rendu) | 2 : une pierre et `couleurs` | 2 |
+
+- **Modelé** : tout ce qui change la silhouette ou porte une ombre à plus de 10 cm. Tourelles, fruit du pied, cordon, corbeaux un à un, toits, baies
+  creusées de 40 cm (tableaux et fond), marches, porte.
+- **En texture** : joints et blocs de pierre, un motif de 3 m (`dessin_calcaire`), sans bloc qui tranche : l'œil le retrouve tous les 3 m.
+- **En couleur des sommets** : la patine (taches, coulures sous les saillies, pied humide). `a.ajouter` accepte une couleur par sommet (liste), et
+  une rangée de sommets tous les 1,5 à 2 m suffit. C'est elle qui cache la répétition du motif, sans image de plus.
+- **`monuments/pierre_usee.py`** fait tout cela pour une tour ou une enceinte : `contour`, `Murs` (`baie`), `cordon`, `consoles`, `Patine`.
+- **Version allégée** : même plan et mêmes hauteurs, tourelles à pans de 30°, corbeaux en `bandeau`, couleur multipliée par `MOYENNE` (la clarté du
+  motif). Gardez une rangée de sommets à 1,5 m de chaque saillie : sinon son ombre cuite s'étale sur tout le mur. Un test compare l'étendue des deux
+  versions (moins de 60 cm d'écart).
+- **Face sans texture à côté d'un mur texturé** : `patine.unie()`, sinon elle paraît trop claire.
+- **Monument où l'on passe dessous** (#720, `grosse_horloge.py`) : `pieces` ne compte que les piles ; `voutes` ({ id, emprise, dessous, hauteur }, hauteurs
+  depuis le sol) dit où est la pierre au-dessus du passage, en trois à cinq bandes sous un arc. La caméra s'arrête dessous, les personnages passent.
+- **Haut de tour ouvert** : `couronne` ; **petit volume accolé** : `volume` ; **flèche** : `Murs` sur un octogone, avec un `fruit` négatif vers le haut.
+- **Moulure ou sculpture en `couleurs`** sur un mur texturé : ombre de 0,75 à 0,85, sinon elle paraît blanche au soleil.
+- **Façade classique ou Renaissance** (#721, `monuments/facades.py`) : `vers` donne la face tournée vers un point ; `Mur.etage` perce des baies `B(u, demi,
+  bas, haut, arc, fond, creux)` (`fond` vide : on voit au travers), puis `bandeau`, `corniche`, `cadre`, `fronton`, `pilastre`, `lucarne`, `figure`.
+  Trois matières au plus : `calcaire`, `croisee` (fenêtres à petits bois), `ardoise`, et `couleurs`.
+- **Arcade où l'on marche** : une `piece` par pile ou colonne, une `voute` pour le plafond. Dessinez aussi le **dos** du mur, écoinçons compris : dans la
+  galerie, la caméra est plus haut que les chapiteaux et verrait l'intérieur du mur.
+- **Rue à arcades** (#722, `ign/galeries.py`) : dans `monuments`, `script: galerie_arcades`, `reparti: true` et `galerie` { rue (nom d'aujourd'hui), cotes,
+  zone?, profondeur, travee, creux? }, sans `retirer` ni `pieces` : maisons, piliers et voûtes sont calculés sur l'extrait de l'IGN. `creux: true` : décor
+  seulement (0,7 m). Un monument à arcades au milieu de la rue ouvre ses bouts (`bouts: false` du `repere` de la Bourse), sinon ses murs coupent la galerie.
+- **Port à sec sur la mini-carte** (#722) : `carte.py` peint les `vases` en brun et le chenal en eau ; rien à écrire de plus.
+- **Port à sec habité** (#723, `blender/port.py`) : `echouer(lots, places, fond, detail)` couche des voiliers de pêche sur un fond (`fond_de_vase`), fondus dans
+  les lots ; `ecrire_bateaux()` écrit leurs emprises dans `bateaux.json` pour les tests ; `pile_de_bois`, `filet`. Navire à flot dans une nappe :
+  `lots.poser(nom, …, x, hauteur de la nappe, z, cap)`, puis `amarres` du plan. Une ville avec `vases` a une matière `vase` ; plus lisse que 0,6, elle passe
+  pour de l'eau.
+- **Soleil d'une ville** : vérifiez que sa direction existe à cette latitude (déclinaison de 23,44° au plus, test « matin rasant »).
+- **Où vont les triangles** : colonnes, balustres et petites statues d'abord. Sept pans et peu d'anneaux suffisent ; une `figure` à plus de 5 m du sol
+  prend le quart d'une statue vue de près.
+- **Avant de dessiner** : une photo de chaque côté (Wikimedia Commons), et l'emprise de l'IGN pour savoir quelle tourelle est laquelle.
 
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant

@@ -38,6 +38,11 @@ gallica.bnf.fr
 identificationpatrimoine.bordeaux-metropole.fr
 fr.geneawiki.com
 
+# Histoire et photographies du ferry-boat de Marseille (WorldTrip #729) : page de l'ancien exploitant (archivée), blog d'histoire locale
+web.archive.org
+ferryboat-marseille-info.com
+provenceetmoi.canalblog.com
+
 # Code, images Docker
 github.com
 docker.n8n.io
@@ -97,3 +102,8 @@ cvar.severis.org
 giornaledistoria.net
 serena.atcult.it
 lasonotheque.org          # crédit d'un son (CC0) de WorldTrip
+larochelle.fr             # histoire d’une rue, source de La Rochelle (WorldTrip)
+archives.larochelle.fr    # plan du port de 1873, source de La Rochelle (WorldTrip)
+maree.info                # hauteurs de marée, source de La Rochelle (WorldTrip)
+pop.culture.gouv.fr       # base Mérimée, source de La Rochelle (WorldTrip)
+monumentum.fr             # fiche du bastion du Gabut, source de La Rochelle (WorldTrip)
