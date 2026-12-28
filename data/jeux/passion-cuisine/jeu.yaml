@@ -424,7 +424,7 @@ parcours:
               anecdote: 'Cézanne a peint six tableaux avec les mêmes objets : des assiettes de faïence et ce pichet à fleurs. À toi de les comparer !'
               texteAlternatif: 'Des pommes et des oranges sur une nappe blanche froissée, avec une coupe et un pichet à fleurs.'
               credit: 'Domaine public, via Wikimedia Commons'
-              objectif: 70
+              objectif: 75
               rodeurs: 1
               gardiens: 0
               traqueur: false
@@ -446,7 +446,7 @@ parcours:
               anecdote: 'Une crevette rayée, un gros rouleau jaune, des feuilles vertes en décor : tu reconnais ce plat ? L''image est une estampe, imprimée avec des planches de bois gravées.'
               texteAlternatif: 'Une estampe : un plat bleu et blanc garni de sushis, avec une crevette et un gros rouleau jaune.'
               credit: 'Domaine public, via Wikimedia Commons'
-              objectif: 72
+              objectif: 77
               rodeurs: 2
               gardiens: 1
               traqueur: false
@@ -468,7 +468,7 @@ parcours:
               anecdote: 'Lis les étiquettes : chaque sac a sa recette, du pain d''épice au poisson. Certains ne contiennent pas d''épices, comme l''argile verte, vendue pour faire des emplâtres.'
               texteAlternatif: 'Des sacs de toile blanche remplis d''épices de toutes les couleurs, chacun avec son étiquette écrite à la main.'
               credit: 'Photo : DimiTalen, CC0, via Wikimedia Commons'
-              objectif: 75
+              objectif: 79
               rodeurs: 2
               gardiens: 2
               traqueur: false
@@ -490,7 +490,7 @@ parcours:
               anecdote: 'Surpris en plein repas, il s''arrête la cuillère en l''air et te regarde. Sur la table : du pain, des oignons, une tourte et un verre de vin.'
               texteAlternatif: 'Un homme au chapeau de paille mange un bol de haricots, la cuillère en l''air, devant du pain, des oignons et une cruche.'
               credit: 'Domaine public, via Wikimedia Commons'
-              objectif: 75
+              objectif: 81
               rodeurs: 3
               gardiens: 2
               traqueur: false
@@ -512,7 +512,7 @@ parcours:
               anecdote: 'La mariée est assise devant le tissu vert, sous une couronne de papier. Le marié, lui, n''est peut-être pas là : on en discute encore.'
               texteAlternatif: 'Dans une grange pleine de monde, deux hommes apportent des assiettes de bouillie aux invités d''un mariage.'
               credit: 'Domaine public, via Wikimedia Commons'
-              objectif: 78
+              objectif: 83
               rodeurs: 3
               gardiens: 2
               traqueur: false
@@ -533,7 +533,7 @@ parcours:
               anecdote: 'Le peintre a signé sur la lame du couteau. Le poivre est servi dans une page d''almanach roulée, et la coupe dorée est faite d''un coquillage, le nautile.'
               texteAlternatif: 'Une table couverte de mets : une grande tourte décorée d''une dinde, du pain, des fruits et des coquillages.'
               credit: 'Domaine public, via Wikimedia Commons'
-              objectif: 80
+              objectif: 85
               rodeurs: 3
               gardiens: 2
               traqueur: true
@@ -542,7 +542,7 @@ parcours:
               bonus: true
               pieges: true
               partPieges: 35
-              duree: 150
+              duree: 180
               quiz:
                 question: 'Quels coquillages à manger sont servis sur la table ?'
                 reponse: 'Des huîtres'
@@ -555,7 +555,7 @@ parcours:
               anecdote: 'Ces paysans, écrit le peintre à son frère, ont travaillé la terre avec les mains qu''ils tendent vers le plat : ils ont honnêtement gagné leur repas.'
               texteAlternatif: 'Cinq paysans partagent un plat de pommes de terre dans une pièce sombre, sous une lampe à huile.'
               credit: 'Domaine public, via Wikimedia Commons'
-              objectif: 82
+              objectif: 87
               rodeurs: 3
               gardiens: 3
               traqueur: true
@@ -564,7 +564,7 @@ parcours:
               bonus: true
               pieges: true
               partPieges: 35
-              duree: 150
+              duree: 180
               quiz:
                 question: 'Dans quel pays Van Gogh a-t-il peint cette scène ?'
                 reponse: 'Aux Pays-Bas'
@@ -576,7 +576,7 @@ parcours:
               anecdote: 'Beuckelaer a fait de ces étals sa spécialité. Celui-ci a longtemps été caché sous un vernis très assombri : une restauration lui a rendu ses couleurs.'
               texteAlternatif: 'Une marchande assise au milieu d''un étal débordant de légumes, de fruits et de volailles.'
               credit: 'Domaine public, via Wikimedia Commons'
-              objectif: 85
+              objectif: 90
               rodeurs: 4
               gardiens: 3
               traqueur: true
@@ -585,7 +585,7 @@ parcours:
               bonus: true
               pieges: true
               partPieges: 60
-              duree: 120
+              duree: 150
               quiz:
                 question: 'Quel gros légume blanc est posé tout devant, au milieu ?'
                 reponse: 'Un chou-fleur'

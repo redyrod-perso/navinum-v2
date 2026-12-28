@@ -1069,7 +1069,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **score façon arcade** (`api.arcade`) : chiffres à largeur fixe et vies du joueur en cœurs, en haut entre les coins
     Navinum en portrait, en haut de la colonne de droite (sous l'avatar si la place manque) en paysage ;
   - **progression sous le plateau**, à sa largeur : jauge commune empilée (une part par joueur) avec la marque de
-    l'objectif, puis « Dévoilé 42 % / 70 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
+    l'objectif, puis « Dévoilé 42 % / 75 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
   - **joueurs** : une puce de 36 px par joueur (pastille, nom, %, vies ; deux colonnes à partir de 4 joueurs, la
     pastille seule en paysage ; sur téléphone en paysage, « (toi) » et « robot » ne sont lus que par un lecteur
     d'écran, pour que le nom tienne, #455) ;
