@@ -84,7 +84,7 @@ fondazionezeri.unibo.it
 essentialvermeer.com
 awarewomenartists.com
 
-# Sources des textes de « La route des épices » (#362), en commentaire de data/jeux/rangement-epices/jeu.yaml : revues et
+# Sources des textes de « La route des épices » (#362), en commentaire de data/jeux/rangement-voyage/jeu.yaml : revues et
 # encyclopédies d'histoire, musées, universités
 smithsonianmag.com
 daily.jstor.org

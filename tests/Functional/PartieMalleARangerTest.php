@@ -30,7 +30,7 @@ class PartieMalleARangerTest extends WebTestCase
 
     private const ID = '61e70d90-0753-4ad6-933e-b3f9317c8944';
     private const MANIFESTE = 'public/interactifs/'.self::ID.'/navinum.json';
-    /** Jeu de données, son parcours et le nom du parcours : un autre thème les change (PartieMalleARangerEpicesTest). */
+    /** Jeu de données, parcours et nom du parcours : un autre thème change les deux derniers (PartieMalleARangerEpicesTest). */
     protected const JEU = 'rangement-voyage';
     protected const PARCOURS = 'entrepots-du-port';
     protected const LIBELLE_PARCOURS = 'Les entrepôts du port';

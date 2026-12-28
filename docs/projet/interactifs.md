@@ -1385,7 +1385,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   `prefers-reduced-motion`. Décor d'entrepôt en CSS (couleurs tirées des variables du thème), titres ramenés d'un cran
   sur téléphone, plateau sur toute la hauteur à gauche sur grand écran. Choix et crédits : README du jeu.
 - Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises avec deux indices chacune, 8 pages de carnet
-  (textes à valider par le musée), exposition et parcours. **Second thème** (#362) : `data/jeux/rangement-epices`, « La route
+  (textes à valider par le musée), exposition « Les entrepôts du monde ». **Second thème** (#362), second parcours du même jeu : « La route
   des épices », Venise vers 1490, mêmes tailles, source de chaque fait en commentaire ; choisi par `theme: epices`, avec un
   emblème neutre pour chaque zone (aucun drapeau). Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).
