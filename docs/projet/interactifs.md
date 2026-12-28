@@ -1972,6 +1972,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   hauts et quais bas des pontons, Tuileries et Champ-de-Mars à 4 km. Nouveau dans la chaîne : `ports`, `decor`, îles, terrain en version 2, calcul des trajets
   d'une ville (`outils/ign/trajets.mjs`). Trois niveaux prévus (`outils/ign/paris/niveaux.json`), pas encore joués (#760). Scène **en préparation**, ouverte par
   `?scene=paris`. Manifeste 0.130.0. Détail : `interactifs/worldtrip/README.md`, « Paris, juillet 1880 ». **Socle : rien.**
+- **Paris, juillet 1880, partie 2/10 (#751) : la ville, ses ponts, ses toits et ses façades** : immeubles à toit de zinc, ponts de 1880 (pont des Arts à neuf
+  arches, pont Notre-Dame à cinq), bâtiments récents ôtés ou abaissés, ville au loin jusque dans la brume. Nouveau dans la chaîne : `immeubles`, `style` des
+  ponts, `horizon`. Poids avant les monuments : 104 appels et 165 k triangles au pire en « basse ». Manifeste 0.131.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

@@ -9,6 +9,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
+  `immeubles_zinc.py` (#751) : façades et toits de zinc, appelé par `ville.py` ;
   `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
   `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py` et `paris.py` → `ressources/` (hors Git, ci-dessous) : cinq lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
@@ -332,6 +333,16 @@ près) :
 - **`quartier`** d'une règle `terres` : le quartier dont le modèle la porte.
 - **Terrain en version 2** : un polygone à plus de 3 276 m de l'origine ne tenait pas dans le format. Le script passe seul en version 2 (points comptés
   depuis le milieu du quartier) ; plus près, il écrit toujours la version 1.
+
+Avec la ville de 1880 (#751) :
+
+- **Immeubles à toit de zinc** : `'immeubles': 'zinc'` dans `ign/villes.py` (`blender/immeubles_zinc.py`). Une seule texture porte boutiques, cinq étages et
+  comble : un quadrilatère par mur et par bande, une matière de moins que les villes à tuiles. L'emprise passe d'abord par une simplification de 60 cm.
+- **Pont à `style`** (`pierre` ou `fer`) : les arches se partagent la partie au-dessus de l'eau. Le nombre d'arches est donc juste même si `de` et `a`
+  débordent sur les quais. Avec `decor: true` et `arches`, le même dessin sert aux ponts qu'on voit sans y aller.
+- **`horizon`** : îlots tirés au sort au-delà du décor. Sans eux, le drone voit la ville s'arrêter sur un aplat.
+- **`remplacer` et les monuments** : l'IGN date un vieux bâtiment de ses derniers travaux (Louvre : 1993, tribunal de commerce : 2003). Listez-les dans
+  `garder.points`, sinon ils sont rabotés.
 
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche

@@ -43,7 +43,7 @@ import terrain
 d, q = terrain.charger()
 terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})
 b = max(d['bassin'], key=len)
-print(json.dumps({'bassin': b, 'batiments': d['batiments'], 'decor': d['decor'],
+print(json.dumps({'bassin': b, 'batiments': d['batiments'], 'decor': d['decor'], 'ponts': d['ponts'], 'loin': d['ponts_decor'],
     'tabliers': [[terrain.point_pont(p, t, v)[:2] for t, v in ((-2, -p['largeur'] / 2 - 1), (terrain.repere_pont(p)[4] + 2, -p['largeur'] / 2 - 1),
         (terrain.repere_pont(p)[4] + 2, p['largeur'] / 2 + 1), (-2, p['largeur'] / 2 + 1))] for p in d['ponts'] + d['ports']]}))`);
     octets = plan.quartiers.map((q) => readFileSync(path.join(dossier, path.basename(q.terrain))));
@@ -136,6 +136,52 @@ test('aucun mur invisible : seuls arrêtent un bâtiment, le bord de l\'eau, un 
         assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1.6)
             || mobilier.some((o) => cotes(o).some((c) => distance(x, z, c) < RAYON + 0.05)), `arrêté par rien en ${x}, ${z}`);
     }
+});
+
+const centreDe = (e) => [e.reduce((s, p) => s + p[0], 0) / e.length, e.reduce((s, p) => s + p[1], 0) / e.length];
+
+test('la ville de 1880 (#751) : ni édicule, ni immeuble récent plus haut que ses voisins', { skip: absent }, () => {
+    const tour = [9, -512]; // Saint-Jacques : l'IGN ne donne pas sa hauteur
+    for (const b of [...ville.batiments, ...ville.decor]) {
+        const [x, z] = centreDe(b.emprise);
+        assert.ok(b.hauteur > 0 || b.nature || dansPolygone(...tour, b.emprise), `édicule en ${x}, ${z}`);
+        if (b.remplace) assert.ok(b.hauteur <= 26, `${b.hauteur} m en ${x}, ${z}`);
+        assert.ok(!(b.annee >= 1915 && b.hauteur <= 8), `bâtiment récent en ${x}, ${z}`);
+    }
+    assert.ok([...ville.batiments, ...ville.decor].filter((b) => b.remplace).length >= 40);
+    const commerce = Math.max(...ville.batiments.filter((b) => dansPolygone(-157, -260, b.emprise)).map((b) => b.hauteur));
+    assert.equal(commerce, 36, 'le dôme du tribunal de commerce (1865) reste');
+});
+
+test('les ponts de 1880 : arches, matière, et décor où l\'on ne va pas', { skip: absent }, () => {
+    const pont = (id) => [...ville.ponts, ...ville.loin].find((p) => p.id === id);
+    for (const [id, arches, style] of [['pont-notre-dame', 5, 'pierre'], ['pont-au-double', 1, 'pierre'], ['pont-d-arcole', 1, 'fer'],
+        ['pont-des-arts', 9, 'fer'], ['pont-du-carrousel', 3, 'fer'], ['pont-neuf-nord', 7, 'pierre'], ['pont-neuf-sud', 5, 'pierre'], ['pont-au-change', 3, 'pierre']]) {
+        assert.deepEqual([pont(id)?.arches, pont(id)?.style], [arches, style], id);
+    }
+    for (const p of ville.loin) {
+        const [x, z] = [(p.de[0] + p.a[0]) / 2, (p.de[1] + p.a[1]) / 2];
+        assert.ok(dansPolygone(x, z, ville.bassin), `${p.id} : pas au-dessus de la Seine`);
+        for (const [a, b] of [p.de, p.a]) assert.ok(!dansPolygone(a, b, ville.bassin) || retouches.terres.some((t) => dansPolygone(a, b, t.contour)), `${p.id} : bout dans l'eau en ${a}, ${b}`);
+    }
+    // Rien n'est écrit sans source, et ce qui est dessiné sans preuve le dit
+    for (const p of retouches.ponts) assert.ok(p.provisoire && p.sources.length && /plausible|à confirmer/.test(p.raison), p.id);
+});
+
+test('immeubles_zinc.py : les bandes de la façade se suivent, un étage de plus ou de moins', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/'))})
+sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import immeubles_zinc as i
+print(json.dumps({'bandes': {h: i.bandes(h) for h in (3, 8, 14, 20, 23, 36)}, 'haut': i.NIVEAUX[-1],
+    'replie': [i.se_replie(p) for p in ([[0, 0], [0, 9], [9, 9], [9, 0]], [[0, 0], [9, 0], [9, 9], [0, 9]], [[0, 0], [9, 9], [0, 9], [9, 0]])]}))`);
+    for (const [h, b] of Object.entries(r.bandes)) {
+        assert.equal(b[0][0], 0);
+        assert.ok(b.every(([v0, v1]) => v1 > v0 && v1 <= r.haut + 1e-9), h);
+        const somme = b.reduce((s, [v0, v1]) => s + v1 - v0, 0);
+        assert.ok(h < 5 || Math.abs(somme / h - 1) < 0.2, `${h} m : motif de ${somme.toFixed(1)} m, étiré`);
+    }
+    assert.ok(r.bandes[23].length > r.bandes[20].length);
+    assert.deepEqual(r.replie, [false, true, true]);
 });
 
 test('trajets des trois niveaux : jamais plus de 100 m sur ses pas, rien des niveaux d\'avant, durées proches', { skip: absent }, () => {

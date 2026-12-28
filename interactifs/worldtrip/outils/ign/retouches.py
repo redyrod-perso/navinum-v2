@@ -95,8 +95,12 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
   dessine, sauf si `monument` nomme le monument fait à la main qui s'en charge (#553). `ferme` (#660) : m depuis `de` où une
   barrière de bois arrête le personnage (l'autre rive n'est qu'un décor). `decor: true` (#552) : pont de
-  fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
+  fer hors du contour, dessiné seulement (`arches` : un pont à arches, comme ci-dessous ; sinon poutres en croix de Saint-André de
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
+  `style` (#751) : `pierre` (bandeau d'arche, corniche, avant-becs) ou `fer` (arcs minces, garde-corps à jour) ; les `arches` se partagent alors
+  la partie du pont qui passe au-dessus de l'eau ; `pile` : largeur d'une pile (m), `naissance` : altitude des naissances.
+- `horizon` (#751) : { raison, sources, provisoire?, angle, ilots : [[long, large], …], distances : [[min, max], …], hauteur, vides } : îlots sans
+  détail sur les `terres` hautes, à telle distance du contour, jamais dans le contour, le `decor` ni les `vides`. Tirage à graine fixe.
 - `rampes` (#665) : [{ id, nom, raison, sources, provisoire?, monument, de, a, largeur, profil, creux? }] : escalier ou galerie où l'on
   marche, de `de` à `a`, large de `largeur` m, à l'altitude `profil` (comme un pont). Le relief au pas de 10 m ne sait faire ni un
   palier ni une volée étroite : recopiez la rampe dans `rampes` de src/scenes/<ville>/plan.json, le jeu y suit le profil exact.
@@ -612,10 +616,10 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres', 'horizon'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
-            bilan[cle] = len(retouches[cle])
+            bilan[cle] = len(retouches[cle]) if cle != 'horizon' else 1
     if retouches.get('pontons', {}).get('retirer'):
         bilan['pontons'] = -len(donnees.get('quais', []))
         res['quais'] = []
