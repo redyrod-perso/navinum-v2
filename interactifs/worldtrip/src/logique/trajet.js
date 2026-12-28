@@ -57,42 +57,46 @@ function rechercher(depart, cible, { obstacles, limites, portee }, detour) {
         Math.max(0, Math.min(colonnes - 1, Math.floor((p.x - limites.minX) / PAS))),
         Math.max(0, Math.min(lignes - 1, Math.floor((p.z - limites.minZ) / PAS))),
     ];
-    const cle = (i, j) => j * colonnes + i;
     // Fenêtre de recherche : la boîte départ-cible élargie de `detour` m (toute la place sur une petite scène)
     const [iMin, jMin] = caseDe({ x: Math.min(depart.x, cible.x) - detour, z: Math.min(depart.z, cible.z) - detour });
     const [iMax, jMax] = caseDe({ x: Math.max(depart.x, cible.x) + detour, z: Math.max(depart.z, cible.z) + detour });
-    const praticable = new Map();
+    // Une case de la fenêtre = un rang dans des tableaux : bien plus rapide qu'une Map quand toute la fenêtre est explorée (#724)
+    const large = iMax - iMin + 1;
+    const cases = large * (jMax - jMin + 1);
+    const cle = (i, j) => (j - jMin) * large + i - iMin;
+    const praticable = new Uint8Array(cases); // 0 : pas encore regardée, 1 : libre, 2 : prise
     const estLibre = (i, j) => {
         const k = cle(i, j);
-        if (!praticable.has(k)) { const c = centre(i, j); praticable.set(k, libre(c.x, c.z, obstacles, limites)); }
-        return praticable.get(k);
+        if (!praticable[k]) { const c = centre(i, j); praticable[k] = libre(c.x, c.z, obstacles, limites) ? 1 : 2; }
+        return praticable[k] === 1;
     };
     // Arrivée : à portée, en gardant une marge pour que le point reste à portée une fois arrivé
     const arrive = (c) => Math.hypot(cible.x - c.x, cible.z - c.z) <= portee - PAS;
     const estimation = (c) => Math.max(0, Math.hypot(cible.x - c.x, cible.z - c.z) - (portee - PAS));
 
     const [i0, j0] = caseDe(depart);
-    const cout = new Map([[cle(i0, j0), 0]]);
-    const venuDe = new Map();
+    const cout = new Float64Array(cases).fill(Infinity);
+    cout[cle(i0, j0)] = 0;
+    const venuDe = new Int32Array(cases).fill(-1);
     const ouverts = new Tas();
     ouverts.ajouter({ i: i0, j: j0, f: estimation(centre(i0, j0)) });
-    const fermes = new Set();
+    const fermes = new Uint8Array(cases);
     while (ouverts.taille) {
         const { i, j } = ouverts.retirer();
         const k = cle(i, j);
-        if (fermes.has(k)) continue;
-        fermes.add(k);
-        if (arrive(centre(i, j))) return raccourcir(depart, reconstruire(venuDe, k, colonnes, centre), obstacles, limites);
+        if (fermes[k]) continue;
+        fermes[k] = 1;
+        if (arrive(centre(i, j))) return raccourcir(depart, reconstruire(venuDe, k, (n) => centre(iMin + (n % large), jMin + Math.floor(n / large))), obstacles, limites);
         for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
             const ni = i + di;
             const nj = j + dj;
             if (ni < iMin || nj < jMin || ni > iMax || nj > jMax || !estLibre(ni, nj)) continue;
             if (di && dj && (!estLibre(i + di, j) || !estLibre(i, j + dj))) continue; // pas de coin coupé
             const nk = cle(ni, nj);
-            const g = cout.get(k) + (di && dj ? Math.SQRT2 : 1) * PAS;
-            if (g >= (cout.get(nk) ?? Infinity)) continue;
-            cout.set(nk, g);
-            venuDe.set(nk, k);
+            const g = cout[k] + (di && dj ? Math.SQRT2 : 1) * PAS;
+            if (g >= cout[nk]) continue;
+            cout[nk] = g;
+            venuDe[nk] = k;
             ouverts.ajouter({ i: ni, j: nj, f: g + estimation(centre(ni, nj)) });
         }
     }
@@ -137,10 +141,10 @@ class Tas {
     }
 }
 
-function reconstruire(venuDe, fin, colonnes, centre) {
+function reconstruire(venuDe, fin, centreDe) {
     const etapes = [];
-    for (let k = fin; k !== undefined; k = venuDe.get(k)) etapes.unshift(centre(k % colonnes, Math.floor(k / colonnes)));
-    return etapes;
+    for (let k = fin; k !== -1; k = venuDe[k]) etapes.push(centreDe(k));
+    return etapes.reverse();
 }
 
 /** Saute les étapes intermédiaires quand la ligne droite est praticable. */
