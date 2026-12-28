@@ -761,7 +761,7 @@ parcours:
               quiz:
                 question: 'Quel oiseau guette les poissons volants ?'
                 reponse: 'Un albatros'
-                leurres: ['Un goéland', 'Un pélican']
+                leurres: ['Un flamant rose', 'Un pélican']
             # source : https://commons.wikimedia.org/wiki/File:%E9%AD%9A%E3%81%A5%E3%81%8F%E3%81%97_%E3%81%93%E3%81%A1%E3%81%AB%E8%8C%84%E5%AD%90-Kochi_Fish_with_Eggplant,_from_the_series_Uozukushi_(Every_Variety_of_Fish)_MET_DP123576.jpg
             # source : https://www.britishmuseum.org/collection/object/A_1902-0212-0-384
             - image: '@image:niveau-hiroshige'
