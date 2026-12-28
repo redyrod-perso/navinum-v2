@@ -54,11 +54,11 @@ export const DIFFICULTES = {
         {
             id: 'decouverte',
             nom: '1 · Premiers pas',
-            description: 'Le cœur du port, 2 missions courtes, des indices en plus.',
+            description: 'Le cœur du port, 2 ou 3 missions courtes, des indices en plus.',
             duree: 'environ 15 à 20 min',
             details: [
                 'Carte : le cœur du port et ses abords, ouverts dès le départ',
-                'Missions : 2, de 2 à 4 étapes, 3 indices par étape',
+                'Missions : 2 ou 3 selon la ville, de 2 à 4 étapes, 3 indices par étape',
                 'Monuments : 3 ou 4 pages du carnet',
                 'Médaille : les premiers pas dans la ville',
             ],
@@ -71,7 +71,7 @@ export const DIFFICULTES = {
             details: [
                 'Il s’ouvre, ville par ville, quand les missions du niveau 1 sont réussies',
                 'Carte : toute la ville, tous les quartiers ouverts',
-                'Missions : 2 ou 3 nouvelles selon la ville, de 3 ou 4 étapes',
+                'Missions : 2 ou 3 nouvelles selon la ville, de 2 à 4 étapes',
                 'Monuments : toutes les pages du carnet, de 8 à 10 selon la ville',
                 'Médaille : celle de la ville',
             ],

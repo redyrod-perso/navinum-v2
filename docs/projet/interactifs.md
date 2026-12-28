@@ -1823,17 +1823,21 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 8, partie 6/8 (#556) : carte, plaques, voyage rapide et quartiers à ouvrir de Bordeaux** : `outils/ign/carte.py
   <ville>` dessine la carte de toute grande scène (échelle par ville, contour, ponts, voies ferrées) ; la ligne d'un
   `vehicule` et ses arrêts se voient sur la mini-carte et la carte agrandie, selon le niveau. Bordeaux : 13 lieux, les
-  Chartrons après une mission, Saint-Michel, La Bastide et Saint-André après deux ; noms de rues de 1880 avec leur source
+  Chartrons ouverts dès l'arrivée depuis #745, Saint-Michel, La Bastide et Saint-André après deux missions ; noms de rues de 1880 avec leur source
   (`rues` de `outils/ign/bordeaux/1880.json`), à valider. Manifeste 0.46.0. **Socle : rien.**
 - **Lot 8, partie 7/8, 1/2 (#557) : Bordeaux, la ville et le carnet** : marché des Capucins en plein air (halle de 1881 pas encore
-  bâtie), neuf pages de monuments dont quatre en Découverte, une médaille par niveau dans le plan, douze emplacements de plus,
-  cinq formes d'objets (`billet`, `baril`, `plan`, `fagot`, `barrique`). En Découverte, seul le cœur du port se visite. Manifeste
+  bâtie), neuf pages de monuments dont trois en Découverte (quatre avant #745), une médaille par niveau dans le plan, douze emplacements de plus,
+  cinq formes d'objets (`billet`, `baril`, `plan`, `fagot`, `barrique`). En Découverte, le cœur du port et, depuis #745, les Chartrons. Manifeste
   0.54.0. **Socle : rien.**
 - **Lot 8, partie 7/8, 2/2 (#557) : Bordeaux, les missions** : parcours `bordeaux-1880` du jeu de données (7 personnages, 6 objets,
-  4 missions en Explorateur, 2 en Découverte), scène proposée dans l'admin. **Un événement de monuments par ville**, nommé par
+  5 missions depuis #745), scène proposée dans l'admin. **Un événement de monuments par ville**, nommé par
   `evenementMonuments` du plan : `monuments.decouverts` (Marseille, inchangé) et `monuments.decouverts.bordeaux`, envoyé quand la
   ville est complète, sans attendre le reste du voyage ; médailles « Premiers pas à Bordeaux » et « Bordeaux 1880 ». Tests :
   `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`, `tests/monuments.test.js`. Manifeste 0.55.0. **Socle : rien.**
+- **Bordeaux en deux moitiés (#745)** : le nord au niveau 1 (Quinconces, Chartrons, place de la Comédie : trois missions, dont la nouvelle « Lever de
+  rideau » de Madeleine), le sud puis la rive droite au niveau 2 (Pierrot, porte Cailhau, Baptiste). On ne repasse plus devant les Quinconces au niveau 2.
+  Données seulement : jeu de données, plan de la ville, fiche du jeu. Mise à jour d'un site installé et mesures : README du jeu, « Bordeaux, les missions ».
+  Tests : `JeuWorldTripBordeauxMissionsTest` (missions de chaque niveau), `tests/a-faire.test.js` (trajet). Manifeste 0.129.0. **Socle : rien.**
 - **Lot 8, partie 8/8 (#558) : vie de la ville de Bordeaux** : passants en costume de 1880, fiacres, charrettes, gabares et
   voiliers en circuit, navires à quai qui tanguent, et le tramway qui circule avec ses voyageurs quand aucun joueur n'est à
   bord (il attend celui qui est à l'arrêt). Section `vie` du plan (`ecart`, `circuits`, `amarres`), `voyageurs` et `pause` de

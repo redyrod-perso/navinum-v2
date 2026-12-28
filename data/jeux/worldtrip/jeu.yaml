@@ -3,7 +3,7 @@
 # - « Marseille vers 1880 » (#493) : la grande scène et ses missions (deux au niveau « 1 · Premiers pas », deux autres au niveau « 2 · Toute la ville », #573, #697 ;
 #   voir plus bas), le premier parcours (ordre 1) et le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
 #   configuration ;
-# - « Bordeaux vers 1880 » (#557) : l'autre grande scène, mêmes niveaux, deux missions à chacun ;
+# - « Bordeaux vers 1880 » (#557, #745) : l'autre grande scène, mêmes niveaux : trois missions au nord, puis deux au sud ;
 # - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658 ;
 # - « La Rochelle vers 1880 » (#724) : la quatrième, deux missions à chaque niveau ; textes validés par le porteur, sources dans #716.
 #   `ton: sobre` : la mission sur l'esclavage.
@@ -481,7 +481,6 @@ parcours:
                     - "Compte toi-même : il a ouvert le 7 avril 1780. Pour l'anniversaire, on y installe la statue de son architecte, Victor Louis."
                     - "On parle du tramway, et du grand bassin ouvert l'an dernier au nord de la ville. Il y en a un plan près de la Douane."
                 - emplacement: bordeaux/quai-des-chartrons
-                  niveaux: [explorateur]
                   nom: Monsieur Delmas
                   metier: négociant en vins
                   apparence: restaurateur
@@ -491,7 +490,6 @@ parcours:
                     - "Un grand entrepôt pour les barriques de vin. Il y en a tout le long du fleuve, près des bateaux."
                     - "Merci. Bonne, je l'espère… Mes vignes me donnent bien du souci."
                 - emplacement: bordeaux/tonnellerie
-                  niveaux: [explorateur]
                   nom: Firmin
                   metier: tonnelier
                   apparence: cordier
@@ -501,7 +499,7 @@ parcours:
                     - "Avec du merrain : du chêne fendu en planches. Je courbe les planches à la chaleur, je les serre avec des cercles, et je ferme les deux bouts."
                     - "Merci ! Il en faut, du courage : les négociants sont toujours pressés."
                 - emplacement: bordeaux/quai-amont
-                  niveaux: [decouverte]
+                  niveaux: [explorateur]
                   nom: Pierrot
                   metier: gabarrier
                   apparence: portefaix
@@ -510,16 +508,6 @@ parcours:
                   reponses:
                     - "Un peu de tout : des pruneaux, de la farine, du bois… La Garonne est notre grande route."
                     - "Merci ! Mais je ne repars pas à n'importe quelle heure. C'est le fleuve qui décide."
-                - emplacement: bordeaux/pres-du-pont
-                  niveaux: [explorateur]
-                  nom: Pierrot
-                  metier: gabarrier
-                  apparence: portefaix
-                  replique: "Ma gabare a le fond plat : elle porte beaucoup et passe presque partout. J'arrive d'Agen avec mon chargement."
-                  choix: ["Qu'est-ce que tu transportes ?", 'Et les grands navires ?']
-                  reponses:
-                    - "Un peu de tout : des pruneaux, de la farine, du bois… La Garonne est notre grande route."
-                    - "Ils s'arrêtent avant le pont de pierre. D'un côté le port de mer, de l'autre le port des gabares : le mien !"
                 - emplacement: bordeaux/marche-des-capucins
                   niveaux: [explorateur]
                   nom: Louise
@@ -546,6 +534,7 @@ parcours:
                   texte: "Un billet pour le tramway de Bordeaux, dont la première ligne a été inaugurée le 4 mai 1880. La voiture roule sur des rails de fer, tirée par des chevaux. Sur les rails, elle glisse mieux que sur les pavés : elle va plus vite que l'omnibus, et on y est moins secoué."
                   forme: billet
                 - emplacement: bordeaux/quai-de-la-douane
+                  niveaux: [explorateur]
                   nom: Un baril de pruneaux d'Agen
                   texte: "Des prunes séchées, rangées en couches dans un baril de bois. Elles viennent de la région d'Agen et portent le nom du port d'où elles partent. Les gabares, des bateaux à fond plat, les descendent par la Garonne jusqu'à Bordeaux ; de là, elles partent pour d'autres pays."
                   forme: baril
@@ -554,12 +543,10 @@ parcours:
                   texte: "Bordeaux est à une centaine de kilomètres de l'océan. Pourtant, la marée remonte le fleuve jusqu'ici : deux fois par jour, l'eau monte puis redescend, de 2 à 6 mètres. Ce plan montre le bassin à flot, inauguré en 1879 au nord de la ville. Fermé par des écluses, il garde son eau, et les navires y flottent à toute heure."
                   forme: plan
                 - emplacement: bordeaux/quai-du-merrain
-                  niveaux: [explorateur]
                   nom: Un fagot de merrain
                   texte: "Le merrain, c'est du chêne fendu en planches étroites. Le tonnelier en fait les douelles, les lattes courbes des barriques. Une partie de ce bois descend d'Auvergne et de Corrèze par la rivière, sur des gabares."
                   forme: fagot
                 - emplacement: bordeaux/devant-la-tonnellerie
-                  niveaux: [explorateur]
                   nom: Une barrique bordelaise
                   texte: "Elle contient environ 225 litres de vin. Ses lattes de chêne, les douelles, sont courbées à la chaleur et serrées par des cercles. Le vin y vieillit dans les chais, puis il voyage dedans. Quatre barriques font un « tonneau », la mesure des marchands de vin de Bordeaux."
                   forme: barrique
@@ -569,12 +556,58 @@ parcours:
                   texte: "Un chou, des poireaux et des carottes, préparés pour Baptiste le sonneur. Louise les vend aux Capucins, le grand marché du quartier. À partir de 1881, une halle en métal y abritera les marchands. Une partie de cette halle a d'abord servi à Paris, dans un pavillon de l'Exposition universelle de 1878."
                   forme: panier
               missions:
+                # Premier niveau : le nord (#745), dans l'ordre du trajet, 3 indices par étape. L'ordre de la liste est celui que le jeu
+                # conseille, et l'épreuve d'une mission suit son rang : le changer fait recommencer une mission en cours
+                - id: premier-tramway-decouverte
+                  niveaux: [decouverte]
+                  pnj: bordeaux/quinconces
+                  titre: Le premier tramway
+                  introduction: "Mon tramway roule depuis le mois de mai ! Trouve le billet tombé sur l'esplanade et lis-le : il t'aidera à me répondre. Ensuite, va voir les deux grandes colonnes au bord du fleuve."
+                  conclusion: "Bravo, tu connais mon tramway et mon esplanade ! Au nord commence le quartier des Chartrons. Monsieur Delmas, un négociant en vins, y cherche de l'aide."
+                  etapes:
+                    - type: dialogue
+                      consigne: Lis le billet de tramway, puis réponds à Jules
+                      ouChercher: bordeaux/billet-quinconces
+                      aChercher: le billet de tramway
+                      replique: "Cherchons d'abord ce billet : il doit être tout près."
+                      texte: "À ton avis, comment avance mon tramway ?"
+                      choix:
+                        - texte: "Grâce à une machine à vapeur"
+                          reaction: "Tu vois une cheminée, toi ? Moi, non !"
+                        - texte: "Sur des rails, tiré par des chevaux"
+                          reaction: "Hmm… regarde par terre, puis devant la voiture."
+                        - texte: "Sur l'eau, comme un bateau"
+                          reaction: "Sur l'eau ? Mes voyageurs auraient les pieds mouillés !"
+                      solution: ['2']
+                      indices:
+                        - Regarde le sol, le long du trajet.
+                        - Regarde ce qu'il y a devant la voiture.
+                        - "Relis la fiche du billet de tramway : la réponse y est écrite."
+                      explication: "Une roue de fer glisse bien mieux sur un rail que sur des pavés. Le tramway va donc plus vite que l'omnibus, et on y est moins secoué."
+                    - type: quiz
+                      consigne: Va voir les deux colonnes au bord du fleuve, puis réponds à Jules
+                      aVoir: bordeaux/quinconces
+                      replique: "Approche-toi des colonnes : leur page entrera dans ton carnet."
+                      texte: "Tu as vu les deux grandes colonnes ? Que célèbrent-elles ?"
+                      choix:
+                        - texte: "Une victoire de Napoléon"
+                          reaction: "Napoléon a voulu le pont de pierre, mais il n'a rien à voir avec ces colonnes."
+                        - texte: "Les deux tours d'un château fort"
+                          reaction: "Il y avait bien une forteresse ici, mais elle a été démolie avant."
+                        - texte: "Le commerce et la navigation"
+                          reaction: "Hmm… regarde bien ce qui dépasse des colonnes, et ce qu'il y a tout en haut."
+                      solution: ['3']
+                      indices:
+                        - Bordeaux est un grand port.
+                        - On dirait que des avants de bateaux sortent des colonnes.
+                        - "Relis la page des colonnes dans ton carnet : la réponse y est écrite."
+                      explication: "En haut des colonnes, une statue représente le Commerce, l'autre la Navigation. Le port a fait la richesse de Bordeaux."
                 - id: chai-du-negociant
-                  niveaux: [explorateur]
+                  niveaux: [decouverte]
                   pnj: bordeaux/quai-des-chartrons
                   titre: Le chai du négociant
-                  introduction: "Un navire part bientôt pour l'Angleterre et il me manque une barrique ! Firmin, mon tonnelier, n'a plus de bois. Et pour ne rien arranger, mes vignes sont malades. Tu veux bien m'aider ?"
-                  conclusion: "Grâce à toi, mon navire partira à l'heure ! Va donc saluer Baptiste, à la Grosse Cloche : il ne peut pas quitter sa tour, et il a un service à te demander."
+                  introduction: "Un navire part bientôt pour l'Angleterre et il me manque une barrique ! Firmin, mon tonnelier, est en train de la finir. Et pour ne rien arranger, mes vignes sont malades. Tu veux bien m'aider ?"
+                  conclusion: "Grâce à toi, mon navire partira à l'heure ! Passe donc place de la Comédie : le Grand-Théâtre fête ses cent ans, et Madeleine a besoin d'un coup de main."
                   etapes:
                     - type: dialogue
                       consigne: Écoute les soucis de Monsieur Delmas
@@ -591,18 +624,8 @@ parcours:
                       indices:
                         - Le mal vient des racines.
                         - Le coupable est si petit qu'on le voit à peine.
+                        - C'est un insecte, venu d'un autre continent.
                       explication: "C'est le phylloxéra. Il pique les racines, et la vigne meurt en trois ans environ. On le trouve près de Bordeaux, à Floirac, à la fin des années 1860. Le remède : greffer la vigne française sur des racines de vignes américaines, qui lui résistent."
-                    - type: collecte
-                      consigne: Rapporte à Monsieur Delmas du bois pour son tonnelier
-                      aChercher: du bois pour le tonnelier
-                      replique: "Du bois pour des barriques… Il doit arriver par le fleuve."
-                      texte: "Tu as trouvé du bois pour Firmin ? Je le ferai porter à son atelier."
-                      reaction: "Firmin ne pourra pas faire une barrique avec ça !"
-                      solution: [bordeaux/quai-du-merrain]
-                      indices:
-                        - Les gabares déchargent sur le quai.
-                        - Ce bois s'appelle le merrain.
-                      explication: "Le merrain est fendu, pas scié. Le chêne est le bois préféré des tonneliers. Celui d'Auvergne et de Corrèze descendait la Dordogne en gabare, pour les tonnelleries de Bordeaux."
                     - type: collecte
                       consigne: Rapporte à Monsieur Delmas la barrique de Firmin
                       aChercher: la barrique de Firmin
@@ -614,6 +637,7 @@ parcours:
                       indices:
                         - Firmin l'a laissée devant la tonnellerie.
                         - Elle est en chêne, serrée par des cercles.
+                        - "L'objet s'appelle « Une barrique bordelaise »."
                       explication: "Une barrique est lourde, mais elle roule : un ouvrier peut la déplacer sur le quai. C'est pour cela qu'on a mis de tout dans les tonneaux pendant des siècles, et pas seulement du vin."
                     - type: quiz
                       consigne: Réponds à la question de Monsieur Delmas
@@ -629,14 +653,96 @@ parcours:
                       solution: ['2']
                       indices:
                         - Un homme doit pouvoir la rouler.
+                        - C'est bien plus qu'un seau, et bien moins qu'une citerne.
                         - La réponse est dans la fiche de la barrique.
                       explication: "Quatre barriques font un « tonneau » de 900 litres. Dans la marine aussi, on a compté en tonneaux : c'est de là que vient le mot « tonnage », la mesure de ce qu'un navire peut transporter."
+                - id: lever-de-rideau
+                  niveaux: [decouverte]
+                  pnj: bordeaux/place-de-la-comedie
+                  titre: Lever de rideau
+                  introduction: "Ce soir, on joue au Grand-Théâtre ! Mon frère Émile est machiniste : c'est lui qui fait bouger les décors. Il cherche quelqu'un de dégourdi. Va d'abord voir la façade, et je te dirai si tu es prêt pour les coulisses."
+                  conclusion: "Bravo, Émile va t'adopter ! Le rideau peut se lever. Et quand tu auras aidé tout le monde par ici, descends vers le sud : une autre partie de la ville t'attend."
+                  etapes:
+                    - type: quiz
+                      consigne: Va voir le Grand-Théâtre, puis réponds à Madeleine
+                      aVoir: bordeaux/grand-theatre
+                      replique: "Lève les yeux ! Il y a du monde, là-haut."
+                      texte: "Tu as vu les douze statues, au-dessus des colonnes ? Qui sont-elles ?"
+                      choix:
+                        - texte: "Douze rois de France"
+                          reaction: "Des rois ? Regarde mieux : ce sont toutes des femmes !"
+                        - texte: "Neuf Muses et trois déesses"
+                          reaction: "Hmm… pense à celles qui inspirent les artistes."
+                        - texte: "Douze chanteuses célèbres"
+                          reaction: "Elles en seraient fières ! Mais ces dames sont bien plus anciennes."
+                      solution: ['2']
+                      indices:
+                        - Elles viennent de la mythologie.
+                        - Neuf d'entre elles inspirent les artistes.
+                        - "Relis la page du Grand-Théâtre dans ton carnet : la réponse y est écrite."
+                      explication: "Les neuf Muses protègent les arts : la musique, la danse, le théâtre… Junon, Vénus et Minerve les accompagnent. Chaque statue mesure plus de deux mètres."
+                    - type: quiz
+                      consigne: Réponds à la question de Madeleine
+                      replique: "Un décor entier, ça ne se cache pas dans une poche…"
+                      texte: "Pendant le spectacle, une forêt disparaît et un palais arrive. Où Émile range-t-il ses grandes toiles peintes ?"
+                      choix:
+                        - texte: "Sous les fauteuils du public"
+                          reaction: "Et le public, il s'assoit où ?"
+                        - texte: "Dehors, sur la place"
+                          reaction: "Avec la pluie, adieu la peinture !"
+                        - texte: "Au-dessus de la scène"
+                          reaction: "Hmm… pense à un endroit que le public ne voit pas."
+                      solution: ['3']
+                      indices:
+                        - Émile tire sur des cordes.
+                        - Le décor ne part ni à gauche, ni à droite.
+                        - Cherche en hauteur.
+                      explication: "Cet endroit caché s'appelle les cintres. Des cordes, des treuils et des contrepoids aident les machinistes à y faire monter les décors, puis à les faire redescendre."
+                # Second niveau : le sud, puis la rive droite en visite libre
+                - id: gabarrier-decouverte
+                  niveaux: [explorateur]
+                  pnj: bordeaux/quai-amont
+                  titre: Le gabarrier et la marée
+                  introduction: "Je viens de décharger ma gabare, et il me manque un baril ! Je l'ai laissé sur le quai de la Douane. Rapporte-le-moi, et je te parlerai du fleuve."
+                  conclusion: "Merci ! Maintenant, tu sais lire le fleuve comme un vrai gabarrier ! Va saluer Baptiste, à la Grosse Cloche : il a un service à te demander."
+                  etapes:
+                    - type: collecte
+                      consigne: Rapporte à Pierrot son baril de pruneaux
+                      aChercher: le baril de pruneaux
+                      ouChercher: bordeaux/quai-de-la-douane
+                      replique: "Un baril, ça se voit de loin. Longeons le fleuve."
+                      texte: "Tu as retrouvé mon baril ?"
+                      reaction: "Ça ne vient pas de ma gabare, ça !"
+                      solution: [bordeaux/quai-de-la-douane]
+                      indices:
+                        - Il est resté au bord du fleuve.
+                        - Cherche sur le quai de la Douane, près de la place de la Bourse.
+                        - "L'objet s'appelle « Un baril de pruneaux d'Agen »."
+                      explication: "Les pruneaux partaient du port d'Agen, d'où leur nom. Les gabares les descendaient par la Garonne jusqu'à Bordeaux."
+                    - type: quiz
+                      emplacement: bordeaux/devant-la-douane
+                      consigne: Examine le plan du bassin à flot, près de la Douane
+                      replique: "Lis bien la fiche du plan : elle parle du fleuve."
+                      texte: "Pourquoi l'eau de la Garonne monte-t-elle et descend-elle deux fois par jour ?"
+                      choix:
+                        - texte: "Parce que la marée remonte depuis l'océan"
+                          reaction: "Hmm… où as-tu déjà vu l'eau faire cela ?"
+                        - texte: "Parce qu'il pleut dans les montagnes"
+                          reaction: "La pluie fait des crues, mais elle n'est pas si régulière !"
+                        - texte: "Parce que les bateaux font des vagues"
+                          reaction: "Il faudrait de bien gros bateaux !"
+                      solution: ['1']
+                      indices:
+                        - Au bord de la mer, c'est pareil.
+                        - Le plan parle de l'océan.
+                        - "Relis la fiche du plan du bassin à flot : la réponse y est écrite."
+                      explication: "Bordeaux est à une centaine de kilomètres de l'océan, mais la marée remonte le fleuve jusqu'à la ville, et même plus loin."
                 - id: cloche-de-la-ville
                   niveaux: [explorateur]
                   pnj: bordeaux/grosse-cloche
                   titre: La cloche de la ville
                   introduction: "Je veille sur la Grosse Cloche, la voix de Bordeaux. Louise m'a préparé un panier aux Capucins, mais je ne peux pas quitter ma tour. Tu irais le chercher ? D'abord, voyons ce que tu sais de ma cloche."
-                  conclusion: "Merci ! Des Quinconces à Saint-Michel, tu connais Bordeaux presque aussi bien que moi. Si un jour la Grosse Cloche sonne, tu sauras que la ville a quelque chose à dire."
+                  conclusion: "Merci ! Tu connais Bordeaux presque aussi bien que moi. Il te reste l'autre rive : traverse le pont de pierre, la gare d'Orléans est au bout du quai."
                   etapes:
                     - type: dialogue
                       consigne: Réponds à la question de Baptiste
@@ -683,90 +789,6 @@ parcours:
                         - C'est une collègue de ma Grosse Cloche.
                         - Relis la page de la flèche Saint-Michel dans ton carnet.
                       explication: "Le sol est marécageux : en bâtissant le clocher à part, on évite que les cloches fassent trembler l'église. La tour Pey-Berland, près de la cathédrale, est séparée pour la même raison."
-                # Premier niveau : deux missions courtes, 3 indices par étape, au cœur du port. Toujours après celles du second :
-                # l'épreuve d'une mission suit son rang dans cette liste
-                - id: premier-tramway-decouverte
-                  niveaux: [decouverte]
-                  pnj: bordeaux/quinconces
-                  titre: Le premier tramway
-                  introduction: "Mon tramway roule depuis le mois de mai ! Trouve le billet tombé sur l'esplanade et lis-le : il t'aidera à me répondre. Ensuite, va voir les deux grandes colonnes au bord du fleuve."
-                  conclusion: "Bravo, tu connais mon tramway et mon esplanade ! Maintenant, va saluer Pierrot, sur le quai. Il a besoin d'aide avec son chargement."
-                  etapes:
-                    - type: dialogue
-                      consigne: Lis le billet de tramway, puis réponds à Jules
-                      ouChercher: bordeaux/billet-quinconces
-                      aChercher: le billet de tramway
-                      replique: "Cherchons d'abord ce billet : il doit être tout près."
-                      texte: "À ton avis, comment avance mon tramway ?"
-                      choix:
-                        - texte: "Grâce à une machine à vapeur"
-                          reaction: "Tu vois une cheminée, toi ? Moi, non !"
-                        - texte: "Sur des rails, tiré par des chevaux"
-                          reaction: "Hmm… regarde par terre, puis devant la voiture."
-                        - texte: "Sur l'eau, comme un bateau"
-                          reaction: "Sur l'eau ? Mes voyageurs auraient les pieds mouillés !"
-                      solution: ['2']
-                      indices:
-                        - Regarde le sol, le long du trajet.
-                        - Regarde ce qu'il y a devant la voiture.
-                        - "Relis la fiche du billet de tramway : la réponse y est écrite."
-                      explication: "Une roue de fer glisse bien mieux sur un rail que sur des pavés. Le tramway va donc plus vite que l'omnibus, et on y est moins secoué."
-                    - type: quiz
-                      consigne: Va voir les deux colonnes au bord du fleuve, puis réponds à Jules
-                      aVoir: bordeaux/quinconces
-                      replique: "Approche-toi des colonnes : leur page entrera dans ton carnet."
-                      texte: "Tu as vu les deux grandes colonnes ? Que célèbrent-elles ?"
-                      choix:
-                        - texte: "Une victoire de Napoléon"
-                          reaction: "Napoléon a voulu le pont de pierre, mais il n'a rien à voir avec ces colonnes."
-                        - texte: "Les deux tours d'un château fort"
-                          reaction: "Il y avait bien une forteresse ici, mais elle a été démolie avant."
-                        - texte: "Le commerce et la navigation"
-                          reaction: "Hmm… regarde bien ce qui dépasse des colonnes, et ce qu'il y a tout en haut."
-                      solution: ['3']
-                      indices:
-                        - Bordeaux est un grand port.
-                        - On dirait que des avants de bateaux sortent des colonnes.
-                        - "Relis la page des colonnes dans ton carnet : la réponse y est écrite."
-                      explication: "En haut des colonnes, une statue représente le Commerce, l'autre la Navigation. Le port a fait la richesse de Bordeaux."
-                - id: gabarrier-decouverte
-                  niveaux: [decouverte]
-                  pnj: bordeaux/quai-amont
-                  titre: Le gabarrier et la marée
-                  introduction: "Je viens de décharger ma gabare, et il me manque un baril ! Je l'ai laissé sur le quai de la Douane. Rapporte-le-moi, et je te parlerai du fleuve."
-                  conclusion: "Merci ! Grâce à toi, mon chargement est complet. Et maintenant, tu sais lire le fleuve comme un vrai gabarrier !"
-                  etapes:
-                    - type: collecte
-                      consigne: Rapporte à Pierrot son baril de pruneaux
-                      aChercher: le baril de pruneaux
-                      ouChercher: bordeaux/quai-de-la-douane
-                      replique: "Un baril, ça se voit de loin. Longeons le fleuve."
-                      texte: "Tu as retrouvé mon baril ?"
-                      reaction: "Ça ne vient pas de ma gabare, ça !"
-                      solution: [bordeaux/quai-de-la-douane]
-                      indices:
-                        - Il est resté au bord du fleuve.
-                        - Cherche sur le quai de la Douane, près de la place de la Bourse.
-                        - "L'objet s'appelle « Un baril de pruneaux d'Agen »."
-                      explication: "Les pruneaux partaient du port d'Agen, d'où leur nom. Les gabares les descendaient par la Garonne jusqu'à Bordeaux."
-                    - type: quiz
-                      emplacement: bordeaux/devant-la-douane
-                      consigne: Examine le plan du bassin à flot, près de la Douane
-                      replique: "Lis bien la fiche du plan : elle parle du fleuve."
-                      texte: "Pourquoi l'eau de la Garonne monte-t-elle et descend-elle deux fois par jour ?"
-                      choix:
-                        - texte: "Parce que la marée remonte depuis l'océan"
-                          reaction: "Hmm… où as-tu déjà vu l'eau faire cela ?"
-                        - texte: "Parce qu'il pleut dans les montagnes"
-                          reaction: "La pluie fait des crues, mais elle n'est pas si régulière !"
-                        - texte: "Parce que les bateaux font des vagues"
-                          reaction: "Il faudrait de bien gros bateaux !"
-                      solution: ['1']
-                      indices:
-                        - Au bord de la mer, c'est pareil.
-                        - Le plan parle de l'océan.
-                        - "Relis la fiche du plan du bassin à flot : la réponse y est écrite."
-                      explication: "Bordeaux est à une centaine de kilomètres de l'océan, mais la marée remonte le fleuve jusqu'à la ville, et même plus loin."
 
   nantes-1880:
     libelle: Nantes vers 1880

@@ -100,11 +100,12 @@ for (const { nom, d, equipe, niveau } of parcours) {
     });
 }
 
-const bordeaux = lireVoyage(configs.find((c) => c.destinations.some((d) => d.scene === 'bordeaux')), SCENES, { niveau: 'decouverte' }).find((d) => d.scene.id === 'bordeaux');
+const bordeauxAu = (niveau) => lireVoyage(configs.find((c) => c.destinations.some((d) => d.scene === 'bordeaux')), SCENES, { niveau }).find((d) => d.scene.id === 'bordeaux');
+const bordeaux = bordeauxAu('decouverte');
 
 test('Bordeaux, Découverte : les lignes, moment par moment', () => {
     const p = partie(bordeaux);
-    const [jules, pierrot] = bordeaux.missions;
+    const [jules, delmas] = bordeaux.missions;
     const ligne = () => p.objectif().texte;
     assert.equal(ligne(), 'Va voir Jules · Esplanade des Quinconces');
     p.suivi = missionAcceptee(p.suivi, jules);
@@ -117,26 +118,46 @@ test('Bordeaux, Découverte : les lignes, moment par moment', () => {
     p.aller(p.objectif().cible);
     assert.equal(ligne(), 'Réponds à Jules · Esplanade des Quinconces');
     p.suivi = missionReussie(etapeReussie(p.suivi, ''));
-    assert.equal(p.objectif().mission, pierrot);
-    p.suivi = missionAcceptee(p.suivi, pierrot);
-    assert.match(ligne(), /^Trouve le baril de pruneaux/);
-    p.ramasses.push('quai-de-la-douane');
-    assert.match(ligne(), /^Rapporte le baril de pruneaux à Pierrot/);
-    assert.deepEqual(detailDeLObjectif(p.objectif(), bordeaux, p.suivi).liste.map((l) => l.etat), ['en-cours', 'suivante']);
+    assert.equal(p.objectif().mission, delmas);
+    p.suivi = etapeReussie(missionAcceptee(p.suivi, delmas), '');
+    assert.match(ligne(), /^Trouve la barrique de Firmin/);
+    p.ramasses.push('devant-la-tonnellerie');
+    assert.match(ligne(), /^Rapporte la barrique de Firmin à Monsieur Delmas/);
+    assert.deepEqual(detailDeLObjectif(p.objectif(), bordeaux, p.suivi).liste.map((l) => l.etat), ['faite', 'en-cours', 'suivante']);
+    p.suivi = missionReussie(p.suivi);
+    p.suivi = missionAcceptee(p.suivi, p.objectif().mission);
+    assert.equal(p.suivi.enCours.id, 'lever-de-rideau');
+    assert.match(ligne(), /^Va voir le Grand-Théâtre/);
+});
+
+test('Bordeaux (#745) : le nord au premier niveau, le sud au second, sans repasser devant les Quinconces', () => {
+    const { x, z } = bordeaux.points.find((q) => q.id === 'quinconces');
+    const etapes = (niveau) => {
+        const d = bordeauxAu(niveau);
+        const la = (id) => (id ? d.points.find((q) => q.id === id) ?? d.plan.lieux.find((l) => l.id === id) : null);
+        const lieux = d.missions.flatMap((m) => [la(m.pnj), ...m.etapes.flatMap((e) => [e.ouChercher, e.aVoir])]).filter(Boolean);
+        return { missions: d.missions.map((m) => m.id), lieux: [d.scene.depart, ...lieux] };
+    };
+    const un = etapes('decouverte');
+    assert.deepEqual(un.missions, ['premier-tramway-decouverte', 'chai-du-negociant', 'lever-de-rideau']);
+    assert.ok(un.lieux.every((l) => l.z <= 0), 'tout est au nord de la place de la Bourse');
+    const deux = etapes('explorateur');
+    assert.deepEqual(deux.missions, ['gabarrier-decouverte', 'cloche-de-la-ville']);
+    assert.ok(deux.lieux.length > 4 && deux.lieux.every((l) => l.z >= 0 && Math.hypot(l.x - x, l.z - z) > 400), 'tout est au sud');
 });
 
 test('l’ordre est conseillé, pas imposé : une autre mission acceptée devient l’objectif ; un quartier fermé passe après', () => {
     const p = partie(bordeaux);
-    const [jules, pierrot] = bordeaux.missions;
-    p.suivi = missionAcceptee(p.suivi, pierrot);
-    assert.equal(p.objectif().mission, pierrot);
+    const [jules, delmas] = bordeaux.missions;
+    p.suivi = missionAcceptee(p.suivi, delmas);
+    assert.equal(p.objectif().mission, delmas);
     p.suivi = missionReussie(p.suivi);
     assert.equal(p.objectif().mission, jules);
     p.suivi = lireSuivi(null, [bordeaux]);
     const chez = bordeaux.points.find((x) => x.id === jules.pnj);
     const ailleurs = { id: 'ouvert', polygone: [] };
     const ferme = { id: 'q', polygone: [[chez.x - 5, chez.z - 5], [chez.x + 5, chez.z - 5], [chez.x + 5, chez.z + 5], [chez.x - 5, chez.z + 5]] };
-    assert.equal(p.objectif({ quartiers: [ailleurs, ferme], fermes: [ferme] }).mission, pierrot);
+    assert.equal(p.objectif({ quartiers: [ailleurs, ferme], fermes: [ferme] }).mission, delmas);
 });
 
 test('après les missions : monuments, niveau suivant (bouton au leader), départ, et jamais de ligne vide', () => {
@@ -164,8 +185,8 @@ test('configuration d’avant #690, sans `aChercher` ni `aVoir` : la ligne se li
     const p = partie(d);
     p.suivi = missionAcceptee(p.suivi, d.missions[0]);
     assert.equal(p.objectif().texte, 'Lis le billet de tramway, puis réponds à Jules');
-    p.suivi = missionAcceptee(p.suivi, d.missions[1]);
-    assert.match(p.objectif().texte, /^Cherche ce que Pierrot demande/);
+    p.suivi = etapeReussie(missionAcceptee(p.suivi, d.missions[1]), '');
+    assert.match(p.objectif().texte, /^Cherche ce que Monsieur Delmas demande/);
     const dits = [];
     config.destinations.find((x) => x.scene === 'bordeaux').missions.find((m) => m.niveaux?.includes('decouverte')).etapes[0].aVoir = 'bordeaux/gare-d-orleans';
     lireVoyage(config, SCENES, { niveau: 'decouverte', signaler: (m) => dits.push(m) });

@@ -274,7 +274,6 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $this->assertEqualsCanonicalizing([
             'patente-de-sante, étape 3', // le texte ne dit pas où est le registre
             'adresse-dans-le-panier, étape 2', // trouver l'adresse en lisant les plaques est l'exercice
-            'chai-du-negociant, étape 2', // « par le fleuve » seulement ; le quai est donné par un indice payant
             // Nantes (#667) : l'endroit n'est dit que par les indices payants, jamais par la mission
             'boite-de-sardines, étape 2',
             'boite-de-sardines, étape 3',

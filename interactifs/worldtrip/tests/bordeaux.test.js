@@ -675,20 +675,20 @@ test('Bordeaux, voyage rapide : chaque lieu est libre et à terre, hors des rail
     }
 });
 
-test('Bordeaux, quartiers : les Chartrons après une mission, Saint-Michel, La Bastide et Saint-André ensemble après deux', () => {
-    assert.deepEqual(fermesApres(0).map((f) => [f.id, f.mission.id]), [['q2', 'm1'], ['q3', 'm2'], ['q4', 'm2'], ['q5', 'm2']]);
+test('Bordeaux, quartiers : les Chartrons ouverts dès l’arrivée (#745), Saint-Michel, La Bastide et Saint-André ensemble après deux missions', () => {
+    assert.deepEqual(fermesApres(0).map((f) => [f.id, f.mission.id]), [['q3', 'm2'], ['q4', 'm2'], ['q5', 'm2']]);
     assert.deepEqual(fermesApres(1).map((f) => f.id), ['q3', 'q4', 'q5']);
     assert.deepEqual(fermesApres(2), []);
     // Voyage rapide : même découvert, un lieu d'un quartier fermé reste refusé
     const permis = (n) => destinationsRapides({
         lieux: lireLieux(plan), quartiers, fermes: fermesApres(n), decouverts: plan.lieux.map((l) => l.id), position: plan.depart,
     }).filter(voyageRapidePermis).map((l) => quartierDe(quartiers, l));
-    assert.deepEqual([...new Set(permis(0))], ['q1']);
+    assert.deepEqual([...new Set(permis(0))].sort(), ['q1', 'q2']);
     assert.deepEqual([...new Set(permis(1))].sort(), ['q1', 'q2']);
     assert.equal(permis(2).length, plan.lieux.length - 1);
     // Carte : seuls les lieux des quartiers ouverts sont nommés, le nom d'un quartier fermé s'écrit à leur place
     const nommes = (n) => lieuxANommer(lieuxDeLaCarte(plan), fermesApres(n).map((f) => quartiers.find((q) => q.id === f.id)));
-    assert.ok(nommes(0).length > 0 && nommes(0).every((l) => quartierDe(quartiers, l) === 'q1'));
+    assert.ok(nommes(0).length > 0 && nommes(0).every((l) => ['q1', 'q2'].includes(quartierDe(quartiers, l))));
     assert.equal(nommes(2).length, plan.lieux.length + plan.reperes.length);
     // Tramway : ses arrêts du sud ne s'atteignent qu'une fois Saint-Michel ouvert
     const ligne = lireVehicule(plan);
@@ -741,7 +741,7 @@ test('Bordeaux, tentes et baraques des quais : à leur place, solides, hors des 
     }
 });
 
-test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son quartier ; Découverte reste au cœur du port', () => {
+test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son quartier ; en Découverte, le cœur du port et les Chartrons (#745)', () => {
     const prevus = {
         q1: ['quinconces', 'place-de-la-comedie', 'quai-amont', 'billet-quinconces', 'quai-de-la-douane', 'devant-la-douane'],
         q2: ['quai-des-chartrons', 'tonnellerie', 'quai-du-merrain', 'devant-la-tonnellerie'],
@@ -751,9 +751,9 @@ test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son
         for (const id of ids) assert.equal(quartierDe(quartiers, plan.emplacements.find((e) => e.id === id)), q, id);
     }
     const decouverte = planDuNiveau(plan, 'decouverte');
-    assert.deepEqual(decouverte.quartiers.map((q) => q.id), ['q1']);
-    assert.ok(prevus.q1.every((id) => decouverte.emplacements.some((e) => e.id === id)));
-    assert.ok([...prevus.q2, ...prevus.q3].every((id) => !decouverte.emplacements.some((e) => e.id === id)));
+    assert.deepEqual(decouverte.quartiers.map((q) => q.id), ['q1', 'q2']);
+    assert.ok([...prevus.q1, ...prevus.q2].every((id) => decouverte.emplacements.some((e) => e.id === id)));
+    assert.ok(prevus.q3.every((id) => !decouverte.emplacements.some((e) => e.id === id)));
     assert.deepEqual(planDuNiveau(plan, 'explorateur').quartiers.length, 5);
 });
 

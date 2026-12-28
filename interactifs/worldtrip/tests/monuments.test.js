@@ -2,7 +2,7 @@
  * Pages de monuments du carnet (#493) : monuments du plan relus (un monument abîmé ou sans lieu est ignoré), pages du
  * voyage découvertes avec leur lieu, événement de la médaille envoyé une seule fois par destination (quand sa dernière
  * page entre dans le carnet, #557), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, une médaille par niveau ;
- * Bordeaux (#557) : neuf, dont quatre en Découverte ; Nantes (#667) : dix, dont quatre en Découverte ; La Rochelle (#724) : huit, dont trois.
+ * Bordeaux (#557) : neuf, dont trois en Découverte (#745) ; Nantes (#667) : dix, dont quatre en Découverte ; La Rochelle (#724) : huit, dont trois.
  * Voyage par défaut : Marseille vers 1880, sans mission (tous les quartiers ouverts).
  */
 import { test } from 'node:test';
@@ -148,11 +148,11 @@ test('Marseille : huit monuments, chacun sur son propre lieu nommé, textes prov
     assert.equal(monuments.find((m) => m.id === 'notre-dame-de-la-garde').lieu, 'rive-neuve');
 });
 
-test('Bordeaux : neuf monuments, chacun sur son propre lieu ; en Découverte, les quatre du cœur du port ; une médaille par niveau', () => {
+test('Bordeaux : neuf monuments, chacun sur son propre lieu ; en Découverte, les trois du nord ; une médaille par niveau', () => {
     const ids = (niveau) => lireMonuments(planDuNiveau(BORDEAUX, niveau)).map((m) => m.id);
     assert.equal(lireMonuments(BORDEAUX).length, BORDEAUX.monuments.length, 'aucun monument ignoré');
-    assert.deepEqual(ids('decouverte'), ['place-de-la-bourse', 'grand-theatre', 'colonnes-rostrales', 'porte-cailhau']);
-    assert.deepEqual(ids('explorateur'), [...ids('decouverte'), 'pont-de-pierre', 'grosse-cloche', 'fleche-saint-michel', 'gare-d-orleans', 'tour-pey-berland']);
+    assert.deepEqual(ids('decouverte'), ['place-de-la-bourse', 'grand-theatre', 'colonnes-rostrales']);
+    assert.deepEqual(ids('explorateur'), [...ids('decouverte'), 'porte-cailhau', 'pont-de-pierre', 'grosse-cloche', 'fleche-saint-michel', 'gare-d-orleans', 'tour-pey-berland']);
     const monuments = lireMonuments(BORDEAUX);
     assert.equal(new Set(monuments.map((m) => m.lieu)).size, 9, 'un lieu par monument');
     for (const m of monuments) {
