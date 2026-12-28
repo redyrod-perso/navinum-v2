@@ -1041,7 +1041,7 @@ parcours:
                 - emplacement: nantes/petite-hollande
                   nom: Jeanne
                   metier: marchande au marché de la Petite-Hollande
-                  apparence: marchande1880
+                  apparence: ouvriere1880
                   replique: "Approche, approche ! Mon marché est à la pointe de l'île : les bateaux déchargent juste à côté, sur la cale."
                   choix: ["On est vraiment sur une île ?", 'Bonne journée, Jeanne !']
                   reponses:
@@ -1061,7 +1061,7 @@ parcours:
                   niveaux: [explorateur]
                   nom: Perrine
                   metier: ouvrière dans une conserverie
-                  apparence: poissonniere
+                  apparence: ouvriere1880
                   replique: "Vite, vite ! Quand la sardine arrive, elle n'attend pas. Il faut la préparer, la cuire et la mettre en boîte."
                   choix: ["Des sardines en boîte ?", "Je te laisse travailler."]
                   reponses:
@@ -1449,7 +1449,7 @@ parcours:
                   niveaux: [explorateur]
                   nom: Adèle
                   metier: institutrice
-                  apparence: marchande1880
+                  apparence: dame1880
                   replique: "Cette maison est belle, tu ne trouves pas ? Moi, je demande toujours à mes élèves d'où vient l'argent des belles maisons."
                   choix: ["Et d'où vient-il ?", 'Je vais bien la regarder.']
                   reponses:

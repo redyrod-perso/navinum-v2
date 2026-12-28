@@ -11,7 +11,7 @@ import {
     modelesNecessaires, niveauDetail, vitesseAuSol,
 } from '../src/logique/personnages.js';
 import { CRANS } from '../src/logique/qualite.js';
-import { SILHOUETTES } from '../src/logique/vie.js';
+import { SILHOUETTES, VITESSE_MAX, VITESSE_MIN } from '../src/logique/vie.js';
 import { GESTES, VITESSE as VITESSE_LOU } from '../src/logique/compagnon.js';
 import { VITESSE_COURSE, VITESSE_MARCHE } from '../src/logique/deplacement.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT } from '../src/logique/voyage.js';
@@ -58,18 +58,39 @@ test('pieds sans glissement : l’animation avance au sol à la vitesse du perso
     assert.equal(cadence('marche', 2, {}), 1); // modèle sans foulée : vitesse d'origine
 });
 
-test('les cinq humains sont décrits, chacun avec ses animations, sa taille et le même squelette', () => {
+test('les six humains sont décrits, chacun avec ses animations, sa taille et le même squelette (celui de la robe à part)', () => {
     assert.deepEqual(Object.keys(PERSONNAGES).sort(), [...MODELES_HUMAINS].sort());
     for (const [cle, p] of Object.entries(PERSONNAGES)) {
         for (const nom of ANIMATIONS) assert.ok(p.animations[nom]?.duree > 0, `${cle} : ${nom}`);
-        assert.equal(p.os, joueur.os, `${cle} : squelette`);
+        if (cle !== 'femme1880') assert.equal(p.os, joueur.os, `${cle} : squelette`);
         assert.equal(p.fichier, `modeles/${cle}.glb`);
-        for (const m of MATIERES.filter((n) => cle !== 'compagnon' || n !== 'ombre-personnage')) assert.ok(m in p.triangles, `${cle} : matière ${m} absente`);
+        const matieres = MATIERES.map((n) => (cle === 'femme1880' && n === 'pantalon' ? 'jupe' : n));
+        for (const m of matieres.filter((n) => cle !== 'compagnon' || n !== 'ombre-personnage')) assert.ok(m in p.triangles, `${cle} : matière ${m} absente`);
     }
-    for (const cle of ['homme', 'femme', 'ancien']) {
+    for (const cle of ['homme', 'femme', 'femme1880', 'ancien']) {
         assert.ok(PERSONNAGES[cle].hauteur > 1.5 && PERSONNAGES[cle].hauteur < 1.95, `${cle} : ${PERSONNAGES[cle].hauteur} m`);
     }
     assert.ok('sac' in joueur.triangles && 'sac' in lou.triangles, 'sac à dos du voyageur et de Lou');
+});
+
+test('robes d’époque (#728) : toutes les femmes de 1880 en jupe longue, de plusieurs couleurs, que les jambes ne traversent pas', () => {
+    const femmes = Object.entries(APPARENCES).filter(([, a]) => /^femme/.test(a.modele) && a.libelle.startsWith('1880'));
+    assert.ok(femmes.length >= 4);
+    for (const [id, a] of femmes) assert.equal(a.modele, 'femme1880', id);
+    assert.equal(new Set(femmes.map(([, a]) => String(a.jupe))).size, femmes.length, 'une couleur de jupe par apparence');
+    assert.equal(new Set(femmes.map(([, a]) => String(a.vetement))).size, femmes.length, 'une couleur de corsage par apparence');
+    assert.ok(femmes.filter(([id]) => SILHOUETTES.includes(id)).length >= 3, 'au moins trois robes parmi les passantes');
+    const robe = PERSONNAGES.femme1880;
+    assert.ok('jupe' in robe.triangles && !('pantalon' in robe.triangles));
+    // Part des points des jambes hors de l'étoffe, mesurée à la fabrication sur toutes les images (outils/blender/robe.py)
+    for (const allure of ['marche', 'course']) assert.ok(robe.animations[allure].traverse <= 0.01, `${allure} : ${robe.animations[allure].traverse}`);
+    // Pas plus courts sous la jupe ; à la vitesse des passantes, les pieds ne glissent pas
+    assert.ok(robe.animations.marche.foulee < PERSONNAGES.femme.animations.marche.foulee);
+    for (const v of [VITESSE_MIN, VITESSE_MAX]) {
+        assert.ok(Math.abs(cadence('marche', v, robe.animations) * vitesseAuSol('marche', robe.animations) - v) < 0.01, `${v} m/s`);
+    }
+    // Assise à bord d'une voiture : sa propre pose, la jupe pliée avec les cuisses (src/scene/figurants.js)
+    assert.ok(robe.animations.assis);
 });
 
 test('Lou (#519) : un enfant d’environ 1,2 m, avec ses gestes et sa propre ombre, pieds sans glisser à sa vitesse', () => {
@@ -86,7 +107,7 @@ test('Lou (#519) : un enfant d’environ 1,2 m, avec ses gestes et sa propre omb
 });
 
 test('apparences : chaque PNJ et passant a un modèle (femme, ancien, homme à défaut) qui porte ses couleurs et accessoires', () => {
-    assert.equal(modeleDe(APPARENCES.poissonniere), 'femme');
+    assert.equal(modeleDe(APPARENCES.poissonniere), 'femme1880');
     assert.equal(modeleDe(APPARENCES.ancien), 'ancien');
     assert.equal(modeleDe(APPARENCES.officier), 'homme');
     assert.equal(modeleDe(APPARENCES[APPARENCE_PAR_DEFAUT]), 'femme');
@@ -107,7 +128,7 @@ test('apparences : chaque PNJ et passant a un modèle (femme, ancien, homme à d
 test('modèles à charger : le joueur toujours, ceux des apparences présentes, Lou s’il est là, sans doublon', () => {
     assert.deepEqual(modelesNecessaires(), ['personnage']);
     assert.deepEqual(modelesNecessaires([APPARENCES.officier, APPARENCES.portefaix]), ['personnage', 'homme']);
-    assert.deepEqual(modelesNecessaires(SILHOUETTES.map((n) => APPARENCES[n]), { compagnon: true }), ['personnage', 'homme', 'femme', 'compagnon']);
+    assert.deepEqual(modelesNecessaires(SILHOUETTES.map((n) => APPARENCES[n]), { compagnon: true }), ['personnage', 'homme', 'femme1880', 'compagnon']);
     assert.deepEqual(modelesNecessaires([APPARENCES.ancien, APPARENCES.marchande]), ['personnage', 'femme', 'ancien']);
 });
 
@@ -167,7 +188,7 @@ test('modèle généré : animations, matières neutres (sans éclairage cuit) e
 
 test('modèles des PNJ et des passants hors de la scène : seuls le joueur et le compagnon s’y ajoutent tels quels', () => {
     assert.deepEqual(MODELES_HUMAINS.filter(estEnScene), ['personnage', 'compagnon']);
-    for (const cle of ['homme', 'femme', 'ancien']) assert.equal(estEnScene(cle), false, cle);
+    for (const cle of ['homme', 'femme', 'femme1880', 'ancien']) assert.equal(estEnScene(cle), false, cle);
 });
 
 test('hors de vue : éteint seulement quand il est tout entier au-delà de la brume, voiture et attelage compris (#555)', () => {

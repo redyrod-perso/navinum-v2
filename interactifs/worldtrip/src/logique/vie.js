@@ -53,7 +53,7 @@ export const CONTENUS_POSTE = ['legume', 'fruit', 'poisson'];
 export const POSTE = Object.freeze({ poses: ['debout', 'ouvrage'], gensMax: 8, objetsMax: 4, rayon: 0.3 });
 
 /** Apparences des passants (src/logique/voyage.js APPARENCES) : une silhouette animée par apparence, des copies. */
-export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880'];
+export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880', 'dame1880'];
 
 /** Vitesse de marche des passants (m/s), entre ces deux bornes : plus lents que le joueur (VITESSE_MARCHE). */
 export const VITESSE_MIN = 1.0;

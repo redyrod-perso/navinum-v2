@@ -2822,13 +2822,14 @@ plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.vo
 
 | Clé | Rôle | Valeurs actuelles |
 |---|---|---|
-| `fichier` | `ressources/modeles/<fichier>` | `personnage.glb`, `homme.glb`, `femme.glb`, `ancien.glb`, `compagnon.glb` |
+| `fichier` | `ressources/modeles/<fichier>` | `personnage.glb`, `homme.glb`, `femme.glb`, `femme1880.glb`, `ancien.glb`, `compagnon.glb` |
 | `phenotype` | corps MakeHuman (0 à 1) : `gender`, `age`, `muscle`, `weight`, `proportions`, `height`, `cupsize`, `firmness`, `race` | joueur : genre 0,62, âge 0,42 (adolescent, 1,59 m) ; homme 1,0 / 0,55 (1,79 m) ; femme 0,0 / 0,5 (1,59 m) ; ancien 1,0 / 0,9 (1,67 m) ; Lou 0,8 / 0,15 (1,22 m) |
 | `corps` | maillage simplifié (`proxy`), peau (`.mhmat`), couleur de base | `male1591` (hommes, Lou), `female1605` (femmes) ; peaux `young_caucasian_male`, `middleage_…`, `old_…`, `young_caucasian_female` |
 | `yeux`, `sourcils`, `cheveux` | `.mhclo`, budget `triangles`, `couleur` | yeux `low-poly` ; sourcils 200 triangles ; cheveux 1 000 à 1 400 |
 | `costume` | `.mhclo`, `triangles` (2 600), `pieces` : `vetement`, `pantalon`, chacune `repere` (couleur ou liste de couleurs de la texture qui la désigne), `couleur`, `detail` (garder le grain) | t-shirt et jean `male_casualsuit06` (joueur), `male_casualsuit03`, `male_casualsuit05`, `female_elegantsuit01` |
 | `chaussures`, `chapeau` | `.mhclo`, `triangles` (500, 900), `couleur` ; `gonfler` (m) : le chapeau s'écarte pour que les cheveux ne le percent pas | `shoes01` à `06`, `fedora01` (gonfler 0,012 joueur, 0,018 Lou) |
 | `accessoires` | `true` : foulard (coquille du crâne à 18 mm), casquette (14 mm, visière), tablier (12 mm sur le costume), hauteurs relatives à la taille | PNJ et joueur |
+| `robe` | robe de 1880 (#728, `outils/blender/robe.py`) : `ourlet` (part de la taille), `evase`, `tournure` (m), `pas` (longueur des pas), une couleur par pièce (`jupe`, `chemisette`, `tablier`, `chale`, `foulard`, `bonnet`, `chapeau`, `cheveux` pour le chignon) ; à la place d'`accessoires` | `femme1880` |
 | `sac`, `ombre` | sac à dos (couleur, `taille` en m), nom de la matière de l'ombre peinte | joueur, Lou |
 | `lunettes` | monture et verres teintés dessinés devant les yeux : `couleur`, `verres`, `rayon` (0,021 m), `avance` (0,012 m) | joueur (avatar) |
 | `coiffures` | coupes supplémentaires (`cheveux_<coupe>` : `.mhclo`, `triangles`), cachées sauf celle de l'avatar | joueur : `short01`, `short04`, `bob01`, `bob02`, `long01`, `afro01`, `ponytail01` |
@@ -2870,6 +2871,10 @@ de la scène (`estEnScene()`).
 (`modele`), ses couleurs par pièce et ses `accessoires` ; les passants prennent les `SILHOUETTES` de `vie.js`. Pour
 une autre ville : de nouvelles apparences (et au besoin un nouvel humain dans `humains.json`, avec un costume du pack),
 les mêmes captures et les mêmes budgets.
+
+**Un vêtement long** (#728) : attaché au bassin, il laisse passer les jambes ; attaché aux jambes, il devient un pantalon. Lui donner ses propres os,
+et calculer leur mouvement à la fabrication, image par image, d'après la place des jambes : rien à calculer dans le jeu. Mesurer ce qui traverse
+encore, et raccourcir les pas. Penser à la pose assise.
 
 **Avatar du joueur** (`src/logique/avatar3d.js`) : couleurs de peau, de cheveux et de tenue du catalogue de l'avatar
 (`api.avatar.couleurs()`), coupe → coiffure (rasés `short01`, courts `short02`, hérissés `short04`, frange `bob01`,

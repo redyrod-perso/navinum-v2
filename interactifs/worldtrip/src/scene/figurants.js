@@ -44,12 +44,14 @@ export function creerFigurants(scene, gens, { nom, parent = null, modeles, linea
         const apparence = APPARENCES[g.apparence];
         const cle = modeleDe(apparence);
         const copie = modeles[cle].instantiateModelsToScene((n) => `${nom}-${i}-${n}`, true);
+        // Un modèle peut avoir sa propre pose (une jupe se plie autrement que deux jambes, #728) ; sinon celle de POSES
+        const propre = copie.animationGroups.find((a) => a.name.endsWith(`-${g.pose}`));
         const racine = copie.rootNodes[0];
         racine.rotationQuaternion = null;
         racine.position.setAll(0);
         racine.rotation.setAll(0);
         for (const a of copie.animationGroups) {
-            if (a.name.endsWith('repos')) {
+            if (propre ? a === propre : a.name.endsWith('repos')) {
                 a.start(false);
                 a.goToFrame(a.from);
             }
@@ -58,7 +60,7 @@ export function creerFigurants(scene, gens, { nom, parent = null, modeles, linea
         const os = Object.fromEntries(racine.getChildTransformNodes().map((n) => [n.name.slice(`${nom}-${i}-`.length), n]));
         const evaluer = () => { for (const n of [racine, ...racine.getChildTransformNodes()]) n.computeWorldMatrix(true); };
         evaluer();
-        for (const [partie, angle] of POSES[g.pose]) {
+        for (const [partie, angle] of propre ? [] : POSES[g.pose]) {
             for (const cote of ['l', 'r']) os[`${partie}_${cote}`].rotate(axe, angle, 1); // 1 : axes du monde (Space.WORLD)
             evaluer();
         }

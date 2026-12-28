@@ -9,6 +9,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
+  `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
   `marseille.py`, `bordeaux.py`, `nantes.py` et `la-rochelle.py` → `ressources/` (hors Git, ci-dessous) : quatre lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).

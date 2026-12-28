@@ -207,8 +207,10 @@ départ, ses emplacements, sa sortie et leurs chemins, et que le manifeste est �
 | `ancien` | gilet brun, cheveux blancs |
 | `jeune` | t-shirt rouge, peau foncée, cheveux noirs |
 | `jardiniere` | t-shirt vert, cheveux roux |
-| `poissonniere` | 1880 : foulard, tablier blanc (#493) |
-| `marchande1880` | 1880 : foulard, tablier bleu (#493) |
+| `poissonniere` | 1880 : robe, foulard, tablier blanc (#493, #728) |
+| `marchande1880` | 1880 : robe, foulard, tablier bleu (#493, #728) |
+| `ouvriere1880` | 1880 : robe grise, coiffe blanche, tablier (#728) |
+| `dame1880` | 1880 : robe prune, châle, chapeau (#728) |
 | `passeur` | 1880 : vareuse bleue, casquette (aussi le passeur du ferry-boat) (#493) |
 | `officier` | 1880 : redingote noire, chapeau (#493) |
 | `restaurateur` | 1880 : veste blanche, tablier (#493) |
@@ -1257,7 +1259,7 @@ la partie 3.
   1,22 m, cheveux `short03`, chapeau de voyage `fedora01` gonflé pour que les cheveux ne le percent pas, sac à dos).
   Mêmes noms de matières et même squelette (53 os) pour tous.
 - **Costumes de 1880** : chaque apparence de `APPARENCES` (`src/logique/voyage.js`) choisit son modèle (`modele` :
-  poissonnière et marchandes → `femme`, marin, officier, restaurateur, cordier, portefaix → `homme`, ancien →
+  poissonnière et marchandes → `femme` (depuis #728 : `femme1880`), marin, officier, restaurateur, cordier, portefaix → `homme`, ancien →
   `ancien`), teint comme avant ; foulard, casquette et tablier sont tirés du corps et du costume de chaque modèle, à
   des hauteurs relatives à sa taille. Le joueur n'a plus d'accessoires de 1880 (inutiles : il ne les montre pas).
   Le costume est coupé en `vetement` et `pantalon` par **îlot UV** (une pièce du patron entière par pièce, vote à la
@@ -1578,6 +1580,7 @@ git). `.glb` sans compression (ni Draco, ni meshopt, ni KTX2 : la CSP l'interdit
 | `public/modeles/village.glb` | 130 088 octets (18 Ko transférés en zstd) | 2 056 triangles, 27 matières, un seul maillage |
 | `ressources/modeles/personnage.glb` (hors Git, #519) | 2 268 856 octets | le joueur et les autres joueurs : huit coupes, accessoires et lunettes de l'avatar (18 067 triangles en tout, 9 000 vus au plus ; 3 613 dans la version de loin), squelette de 53 os, 4 animations ; jusqu'à 0.28.0 : `public/modeles/personnage.glb`, 284 triangles |
 | `ressources/modeles/homme.glb`, `femme.glb`, `ancien.glb` (hors Git, #519) | 831 208, 827 224 et 889 920 octets | PNJ et passants : environ 8 000 triangles et une version de loin de 2 000 à 2 200, accessoires de 1880, textures à 512 px |
+| `ressources/modeles/femme1880.glb` (hors Git, #728) | 807 348 octets | habitantes et passantes de 1880, en robe |
 | `ressources/modeles/compagnon.glb` (hors Git, #519) | 725 968 octets | Lou, enfant de 1,22 m : 7 866 triangles, 9 animations ; jusqu'à 0.29.0 : `public/modeles/compagnon.glb`, 340 triangles |
 | `ressources/modeles/costume1880-costume.glb`, `-jupe.glb`, `-casquette.glb` (hors Git, #653) | 4,1, 4,4 et 2,1 Mo environ | costumes de la photo souvenir : 18 000 à 33 000 triangles toutes coupes comprises, formes de visage, une pose |
 | `ressources/modeles/photographe1880.glb` (hors Git, #654) | 1 438 860 octets | photographe de 1880 : 22 620 triangles, 5 gestes |
@@ -3769,3 +3772,33 @@ Durées calculées sur les vrais terrains, mêmes hypothèses que « Recette des
 - **Fiche** : quatre images prises dans le jeu (affiche, un niveau chacun, arrivée), au choix du porteur avant la mise en ligne.
 - **Tests** : `JeuWorldTripLaRochelleMissionsTest`, `JeuWorldTripGamificationTest`, `JeuWorldTripVoyageAPlusieursTest`, et côté jeu `missions`, `monuments`,
   `lou-sait`, `repliques`, `compagnon`, `photo`, `bord-quai`, `fiche-ville`. Manifeste **0.123.0**. Socle et librairie : rien.
+
+## Robes d'époque des habitantes et des passantes (#728)
+
+Dans les villes de 1880, les femmes portaient le tailleur court du modèle `femme`. Elles ont maintenant leur modèle, `femme1880` : corsage, jupe
+froncée jusqu'aux chevilles, col montant. Le marché et le village, d'aujourd'hui, gardent `femme` ; les joueuses ne changent pas.
+
+| Apparence | Robe | Qui |
+|---|---|---|
+| `poissonniere` | corsage violet, jupe bleu nuit, fichu rouge, tablier blanc | Rosa, Louise, passantes |
+| `marchande1880` | corsage ocre, jupe brique, fichu jaune, tablier bleu | Fanny, Madeleine, Hortense, passantes |
+| `ouvriere1880` | robe gris-bleu, coiffe blanche, tablier écru | Perrine, Jeanne, étals de Nantes |
+| `dame1880` | robe prune, châle, chapeau, chignon | Adèle, passantes, voyageuses des tramways |
+
+- **Fabrication** : `outils/blender/robe.py`, appelé par `humains.py` quand un humain a un réglage `robe`. Il reprend les outils des costumes de la
+  photo (`costumes1880.py`), mais pas `costume1880-jupe` lui-même : 4,4 Mo, une seule pose, jupe attachée au bassin, que les jambes traverseraient.
+- **Marche** : la jupe a seize os (huit panneaux, articulés au genou). À chaque image, chaque panneau s'écarte juste assez pour les jambes. Pas plus
+  courts (`pas`), avec leur propre foulée : les pieds ne glissent pas. La part des points des jambes qui traversent l'étoffe est mesurée à la
+  fabrication (`traverse` de `src/personnages.json`, 1 % au plus dans les tests) : 0,1 % en marchant, 0,8 % en courant.
+- **Doigts** : ils ne bougeaient jamais ; leurs os sont ôtés. Le squelette compte moins d'os que les autres, jupe comprise.
+- **Assise** : le modèle a sa pose `assis`, que `src/scene/figurants.js` préfère à celle de `POSES` quand elle existe.
+- **Passantes** : une silhouette de plus (`dame1880`), trois robes sur six ; version de loin d'un quart des triangles, comme les autres.
+- **Tests** : `tests/personnages.test.js`, `tests/scenes.test.js`. Manifeste **0.124.0**. Socle et librairie : rien.
+
+| | Avant (`femme`) | Avec les robes (`femme1880`) |
+|---|---|---|
+| Modèle | 827 Ko, 8 849 triangles (2 211 de loin) | 807 Ko, 9 260 triangles (2 314 de loin) |
+| « Haute », super course à La Rochelle (trois quais) | 55, 56 et 60 images par seconde | 55, 56 et 60 images par seconde |
+| « Basse », 812 × 375, étal de Nantes | 171 appels, 215 k triangles | 172 appels, 215 k triangles |
+
+Carte graphique intégrée d'un ordinateur portable. Essai sur un vrai téléphone à faire. Formes et couleurs plausibles, sans source.

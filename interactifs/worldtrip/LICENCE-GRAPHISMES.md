@@ -334,7 +334,7 @@ Les monuments faits à la main (`outils/blender/monuments/`, #490) sont dessiné
 tierce. Les tracés marqués `provisoire` sont simplifiés (îlots tirés à graine fixe le long d'une rue) et restent à valider par
 le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
 
-**Humains réalistes** (`ressources/modeles/personnage.glb`, `homme.glb`, `femme.glb`, `ancien.glb` et `compagnon.glb`, publiés hors Git, construit par
+**Humains réalistes** (`ressources/modeles/personnage.glb`, `homme.glb`, `femme.glb`, `femme1880.glb` (robe dessinée par `outils/blender/robe.py`, #728 ; ressources du même pack), `ancien.glb` et `compagnon.glb`, publiés hors Git, construit par
 `outils/blender/humains.py` et `outils/blender/mocap.py`, #519) :
 
 - générés avec **MakeHuman / MPFB 2.0.18** (extension de Blender, http://static.makehumancommunity.org/mpfb.html) :

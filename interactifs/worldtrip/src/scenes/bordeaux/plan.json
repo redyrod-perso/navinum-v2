@@ -29,7 +29,7 @@
     "nom": "Le tramway à chevaux",
     "passeur": "Le cocher",
     "apparence": "officier",
-    "voyageurs": ["officier", "marchande1880", "cordier", "poissonniere", "portefaix", "passeur"],
+    "voyageurs": ["officier", "dame1880", "cordier", "poissonniere", "portefaix", "passeur"],
     "pause": 14,
     "histoire": "Nouveauté de 1880 : une voiture sur rails, tirée par des chevaux. Les roues de fer glissent bien mieux sur les rails que sur les pavés, et la voiture emporte beaucoup plus de voyageurs.",
     "vitesse": 9,

@@ -36,7 +36,7 @@ export function cadence(allure, vitesse, animations) {
 }
 
 /** Modèles humains générés (clés de src/personnages.json) ; `personnage` : le joueur et les autres joueurs. */
-export const MODELES_HUMAINS = Object.freeze(['personnage', 'homme', 'femme', 'ancien', 'compagnon']);
+export const MODELES_HUMAINS = Object.freeze(['personnage', 'homme', 'femme', 'femme1880', 'ancien', 'compagnon']);
 
 /**
  * Le modèle `cle` s'ajoute-t-il tel quel à la scène ? Oui pour le joueur et le compagnon (eux-mêmes) ; non pour les
