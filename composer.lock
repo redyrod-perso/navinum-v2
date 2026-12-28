@@ -4,11 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2f0c278bd7f9d18169532affd5fb2ac3",
+    "content-hash": "345454554b2b67bb386402d2bca0c6de",
     "packages": [
         {
             "name": "api-platform/doctrine-common",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/doctrine-common.git",
@@ -92,13 +92,14 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/doctrine-common/tree/v4.4.10"
+                "source": "https://github.com/api-platform/doctrine-common/tree/v4.4.12"
             },
-            "time": "2026-10-13T13:41:08+00:00"
+            "time": "2026-10-13T13:41:08+00:00",
+            "published-time": "2026-12-14T09:40:07+00:00"
         },
         {
             "name": "api-platform/doctrine-orm",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/doctrine-orm.git",
@@ -183,13 +184,14 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/doctrine-orm/tree/v4.4.10"
+                "source": "https://github.com/api-platform/doctrine-orm/tree/v4.4.12"
             },
-            "time": "2026-11-03T15:33:22+00:00"
+            "time": "2026-11-03T15:33:22+00:00",
+            "published-time": "2026-12-14T09:40:01+00:00"
         },
         {
             "name": "api-platform/documentation",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/documentation.git",
@@ -246,13 +248,14 @@
             ],
             "description": "API Platform documentation controller.",
             "support": {
-                "source": "https://github.com/api-platform/documentation/tree/v4.4.10"
+                "source": "https://github.com/api-platform/documentation/tree/v4.4.12"
             },
-            "time": "2026-09-16T09:03:39+00:00"
+            "time": "2026-09-16T09:03:39+00:00",
+            "published-time": "2026-12-14T09:39:24+00:00"
         },
         {
             "name": "api-platform/http-cache",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/http-cache.git",
@@ -326,13 +329,14 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/http-cache/tree/v4.4.10"
+                "source": "https://github.com/api-platform/http-cache/tree/v4.4.12"
             },
-            "time": "2026-09-16T09:03:39+00:00"
+            "time": "2026-09-16T09:03:39+00:00",
+            "published-time": "2026-12-14T09:40:17+00:00"
         },
         {
             "name": "api-platform/hydra",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/hydra.git",
@@ -413,13 +417,14 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/hydra/tree/v4.4.10"
+                "source": "https://github.com/api-platform/hydra/tree/v4.4.12"
             },
-            "time": "2026-10-16T08:27:05+00:00"
+            "time": "2026-10-16T08:27:05+00:00",
+            "published-time": "2026-12-14T09:40:30+00:00"
         },
         {
             "name": "api-platform/json-schema",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/json-schema.git",
@@ -494,13 +499,14 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/json-schema/tree/v4.4.10"
+                "source": "https://github.com/api-platform/json-schema/tree/v4.4.12"
             },
-            "time": "2026-10-12T14:38:14+00:00"
+            "time": "2026-10-12T14:38:14+00:00",
+            "published-time": "2026-12-14T09:39:44+00:00"
         },
         {
             "name": "api-platform/jsonld",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/jsonld.git",
@@ -574,13 +580,14 @@
                 "rest"
             ],
             "support": {
-                "source": "https://github.com/api-platform/jsonld/tree/v4.4.10"
+                "source": "https://github.com/api-platform/jsonld/tree/v4.4.12"
             },
-            "time": "2026-09-16T09:03:39+00:00"
+            "time": "2026-09-16T09:03:39+00:00",
+            "published-time": "2026-12-14T09:39:40+00:00"
         },
         {
             "name": "api-platform/metadata",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/metadata.git",
@@ -672,13 +679,14 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/metadata/tree/v4.4.10"
+                "source": "https://github.com/api-platform/metadata/tree/v4.4.12"
             },
-            "time": "2026-11-16T09:45:22+00:00"
+            "time": "2026-11-16T09:45:22+00:00",
+            "published-time": "2026-12-14T09:39:51+00:00"
         },
         {
             "name": "api-platform/openapi",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/openapi.git",
@@ -763,22 +771,23 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/openapi/tree/v4.4.10"
+                "source": "https://github.com/api-platform/openapi/tree/v4.4.12"
             },
-            "time": "2026-10-19T07:40:02+00:00"
+            "time": "2026-10-19T07:40:02+00:00",
+            "published-time": "2026-12-14T09:40:21+00:00"
         },
         {
             "name": "api-platform/serializer",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/serializer.git",
-                "reference": "db20cfe04bc0680af09d6b1b403d18dd7ca34948"
+                "reference": "858f1faf2c5948dc4685fc8fb19f3f0f929a92a5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/serializer/zipball/db20cfe04bc0680af09d6b1b403d18dd7ca34948",
-                "reference": "db20cfe04bc0680af09d6b1b403d18dd7ca34948",
+                "url": "https://api.github.com/repos/api-platform/serializer/zipball/858f1faf2c5948dc4685fc8fb19f3f0f929a92a5",
+                "reference": "858f1faf2c5948dc4685fc8fb19f3f0f929a92a5",
                 "shasum": ""
             },
             "require": {
@@ -787,7 +796,7 @@
                 "php": ">=8.2",
                 "symfony/property-access": "^7.4 || ^8.0",
                 "symfony/property-info": "^7.4 || ^8.0",
-                "symfony/serializer": "^7.4.9 || ^8.0.9",
+                "symfony/serializer": "^7.4.23 || ^8.1.11",
                 "symfony/validator": "^7.4 || ^8.0"
             },
             "require-dev": {
@@ -857,26 +866,27 @@
                 "serializer"
             ],
             "support": {
-                "source": "https://github.com/api-platform/serializer/tree/v4.4.10"
+                "source": "https://github.com/api-platform/serializer/tree/v4.4.12"
             },
-            "time": "2026-11-16T09:45:22+00:00"
+            "time": "2026-12-04T18:14:05+00:00",
+            "published-time": "2026-12-14T09:39:31+00:00"
         },
         {
             "name": "api-platform/state",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/state.git",
-                "reference": "b29b0283493c7633f4498496ea81fee2357b2146"
+                "reference": "19838019b63c126c9e7779540b25c3aa0cd6b51e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/state/zipball/b29b0283493c7633f4498496ea81fee2357b2146",
-                "reference": "b29b0283493c7633f4498496ea81fee2357b2146",
+                "url": "https://api.github.com/repos/api-platform/state/zipball/19838019b63c126c9e7779540b25c3aa0cd6b51e",
+                "reference": "19838019b63c126c9e7779540b25c3aa0cd6b51e",
                 "shasum": ""
             },
             "require": {
-                "api-platform/metadata": "^4.4",
+                "api-platform/metadata": "^4.4.9",
                 "php": ">=8.2",
                 "psr/container": "^1.0 || ^2.0",
                 "symfony/deprecation-contracts": "^3.1",
@@ -957,22 +967,23 @@
                 "swagger"
             ],
             "support": {
-                "source": "https://github.com/api-platform/state/tree/v4.4.10"
+                "source": "https://github.com/api-platform/state/tree/v4.4.12"
             },
-            "time": "2026-11-16T09:45:22+00:00"
+            "time": "2026-12-11T12:41:38+00:00",
+            "published-time": "2026-12-14T09:39:19+00:00"
         },
         {
             "name": "api-platform/symfony",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/symfony.git",
-                "reference": "62926472fe4a33808c942c97106e898bf156e497"
+                "reference": "1359fce0699d3eeb63910befaf90c08e3d038d83"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/symfony/zipball/62926472fe4a33808c942c97106e898bf156e497",
-                "reference": "62926472fe4a33808c942c97106e898bf156e497",
+                "url": "https://api.github.com/repos/api-platform/symfony/zipball/1359fce0699d3eeb63910befaf90c08e3d038d83",
+                "reference": "1359fce0699d3eeb63910befaf90c08e3d038d83",
                 "shasum": ""
             },
             "require": {
@@ -981,7 +992,7 @@
                 "api-platform/hydra": "^4.4",
                 "api-platform/json-schema": "^4.4",
                 "api-platform/jsonld": "^4.4",
-                "api-platform/metadata": "^4.4",
+                "api-platform/metadata": "^4.4.9",
                 "api-platform/openapi": "^4.4",
                 "api-platform/serializer": "^4.4",
                 "api-platform/state": "^4.4",
@@ -1090,13 +1101,14 @@
                 "symfony"
             ],
             "support": {
-                "source": "https://github.com/api-platform/symfony/tree/v4.4.10"
+                "source": "https://github.com/api-platform/symfony/tree/v4.4.12"
             },
-            "time": "2026-11-18T06:56:16+00:00"
+            "time": "2026-12-14T07:37:25+00:00",
+            "published-time": "2026-12-14T09:39:58+00:00"
         },
         {
             "name": "api-platform/validator",
-            "version": "v4.4.10",
+            "version": "v4.4.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/validator.git",
@@ -1167,9 +1179,10 @@
                 "validator"
             ],
             "support": {
-                "source": "https://github.com/api-platform/validator/tree/v4.4.10"
+                "source": "https://github.com/api-platform/validator/tree/v4.4.12"
             },
-            "time": "2026-09-21T12:55:20+00:00"
+            "time": "2026-09-21T12:55:20+00:00",
+            "published-time": "2026-12-14T09:39:16+00:00"
         },
         {
             "name": "bacon/bacon-qr-code",
@@ -3126,16 +3139,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.12",
+            "version": "2.11.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "a5f8f142e6c17e01da2a1df5b4da00488cc77f47"
+                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/a5f8f142e6c17e01da2a1df5b4da00488cc77f47",
-                "reference": "a5f8f142e6c17e01da2a1df5b4da00488cc77f47",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/e2a3df68b1ab87afda1929016432f63f9c429809",
+                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809",
                 "shasum": ""
             },
             "require": {
@@ -3172,7 +3185,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.11-dev"
+                    "dev-main": "2.12-dev"
                 }
             },
             "autoload": {
@@ -3223,13 +3236,10 @@
                 {
                     "url": "https://github.com/colinodell",
                     "type": "github"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/league/commonmark",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T23:24:15+00:00"
+            "time": "2026-12-25T14:33:09+00:00",
+            "published-time": "2026-12-25T14:39:09+00:00"
         },
         {
             "name": "league/config",
