@@ -977,6 +977,11 @@ export async function creerMonde(canvas, {
         figerPersonnage(bateau.getChildMeshes());
         rendu.porter(bateau.getChildMeshes());
         rendu.recevoir(bateau.getChildMeshes()); // le pont reçoit l'ombre des passagers et du tendelet
+        if (vehicule3d.loin.length) {
+            const h = { racine: bateau, detail: vehicule3d.detail, loin: vehicule3d.loin, niveau: null, visible: () => true };
+            montrerNiveau(h, 'detail');
+            detaillables.push(h);
+        }
         if (gabarit.conducteur) {
             conducteur = poserHumain({ id: 'conducteur', type: 'ferry', apparence: ferry.apparence });
             conducteur.parent = bateau;

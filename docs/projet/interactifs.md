@@ -1761,6 +1761,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Manifeste 0.124.0. **Socle : rien.**
 - **Ferry-boat de Marseille (#729)** : petit vapeur dessiné d'après des photographies anciennes (sources dans le README du jeu), formes et bois calculés
   (`src/scene/bateau.js`), places et traversée inchangées. Manifeste 0.125.0. **Socle : rien.**
+- **Chevaux, calèches, charrettes et tramways (#730)** : formes lisses calculées (`src/scene/attelage.js`), jambes articulées au trot et au pas sans pied
+  qui glisse, roues à rayons, version simple au loin ; mêmes tailles et mêmes trajets, toutes les villes. Manifeste 0.126.0. **Socle : rien.**
 - **Personnages réalistes, partie 3/3 (#519)** : la tête de l'avatar du joueur (#404) sur son personnage 3D
   (`src/logique/avatar3d.js`) : couleurs de peau et de cheveux, coupe (huit coiffures MakeHuman CC0), accessoire
   (lunettes, lunettes de soleil, chapeau, foulard, casquette), tenue (seul ; à plusieurs, la couleur du rang) ; chaque

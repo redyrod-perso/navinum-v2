@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { CAISSE, GABARITS, PLACES, TENDELET } from '../src/logique/ferry.js';
+import { formesVoiture } from '../src/scene/attelage.js';
 import { COQUE, TAILLE_BOIS, cartesBois, formesBateau } from '../src/scene/bateau.js';
 
 // Les sources importent Babylon.js sans extension (résolues par Vite) : Node a besoin du « .js »
@@ -43,19 +44,22 @@ function sensDesFaces(m) {
     }
     return [...sens];
 }
-const cheval = (n) => n.startsWith('cheval-');
+const cheval = (n) => n.startsWith('cheval');
 
 test('voiture attelée : ses deux chevaux trottent devant elle, sans réservoir', (t) => {
     const { matieres, boite, animer, noeud } = construire(t, 'voiture');
-    assert.deepEqual([...matieres].filter(cheval).sort(), ['cheval-crin', 'cheval-robe']);
+    assert.deepEqual([...matieres].filter(cheval), ['cheval']);
     assert.ok(!matieres.has('voiture-reservoir'));
     const { max } = boite();
     assert.ok(max.z > 6 && max.z <= GABARITS.voiture.aTerre.emprise.avant + 0.1, `avant à ${max.z.toFixed(2)} m`);
-    const pas = () => noeud.getChildTransformNodes(true).filter((n) => n.name === 'hanche').map((h) => h.rotation.x);
+    const angles = (nom) => noeud.getChildTransformNodes(true).filter((n) => n.name === nom).map((n) => n.rotation.x);
+    const repos = angles('jambe-bas');
+    assert.equal(repos.length, 8);
     animer(0.8);
-    assert.ok(pas().length === 4 && pas().every((a) => Math.abs(a) > 0.1));
+    assert.ok(angles('jambe-bas').some((a, i) => Math.abs(a - repos[i]) > 0.2));
+    assert.ok(angles('essieu').length === 2 && angles('essieu').every((a) => a > 2), 'les roues tournent');
     animer(null);
-    assert.ok(pas().every((a) => a === 0));
+    assert.deepEqual(angles('jambe-bas'), repos);
 });
 
 test('automotrice : ni chevaux, ni timon, ni rien au-dessus du toit ; un réservoir sur la plate-forme avant', (t) => {
@@ -70,10 +74,21 @@ test('automotrice : ni chevaux, ni timon, ni rien au-dessus du toit ; un réserv
     assert.ok(reservoir.minimumWorld.z > CAISSE.avant && reservoir.maximumWorld.z < GABARITS.automotrice.proue);
     assert.ok(reservoir.maximumWorld.y < CAISSE.haut);
     const de = (nom) => sensDesFaces(noeud.getChildMeshes().find((m) => m.material?.name === nom));
-    assert.equal(de('voiture-toit').length, 1);
-    for (const nom of ['voiture-reservoir', 'voiture-fer']) assert.deepEqual(de(nom), de('voiture-toit'), `${nom} vu de l'intérieur`);
+    const reference = sensDesFaces(CreateBox('repere', { size: 1 }, noeud.getScene()));
+    for (const nom of ['voiture-caisse', 'voiture-reservoir', 'voiture-fer']) assert.deepEqual(de(nom), reference, `${nom} vu de l'intérieur`);
     animer(12);
     animer(null);
+});
+
+test('voiture d’une ligne : une version simple pour le loin, de même taille, au plus la moitié des triangles', (t) => {
+    for (const forme of ['voiture', 'automotrice']) {
+        const { detail, loin } = construire(t, forme);
+        const triangles = (lot) => lot.reduce((s, m) => s + m.getIndices().length / 3, 0);
+        assert.equal(detail.length, loin.length);
+        assert.ok(triangles(loin) < triangles(detail) / 2, `${forme} : ${triangles(loin)} contre ${triangles(detail)}`);
+        const haut = (lot) => Math.max(...lot.map((m) => m.getBoundingInfo().boundingBox.maximumWorld.y));
+        assert.ok(Math.abs(haut(loin) - haut(detail)) < 0.05);
+    }
 });
 
 const GRIS = [0.5, 0.5, 0.5];
@@ -123,6 +138,20 @@ test('ferry-boat : rien ne touche les joueurs ni Lou à bord, sur un pont plein'
         const pont = TRIANGLES.some((tri) => tri.every(([, y]) => Math.abs(y - plancher) < 1e-6)
             && Math.min(...tri.map((p) => p[2])) <= avant && Math.max(...tri.map((p) => p[2])) >= avant);
         assert.ok(pont, `pont sous ${cote}, ${avant}`);
+    }
+});
+
+test('voiture d’une ligne : rien ne touche les joueurs, Lou ni le cocher sur les plates-formes', () => {
+    for (const forme of ['voiture', 'automotrice']) {
+        const { plancher, places, compagnon, compagnonEquipe, conducteur } = GABARITS[forme];
+        const pieces = Object.values(formesVoiture(Object.fromEntries(['caisse', 'bois', 'toit', 'fer', 'reservoir'].map((n) => [n, GRIS])), GABARITS[forme]));
+        const faces = pieces.flatMap(({ positions: p, indices: n }) => Array.from({ length: n.length / 3 }, (_, k) => [0, 1, 2]
+            .map((d) => p.slice(3 * n[3 * k + d], 3 * n[3 * k + d] + 3))));
+        // Lou, plus mince, se tient plus près du garde-corps
+        for (const [{ cote, avant }, rayon] of [...places, conducteur].map((p) => [p, 0.23]).concat([[compagnon, 0.23], [compagnonEquipe, 0.16]])) {
+            const dedans = ([x, y, z]) => y > plancher + 0.02 && y < plancher + 1.9 && Math.hypot(x - cote, z - avant) < rayon;
+            assert.ok(!faces.some((tri) => pointsDe(tri).some(dedans)), `${forme} : place ${cote}, ${avant}`);
+        }
     }
 });
 

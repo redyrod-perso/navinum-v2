@@ -1793,6 +1793,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Petit objet détaillé sans ressource à télécharger** (ferry-boat, #729) : calculez ses formes dans un module sans moteur 3D, qui rend positions,
   normales et couleurs par sommet. Tout tient en un ou deux maillages, donc un ou deux appels de dessin, et Node vérifie l'encombrement, les places
   libres et le sens des faces. Une seule carte de bois calculée, un joint au bord de chaque planche, suffit pour la coque, le pont et les bancs.
+- **Animal ou roue sans squelette** (chevaux de WorldTrip, #730) : un corps et deux morceaux par jambe, posés à chaque image. Partez du **pied** : posé, il recule
+  d'autant que le véhicule avance, puis deux os rejoignent la hanche. Il ne glisse jamais, à n'importe quelle vitesse, et la pose se teste dans Node.
+  Des instances et `addLODLevel()` donnent une version simple au loin ; en Babylon.js, l'instance choisit la sienne selon sa distance.
 - **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
   atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
   (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en

@@ -1542,6 +1542,8 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
 src/scene/bateau.js       formes du ferry-boat et carte du bois, calculées sans moteur 3D (#729)
+src/scene/attelage.js     formes des chevaux, calèches, charrettes, roues et voitures de ligne, allures, calculées sans moteur 3D (#730)
+src/scene/tracer.js       outils de tracé communs à bateau.js et attelage.js : pièces, tubes, volumes et surfaces lissés
 src/scene/vehicule.js     Babylon.js : ferry-boat (#492), voiture à chevaux (#555) et automotrice (#662)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un chantier, étals, paniers, sacs (#666)
@@ -2850,7 +2852,7 @@ La voiture d'une ligne (#555) peut rouler **sans chevaux** : une option du plan,
   son gabarit (`GABARITS.automotrice` de `src/logique/ferry.js`). Embarquement, arrêts, trajets, places et ronde ne changent pas.
 - **Automotrice** (`construireVoiture()`) : la même caisse, sans attelage. La plate-forme avant est plus longue et porte un réservoir
   cylindrique debout devant le conducteur, sous le toit : ni cheminée, ni fumée. 9 m au lieu de 11. Couleur : `couleurs.voitureReservoir`.
-  `fuseau()` et `facettes()` ont une option `endroit` : sans elle, un maillage se voit de l'intérieur (c'est le cas des chevaux, laissés tels quels).
+  `fuseau()` et `facettes()` ont une option `endroit` : sans elle, un maillage se voit de l'intérieur (voitures et chevaux n'en dépendent plus depuis #730).
 - **Ligne de Nantes** : Sainte-Anne, Quai de la Fosse, Place du Commerce, Bouffay, Château, sur les rails de #660 (un test compare les deux
   tracés). 2,4 km en 205 s, à 12 m/s : c'est le temps du jeu, pas une vitesse d'époque. En **Découverte** : Place du Commerce et Bouffay.
 - **Texte du conducteur** : seulement les faits de #658 (ouverture en février 1879, air comprimé, eau très chaude de la « bouillotte »).
@@ -3836,3 +3838,32 @@ couvre tout le pont ; ici sa partie arrière est roulée, sinon elle cacherait l
 | « Basse », 812 × 375 | 31,8 images par seconde (plafond), 135 appels, 116 k triangles | 31,8, 134 appels, 121 k |
 
 `outils/mesure/parcours.mjs --etapes ferry`, carte graphique intégrée d'un ordinateur portable. Essai sur un vrai téléphone à faire.
+
+## Chevaux, calèches et charrettes (#730)
+
+Chevaux et voitures étaient faits de boîtes et de facettes. Toutes les villes ont maintenant les mêmes formes lisses, calculées au chargement :
+aucune ressource à publier, aucun nom de ville dans le code.
+
+- **Cheval** : corps, encolure et tête d'un trait, crinière en mèches, queue, sabots ; collier, sellette, avaloire, traits, bride à œillères et rênes.
+- **Allures** (`poseCheval()`) : chaque jambe a deux os. Le genou plie vers l'avant, le jarret vers l'arrière. Au trot, les pieds se posent en diagonale ;
+  au pas, l'un après l'autre. Un pied posé recule exactement d'autant que le cheval avance : il ne glisse pas. À l'arrêt et en mouvements réduits, le cheval se tient debout.
+- **Voiture de place** (`fiacre`) : une calèche à capote relevée (cerceaux, banquette, lanternes, garde-boue, ressorts) remplace la caisse fermée.
+- **Charrette** : plateau de planches, ridelles, barriques cerclées de fer et tenues par une corde.
+- **Roues** : rondes, à douze rayons, huit de loin. Celles du tramway tournent aussi.
+- **Tramway** (`construireVoiture()`) : flancs rentrés vers les roues, baies arrondies, toit bombé, tablier galbé, garde-corps à barreaux. Celui de Nantes,
+  sans chevaux, en profite. Places, arrêts, obstacles et trajets inchangés.
+- **Version simple au loin** : moins de la moitié des triangles, au-delà de `distanceDetail(cran)` (30 m en « Haute », 14 m en « Basse »), comme les humains.
+- **Couleurs** du plan (`couleurs`) : celles d'avant, et `cuir` (harnais), `banquette`. Pour les circuits, `fiacreCapote` est la toile de la capote.
+- **Inchangés** : emprises, trajets, vitesses. Seule la foulée change (`FORMES_CIRCUIT`) : 2,4 m au trot, 1,5 m au pas.
+- **Plausible, jamais présenté comme un fait** (#549) : modèle de voiture, harnais, couleurs. Aucun texte du jeu n'en parle.
+- **Tests** : `tests/attelage.test.js` (pieds, os, emprises, sens des faces, versions simples) et `tests/vehicule-scene.test.js` (tramway, places libres).
+  Manifeste **0.126.0**. Socle et librairie : rien.
+
+| Bordeaux, deux passages | Avant | Après |
+|---|---|---|
+| « Haute », 1920 × 1080, sans plafond d'écran, quai de la Bourse | 74 et 66 images par seconde, 374 à 382 appels, 377 à 398 k triangles | 81 et 76, 382 appels, 381 k |
+| « Haute », quai des Salinières | 77 et 69 images par seconde, 336 appels, 398 k triangles | 79 et 76, 355 appels, 418 k |
+| « Basse », 812 × 375, quai de la Bourse | 30 et 32 images par seconde (plafond), 193 appels, 184 k triangles | 30 et 30, 201 appels, 188 k |
+| « Basse », 812 × 375, quai des Salinières | 31 et 31 images par seconde (plafond), 145 appels, 153 k triangles | 31 et 31, 156 appels, 166 k |
+
+Carte graphique intégrée d'un ordinateur portable : l'écart d'un passage à l'autre dépasse celui entre les deux versions. Essai sur un vrai téléphone à faire.

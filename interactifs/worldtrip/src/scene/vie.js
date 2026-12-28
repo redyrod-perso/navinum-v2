@@ -298,6 +298,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
             sil.fusion.removeLODLevel(sil.loin);
             sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);
         }
+        formes?.regler(distanceDetail(cran));
         const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length, circuits: vehicules.length, postes: postes.length });
         nbPassants = n.passants;
         nbCircuits = n.circuits;

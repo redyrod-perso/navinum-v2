@@ -37,8 +37,8 @@ export const FOULE = {
  * `homme` de conduite (apparence de src/logique/voyage.js).
  */
 export const FORMES_CIRCUIT = Object.freeze({
-    fiacre: { demi: 1.2, emprise: { demiLargeur: 0.95, arriere: -1.7, avant: 4.1 }, surEau: false, vitesse: 2.8, foulee: 3.2, homme: 'officier' },
-    charrette: { demi: 1.2, emprise: { demiLargeur: 1, arriere: -2.1, avant: 3.9 }, surEau: false, vitesse: 1.3, foulee: 1.7, homme: 'portefaix' },
+    fiacre: { demi: 1.2, emprise: { demiLargeur: 0.95, arriere: -1.7, avant: 4.1 }, surEau: false, vitesse: 2.8, foulee: 2.4, homme: 'officier' },
+    charrette: { demi: 1.2, emprise: { demiLargeur: 1, arriere: -2.1, avant: 3.9 }, surEau: false, vitesse: 1.3, foulee: 1.5, homme: 'portefaix' },
     gabare: { demi: 6, emprise: { demiLargeur: 2.6, arriere: -9.8, avant: 9.4 }, surEau: true, vitesse: 1.3, foulee: 0, homme: 'passeur' },
     voilier: { demi: 6, emprise: { demiLargeur: 2.4, arriere: -9.5, avant: 12 }, surEau: true, vitesse: 1.7, foulee: 0, homme: 'passeur' },
     'bateau-plat': { demi: 3.5, emprise: { demiLargeur: 1.4, arriere: -6.2, avant: 6 }, surEau: true, vitesse: 0.8, foulee: 0, homme: 'portefaix' },
