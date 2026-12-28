@@ -14,7 +14,7 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   Navinum. `image` et `imageModifiee` d'une scène sont des champs `navinum-media` (1.12.1, #631) : une image de la
   médiathèque, ou un fichier de ce dossier (`scenes/…`) ; une adresse `http` d'un autre site n'est plus acceptée. Les deux
   tableaux de la passion « Cuisine » (Vermeer, facile ; Louise Moillon, difficile) sont dans le jeu de données
-  `passion-cuisine`, avec leurs différences secrètes.
+  `passion-cuisine`, avec leurs différences secrètes ; les six scènes de « Faune marine » sont dans `passion-faune-marine`.
 - `public/medailles/` : images des médailles « Œil de lynx », « Éclair », « Esprit d'équipe », déclarées dans le
   manifeste (`gamification.medailles`, #169) : l'import les crée en base, l'admin fait foi ensuite.
   « En équipe » (#502, partie terminée à plusieurs, avec 20 XP de bonus) est commune aux jeux et n'a pas d'image.
@@ -76,7 +76,12 @@ La scène facile de la passion « Cuisine » est faite avec le même outil. Part
 D=../../data/jeux/passion-cuisine/images/differences
 python3 outils/retouches.py $D/laitiere-original.webp $D/laitiere-modifiee.webp outils/laitiere-modifiee.json 86
 python3 outils/retouches.py $D/marchande-original.webp $D/marchande-difficile.webp outils/marchande-difficile.json 86
+
+D=../../data/jeux/passion-faune-marine/images/differences   # « Faune marine » (#738)
+for s in crustaces nus ange anemones goelands huile; do
+  python3 outils/retouches.py $D/$s-original.webp $D/$s-modifiee.webp outils/faune-$s.json 86
+done
 ```
 
-Rien d'autre ne doit changer entre les deux images : `JeuPassionCuisineTest` compare leurs pixels hors des zones. Vérifier chaque retouche à
+Rien d'autre ne doit changer entre les deux images : `JeuPassionTestCase` compare leurs pixels hors des zones. Vérifier chaque retouche à
 l'œil (avant/après zoomé), puis reporter `x`, `y`, `r`, `libelle` et une `anecdote` dans le jeu de données.

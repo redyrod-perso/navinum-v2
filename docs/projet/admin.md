@@ -321,7 +321,7 @@
   dans les champs `navinum-media` du schéma, et une clé inconnue ou un autre champ est refusé avec son chemin ; une scène du portail (`scene` d'une
   exposition ou d'un placement, #597) a les mêmes contrôles que dans l'admin (`App\Portail\Scenes`), comme `ordre`, `question` et `reponse` d'une exposition ; une exposition du jeu
   ne dépasse pas 5 parcours, ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
-  `rangement-voyage` avec ses deux thèmes, `worldtrip`) plus `demo-musee` (dev, prod), `passion-cuisine` (un thème décliné sur plusieurs jeux, #409) et `test-minimal` (tests : `$this->chargerJeu()` du
+  `rangement-voyage` avec ses deux thèmes, `worldtrip`) plus `demo-musee` (dev, prod), `passion-cuisine` et `passion-faune-marine` (un thème décliné sur plusieurs jeux, #409, #738) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
   **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur
   ne lance un interactif que depuis une étape de parcours (configuration du musée, adresse du portail, QR code, jeton

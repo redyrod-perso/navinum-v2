@@ -1,0 +1,1174 @@
+# Passion « Faune marine » (#738) : les jeux existants déclinés sur un thème, sans rien changer à leur code. Le quiz (5 thèmes de
+# 10 questions, de la plus facile à la plus difficile), Dévoilement (15 images, difficulté croissante) et les 7 différences
+# (six scènes : trois faciles, trois difficiles). Même modèle que `passion-cuisine`. Format : data/jeux/README.md.
+#
+# TEXTES À VALIDER par le porteur ou le musée : questions, réponses et anecdotes. La source de chaque fait est notée en
+# commentaire (`# source :`), jamais affichée au joueur ; pages ou extraits consultés le 2026-12-28. Images : domaine public ou CC0,
+# sources et licences ci-dessous et dans LICENCE.md.
+#
+# Toutes les images sont dans ce jeu de données, section `image` : les jeux les prennent dans la médiathèque (`@image:cle`, #631).
+# Secrets : la bonne réponse et l'anecdote d'une question du quiz restent sur le serveur jusqu'à la réponse, comme les zones des
+# 7 différences jusqu'à la trouvaille. Le quiz du cartel de Dévoilement est lu par le navigateur : il ne rapporte rien.
+titre: Passion faune marine
+description: Exposition « Faune marine », un parcours avec le quiz (5 thèmes, 50 questions), Dévoilement (15 images) et les 7 différences (6 scènes).
+environnements: [dev, prod, test]
+
+image:
+  affiche-tortue:
+    fichier: images/affiche-tortue.webp
+    titre: 'Tortue imbriquée (2017)'
+    texteAlternatif: 'Une tortue brune aux écailles tachetées nage dans une eau bleue, au-dessus du fond.'
+    auteur: 'Gabrial Ji'
+    source: https://commons.wikimedia.org/wiki/File:0922_seaturtle_flying_3_tf_(37263669761).jpg
+    licence: Domaine public
+  affiche-volants:
+    fichier: images/affiche-poissons-volants.webp
+    titre: 'Poissons volants (1866)'
+    texteAlternatif: 'Une gravure en couleurs : des poissons aux nageoires comme des ailes sautent hors des vagues, un gros poisson bleu et orange les chasse, un oiseau noir et blanc plane au-dessus.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXVI)_(8202743477).jpg
+    licence: Domaine public
+  eau:
+    fichier: images/eau.webp
+    titre: 'Tortue imbriquée (2017), un pan d''eau'
+    texteAlternatif: 'Une eau bleue et calme.'
+    auteur: 'Gabrial Ji'
+    source: https://commons.wikimedia.org/wiki/File:0922_seaturtle_flying_3_tf_(37263669761).jpg
+    licence: Domaine public
+  # Objets détourés des scènes du portail (#605)
+  scene-tortue:
+    fichier: images/scene/tortue.webp
+    titre: 'Tortue imbriquée (2017), détourée'
+    texteAlternatif: 'Une tortue brune aux écailles tachetées, en train de nager.'
+    auteur: 'Gabrial Ji'
+    source: https://commons.wikimedia.org/wiki/File:0922_seaturtle_flying_3_tf_(37263669761).jpg
+    licence: Domaine public
+  scene-vampire:
+    fichier: images/scene/vampire.webp
+    titre: 'Vampire des abysses (1910), détouré'
+    texteAlternatif: 'Un petit animal noir aux bras reliés par une peau, comme une cape.'
+    auteur: 'Carl Chun'
+    source: https://commons.wikimedia.org/wiki/File:Vampyroteuthis_infernalis_Chun_1910.jpg
+    licence: Domaine public
+  scene-dumbo:
+    fichier: images/scene/dumbo.webp
+    titre: 'Pieuvre Dumbo, détourée'
+    texteAlternatif: 'Une pieuvre pâle et violette aux nageoires en forme d''oreilles.'
+    auteur: 'NOAA Okeanos Explorer'
+    source: https://commons.wikimedia.org/wiki/File:Dumbo-hires.jpg
+    licence: Domaine public
+  # Images de Dévoilement, une par niveau (1440 × 900)
+  niveau-tortue:
+    fichier: images/devoilement/tortue.webp
+    titre: 'Tortue imbriquée (2017)'
+    texteAlternatif: 'Une tortue brune aux écailles tachetées nage dans une eau bleue, au-dessus du fond.'
+    auteur: 'Gabrial Ji'
+    source: https://commons.wikimedia.org/wiki/File:0922_seaturtle_flying_3_tf_(37263669761).jpg
+    licence: Domaine public
+  niveau-requin:
+    fichier: images/devoilement/requin.webp
+    titre: 'Requin aux îles Palaos (2010)'
+    texteAlternatif: 'Un grand requin gris vu de côté, dans une eau très bleue, avec un petit poisson collé sous lui.'
+    auteur: 'David Burdick, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef1372_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  niveau-dumbo:
+    fichier: images/devoilement/dumbo.webp
+    titre: 'Pieuvre Dumbo (2014)'
+    texteAlternatif: 'Une pieuvre pâle et violette flotte dans le noir, ses bras enroulés sous elle.'
+    auteur: 'NOAA Okeanos Explorer'
+    source: https://commons.wikimedia.org/wiki/File:Dumbo-hires.jpg
+    licence: Domaine public
+  niveau-vampire:
+    fichier: images/devoilement/vampire.webp
+    titre: 'Vampire des abysses (1910)'
+    texteAlternatif: 'Un dessin ancien : un petit animal noir, vu de côté, avec de grands bras reliés par une peau, comme une cape.'
+    auteur: 'Carl Chun'
+    source: https://commons.wikimedia.org/wiki/File:Vampyroteuthis_infernalis_Chun_1910.jpg
+    licence: Domaine public
+  niveau-clown:
+    fichier: images/devoilement/clown.webp
+    titre: 'Poisson-clown dans son anémone (2006)'
+    texteAlternatif: 'Un petit poisson noir et orange, rayé de blanc, au milieu des longs tentacules bruns d''une anémone.'
+    auteur: 'Dwayne Meadows, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef0528_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  niveau-volants:
+    fichier: images/devoilement/volants.webp
+    titre: 'Poissons volants (1866)'
+    texteAlternatif: 'Une gravure en couleurs : des poissons aux nageoires comme des ailes sautent hors des vagues, un gros poisson bleu et orange les chasse, un oiseau noir et blanc plane au-dessus.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXVI)_(8202743477).jpg
+    licence: Domaine public
+  niveau-hiroshige:
+    fichier: images/devoilement/hiroshige.webp
+    titre: 'Le poisson kochi (vers 1830)'
+    texteAlternatif: 'Une estampe : deux poissons bruns à tête plate, une branche fleurie qui porte des légumes, et des lignes d''écriture japonaise.'
+    auteur: 'Utagawa Hiroshige'
+    source: https://commons.wikimedia.org/wiki/File:%E9%AD%9A%E3%81%A5%E3%81%8F%E3%81%97_%E3%81%93%E3%81%A1%E3%81%AB%E8%8C%84%E5%AD%90-Kochi_Fish_with_Eggplant,_from_the_series_Uozukushi_(Every_Variety_of_Fish)_MET_DP123576.jpg
+    licence: CC0
+  niveau-kuniyoshi:
+    fichier: images/devoilement/kuniyoshi.webp
+    titre: 'Musashi et la baleine (vers 1847)'
+    texteAlternatif: 'Une estampe : un petit homme en bleu, debout sur le dos d''une énorme baleine noire à points blancs, dans les vagues.'
+    auteur: 'Utagawa Kuniyoshi'
+    source: https://commons.wikimedia.org/wiki/File:Miyamoto-Musashi-Attacking-Giant-Whale-Utagawa-Kuniyoshi.png
+    licence: Domaine public
+  niveau-holothurie:
+    fichier: images/devoilement/holothurie.webp
+    titre: 'Holothurie (1866)'
+    texteAlternatif: 'Une gravure en couleurs : un long animal rose et mou, couronné de tentacules blancs, serpente entre des algues rouges et vertes.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XIV)_(8202735867).jpg
+    licence: Domaine public
+  niveau-basket:
+    fichier: images/devoilement/basket.webp
+    titre: 'Gorgonocéphale (2003)'
+    texteAlternatif: 'Un animal orange aux bras très ramifiés, comme une boule de racines, posé sur un fond bleu.'
+    auteur: 'Expédition Charleston Bump, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Expl0329_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  niveau-gamochonia:
+    fichier: images/devoilement/gamochonia.webp
+    titre: 'Formes artistiques de la nature (1904)'
+    texteAlternatif: 'Une planche de dessins : des animaux marins orange et crème, aux longs bras enroulés, rangés autour d''un grand corps aux yeux bruns.'
+    auteur: 'Ernst Haeckel'
+    source: https://commons.wikimedia.org/wiki/File:Haeckel_Gamochonia.jpg
+    licence: Domaine public
+  niveau-ransonnet:
+    fichier: images/devoilement/ransonnet.webp
+    titre: 'Sous la mer, à Ceylan (1867)'
+    texteAlternatif: 'Une image ancienne : des rochers couverts de coraux dans une eau verte, avec des poissons jaunes et rayés.'
+    auteur: 'Eugen von Ransonnet'
+    source: https://commons.wikimedia.org/wiki/File:Ransonnet.jpg
+    licence: Domaine public
+  niveau-mosaique:
+    fichier: images/devoilement/mosaique.webp
+    titre: 'La mosaïque de Pompéi'
+    texteAlternatif: 'Une mosaïque antique à fond noir : une pieuvre claire aux bras enroulés, entourée de poissons et d''autres animaux de la mer.'
+    auteur: 'Atelier romain inconnu (photographie : Yann Forget)'
+    source: https://commons.wikimedia.org/wiki/File:Mosa%C3%AFque_de_la_vie_marine,_Pomp%C3%A9i,_Italie.jpg
+    licence: Domaine public
+  niveau-aquarium:
+    fichier: images/devoilement/aquarium.webp
+    titre: 'La vie au fond de la mer (vers 1890)'
+    texteAlternatif: 'Une gravure brune pleine de détails : anémones, étoile de mer, crabe, méduse et poissons au milieu des rochers.'
+    auteur: 'Encyclopédie Brockhaus et Efron, artiste inconnu'
+    source: https://commons.wikimedia.org/wiki/File:Brockhaus_and_Efron_Encyclopedic_Dictionary_b1_282-0.jpg
+    licence: Domaine public
+  niveau-recifvert:
+    fichier: images/devoilement/recifvert.webp
+    titre: 'Récif de l''île Swains'
+    texteAlternatif: 'Un récif très dense : des coraux verts en buissons et en lames, des coraux roses, sous une eau bleue.'
+    auteur: 'NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef3796_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  # Scènes des 7 différences (1024 × 768) : image d'origine, puis image retouchée
+  crustaces-original:
+    fichier: images/differences/crustaces-original.webp
+    titre: 'Crabe, homard et compagnie'
+    texteAlternatif: 'Une gravure en couleurs : au bord de l''eau, un crabe orange, un homard bleu aux longues antennes rouges, une crevette et une araignée de mer, entre des rochers, des algues et des coquillages.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXIII)_(8202741657).jpg
+    licence: Domaine public
+  crustaces-modifiee:
+    fichier: images/differences/crustaces-modifiee.webp
+    titre: 'Crabe, homard et compagnie, retouchée'
+    texteAlternatif: 'Une gravure en couleurs : au bord de l''eau, un crabe orange, un homard bleu aux longues antennes rouges, une crevette et une araignée de mer, entre des rochers, des algues et des coquillages.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXIII)_(8202741657).jpg
+    licence: Domaine public
+  nus-original:
+    fichier: images/differences/nus-original.webp
+    titre: 'Limaces de mer'
+    texteAlternatif: 'Une planche ancienne : des limaces de mer de toutes les couleurs, dessinées sur du papier crème. L''une est orange, une autre rouge, d''autres bleues, une est hérissée de pointes noires.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XVII)_(8203827170).jpg
+    licence: Domaine public
+  nus-modifiee:
+    fichier: images/differences/nus-modifiee.webp
+    titre: 'Limaces de mer, retouchée'
+    texteAlternatif: 'Une planche ancienne : des limaces de mer de toutes les couleurs, dessinées sur du papier crème. L''une est orange, une autre rouge, d''autres bleues, une est hérissée de pointes noires.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XVII)_(8203827170).jpg
+    licence: Domaine public
+  ange-original:
+    fichier: images/differences/ange-original.webp
+    titre: 'Le poisson-ange royal'
+    texteAlternatif: 'Sous l''eau, un poisson rayé d''orange, de blanc et de bleu, à la queue verte, nage au-dessus d''un récif, sous un surplomb couvert d''éponges rouges.'
+    auteur: 'Dwayne Meadows, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef0544_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  ange-modifiee:
+    fichier: images/differences/ange-modifiee.webp
+    titre: 'Le poisson-ange royal, retouchée'
+    texteAlternatif: 'Sous l''eau, un poisson rayé d''orange, de blanc et de bleu, à la queue verte, nage au-dessus d''un récif, sous un surplomb couvert d''éponges rouges.'
+    auteur: 'Dwayne Meadows, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef0544_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  anemones-original:
+    fichier: images/differences/anemones-original.webp
+    titre: 'Le jardin des anémones'
+    texteAlternatif: 'Une gravure en couleurs : des anémones de mer de toutes les formes, blanches, rouges, bleues ou rayées, accrochées à des rochers sombres au fond de l''eau.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._X)_(8202734535).jpg
+    licence: Domaine public
+  anemones-modifiee:
+    fichier: images/differences/anemones-modifiee.webp
+    titre: 'Le jardin des anémones, retouchée'
+    texteAlternatif: 'Une gravure en couleurs : des anémones de mer de toutes les formes, blanches, rouges, bleues ou rayées, accrochées à des rochers sombres au fond de l''eau.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._X)_(8202734535).jpg
+    licence: Domaine public
+  goelands-original:
+    fichier: images/differences/goelands-original.webp
+    titre: 'Goélands sur la grève'
+    texteAlternatif: 'Une gravure en couleurs : une dizaine de goélands blancs et gris sur une plage de sable et de pierres, près d''une barque échouée, avec sa voile orange repliée.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXX)_(8202745861).jpg
+    licence: Domaine public
+  goelands-modifiee:
+    fichier: images/differences/goelands-modifiee.webp
+    titre: 'Goélands sur la grève, retouchée'
+    texteAlternatif: 'Une gravure en couleurs : une dizaine de goélands blancs et gris sur une plage de sable et de pierres, près d''une barque échouée, avec sa voile orange repliée.'
+    auteur: 'Alfred Frédol, dessin de P. Lackerbauer'
+    source: https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXX)_(8202745861).jpg
+    licence: Domaine public
+  huile-original:
+    fichier: images/differences/huile-original.webp
+    titre: 'Peint sous la mer'
+    texteAlternatif: 'Une peinture à l''huile du fond de la mer : de gros rochers couverts de coraux, un fond de sable clair, quelques coquillages et des poissons dans l''eau verte.'
+    auteur: 'Eugen von Ransonnet'
+    source: https://commons.wikimedia.org/wiki/File:Eugen_von_Ransonnet-Villez_%E2%80%94_Underwater_oil_painting.jpg
+    licence: Domaine public
+  huile-modifiee:
+    fichier: images/differences/huile-modifiee.webp
+    titre: 'Peint sous la mer, retouchée'
+    texteAlternatif: 'Une peinture à l''huile du fond de la mer : de gros rochers couverts de coraux, un fond de sable clair, quelques coquillages et des poissons dans l''eau verte.'
+    auteur: 'Eugen von Ransonnet'
+    source: https://commons.wikimedia.org/wiki/File:Eugen_von_Ransonnet-Villez_%E2%80%94_Underwater_oil_painting.jpg
+    licence: Domaine public
+
+typologie:
+  joueur:
+    libelle: Joueur
+
+organisateur:
+  passions:
+    libelle: Navinum (passions)
+
+interactif:
+  quiz:
+    manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json
+  devoilement:
+    manifeste: public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/navinum.json
+  differences:
+    manifeste: public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/navinum.json
+
+exposition:
+  faune-marine:
+    libelle: Faune marine
+    ordre: 3
+    slug: faune-marine
+    synopsis: Géants, abysses et récifs multicolores. Prends ton souffle, on plonge !
+    description: >-
+      Qui dort debout ? Qui n'a pas de bouche ? Réponds au quiz, dévoile quinze images de la mer, de la mosaïque romaine à la
+      photo des grands fonds, puis cherche ce qui a changé dans six scènes.
+    logo: '@image:affiche-tortue'
+    illustration: '@image:affiche-volants'
+    scene:
+      sol: { image: '@image:eau' }
+      couleur: '#1f7a9c'
+      objets:
+        - { image: '@image:scene-tortue', taille: 1.4, animation: flotte }
+        - { image: '@image:scene-dumbo', taille: 1, animation: flotte }
+        - { image: '@image:scene-vampire', taille: 1.1, animation: balance }
+    publics: Tout public, dès 12 ans
+    langues: fr
+    debut: '2026-01-01'
+    fin: '2027-12-31'
+    editeur: '@organisateur:passions'
+    diffuseur: '@organisateur:passions'
+
+parcours:
+  sous-la-surface:
+    libelle: Sous la surface
+    slug: sous-la-surface
+    image: '@image:affiche-volants'
+    ordre: 1
+    expositions: ['@exposition:faune-marine']
+    interactifs:
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        titre: Le quiz des profondeurs
+        slug: quiz-des-profondeurs
+        image: '@image:affiche-tortue'
+        scene:
+          sol: { image: '@image:eau' }
+          couleur: '#1f7a9c'
+          objets:
+            - { image: '@image:scene-dumbo', taille: 1.4, animation: flotte }
+        config:
+          nbQuestions: 10
+          tempsParQuestion: 30
+          themes:
+            - id: geants
+              libelle: Les géants des mers
+              questions:
+                # source : https://www.fisheries.noaa.gov/feature-story/big-hearted-blue-whale
+                - question: 'Quel est le plus grand animal ayant jamais vécu sur Terre ?'
+                  reponses: ['Le requin-baleine', 'La baleine bleue', 'Le calmar géant', 'Le mégalodon']
+                  correcte: 1
+                  anecdote: 'Elle peut dépasser 30 mètres de long. Son cœur pèse environ 180 kilos, et on l''entend battre à 3 kilomètres !'
+                # source : https://www.boem.gov/newsroom/ocean-science-news/whale-shark-whale-fish
+                - question: 'Le requin-baleine, qu''est-ce que c''est ?'
+                  reponses: ['Un poisson', 'Une baleine', 'Un dauphin', 'Un reptile']
+                  correcte: 0
+                  anecdote: 'C''est même le plus grand poisson du monde : on en a mesuré un de près de 19 mètres. Il nage la gueule ouverte et filtre l''eau pour se nourrir.'
+                # source : https://www.fisheries.noaa.gov/species/killer-whale
+                # source : https://www.mmc.gov/priority-topics/species-of-concern/southern-resident-killer-whale/
+                - question: 'De quelle famille l''orque fait-elle partie ?'
+                  reponses: ['Les requins', 'Les phoques', 'Les manchots', 'Les dauphins']
+                  correcte: 3
+                  anecdote: 'C''est la plus grande de la famille. Certaines orques passent leur vie en groupe autour d''une femelle âgée, la matriarche.'
+                # source : https://www.si.edu/stories/understanding-narwhals-smile
+                # source : https://news.harvard.edu/gazette/story/2014/03/secrets-of-the-narwhal-tusk/
+                - question: 'La longue « corne » du narval, c''est en réalité…'
+                  reponses: ['Un os du nez', 'Une nageoire', 'Une dent', 'Une antenne']
+                  correcte: 2
+                  anecdote: 'C''est sa canine gauche : elle traverse la lèvre et pousse en spirale. Celle de droite reste presque toujours cachée dans le crâne.'
+                # source : https://oceanservice.noaa.gov/facts/leatherback.html
+                # source : https://www.fpir.noaa.gov/PRD/prd_leatherback.html
+                - question: 'Quelle tortue marine n''a pas de carapace dure ?'
+                  reponses: ['La tortue verte', 'La tortue caouanne', 'La tortue luth', 'La tortue imbriquée']
+                  correcte: 2
+                  anecdote: 'Son dos est couvert d''une peau ferme, un peu comme du caoutchouc. C''est la plus grande des tortues marines, et elle raffole des méduses.'
+                # source : https://www.fisheries.noaa.gov/species/humpback-whale
+                - question: 'Comment des baleines à bosse piègent-elles un banc de poissons ?'
+                  reponses: ['Avec un rideau de bulles', 'Avec une lumière', 'Avec un filet d''algues', 'Avec un nuage de sable']
+                  correcte: 0
+                  anecdote: 'Elles soufflent des bulles tout autour du banc : les poissons se serrent, et il ne reste plus qu''à ouvrir la bouche.'
+                # source : https://research-portal.st-andrews.ac.uk/en/publications/stereotypical-resting-behavior-of-the-sperm-whale/
+                # source : https://www.nationalgeographic.com/photography/article/sperm-whales-nap-sleeping-photography-spd
+                - question: 'Comment les cachalots font-ils la sieste ?'
+                  reponses: ['Couchés sur le fond', 'Sur le dos, en surface', 'En nageant en rond', 'Debout, à la verticale']
+                  correcte: 3
+                  anecdote: 'Ils flottent sans bouger, comme des piliers, dix à quinze minutes. Ils y passent à peine 7 % de leur temps : de tout petits dormeurs !'
+                # source : https://oceana.org/marine-life/whale-shark/
+                # source : https://marinewaters.fish.wa.gov.au/resource/whale-shark/
+                - question: 'À quoi reconnaît-on un requin-baleine parmi les autres ?'
+                  reponses: ['À la couleur de ses yeux', 'Au dessin de ses taches', 'Au nombre de ses nageoires', 'À la forme de ses dents']
+                  correcte: 1
+                  anecdote: 'Chaque requin-baleine a son motif, comme toi tes empreintes digitales. Les chercheurs comparent des photos pour les suivre.'
+                # source : https://ocean.si.edu/ocean-life/invertebrates/largest-eye-world-giant-squid
+                # source : https://www.nbcnews.com/id/wbna42457524
+                - question: 'Quel géant a des yeux grands comme des assiettes ?'
+                  reponses: ['La baleine bleue', 'Le requin-baleine', 'Le calmar géant', 'Le poisson-lune']
+                  correcte: 2
+                  anecdote: 'Environ 27 centimètres de diamètre ! Ces yeux l''aideraient à repérer de loin son grand ennemi, le cachalot.'
+                # source : https://www.guinnessworldrecords.com/world-records/heaviest-bony-fish
+                - question: 'Quel est le plus lourd des poissons à squelette osseux ?'
+                  reponses: ['Le poisson-lune', 'L''espadon', 'Le thon rouge', 'Le mérou géant']
+                  correcte: 0
+                  anecdote: 'Le record : 2 744 kilos, pour un poisson-lune à bosse trouvé aux Açores en 2021. Plus lourd qu''une grosse voiture !'
+            - id: abysses
+              libelle: Les abysses
+              questions:
+                # source : https://oceanexplorer.noaa.gov/facts/light-distributed.html
+                # source : https://oceanservice.noaa.gov/facts/light_travel.html
+                - question: 'À plus de 1 000 mètres de fond, d''où vient la lumière ?'
+                  reponses: ['Du soleil', 'De la lune', 'Des étoiles', 'Des êtres vivants']
+                  correcte: 3
+                  anecdote: 'Le soleil n''arrive plus jusque-là. Dans ce noir complet, ce sont les animaux qui fabriquent leur propre lumière.'
+                # source : https://www.ncei.noaa.gov/node/239
+                # source : https://www.livescience.com/how-deep-is-the-mariana-trench
+                - question: 'Où se trouve le point le plus profond des océans ?'
+                  reponses: ['Dans la mer Méditerranée', 'Dans la fosse des Mariannes', 'Au pôle Nord', 'Dans la Manche']
+                  correcte: 1
+                  anecdote: 'Il est à près de 11 000 mètres. Pose l''Everest au fond : son sommet serait encore sous plus d''un kilomètre d''eau !'
+                # source : https://www.whoi.edu/ocean-learning-hub/ocean-facts/anglerfish
+                # source : https://ocean.si.edu/ocean-life/fish/meet-tiny-bacteria-give-anglerfishes-their-spooky-glow
+                - question: 'Avec quoi la baudroie des abysses attire-t-elle ses proies ?'
+                  reponses: ['Un leurre lumineux', 'Un chant', 'Une odeur sucrée', 'Des bulles']
+                  correcte: 0
+                  anecdote: 'Il brille grâce à des bactéries qui vivent dedans. Seules les femelles en ont un : les mâles sont minuscules.'
+                # source : https://oceanexplorer.noaa.gov/okeanos/explorations/ex1402/dailyupdates/media/apr26.html
+                # source : https://www.boem.gov/newsroom/ocean-science-news/dumbo-octopus-whimsical-survivor-deep
+                - question: 'D''où vient le surnom de la pieuvre Dumbo ?'
+                  reponses: ['De sa peau grise', 'De son poids', 'De ses nageoires en forme d''oreilles', 'De sa longue trompe']
+                  correcte: 2
+                  anecdote: 'Comme l''éléphant du dessin animé, elle s''en sert pour avancer : elle bat des « oreilles » au lieu de cracher de l''eau.'
+                # source : https://www.mbari.org/news/mbari-researchers-discover-what-vampire-squids-eat-its-not-what-you-think/
+                - question: 'Que mange le vampire des abysses ?'
+                  reponses: ['Des débris qui tombent de la surface', 'Du sang de poisson', 'Des petits requins', 'Des algues du fond']
+                  correcte: 0
+                  anecdote: 'Malgré son nom, il ne mord personne : il attrape avec deux longs filaments la « neige marine », des miettes de vie venues d''en haut.'
+                # source : https://oceanexplorer.noaa.gov/facts/red-color.html
+                # source : https://oceanexplorer.noaa.gov/facts/animal-color.html
+                - question: 'Pourquoi tant d''animaux des profondeurs sont-ils rouges ?'
+                  reponses: ['Pour se réchauffer', 'Pour faire peur', 'À cause de la pression', 'Parce qu''on ne les voit pas']
+                  correcte: 3
+                  anecdote: 'L''eau arrête la lumière rouge en premier. Tout au fond, un animal rouge paraît noir : le camouflage parfait.'
+                # source : https://www.nhm.ac.uk/discover/giant-isopods-curious-crustaceans-on-the-ocean-floor.html
+                # source : https://www.npr.org/sections/thetwo-way/2013/02/25/172909365/underwater-hunger-artist-giant-isopod-fasts-for-4-years
+                - question: 'De quelle petite bête du jardin le bathynome géant est-il le cousin ?'
+                  reponses: ['L''escargot', 'Le cloporte', 'Le ver de terre', 'La coccinelle']
+                  correcte: 1
+                  anecdote: 'Lui peut mesurer 50 centimètres. Dans un aquarium du Japon, l''un d''eux a passé plusieurs années sans rien manger !'
+                # source : https://www.nhm.ac.uk/discover/coelacanths-the-fish-that-outdid-the-loch-ness-monster.html
+                # source : https://www.lindahall.org/about/news/scientist-of-the-day/marjorie-courtenay-latimer/
+                - question: 'Quel poisson, qu''on croyait disparu, a été pêché en 1938 ?'
+                  reponses: ['Le cœlacanthe', 'L''esturgeon', 'La lamproie', 'Le poisson-scie']
+                  correcte: 0
+                  anecdote: 'On ne le connaissait qu''en fossile. Marjorie Courtenay-Latimer, d''un musée d''Afrique du Sud, l''a repéré dans la prise d''un chalutier.'
+                # source : https://www.whoi.edu/feature/history-hydrothermal-vents/impacts/view.html
+                # source : https://www.npr.org/2011/12/05/142678239/the-deep-sea-find-that-changed-biology
+                - question: 'Le ver géant des sources chaudes n''a pas de bouche. Qui le nourrit ?'
+                  reponses: ['Des crabes qui l''entourent', 'Sa mère', 'Des bactéries qui vivent en lui', 'Des poissons nettoyeurs']
+                  correcte: 2
+                  anecdote: 'Elles tirent leur énergie de l''eau chargée de soufre, sans soleil. En 1977, les savants qui ont trouvé ces sources ne cherchaient même pas la vie !'
+                # source : https://www.nhm.ac.uk/discover/news/2023/april/deepest-ever-fish-filmed-depth-8336-metres.html
+                # source : https://www.smithsonianmag.com/smart-news/behold-the-deepest-fish-ever-filmed-180981937/
+                - question: 'Jusqu''à quelle profondeur a-t-on filmé un poisson ?'
+                  reponses: ['Environ 1 300 mètres', 'Environ 3 300 mètres', 'Environ 5 300 mètres', 'Environ 8 300 mètres']
+                  correcte: 3
+                  anecdote: 'C''était un jeune poisson-limace, filmé en 2022 au sud du Japon. Les chercheurs pensent qu''un poisson ne peut guère vivre plus bas.'
+            - id: recifs
+              libelle: Récifs et littoral
+              questions:
+                # source : https://oceanexplorer.noaa.gov/facts/coral-animal.html
+                # source : https://oceanservice.noaa.gov/facts/coral.html
+                - question: 'Le corail, qu''est-ce que c''est ?'
+                  reponses: ['Un animal', 'Une plante', 'Une pierre', 'Une algue']
+                  correcte: 0
+                  anecdote: 'Plutôt des centaines d''animaux : chaque petit polype a sa bouche, et tous ensemble ils forment une colonie.'
+                # source : https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/clown-anemonefish/
+                # source : https://www.bu.edu/articles/2024/clownfish-studying-their-complex-lives-and-anemone-homes/
+                - question: 'Où habite le poisson-clown ?'
+                  reponses: ['Dans un coquillage', 'Sous le sable', 'Dans une anémone de mer', 'Dans une éponge']
+                  correcte: 2
+                  anecdote: 'Une couche de mucus le protège des tentacules qui piquent. Autre surprise : tous les poissons-clowns naissent mâles.'
+                # source : https://theconversation.com/nine-things-you-dont-know-about-seahorses-165650
+                # source : https://www.nationalgeographic.com/animals/fish/facts/seahorses
+                - question: 'Chez les hippocampes, qui porte les petits avant la naissance ?'
+                  reponses: ['La mère', 'Le père', 'Une algue', 'Une autre famille']
+                  correcte: 1
+                  anecdote: 'La mère dépose ses œufs dans la poche du père. Il peut mettre au monde plus de mille petits d''un coup !'
+                # source : https://espace-sciences.org/juniors/animaux/le-bernard-l-hermite-voleur-de-coquille
+                # source : https://www.brut.media/fr/videos/environnement/animaux/comment-le-bernard-l-ermite-change-de-coquille
+                - question: 'Pourquoi le bernard-l''ermite change-t-il de coquille ?'
+                  reponses: ['Parce qu''elle fond', 'Pour changer de couleur', 'Pour nager plus vite', 'Parce qu''il grandit']
+                  correcte: 3
+                  anecdote: 'Son ventre est mou : il lui faut toujours un abri à sa taille. Parfois, ils font la queue du plus grand au plus petit pour échanger !'
+                # source : https://dan.org/alert-diver/article/pest-control/
+                # source : https://utmsi.utexas.edu/science-and-the-sea/print-article/self-aware-cleaner-fish/
+                - question: 'Que vient faire le labre nettoyeur auprès des autres poissons ?'
+                  reponses: ['Voler leurs œufs', 'Les endormir', 'Leur servir de guide', 'Manger leurs parasites']
+                  correcte: 3
+                  anecdote: 'Les gros poissons font la queue à sa « station de lavage ». Il peut avaler plus de mille parasites par jour.'
+                # source : https://calanques-parcnational.fr/fr/posidonie
+                # source : https://ofb.gouv.fr/especes/posidonie-posidonia-oceanica
+                - question: 'La posidonie forme de grandes prairies en Méditerranée. C''est…'
+                  reponses: ['Une algue', 'Une plante à fleurs', 'Un corail', 'Une éponge']
+                  correcte: 1
+                  anecdote: 'Elle fleurit en automne, et ses fruits qui flottent s''appellent des « olives de mer ». Un herbier avance d''environ un mètre par siècle.'
+                # source : https://marinesanctuary.org/blog/sea-wonder-parrotfish/
+                # source : https://www.pbs.org/wgbh/nova/nature/beaches-fish-poo.html
+                - question: 'Le sable blanc des îles tropicales vient en partie…'
+                  reponses: ['Des crottes du poisson-perroquet', 'De dents de requin', 'De sel séché', 'De perles brisées']
+                  correcte: 0
+                  anecdote: 'Il croque le corail, le broie et rejette du sable. Un seul grand poisson-perroquet peut en faire des centaines de kilos par an.'
+                # source : https://floridakeys.noaa.gov/corals/biodiversity.html
+                # source : https://www.unep.org/coral-reefs
+                - question: 'Quelle part des espèces marines vit dans les récifs de corail ?'
+                  reponses: ['Environ une sur mille', 'Environ une sur cent', 'Environ un quart', 'Presque toutes']
+                  correcte: 2
+                  anecdote: 'Pourtant, les récifs couvrent moins de 1 % du fond des mers. Ce sont de vraies grandes villes sous-marines !'
+                # source : https://coralreefwatch.noaa.gov/product/5km/tutorial/crw02a_coral_reef.php
+                # source : https://oceanservice.noaa.gov/facts/coral.html
+                - question: 'Quand un corail blanchit, qu''a-t-il perdu ?'
+                  reponses: ['Son squelette', 'Les algues qui vivent en lui', 'Ses œufs', 'Sa réserve de sel']
+                  correcte: 1
+                  anecdote: 'Elles lui donnent ses couleurs et l''essentiel de sa nourriture. Si l''eau est trop chaude, elles s''en vont. Il peut s''en remettre, mais il est affaibli.'
+                # source : https://oceanexplorer.noaa.gov/okeanos/explorations/ex1504/logs/sept23/media/seastar.html
+                - question: 'Comment beaucoup d''étoiles de mer avalent-elles une grosse proie ?'
+                  reponses: ['En la coupant avec leurs bras', 'En la faisant sécher', 'En l''aspirant par leurs pieds', 'En sortant leur estomac']
+                  correcte: 3
+                  anecdote: 'L''estomac passe par la bouche, digère la proie dehors, puis rentre à sa place. Pas très poli, mais efficace !'
+            - id: survie
+              libelle: Champions de la survie
+              questions:
+                # source : https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html
+                # source : https://www.smithsonianmag.com/science-nature/ten-wild-facts-about-octopuses-they-have-three-hearts-big-brains-and-blue-blood-7625828/
+                - question: 'Combien de cœurs a une pieuvre ?'
+                  reponses: ['1', '2', '3', '8']
+                  correcte: 2
+                  anecdote: 'Deux envoient le sang vers les branchies, le troisième vers le reste du corps. Et ce sang est bleu, à cause du cuivre qu''il contient.'
+                # source : https://www.nationalgeographic.com/animals/fish/facts/pufferfish
+                # source : https://www.nhm.ac.uk/discover/pufferfish-underwater-balloon-of-death.html
+                - question: 'Que fait le poisson-globe quand on l''attaque ?'
+                  reponses: ['Il se gonfle d''eau', 'Il fait le mort', 'Il s''enterre', 'Il change de couleur']
+                  correcte: 0
+                  anecdote: 'Il devient une boule plusieurs fois plus grosse que lui, bien difficile à avaler. En plus, presque tous sont empoisonnés.'
+                # source : https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/
+                - question: 'Comment les manchots empereurs résistent-ils au froid de l''hiver ?'
+                  reponses: ['Ils creusent des terriers', 'Ils se serrent en groupe', 'Ils dorment sous l''eau', 'Ils partent vers le nord']
+                  correcte: 1
+                  anecdote: 'Ils sont jusqu''à dix par mètre carré ! Ceux du bord, en plein vent, viennent s''abriter à leur tour de l''autre côté.'
+                # source : https://cousteau.org/species/sea-otter
+                # source : https://www.doi.gov/blog/12-facts-about-otters-sea-otter-awareness-week
+                - question: 'Que fait la loutre de mer pour ne pas dériver en dormant ?'
+                  reponses: ['Elle avale des cailloux', 'Elle s''accroche à une baleine', 'Elle dort au fond', 'Elle s''enroule dans des algues']
+                  correcte: 3
+                  anecdote: 'Elle fait la planche, bien enveloppée. Sa fourrure est la plus dense du règne animal : elle lui sert de manteau, car elle n''a pas de couche de graisse.'
+                # source : https://www.amnh.org/explore/news-blogs/mimic-octopus-behavior
+                # source : https://www.nationalgeographic.com/animals/invertebrates/facts/mimic-octopus
+                - question: 'Quel est le talent de la pieuvre mimétique ?'
+                  reponses: ['Elle imite le bruit des vagues', 'Elle imite d''autres animaux', 'Elle copie les plongeurs', 'Elle se transforme en algue']
+                  correcte: 1
+                  anecdote: 'Elle se fait passer pour une rascasse volante, une sole ou un serpent de mer, selon l''ennemi qui approche.'
+                # source : https://www.nationalgeographic.com/animals/fish/facts/flying-fish
+                # source : https://utmsi.utexas.edu/science-and-the-sea/radio-program/flying-fish/
+                - question: 'D''un seul élan, jusqu''où peut planer un poisson volant ?'
+                  reponses: ['Environ 2 mètres', 'Environ 20 mètres', 'Environ 200 mètres', 'Environ 20 kilomètres']
+                  correcte: 2
+                  anecdote: 'D''un coup de queue, il jaillit de l''eau et déploie ses nageoires comme des ailes. De quoi semer un thon ou un espadon !'
+                # source : https://www.scientificamerican.com/article/snapping-shrimp/
+                # source : https://www.nature.com/articles/s41598-017-14312-0
+                - question: 'Quel animal assomme ses proies avec une bulle ?'
+                  reponses: ['La crevette-pistolet', 'Le poisson-archer', 'Le crabe violoniste', 'L''oursin diadème']
+                  correcte: 0
+                  anecdote: 'Elle claque sa pince si vite qu''une bulle se forme, puis éclate avec un grand « clac ». L''onde de choc suffit à étourdir une petite proie.'
+                # source : https://www.amnh.org/explore/news-blogs/cold-blooded-clear-blooded
+                # source : https://sanger.ac.uk/news_item/new-genomic-mechanisms-of-fish-survival-in-the-extreme-cold-revealed
+                - question: 'De quelle couleur est le sang des poissons des glaces de l''Antarctique ?'
+                  reponses: ['Bleu', 'Vert', 'Noir', 'Transparent']
+                  correcte: 3
+                  anecdote: 'Ce sont les seuls vertébrés sans globules rouges. Leur sang contient aussi un antigel naturel, bien utile dans une eau glacée.'
+                # source : https://www.nhm.ac.uk/discover/immortal-jellyfish-secret-to-cheating-death.html
+                # source : https://www.amnh.org/explore/news-blogs/immortal-jellyfish
+                - question: 'Blessée, que peut faire la méduse Turritopsis dohrnii ?'
+                  reponses: ['Se couper en dix', 'Se changer en étoile de mer', 'Redevenir un polype, comme bébé', 'Durcir comme une pierre']
+                  correcte: 2
+                  anecdote: 'En un ou deux jours, elle recommence sa vie au début. On la surnomme « la méduse immortelle », mais elle peut quand même se faire manger !'
+                # source : https://pubmed.ncbi.nlm.nih.gov/27516602/
+                # source : https://www.nature.com/articles/nature.2016.20406
+                - question: 'Quel vertébré vit le plus longtemps ?'
+                  reponses: ['La tortue géante', 'Le requin du Groenland', 'La baleine boréale', 'L''éléphant de mer']
+                  correcte: 1
+                  anecdote: 'Au moins 272 ans, d''après l''étude de ses yeux ! La femelle n''a ses premiers petits que vers 150 ans.'
+            - id: nous
+              libelle: La mer et nous
+              questions:
+                # source : https://oceantoday.noaa.gov/worldoceanday
+                # source : https://www.un.org/en/observances/oceans-day
+                - question: 'Quelle part de la Terre est couverte par l''océan ?'
+                  reponses: ['Environ 30 %', 'Environ 50 %', 'Environ 70 %', 'Environ 95 %']
+                  correcte: 2
+                  anecdote: 'Vue de l''espace, notre planète est surtout bleue. Chaque année, on fête l''océan le 8 juin.'
+                # source : https://www.unc.edu/posts/2020/03/09/why-do-sea-turtles-eat-ocean-plastics-new-research-points-to-smell/
+                - question: 'Pourquoi les tortues marines avalent-elles du plastique ?'
+                  reponses: ['Pour flotter mieux', 'Pour nourrir leurs petits', 'Pour s''amuser', 'Elles le prennent pour un repas']
+                  correcte: 3
+                  anecdote: 'Après une semaine dans l''eau, le plastique se couvre d''algues et de microbes : il sent bon la nourriture pour une tortue !'
+                # source : https://www.fishipedia.fr/article/comment-les-huitres-fabriquent-elles-des-perles/
+                # source : https://www.nhm.ac.uk/discover/quick-questions/how-do-oysters-make-pearls.html
+                - question: 'Comment l''huître fabrique-t-elle une perle ?'
+                  reponses: ['En enrobant un intrus de nacre', 'En avalant du sel', 'En pondant un œuf', 'En serrant un grain de sable très fort']
+                  correcte: 0
+                  anecdote: 'C''est sa façon de se défendre : couche après couche, elle enferme ce qui la gêne.'
+                # source : https://lemelson.mit.edu/resources/jacques-yves-cousteau-and-emile-gagnan
+                # source : https://www.cousteau.org/know/inventions/aqua-lung/
+                - question: 'Qu''ont inventé Jacques-Yves Cousteau et Émile Gagnan en 1943 ?'
+                  reponses: ['Le premier sous-marin', 'Un scaphandre autonome', 'Le tuba', 'La planche à voile']
+                  correcte: 1
+                  anecdote: 'Avec de l''air sur le dos, on pouvait enfin plonger sans tuyau relié à la surface. L''idée vient d''un détendeur à gaz déjà inventé par Gagnan.'
+                # source : https://myfwc.com/research/wildlife/sea-turtles/threats/artificial-lighting/
+                # source : https://www.nps.gov/drto/learn/nature/seaturtleslight.htm
+                - question: 'Près des plages de ponte, pourquoi éteint-on les lampes la nuit ?'
+                  reponses: ['Pour laisser dormir les crabes', 'Pour ne pas égarer les bébés tortues', 'Pour refroidir le sable', 'Pour attirer les poissons']
+                  correcte: 1
+                  anecdote: 'À la naissance, ils filent vers l''horizon le plus clair, d''habitude la mer. Une lampe peut les envoyer du mauvais côté.'
+                # source : https://oceanservice.noaa.gov/facts/ocean-oxygen.html
+                # source : https://www.nationalgeographic.com/science/article/source-of-half-earth-s-oxygen-gets-little-credit
+                - question: 'Quelle part de l''oxygène produit sur Terre vient de l''océan ?'
+                  reponses: ['Presque rien', 'Environ un dixième', 'Environ la moitié', 'La totalité']
+                  correcte: 2
+                  anecdote: 'Merci au plancton ! Ces êtres minuscules captent la lumière du soleil et fabriquent de l''oxygène, comme les plantes.'
+                # source : https://oceanservice.noaa.gov/facts/peanutbutter.html
+                # source : https://utmsi.utexas.edu/science-and-the-sea/radio-program/carrageenan/
+                - question: 'Quel produit de la mer trouve-t-on souvent dans le dentifrice ?'
+                  reponses: ['De la poudre de corail', 'De l''encre de seiche', 'De l''huile de baleine', 'Un extrait d''algues']
+                  correcte: 3
+                  anecdote: 'Il s''appelle le carraghénane et sert à épaissir. On en met aussi dans des glaces et des yaourts : tu en as sûrement déjà mangé !'
+                # source : https://oceanservice.noaa.gov/facts/microplastics.html
+                - question: 'On parle de « microplastique » quand un morceau mesure moins de…'
+                  reponses: ['5 millimètres', '5 centimètres', '50 centimètres', '5 mètres']
+                  correcte: 0
+                  anecdote: 'Pas plus gros que la gomme au bout d''un crayon ! Beaucoup viennent d''objets plus grands qui se cassent peu à peu.'
+                # source : https://www.worldhistory.org/trans/Fr/1-14999/pourpre-de-tyr/
+                # source : https://www.slate.fr/story/256887/pourpre-de-tyr-pigment-vaut-or-antiquite-pheniciens-empire-romain-couleur-escargots-mer-murex
+                - question: 'Dans l''Antiquité, avec quoi teignait-on les habits en pourpre ?'
+                  reponses: ['Une algue rouge', 'Un coquillage, le murex', 'Une étoile de mer', 'Du corail pilé']
+                  correcte: 1
+                  anecdote: 'Il fallait environ 10 000 coquillages pour un gramme de teinture. Autant dire que cette couleur coûtait très cher !'
+                # source : https://www.nhm.ac.uk/discover/horseshoe-crab-blood-miracle-vaccine-ingredient.html
+                # source : https://thebiologist.rsb.org.uk/biologist-features/crabs-cures-and-conservation
+                - question: 'Quel animal au sang bleu aide à contrôler les vaccins ?'
+                  reponses: ['Le homard', 'La méduse', 'Le poulpe', 'La limule']
+                  correcte: 3
+                  anecdote: 'Son sang réagit à la moindre trace de certaines bactéries. On cherche à le remplacer par un produit de laboratoire, pour la laisser tranquille.'
+      - interactif: '@interactif:devoilement'
+        ordre: 2
+        titre: Trésors de la mer
+        slug: tresors-de-la-mer
+        image: '@image:niveau-gamochonia'
+        scene:
+          sol: { image: '@image:eau' }
+          couleur: '#1f7a9c'
+          objets:
+            - { image: '@image:scene-vampire', taille: 1.4, animation: flotte }
+        config:
+          niveaux:
+            # source : https://www.fisheries.noaa.gov/species/hawksbill-turtle
+            - image: '@image:niveau-tortue'
+              titre: 'Tortue imbriquée'
+              legende: 'Photo de Gabrial Ji, 2017'
+              anecdote: 'Son bec étroit et pointu lui permet d''attraper son repas au fond des petits trous du récif.'
+              texteAlternatif: 'Une tortue brune aux écailles tachetées nage dans une eau bleue, au-dessus du fond.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 75
+              rodeurs: 1
+              gardiens: 0
+              traqueur: false
+              vitesse: 0.7
+              vitesseGardiens: 1
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Que mange surtout cette tortue ?'
+                reponse: 'Des éponges'
+                leurres: ['Des oursins', 'Des poissons']
+            # source : https://utmsi.utexas.edu/science-and-the-sea/print-article/hitching-a-ride-on-a-shark/
+            # source : https://en.wikipedia.org/wiki/Remora
+            - image: '@image:niveau-requin'
+              titre: 'Requin aux îles Palaos'
+              legende: 'Photo de David Burdick, NOAA, 2010'
+              anecdote: 'Regarde sous son ventre : un passager clandestin s''est accroché ! Il voyage sans effort et profite des miettes du repas.'
+              texteAlternatif: 'Un grand requin gris vu de côté, dans une eau très bleue, avec un petit poisson collé sous lui.'
+              credit: 'NOAA, domaine public, via Wikimedia Commons'
+              objectif: 76
+              rodeurs: 1
+              gardiens: 1
+              traqueur: false
+              vitesse: 0.8
+              vitesseGardiens: 0.7
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Comment s''appelle le poisson accroché sous le requin ?'
+                reponse: 'Un rémora'
+                leurres: ['Un poisson-pilote', 'Une sardine']
+            # source : https://commons.wikimedia.org/wiki/File:Dumbo-hires.jpg
+            # source : https://oceanexplorer.noaa.gov/okeanos/explorations/ex1402/dailyupdates/media/apr26.html
+            - image: '@image:niveau-dumbo'
+              titre: 'Pieuvre Dumbo'
+              legende: 'Photo du navire Okeanos Explorer, NOAA'
+              anecdote: 'Deux nageoires en forme d''oreilles, et des bras roulés comme des escargots : l''équipe du navire n''avait encore jamais vu cette posture.'
+              texteAlternatif: 'Une pieuvre pâle et violette flotte dans le noir, ses bras enroulés sous elle.'
+              credit: 'NOAA, domaine public, via Wikimedia Commons'
+              objectif: 77
+              rodeurs: 2
+              gardiens: 1
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 0.7
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Combien de bras a cette pieuvre ?'
+                reponse: 'Huit'
+                leurres: ['Six', 'Dix']
+            # source : https://dsg.mbari.org/dsg/view/concept/Vampyroteuthis%20infernalis
+            # source : https://www.themarginalian.org/2020/03/03/cephalopod-atlas-carl-chun/
+            - image: '@image:niveau-vampire'
+              titre: 'Vampire des abysses'
+              legende: 'Planche du livre de Carl Chun, 1910'
+              anecdote: 'Carl Chun l''a découvert pendant l''expédition du Valdivia, en 1898 et 1899. Le dessinateur s''est permis une fantaisie : sur l''animal vivant, les yeux sont bleus.'
+              texteAlternatif: 'Un dessin ancien : un petit animal noir, vu de côté, avec de grands bras reliés par une peau, comme une cape.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 78
+              rodeurs: 2
+              gardiens: 2
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 0.8
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'De quelle couleur est l''œil, sur ce dessin ?'
+                reponse: 'Rouge'
+                leurres: ['Vert', 'Jaune']
+            # source : https://commons.wikimedia.org/wiki/File:Reef0528_-_Flickr_-_NOAA_Photo_Library.jpg
+            # source : https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/clown-anemonefish/
+            - image: '@image:niveau-clown'
+              titre: 'Poisson-clown dans son anémone'
+              legende: 'Photo de Dwayne Meadows, NOAA, îles Chuuk, 2006'
+              anecdote: 'Il ne craint rien ici : une couche de mucus le protège des tentacules qui piquent. Compte ses rayures !'
+              texteAlternatif: 'Un petit poisson noir et orange, rayé de blanc, au milieu des longs tentacules bruns d''une anémone.'
+              credit: 'NOAA, domaine public, via Wikimedia Commons'
+              objectif: 79
+              rodeurs: 2
+              gardiens: 2
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 1
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Combien de bandes blanches ce poisson porte-t-il ?'
+                reponse: 'Deux'
+                leurres: ['Une', 'Trois']
+            # source : https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXVI)_(8202743477).jpg
+            # source : https://gutenberg.org/ebooks/69872
+            # source : https://en.wikipedia.org/wiki/Mahi-mahi
+            - image: '@image:niveau-volants'
+              titre: 'Poissons volants'
+              legende: '« Le Monde de la mer » d''Alfred Frédol, 1866'
+              anecdote: 'Pas de chance : dans l''eau, les coryphènes les poursuivent ; dans l''air, un grand oiseau les attend. Alfred Frédol est un faux nom, celui du naturaliste Alfred Moquin-Tandon.'
+              texteAlternatif: 'Une gravure en couleurs : des poissons aux nageoires comme des ailes sautent hors des vagues, un gros poisson bleu et orange les chasse, un oiseau noir et blanc plane au-dessus.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 80
+              rodeurs: 3
+              gardiens: 2
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 1
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 180
+              quiz:
+                question: 'Quel oiseau guette les poissons volants ?'
+                reponse: 'Un albatros'
+                leurres: ['Un goéland', 'Un pélican']
+            # source : https://commons.wikimedia.org/wiki/File:%E9%AD%9A%E3%81%A5%E3%81%8F%E3%81%97_%E3%81%93%E3%81%A1%E3%81%AB%E8%8C%84%E5%AD%90-Kochi_Fish_with_Eggplant,_from_the_series_Uozukushi_(Every_Variety_of_Fish)_MET_DP123576.jpg
+            # source : https://www.britishmuseum.org/collection/object/A_1902-0212-0-384
+            - image: '@image:niveau-hiroshige'
+              titre: 'Le poisson kochi'
+              legende: 'Utagawa Hiroshige, vers 1830'
+              anecdote: 'Cette estampe fait partie d''une série sur les poissons. Une plante du potager s''est glissée dans l''image, avec ses fleurs pâles.'
+              texteAlternatif: 'Une estampe : deux poissons bruns à tête plate, une branche fleurie qui porte des légumes, et des lignes d''écriture japonaise.'
+              credit: 'CC0, The Metropolitan Museum of Art, via Wikimedia Commons'
+              objectif: 81
+              rodeurs: 3
+              gardiens: 2
+              traqueur: false
+              vitesse: 1.2
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 25
+              duree: 180
+              quiz:
+                question: 'Quel légume pousse à côté des poissons ?'
+                reponse: 'Des aubergines'
+                leurres: ['Des radis', 'Des concombres']
+            # source : https://www.christies.com.cn/en/lot/lot-6307246
+            # source : https://www.roningallery.com/miyamoto-musashi-and-the-whale-off-the-coast-of-higo-kumamoto
+            - image: '@image:niveau-kuniyoshi'
+              titre: 'Musashi et la baleine'
+              legende: 'Utagawa Kuniyoshi, vers 1847'
+              anecdote: 'Miyamoto Musashi a vraiment existé, mais ce combat est une légende. L''image est si grande qu''il a fallu trois feuilles de papier.'
+              texteAlternatif: 'Une estampe : un petit homme en bleu, debout sur le dos d''une énorme baleine noire à points blancs, dans les vagues.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 82
+              rodeurs: 3
+              gardiens: 2
+              traqueur: false
+              vitesse: 1.4
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 35
+              duree: 180
+              quiz:
+                question: 'Avec quelle arme Musashi attaque-t-il ?'
+                reponse: 'Un sabre'
+                leurres: ['Un harpon', 'Un arc']
+            # source : https://www.pbs.org/wgbh/nova/nature/sea-cucumbers.html
+            # source : https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XIV)_(8202735867).jpg
+            - image: '@image:niveau-holothurie'
+              titre: 'Holothurie'
+              legende: '« Le Monde de la mer » d''Alfred Frédol, 1866'
+              anecdote: 'Quand on l''attaque, elle peut cracher ses intestins pour effrayer l''ennemi. Ils repoussent ensuite !'
+              texteAlternatif: 'Une gravure en couleurs : un long animal rose et mou, couronné de tentacules blancs, serpente entre des algues rouges et vertes.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 84
+              rodeurs: 3
+              gardiens: 2
+              traqueur: true
+              vitesse: 1
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 35
+              duree: 180
+              quiz:
+                question: 'Quel est l''autre nom de l''holothurie ?'
+                reponse: 'Concombre de mer'
+                leurres: ['Serpent de mer', 'Ver de sable']
+            # source : https://www.mbari.org/animal/basket-star/
+            # source : https://inverts.wallawalla.edu/Echinodermata/Class%20Ophiuroidea/Gorgonocephalus_eucnemis.html
+            - image: '@image:niveau-basket'
+              titre: 'Gorgonocéphale'
+              legende: 'Photo de l''expédition Charleston Bump, NOAA, 2003'
+              anecdote: 'Ses bras se divisent encore et encore, comme des branches. La nuit, elle les déploie pour attraper ce qui passe, grâce à de minuscules crochets.'
+              texteAlternatif: 'Un animal orange aux bras très ramifiés, comme une boule de racines, posé sur un fond bleu.'
+              credit: 'NOAA, domaine public, via Wikimedia Commons'
+              objectif: 85
+              rodeurs: 3
+              gardiens: 2
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 35
+              duree: 180
+              quiz:
+                question: 'De quels animaux est-elle la cousine ?'
+                reponse: 'Des étoiles de mer'
+                leurres: ['Des araignées', 'Des coraux']
+            # source : https://en.wikipedia.org/wiki/Kunstformen_der_Natur
+            # source : https://www.gazette-drouot.com/en/article/ernst-haeckel-the-zoologist-who-inspired-20th-century-art/23942
+            - image: '@image:niveau-gamochonia'
+              titre: 'Formes artistiques de la nature'
+              legende: 'Ernst Haeckel, planche 54, 1904'
+              anecdote: 'Haeckel a publié cent planches comme celle-ci, de 1899 à 1904. Leurs courbes ont inspiré les artistes de l''Art nouveau.'
+              texteAlternatif: 'Une planche de dessins : des animaux marins orange et crème, aux longs bras enroulés, rangés autour d''un grand corps aux yeux bruns.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 86
+              rodeurs: 3
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.3
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 40
+              duree: 180
+              quiz:
+                question: 'Quel animal est dessiné au milieu de la planche ?'
+                reponse: 'Un calmar'
+                leurres: ['Une méduse', 'Un nautile']
+            # source : https://publicdomainreview.org/collection/underwater-landscapes-of-eugen-von-ransonnet-villez/
+            - image: '@image:niveau-ransonnet'
+              titre: 'Sous la mer, à Ceylan'
+              legende: 'Eugen von Ransonnet, 1867'
+              anecdote: 'Cet artiste a dessiné ce qu''il voyait vraiment, assis au fond de l''eau, dans un drôle d''engin de son invention.'
+              texteAlternatif: 'Une image ancienne : des rochers couverts de coraux dans une eau verte, avec des poissons jaunes et rayés.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 87
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 45
+              duree: 180
+              quiz:
+                question: 'Dans quoi l''artiste s''installait-il pour dessiner ?'
+                reponse: 'Une cloche de plongée'
+                leurres: ['Un sous-marin', 'Un scaphandre']
+            # source : https://commons.wikimedia.org/wiki/File:Mosa%C3%AFque_de_la_vie_marine,_Pomp%C3%A9i,_Italie.jpg
+            # source : https://athenapub.com/aria1/_Pomp/pomp-hsfaun-mosfish.html
+            - image: '@image:niveau-mosaique'
+              titre: 'La mosaïque de Pompéi'
+              legende: 'Art romain, musée archéologique de Naples'
+              anecdote: 'Des poissons, une murène, une crevette… et, au milieu, une pieuvre en plein combat. Tout est fait de petits morceaux de pierre.'
+              texteAlternatif: 'Une mosaïque antique à fond noir : une pieuvre claire aux bras enroulés, entourée de poissons et d''autres animaux de la mer.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 88
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1.2
+              bonus: true
+              pieges: true
+              partPieges: 50
+              duree: 180
+              quiz:
+                question: 'Contre quel animal la pieuvre se bat-elle ?'
+                reponse: 'Une langouste'
+                leurres: ['Une tortue', 'Un dauphin']
+            # source : https://commons.wikimedia.org/wiki/File:Brockhaus_and_Efron_Encyclopedic_Dictionary_b1_282-0.jpg
+            # source : https://www.guinnessworldrecords.com/world-records/108122-first-public-aquarium
+            - image: '@image:niveau-aquarium'
+              titre: 'La vie au fond de la mer'
+              legende: 'Gravure de l''encyclopédie Brockhaus et Efron, vers 1890'
+              anecdote: 'À l''époque de cette gravure, on se passionnait pour les aquariums. Le premier ouvert au public date de 1853, à Londres.'
+              texteAlternatif: 'Une gravure brune pleine de détails : anémones, étoile de mer, crabe, méduse et poissons au milieu des rochers.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 89
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1.3
+              bonus: true
+              pieges: true
+              partPieges: 55
+              duree: 210
+              quiz:
+                question: 'Quels poissons se tiennent debout, en bas à droite ?'
+                reponse: 'Des hippocampes'
+                leurres: ['Des anguilles', 'Des épinoches']
+            # source : https://commons.wikimedia.org/wiki/File:Reef3796_-_Flickr_-_NOAA_Photo_Library.jpg
+            # source : https://sanctuaries.noaa.gov/american-samoa/
+            # source : https://en.wikipedia.org/wiki/Swains_Island
+            - image: '@image:niveau-recifvert'
+              titre: 'Récif de l''île Swains'
+              legende: 'Photo de la NOAA, Samoa américaines'
+              anecdote: 'Swains est un atoll, un anneau de corail perdu au large. Dans ses eaux, on croise souvent des requins et des poissons Napoléon.'
+              texteAlternatif: 'Un récif très dense : des coraux verts en buissons et en lames, des coraux roses, sous une eau bleue.'
+              credit: 'NOAA, domaine public, via Wikimedia Commons'
+              objectif: 90
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1.4
+              bonus: true
+              pieges: true
+              partPieges: 60
+              duree: 240
+              quiz:
+                question: 'Dans quel océan se trouve cette île ?'
+                reponse: 'Le Pacifique'
+                leurres: ['L''Atlantique', 'L''océan Indien']
+      - interactif: '@interactif:differences'
+        ordre: 3
+        titre: L'œil de poisson
+        slug: oeil-de-poisson
+        image: '@image:ange-original'
+        scene:
+          sol: { image: '@image:eau' }
+          couleur: '#1f7a9c'
+          objets:
+            - { image: '@image:scene-tortue', taille: 1.4, animation: flotte }
+        config:
+          mode: cooperatif
+          duree: 240
+          scenes:
+            # source : https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXIII)_(8202741657).jpg
+            - id: crustaces
+              titre: 'Crabe, homard et compagnie'
+              niveau: facile
+              image: '@image:crustaces-original'
+              imageModifiee: '@image:crustaces-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une gravure en couleurs : au bord de l''eau, un crabe orange, un homard bleu aux longues antennes rouges, une crevette et une araignée de mer, entre des rochers, des algues et des coquillages.'
+              credit: 'Alfred Frédol (dessin de P. Lackerbauer), « Le Monde de la mer », 1866, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum'
+              differences:
+                # source : https://www.discoverwildlife.com/animal-facts/marine-animals/why-do-crabs-walk-sideways
+                - { x: 142, y: 630, r: 100, libelle: 'La carapace du crabe est devenue bleue',
+                    anecdote: 'Ses pattes se plient mieux sur les côtés que vers l''avant : en marchant de travers, la plupart des crabes vont bien plus vite.' }
+                # source : https://www.futura-sciences.com/planete/actualites/zoologie-homard-cuit-il-rouge-5563/
+                # source : https://www.manchester.ac.uk/about/news/lobster-colour-change-mystery-solved/
+                - { x: 602, y: 672, r: 78, libelle: 'La pince du homard est devenue rouge',
+                    anecdote: 'Vivant, le homard européen est bleu. Il ne rougit qu''à la cuisson : la chaleur libère un pigment rouge caché dans sa carapace.' }
+                # source : https://researchportal.port.ac.uk/en/publications/extreme-strength-observed-in-limpet-teeth/
+                - { x: 314, y: 40, r: 54, libelle: 'La patelle grise est devenue orange',
+                    anecdote: 'Ses dents minuscules sont peut-être la matière vivante la plus solide que l''on connaisse, devant la soie d''araignée !' }
+                # source : https://en.wikipedia.org/wiki/Macropodia_rostrata
+                - { x: 474, y: 421, r: 52, libelle: 'Le corps vert de l''araignée de mer est devenu violet',
+                    anecdote: 'Une cousine aux longues pattes s''accroche des bouts d''algues sur les pattes : on la prend pour une plante.' }
+                # source : https://utmsi.utexas.edu/science-and-the-sea/print-article/exterior-decorator/
+                - { x: 88, y: 79, r: 112, libelle: 'L''algue verte est devenue pourpre',
+                    anecdote: 'Certains crabes cueillent des morceaux d''algues et les fixent aux petits crochets de leur carapace, comme un déguisement.' }
+                # source : https://www.museum.zoo.cam.ac.uk/ddf-bivalve-mollusc-project/lifestyle-bivalve-mollusc/free-swimming-bivalves
+                - { x: 860, y: 507, r: 62, libelle: 'La coquille Saint-Jacques est devenue violette',
+                    anecdote: 'En danger, elle claque ses deux valves et s''enfuit en nageant par petits bonds.' }
+                # source : https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XVII)_(8203827170).jpg
+                - { x: 428, y: 666, r: 86, libelle: 'Une limace de mer bleue rampe sur le sable',
+                    anecdote: 'Elle s''est échappée d''une autre planche du même livre, celle des limaces de mer.' }
+            # source : https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XVII)_(8203827170).jpg
+            - id: nus
+              titre: 'Limaces de mer'
+              niveau: facile
+              image: '@image:nus-original'
+              imageModifiee: '@image:nus-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une planche ancienne : des limaces de mer de toutes les couleurs, dessinées sur du papier crème. L''une est orange, une autre rouge, d''autres bleues, une est hérissée de pointes noires.'
+              credit: 'Alfred Frédol (dessin de P. Lackerbauer), « Le Monde de la mer », 1866, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum'
+              differences:
+                # source : https://www.fishipedia.fr/article/nudibranche-limaces-des-merveilles/
+                # source : https://fr.vikidia.org/wiki/Nudibranche
+                - { x: 99, y: 37, r: 54, libelle: 'Le panache jaune de la limace orange est devenu violet',
+                    anecdote: 'Ce panache, ce sont ses branchies, à l''air libre. Le nom savant de ces limaces, « nudibranches », veut dire « branchies nues ».' }
+                # source : https://www.fishipedia.fr/article/nudibranche-limaces-des-merveilles/
+                - { x: 644, y: 637, r: 186, libelle: 'La limace jaune et verte est devenue violette',
+                    anecdote: 'Chez beaucoup de limaces de mer, les couleurs vives sont un avertissement : « Ne me mange pas, je suis mauvaise ! »' }
+                # source : https://invertebrate.w.uib.no/2018/12/16/door-16-basic-anatomy-of-the-sea-slug/
+                - { x: 131, y: 232, r: 107, libelle: 'La limace rose s''est retournée',
+                    anecdote: 'Les deux petites cornes de sa tête servent à sentir : elles captent les odeurs dans l''eau, pour trouver à manger ou un partenaire.' }
+                # source : https://invertebrate.w.uib.no/2018/12/16/door-16-basic-anatomy-of-the-sea-slug/
+                - { x: 485, y: 165, r: 90, libelle: 'La petite limace bleue a disparu',
+                    anecdote: 'Se cacher, elles savent faire : beaucoup de limaces de mer peuvent rentrer leurs cornes dans une poche, sous la peau.' }
+                # source : https://www.fishipedia.fr/article/nudibranche-limaces-des-merveilles/
+                - { x: 431, y: 344, r: 53, libelle: 'La grande limace bleue a perdu son panache',
+                    anecdote: 'C''est un mollusque de la même grande famille que l''escargot, mais sans coquille.' }
+                # source : https://www.pugetsound.edu/puget-sound-museum-natural-history/exhibits/marine-panel/opalescent-sea-slug
+                - { x: 258, y: 615, r: 77, libelle: 'Les pointes noires sont devenues rouges',
+                    anecdote: 'Certaines limaces de mer mangent des animaux qui piquent, gardent leurs cellules urticantes au bout de leurs pointes et s''en servent pour se défendre.' }
+                # source : https://en.wikipedia.org/wiki/Nudibranch
+                - { x: 690, y: 240, r: 72, libelle: 'Une petite limace orange est arrivée',
+                    anecdote: 'Chaque limace de mer est mâle et femelle à la fois.' }
+            # source : https://commons.wikimedia.org/wiki/File:Reef0544_-_Flickr_-_NOAA_Photo_Library.jpg
+            # source : https://commons.wikimedia.org/wiki/File:Reef2031_-_Flickr_-_NOAA_Photo_Library.jpg
+            - id: ange
+              titre: 'Le poisson-ange royal'
+              niveau: facile
+              image: '@image:ange-original'
+              imageModifiee: '@image:ange-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Sous l''eau, un poisson rayé d''orange, de blanc et de bleu, à la queue verte, nage au-dessus d''un récif, sous un surplomb couvert d''éponges rouges.'
+              credit: 'Dwayne Meadows, NOAA, 2006, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum (poisson jaune : Mohammed Al Momany, NOAA)'
+              differences:
+                # source : https://fishbase.se/summary/6572
+                - { x: 482, y: 278, r: 177, libelle: 'Les rayures orange du poisson sont devenues roses',
+                    anecdote: 'On le rencontre de la mer Rouge jusqu''aux îles Tuamotu, en Polynésie.' }
+                # source : https://australian.museum/learn/animals/fishes/regal-angelfish-pygoplites-diacanthus-boddaert-1772/
+                - { x: 716, y: 338, r: 58, libelle: 'La queue verte est devenue orange',
+                    anecdote: 'Ce poisson-ange se régale d''éponges et d''ascidies, de petits animaux fixés aux rochers.' }
+                # source : https://sicb.org/?p=8156
+                - { x: 179, y: 151, r: 83, libelle: 'Un poisson-papillon jaune est arrivé',
+                    anecdote: 'Beaucoup de poissons-papillons vivent en couple : c''est le cas d''au moins 78 espèces.' }
+                # source : https://fr.vikidia.org/wiki/Anémone_de_mer
+                # source : https://oceanexplorer.noaa.gov/facts/coral-animal.html
+                - { x: 391, y: 606, r: 104, libelle: 'Le corail à pois est devenu orange',
+                    anecdote: 'Les coraux sont de proches parents des anémones de mer, mais ils se fabriquent un squelette.' }
+                # source : https://www.guinnessworldrecords.com/world-records/66687-longest-reef.html
+                # source : https://www.gbrmpa.gov.au/learn/reef-facts
+                - { x: 76, y: 384, r: 93, libelle: 'Le gros corail rond est devenu violet',
+                    anecdote: 'Le plus grand ensemble de récifs du monde, la Grande Barrière d''Australie, s''étire sur 2 300 kilomètres.' }
+                # source : https://oceanservice.noaa.gov/facts/sponge.html
+                - { x: 960, y: 297, r: 68, libelle: 'La boule d''éponge rouge est devenue jaune',
+                    anecdote: 'L''éponge est un animal très ancien : ses plus vieux fossiles ont environ 600 millions d''années.' }
+                # source : https://oceanservice.noaa.gov/facts/sponge.html
+                - { x: 876, y: 714, r: 67, libelle: 'L''éponge du bas est devenue bleue',
+                    anecdote: 'Les éponges filtrent l''eau et y attrapent des bactéries : un vrai service de nettoyage pour le récif.' }
+            # source : https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._X)_(8202734535).jpg
+            - id: anemones
+              titre: 'Le jardin des anémones'
+              niveau: difficile
+              image: '@image:anemones-original'
+              imageModifiee: '@image:anemones-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une gravure en couleurs : des anémones de mer de toutes les formes, blanches, rouges, bleues ou rayées, accrochées à des rochers sombres au fond de l''eau.'
+              credit: 'Alfred Frédol (dessin de P. Lackerbauer), « Le Monde de la mer », 1866, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum'
+              differences:
+                # source : https://www.techno-science.net/fr/definitions/anemone-de-mer
+                - { x: 591, y: 603, r: 24, libelle: 'La petite anémone rose est devenue jaune',
+                    anecdote: 'L''anémone de mer porte le nom d''une fleur, à cause de ses couleurs. C''est pourtant un animal, et un chasseur !' }
+                # source : https://en.wikipedia.org/wiki/Granny_(sea_anemone)
+                - { x: 485, y: 207, r: 24, libelle: 'Une petite anémone fermée a disparu du rocher',
+                    anecdote: 'En 1828, un naturaliste écossais a rapporté chez lui une anémone surnommée plus tard « Granny ». Elle a vécu en aquarium jusqu''en 1887 !' }
+                # source : https://www.nationalgeographic.com/animals/invertebrates/facts/sea-anemones
+                - { x: 41, y: 474, r: 18, libelle: 'Un des petits polypes blancs a disparu',
+                    anecdote: 'Au moindre contact, les tentacules d''une anémone lancent de minuscules harpons qui paralysent la proie.' }
+                # source : https://www.nationalgeographic.com/animals/invertebrates/facts/sea-anemones
+                # source : https://www.techno-science.net/fr/definitions/anemone-de-mer
+                - { x: 928, y: 595, r: 26, libelle: 'La petite anémone rouge est devenue verte',
+                    anecdote: 'Au menu des anémones : de petits poissons, des crevettes et du plancton.' }
+                # source : https://www.nationalgeographic.com/animals/invertebrates/facts/sea-anemones
+                - { x: 424, y: 541, r: 24, libelle: 'Le cœur orange d''une anémone est devenu bleu',
+                    anecdote: 'Sa bouche est là, au milieu de la couronne : les tentacules y poussent le repas.' }
+                # source : https://www.nationalgeographic.com/animals/invertebrates/facts/sea-anemones
+                - { x: 215, y: 459, r: 30, libelle: 'Le centre rouge de l''anémone penchée est devenu jaune',
+                    anecdote: 'Les plus petites anémones mesurent à peine plus d''un centimètre, les plus grandes presque deux mètres de large.' }
+                # source : https://en.wikipedia.org/wiki/Granny_(sea_anemone)
+                - { x: 454, y: 726, r: 30, libelle: 'Un anneau bleu entoure le pied de l''anémone rayée',
+                    anecdote: 'Au printemps 1857, la célèbre anémone « Granny » a eu 240 petits en une seule nuit.' }
+            # source : https://commons.wikimedia.org/wiki/File:Le_monde_de_la_mer_(Pl._XXX)_(8202745861).jpg
+            - id: goelands
+              titre: 'Goélands sur la grève'
+              niveau: difficile
+              image: '@image:goelands-original'
+              imageModifiee: '@image:goelands-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une gravure en couleurs : une dizaine de goélands blancs et gris sur une plage de sable et de pierres, près d''une barque échouée, avec sa voile orange repliée.'
+              credit: 'Alfred Frédol (dessin de P. Lackerbauer), « Le Monde de la mer », 1866, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum'
+              differences:
+                # source : https://www.scientificamerican.com/blog/tetrapod-zoology/your-awesome-neighbourhood-herring-gull-and-its-many-cousins/
+                - { x: 728, y: 39, r: 25, libelle: 'Un fanion rouge flotte en haut du mât',
+                    anecdote: 'As-tu déjà vu un goéland piétiner l''herbe ? Il fait remonter les vers de terre.' }
+                # source : https://audubon.org/news/why-do-gulls-have-red-spot-their-bills
+                - { x: 803, y: 369, r: 26, libelle: 'Une pièce bleue est cousue sur la voile',
+                    anecdote: 'Niko Tinbergen a longuement observé les goélands. Ses recherches sur le comportement des animaux lui ont valu un prix Nobel en 1973.' }
+                # source : https://sora.unm.edu/sites/default/files/journals/wilson/v087n01/p0060-p0064.pdf
+                - { x: 836, y: 543, r: 30, libelle: 'Une pierre a disparu devant la barque',
+                    anecdote: 'Pour casser un coquillage trop dur, le goéland argenté s''envole et le laisse tomber.' }
+                # source : https://audubon.org/news/what-happens-when-seabirds-drink-saltwater
+                - { x: 170, y: 584, r: 25, libelle: 'Une petite pierre a disparu sur le sable',
+                    anecdote: 'Les goélands peuvent boire de l''eau de mer : des glandes, au-dessus de leurs yeux, retirent le sel de leur sang.' }
+                # source : https://audubon.org/news/what-happens-when-seabirds-drink-saltwater
+                - { x: 587, y: 476, r: 23, libelle: 'La pierre brune est devenue bleue',
+                    anecdote: 'Le sel en trop ressort par les narines et coule le long du bec : si tu vois un goéland avec la goutte au nez, il n''est pas enrhumé.' }
+                # source : https://audubon.org/news/why-do-gulls-have-red-spot-their-bills
+                - { x: 737, y: 573, r: 17, libelle: 'Un goéland a le bec bleu',
+                    anecdote: 'Le goéland argenté adulte a une tache rouge sur le bec. Le poussin tape dessus pour demander à manger.' }
+                # source : https://wildlifetrusts.org/node/186
+                - { x: 66, y: 537, r: 15, libelle: 'Un goéland a le bec rouge',
+                    anecdote: 'Un poussin de goéland argenté picore tout ce qui est long, jaune, avec une tache rouge, même si ce n''est pas un bec !' }
+            # source : https://commons.wikimedia.org/wiki/File:Eugen_von_Ransonnet-Villez_%E2%80%94_Underwater_oil_painting.jpg
+            - id: huile
+              titre: 'Peint sous la mer'
+              niveau: difficile
+              image: '@image:huile-original'
+              imageModifiee: '@image:huile-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une peinture à l''huile du fond de la mer : de gros rochers couverts de coraux, un fond de sable clair, quelques coquillages et des poissons dans l''eau verte.'
+              credit: 'Eugen von Ransonnet, XIXe siècle, domaine public, via Wikimedia Commons ; image recadrée, différences ajoutées par Navinum'
+              differences:
+                # source : https://en.wikipedia.org/wiki/Moorish_idol
+                - { x: 840, y: 309, r: 27, libelle: 'Les rayures blanches du poisson sont devenues jaunes',
+                    anecdote: 'Il ressemble au zancle, dont le nom vient d''un mot grec qui veut dire « faucille », à cause de sa longue nageoire recourbée.' }
+                # source : https://www.sundaytimes.lk/111009/FunDay/fut_08.html
+                - { x: 746, y: 578, r: 16, libelle: 'Un petit poisson noir a disparu',
+                    anecdote: 'Pour descendre et rester au fond pendant qu''il dessinait, le peintre s''aidait de six boulets de canon.' }
+                # source : https://www.oceano.org/wp-content/uploads/2022/03/105_Ransonnet_Jovanovic-Kruspel_EN.pdf
+                - { x: 342, y: 384, r: 16, libelle: 'Un coquillage blanc a disparu devant le rocher sombre',
+                    anecdote: 'Ce tableau est tiré de dessins faits sous l''eau, à Ceylan, en 1864 et 1865.' }
+                # source : https://atlasobscura.com/articles/underwater-illustrations
+                - { x: 494, y: 638, r: 25, libelle: 'Le corail vert est devenu rose',
+                    anecdote: 'Le peintre dessinait sous la mer avec des crayons de couleur. Ses dessins ont ensuite été imprimés dans un livre.' }
+                # source : https://en.wikipedia.org/wiki/Eugen_von_Ransonnet-Villez
+                - { x: 368, y: 602, r: 26, libelle: 'Le corail pâle est devenu bleu',
+                    anecdote: 'Eugen von Ransonnet est le premier artiste connu à avoir dessiné sous l''eau.' }
+                # source : https://publicdomainreview.org/collection/underwater-landscapes-of-eugen-von-ransonnet-villez/
+                - { x: 809, y: 732, r: 17, libelle: 'Un petit animal rouge a disparu du sable',
+                    anecdote: 'L''île de Ceylan, où le peintre a plongé, s''appelle aujourd''hui le Sri Lanka.' }
+                # source : https://chesapeakebay.net/discover/field-guide/entry/bay-scallop
+                - { x: 908, y: 588, r: 22, libelle: 'Un coquillage est devenu violet',
+                    anecdote: 'Il y a des coquillages qui te regardent : le pétoncle de baie a 30 à 40 yeux bleus au bord de sa coquille.' }

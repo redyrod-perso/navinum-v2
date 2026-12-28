@@ -915,7 +915,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
   Deux scènes de plus (#409), des tableaux du domaine public retouchés par `outils/retouches.py`, sont dans le jeu de données
-  `passion-cuisine` (`JeuPassionCuisineTest` compare leurs pixels hors des zones). Les deux images d'une scène sont des champs
+  `passion-cuisine`, et six dans `passion-faune-marine` (#738) (`JeuPassionTestCase`, commun aux jeux « passion », compare leurs
+  pixels hors des zones). Les deux images d'une scène sont des champs
   `navinum-media` (1.12.1, #631) : médiathèque, ou fichier du dossier du jeu.
 - **Éditeur des scènes et des zones dans l'admin (1.7.0, #412)** : onglet « Éditeur du jeu » de la configuration
   (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
