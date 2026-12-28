@@ -2,7 +2,7 @@
   "id": "paris",
   "titre": "Paris, juillet 1880",
   "enPreparation": true,
-  "description": "Grande scène « Paris, juillet 1880 » (#749), première version (#750) : la ville d'aujourd'hui d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Seine et ses deux bras, les quais bas des quatre pontons, les ponts, le Champ-de-Mars rendu au sable (outils/ign/paris/1880.json, d'après un plan de 1880 et le guide Baedeker de 1881). Encore à venir : bâti et ponts de 1880, monuments, rues, bateau, vie, missions. Trois niveaux prévus, chacun avec son départ : outils/ign/paris/niveaux.json ; en attendant (#760), `depart` est celui du premier. Même forme que nantes/plan.json.",
+  "description": "Grande scène « Paris, juillet 1880 » (#749), première version (#750) : la ville d'aujourd'hui d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Seine et ses deux bras, les quais bas des quatre pontons, les ponts, le Champ-de-Mars rendu au sable (outils/ign/paris/1880.json, d'après un plan de 1880 et le guide Baedeker de 1881). Bâti et ponts de 1880 (#751), Notre-Dame (#752). Encore à venir : les autres monuments, rues, bateau, vie, missions. Trois niveaux prévus, chacun avec son départ : outils/ign/paris/niveaux.json ; en attendant (#760), `depart` est celui du premier. Même forme que nantes/plan.json.",
   "texte": "Paris, le 13 juillet 1880, en fin d'après-midi. Ton personnage est sur le Pont Neuf, à la pointe de l'île de la Cité. La Seine passe des deux côtés de l'île ; à l'autre bout de l'île se trouve la cathédrale Notre-Dame.",
   "quartiers": [
     {"id": "q1", "nom": "L'île de la Cité", "modele": "modeles/paris-q1.glb", "allege": "modeles/paris-q1-allege.glb", "terrain": "terrains/paris-q1.bin", "polygone": [[-760, -560], [-560, -500], [-330, -430], [-160, -365], [-20, -310], [130, -235], [230, -150], [300, -85], [2450, 1000], [2450, 2600], [-760, 2600]]},
@@ -10,6 +10,7 @@
     {"id": "q3", "nom": "Les Tuileries", "modele": "modeles/paris-q3.glb", "allege": "modeles/paris-q3-allege.glb", "terrain": "terrains/paris-q3.bin", "niveaux": ["explorateur"], "polygone": [[-2700, -3000], [-760, -3000], [-760, 2600], [-2700, 2600]]},
     {"id": "q4", "nom": "Le Champ-de-Mars", "modele": "modeles/paris-q4.glb", "allege": "modeles/paris-q4-allege.glb", "terrain": "terrains/paris-q4.bin", "niveaux": ["explorateur"], "polygone": [[-6300, -3000], [-2700, -3000], [-2700, 2600], [-6300, 2600]]}
   ],
+  "lointain": "modeles/paris-lointain.glb",
   "vue": 7,
   "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
   "couleurs": {"ciel": [158, 204, 237], "eau": [104, 120, 102], "eauPropre": true, "refletEau": [222, 220, 206], "barriere": [178, 74, 58]},

@@ -344,6 +344,14 @@ Avec la ville de 1880 (#751) :
 - **`remplacer` et les monuments** : l'IGN date un vieux bâtiment de ses derniers travaux (Louvre : 1993, tribunal de commerce : 2003). Listez-les dans
   `garder.points`, sinon ils sont rabotés.
 
+Avec Notre-Dame (#752) :
+
+- **Une cathédrale en deux matières** (`monuments/notre_dame.py`) : roses, meneaux et balustrades en géométrie, sans texture à eux. Une rose de 13 m coûte
+  environ 270 triangles et reste nette de près ; Saint-André, à Bordeaux, a neuf matières, donc plus d'appels de rendu.
+- **Patine sans toucher au dessin** : un atelier enveloppe (`Usee`) teinte chaque sommet au passage. Les fonctions de `gothique.py` et `formes.py` servent telles quelles.
+- **Hauteurs relevées sur une photo de face** : prenez une hauteur publiée (tours, 69 m) comme échelle, puis lisez chaque étage en pixels.
+- **Compter les triangles par fonction** avant de rendre : l'essentiel est toujours dans ce qui se répète (statues, colonnes, fenêtres).
+
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
 partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.

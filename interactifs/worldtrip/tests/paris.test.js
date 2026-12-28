@@ -168,6 +168,73 @@ test('les ponts de 1880 : arches, matière, et décor où l\'on ne va pas', { sk
     for (const p of retouches.ponts) assert.ok(p.provisoire && p.sources.length && /plausible|à confirmer/.test(p.raison), p.id);
 });
 
+test('Notre-Dame (#752) : 28 rois en rang, 96 m sous le coq, version allégée de même étendue, chaque pied de mur arrête le personnage', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import math, villes
+villes.choisir('paris')
+import terrain, notre_dame
+d, _ = terrain.charger()
+m = next(m for m in d['monuments'] if m['id'] == 'notre-dame')
+emprises = [b['emprise'] for b in d['batiments'] if b.get('monument') == m['id']]
+rois = []
+vraie = notre_dame.Plan.statue
+def compter(c, u, v, y, haut, du, dv, couleur=None, roi=False, cotes=4):
+    if roi:
+        rois.append([v, y, haut])
+    return vraie(c, u, v, y, haut, du, dv, couleur, roi, cotes)
+notre_dame.Plan.statue = compter
+class Atelier:
+    def __init__(s, detail):
+        s.monument, s.detail, s.triangles, s.matieres, s.pts, s.fautes = m, detail, 0, set(), [], 0
+    def rgb(s, h, f=1):
+        return tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+    def sol(s, x, z):
+        return max(terrain.altitude(d['relief'], x, z), 1.2)
+    def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
+        s.matieres.add(matiere)
+        s.pts += sommets
+        for k, face in enumerate(faces):
+            s.triangles += len(face) - 2
+            s.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+            s.fautes += isinstance(couleur, list) and (len(couleur) != len(sommets) or any(not 0 <= v <= 1 for c in couleur for v in c))
+            s.fautes += matiere != 'couleurs' and s.detail and (not uvs or len(uvs[k]) != len(face))
+res = {}
+for nom, detail in (('pres', True), ('loin', False)):
+    a = Atelier(detail)
+    notre_dame.construire(a)
+    sol = a.sol(24, 14)
+    proche = lambda x, z: any(terrain.dans(x + i, z + j, e) for e in emprises for i in (-.4, 0, .4) for j in (-.4, 0, .4))
+    res[nom] = dict(triangles=a.triangles, fautes=a.fautes, inconnues=sorted(a.matieres - set(notre_dame.TEXTURES) - {'couleurs'}), sol=sol,
+        boite=[[min(p[i] for p in a.pts), max(p[i] for p in a.pts)] for i in range(3)], hors=[p for p in a.pts if p[1] < sol + 1.6 and not proche(p[0], p[2])][:3])
+print(json.dumps(dict(res, rois=rois)))`);
+    assert.equal(r.rois.length, 28, 'une question de mission demande de regarder les 28 rois');
+    const places = r.rois.map(([v]) => v).sort((a, b) => a - b);
+    for (let k = 1; k < 28; k += 1) assert.ok(Math.abs(places[k] - places[k - 1] - (places[27] - places[0]) / 27) < 0.01, 'écarts égaux');
+    for (const [, y, haut] of r.rois) assert.ok(y > 16 && y + haut < 21.4 && haut > 3, `roi de ${haut} m à ${y} m`);
+    for (const [nom, plafond] of [['pres', 20000], ['loin', 1500]]) {
+        assert.equal(r[nom].fautes, 0, nom);
+        assert.deepEqual(r[nom].inconnues, [], nom);
+        assert.ok(r[nom].triangles < plafond, `${nom} : ${r[nom].triangles} triangles`);
+        assert.deepEqual(r[nom].hors, [], `${nom} : pied de mur hors des obstacles, on marcherait dedans`);
+    }
+    assert.ok(Math.abs(r.pres.boite[1][1] - r.pres.sol - 96) < 1, `${r.pres.boite[1][1] - r.pres.sol} m`);
+    r.pres.boite.forEach((bornes, axe) => bornes.forEach((v, k) => assert.ok(Math.abs(v - r.loin.boite[axe][k]) < 0.6, `axe ${axe} : ${v} puis ${r.loin.boite[axe][k]}`)));
+    assert.equal(plan.lointain, 'modeles/paris-lointain.glb');
+});
+
+test('parvis de 1880 (#752) : vide jusqu\'à la Seine au sud, sans statue de Charlemagne (1882) ni construction d\'aujourd\'hui sur le quai', { skip: absent }, () => {
+    const parvis = [[-60, -20], [15, 14], [2, 44], [-20, 60], [-70, 28]];
+    for (const b of ville.batiments) assert.ok(!dansPolygone(...centreDe(b.emprise), parvis), `bâtiment sur le parvis en ${centreDe(b.emprise)}`);
+    assert.ok(!ville.batiments.some((b) => dansPolygone(64, 106, b.emprise)));
+    assert.ok(!retouches.monuments.some((m) => /charlemagne/i.test(m.id)));
+    const vus = promenade(ile);
+    for (const id of ['parvis-marche', 'hotel-dieu', 'notre-dame', 'notre-dame-tour']) {
+        const e = plan.emplacements.find((p) => p.id === id);
+        assert.ok(pres(vus, e.x, e.z), id);
+    }
+    for (const m of retouches.monuments) for (const s of m.sources) assert.ok(retouches.sources[s], `${m.id} : ${s}`);
+});
+
 test('immeubles_zinc.py : les bandes de la façade se suivent, un étage de plus ou de moins', { skip: absent }, () => {
     const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/'))})
 sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})

@@ -6,7 +6,8 @@
 - La Seine et ses deux bras, l'île de la Cité, les ponts, les quais bas des pontons, les rives et le décor léger : données de
   outils/ign/paris/1880.json (`iles`, `rives`, `ponts`, `ports`, `terres`) et `decor` de quartiers.json, avec leurs sources.
 - Bâti et ponts de 1880 (#751) : mêmes données (`retirer`, `remplacer`, `ponts`, `horizon`) ; façades et toits : immeubles_zinc.py.
-- Rien de propre à la ville n'est encore dessiné ici : monuments (#752 à #755), bateau (#756), vie (#757),
+- Notre-Dame (#752) : monuments/notre_dame.py, appelé par ville.py.
+- Rien de propre à la ville n'est encore dessiné ici : autres monuments (#753 à #755), bateau (#756), vie (#757),
   Champ-de-Mars et Trocadéro (#758).
 """
 import os
