@@ -34,7 +34,7 @@ export const DUREE_TITRE = 4000;
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
- * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, lou, ferme(texte),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), marcher(position), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
@@ -188,6 +188,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const lou = bulleLou({ ancre: boutonLou, obstacles: elementsPoses, quitter: () => zone.focus({ preventScroll: true }) });
     const conseil = bulleConseil({
         cibles: {
+            boussole: { halos: [bandeau], ancre: bandeau, cotes: ['dessous'] },
             personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
@@ -361,6 +362,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         objectif: aFaire.montrer,
         distance: aFaire.distance,
         nouvelObjectif: aFaire.annoncer,
+        /** À chaque image, la position du joueur : le bloc « À faire » se replie quand il marche (#766). */
+        marcher: aFaire.marcher,
         /**
          * Liste de l'équipe : `membres` = [{ nom, initiale, couleur, moi, leader, statut, avatar }]
          * (src/logique/equipe.js) ; vide : cachée (voyage seul).

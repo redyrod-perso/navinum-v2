@@ -181,5 +181,5 @@ test('branchements : une seule source, l’objectif courant ; annoncé une fois 
     assert.equal(main.match(/nouvelObjectif\(/g).length, 1);
     assert.match(main, /direCompagnon\(parole\.situation,.*spontanee: true, cadence: false/);
     assert.ok(!/annoncer\([^)]*consigne/.test(main), 'la consigne n’est plus annoncée à part');
-    assert.match(lire('../src/styles.css'), /\.wt-jeu--reduit \.wt-mission--nouveau \.wt-mission__pastille \{ animation: none; \}/);
+    assert.match(lire('../src/styles.css'), /\.wt-jeu--reduit \.wt-mission--nouveau \{ animation: none; \}/);
 });

@@ -5,6 +5,7 @@
  */
 import { el } from '../affichage/dom.js';
 import { placerConseil } from '../logique/conseils.js';
+import { teteCompagnon } from './compagnon.js';
 
 /** Temps entre deux placements (ms) : l'élément visé peut changer de taille ou de place (nom plus long, écran tourné). */
 const PLACEMENT = 250;
@@ -13,7 +14,8 @@ const HALO = 'wt-halo';
 /**
  * `cibles` : moment → { halos: [éléments], ancre, cotes } ; `obstacles()` : éléments à ne pas recouvrir ; `actions` :
  * { compris(moment), couper(moment), quitter() } (quitter : le focus était dans la bulle qui part). Rend
- * { noeud, annonce, montrer(conseil) } ; `conseil` : { cle, moment, contenu() } ou null.
+ * { noeud, annonce, montrer(conseil) } ; `conseil` : { cle, moment, contenu(), tete (dit par le compagnon : sa tête, son trait), suite
+ * (phrase ajoutée au texte réglé, ou '') } ou null.
  */
 export function bulleConseil({ cibles, obstacles, actions }) {
     const texte = el('div', { class: 'wt-conseil__texte' });
@@ -63,7 +65,9 @@ export function bulleConseil({ cibles, obstacles, actions }) {
                 noeud.hidden = !conseil;
                 if (focus) actions.quitter();
                 if (!conseil) return;
-                texte.replaceChildren(conseil.contenu());
+                noeud.classList.toggle('wt-conseil--compagnon', Boolean(conseil.tete));
+                noeud.dataset.moment = conseil.moment;
+                texte.replaceChildren(...(conseil.tete ? [teteCompagnon()] : []), conseil.contenu(), ...(conseil.suite ? [el('p', {}, conseil.suite)] : []));
                 annonce.textContent = `Conseil : ${[...texte.childNodes].map((n) => n.textContent).join(' ')}`;
                 for (const halo of cibles[conseil.moment].halos) halo.classList.add(HALO);
                 place = 0;

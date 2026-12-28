@@ -140,7 +140,7 @@ const jeu = {
     /** Tutoriel (#581) : { actif, ecrans, bulles } de la configuration (src/logique/tutoriel.js). */
     tutoriel: lireTutoriel(null),
     /** Bulles de la première fois (#582) : leur suivi, et le nom du premier objet ramassé tant que sa bulle n'est pas vue. */
-    conseils: { suivi: suiviConseils(), objet: null },
+    conseils: { suivi: suiviConseils(), objet: null, /** La présentation de la boussole est à l'écran. */ boussole: false },
     /** Bulle de direction pendant la super course (#675, src/logique/direction.js). */
     direction: suiviDirection(),
     /**
@@ -1043,10 +1043,14 @@ function couperConseils(moment) {
 function majConseil(proche, libre) {
     const { suivi, objet } = jeu.conseils;
     const mission = jeu.missions.enCours?.etape === 0 ? missionEnCours() : null;
+    const cible = jeu.monde.tour ? null : jeu.objectif?.cible;
     const candidats = jeu.options.conseils === false ? [] : [
         objet ? { moment: 'objet', variables: { objet } } : null,
         proche?.type === 'pnj' ? { moment: 'personnage', variables: { personnage: proche.donnees.nom } } : null,
         mission ? { moment: 'mission', variables: { mission: mission.titre } } : null,
+        // La boussole du bloc « À faire » (#766), après le bonjour du compagnon et jusqu'à ce que le joueur arrive ; vue, elle laisse la place à la
+        // règle des monuments
+        !suivi.connait('boussole') && cible && distance(jeu.monde.etat, cible) > PORTEE && (jeu.conseils.boussole || !jeu.ecran.bulle?.visible) ? { moment: 'boussole' } : null,
     ].filter((c) => c && texteConseil(c.moment));
     // La règle des monuments (#685) : seulement s'il n'y a rien de plus pressé à dire
     const monument = jeu.objectif?.type === 'monument' ? jeu.monument?.monument : null;
@@ -1055,10 +1059,14 @@ function majConseil(proche, libre) {
     }
     const { montrer, finis } = suivi.pas({ candidats, libre, maintenant: performance.now() });
     finis.forEach(retenirConseil);
+    jeu.conseils.boussole = montrer?.moment === 'boussole' || (jeu.conseils.boussole && !libre);
     jeu.ecran.conseil(montrer && {
         moment: montrer.moment,
         cle: JSON.stringify(montrer),
         contenu: () => api.texte.rendre(texteConseil(montrer.moment), { variables: montrer.variables }),
+        // La boussole est présentée par le compagnon (#766), s'il est là
+        tete: montrer.moment === 'boussole' && Boolean(jeu.monde.compagnon),
+        suite: montrer.moment === 'boussole' && enGroupe() ? 'Ce que l’un trouve compte pour toute l’équipe.' : '',
     });
     return Boolean(montrer);
 }
@@ -1335,6 +1343,7 @@ function etatDeLaCarte() {
         // Embarcadères et repères : toujours connus ; lieux du voyage rapide : découverts ou à découvrir
         lieux: jeu.carte.nommes.map((l) => ({ ...l, decouvert: l.type !== 'lieu' || decouverts.includes(l.id) })),
         coequipiers: pastillesCoequipiers(coequipiersVus()),
+        moi: enGroupe() ? membres().find((m) => m.moi) ?? null : null,
         but: cible ? { x: cible.x, z: cible.z } : null,
         fermes: q.fermes.map((f) => q.quartiers.find((x) => x.id === f.id)).filter(Boolean),
     };
@@ -1641,6 +1650,7 @@ function miseAJourInterface() {
     // Carte (#492) : plaques de rue, lieux découverts en passant (leur annonce l'emporte sur celle des plaques), mini-carte
     placerPlaques(etat);
     majObjectif(q);
+    jeu.ecran.marcher(etat);
     if (jeu.carte) {
         decouvrirAutour();
         jeu.carte.mini.poser(etatDeLaCarte());

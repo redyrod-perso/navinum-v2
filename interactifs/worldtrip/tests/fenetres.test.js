@@ -22,7 +22,7 @@ const regles = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(([, s, d]) => [s.
 test('aucune fenêtre sans fond ni bordure : seule la séquence du photographe, plein écran, les retire', () => {
     const commune = regles.find(([s]) => s === '.wt-panneau')[1];
     assert.match(commune, /background: var\(--nv-fond\)/);
-    assert.match(commune, /border: 2px solid var\(--nv-or\)/);
+    assert.match(commune, /border: var\(--wt-bordure\) solid var\(--nv-or\)/);
     assert.match(commune, /border-radius: var\(--nv-rayon-grand\)/);
     const nues = regles.filter(([, d]) => /(background|border)(-color)?: *(none|0|transparent)/.test(d)).map(([s]) => s);
     assert.deepEqual(nues, ['.wt-panneau--sequence']);

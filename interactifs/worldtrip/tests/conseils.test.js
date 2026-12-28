@@ -126,7 +126,7 @@ test('schéma : textes nettoyés par le serveur, assez courts, avec les mots var
             assert.equal(champ.format, 'navinum-texte');
             assert.equal(champ.maxLength, BORNES_TUTORIEL.bulle);
             assert.ok(champ.default.replace(/<[^>]*>/g, '').length <= BORNES_TUTORIEL.bulle);
-            assert.deepEqual(Object.keys(champ['x-navinum'].variables), [moment]);
+            assert.deepEqual(Object.keys(champ['x-navinum']?.variables ?? {}), moment === 'boussole' ? [] : [moment]);
         }
     }
 });

@@ -1070,7 +1070,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Boutons du jeu** (« Lou », « Carnet », « Sons du jeu », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
 - **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, puis la capsule, boutons en colonne à
-  droite ; téléphone en paysage, une seule ligne (« À faire », capsule, boutons), la capsule dessous sur un petit écran ; les
+  droite ; téléphone en paysage, « À faire » à gauche, à droite les boutons, la capsule dessous, puis l'équipe (#766) ; les
   boutons de zoom au bord droit, au-dessus du joystick ; ordinateur,
   capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
@@ -1519,6 +1519,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   avis.js         cartes d'avis à l'écran, une à la fois (#685)
+  repli.js        repli du bloc « À faire » quand le joueur marche (#766)
   objectif.js     objectif courant (#690) : ligne « À faire », prochaine mission conseillée ; monument le plus proche, textes du carnet (#685)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
@@ -1555,7 +1556,7 @@ src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un ch
 src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), gestes, verre dépoli
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (ligne « À faire », #690), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (bloc « À faire » et sa boussole, #690, #766), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets), missions (mission confiée, étape,
                   réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle), bulle-lou (bulle du bouton de Lou, #709)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
@@ -1726,7 +1727,8 @@ pas où étaient les autres.
   lecteurs d'écran : la liste « Voyage rapide » en tient lieu.
 - **Coéquipiers** : une pastille à la couleur de leur rang (`--nv-joueur-<n>`) avec leur initiale
   (`pastillesCoequipiers()`), sur la mini-carte (ramenée au bord, en pointillé, s'il est hors du cadre :
-  `pastilleDansCadre()`) et sur la carte agrandie, qui suit leurs déplacements chaque seconde. La mienne reste la flèche.
+  `pastilleDansCadre()`) et sur la carte agrandie, qui suit leurs déplacements chaque seconde. La mienne reste la flèche en jouant seul ; à plusieurs, une
+  pastille à ma couleur, avec un bec du côté où je regarde (#766). Noms écrits dessous sur la carte agrandie (« Toi » pour moi).
 - **« Aller près de <joueur> »** : section « Équipe » de la carte agrandie, un bouton par coéquipier de la destination.
   Arrivée (`pointPres()`, `src/logique/equipe.js`) : derrière lui, sinon à sa droite, à sa gauche, devant, à 1,5 m,
   atteinte **en marchant depuis lui** (`avancer()` ne traverse aucun obstacle) : jamais dans l'eau (obstacle de mer),
@@ -2498,6 +2500,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 
 | Moment (`tutoriel.bulles`) | Quand | Halo | Part aussi quand |
 |---|---|---|---|
+| `boussole` (#766) | à l'arrivée, après le bonjour de Lou, un objectif a un endroit où aller | bloc « À faire » | on arrive à l'endroit |
 | `personnage` | un habitant est à portée | bouton d'action | on parle à un habitant |
 | `mission` | une mission est en cours, à sa première étape | mission et barre de progression | la première étape est réussie |
 | `objet` | un objet vient d'entrer dans le carnet | bouton « Carnet » | on ouvre le carnet |
@@ -2515,7 +2518,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
   proche, sans flèche. La bulle de la mission est sous la mission, pas au-dessus de la barre : entre la mini-carte et le joystick d'un
   téléphone, elle n'y tient pas.
 - **Configuration** : onglet « Tutoriel », « Bulles dans le jeu ». Par bulle : la montrer ou non, un texte tactile, un texte clavier
-  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, `{monument}`, un par bulle. Tutoriel décoché : pas de bulle.
+  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, `{monument}`, un par bulle (aucun pour `boussole`). Tutoriel décoché : pas de bulle.
 - **Accessibilité** : texte annoncé sans couper les autres annonces ; Maj + Tab y mène depuis la scène ; halo fixe en mouvements réduits.
 - **Durée de lecture** du tutoriel (nombre de mots, 200 par minute) : environ 30 s seul, 45 s à plusieurs.
 - **Code** : `src/logique/conseils.js` (pur), `src/ecrans/conseil.js`, `majConseil()` et `revoirTutoriel()` dans `main.js`. **Tests** :
@@ -3110,7 +3113,7 @@ Le joueur sait à tout moment quoi faire et où, seul ou à plusieurs, avec ou s
   prochaine mission conseillée (ordre de la configuration, quartiers fermés en dernier), les monuments restants, le niveau suivant, la
   destination suivante. Il conseille : parler à un autre personnage le change. Il ne donne ni une réponse, ni un objet que la consigne tait.
 - **Ligne** (`src/ecrans/a-faire.js`) : remplace le bandeau de mission, la ligne des monuments et « demi-tour ». Verbe, qui ou quoi, lieu de la
-  carte le plus proche (150 m au plus), distance et flèche ; deux lignes de texte au plus (`LIGNE_MAX`, 50 caractères, mesuré en 360 × 740).
+  carte le plus proche (150 m au plus), distance et flèche (`LIGNE_MAX`, 50 caractères). Présentation : une boussole depuis #766.
   Dépliée : la mission en liste, « Lou, montre-moi », « Voir sur la carte ». Autre objectif : courte animation et une seule annonce.
 - **Repères** : un seul principal, sur la scène et sur les cartes ; les autres « ! » restent, plus discrets.
 - **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers la cible (« c'est à gauche », vu de la caméra). Il
@@ -3173,7 +3176,7 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 7. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
    (#712). Ne pas écrire « reviens me voir » si la suite se passe ici. `npm test` vérifie qu'aucune mission ne fait toucher deux fois de suite
    le même personnage ou objet sans avoir à bouger.
-8. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360, une fois en prenant
+8. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
 ### Lou sait ce qui est fait (#708)
@@ -3933,3 +3936,26 @@ Retour d'un essai à deux (28/12, un iPhone et un Android).
 - **Tutoriel** : texte « Pincer : zoomer » et trois captures refaites sans les boutons. Une exposition dont la configuration est enregistrée garde son texte.
 - **Tests** : `tests/telephone.test.js`, `tests/voix-hud.test.js`, `tests/bulle-lou.test.js`, `tests/lou-equipe.test.js`, `tests/camera.test.js`. Manifeste
   **0.128.1**. Ressources, socle et librairie : rien.
+
+## La boussole du bloc « À faire », une couleur par joueur, une seule bordure (#766)
+
+Essai réel à deux (28/12) : le bloc « À faire » donne la mission, la direction et la distance, et le porteur l'a compris trop tard. Maquette
+validée le 28/12.
+
+- **Boussole** (`src/ecrans/a-faire.js`) : cadran de 72 px (64 en 360 px de large, 60 en paysage) dont l'aiguille montre la cible, vue de la
+  caméra ; l'action et le lieu au milieu ; la distance en grand à droite. Sans direction à donner (« ici », objectif sans endroit), le signe
+  de l'objectif (« 2/3 », « ! », icône) prend la place de l'aiguille. Aucun texte n'est coupé : les 126 lignes possibles du jeu de données tiennent (74 px
+  de haut en paysage, 108 au plus en 360 × 640).
+- **Ouvert, puis replié** (`src/logique/repli.js`) : le bloc s'ouvre à l'arrivée et à chaque nouvel objectif, une fois l'écran libre et le nom de la
+  ville parti. Il se replie dès que le joueur marche. L'étape change pendant qu'il marche (un coéquipier l'a fait avancer) : 4 s pour la
+  voir. Un toucher l'ouvre ou le replie ; ouvert ainsi en marchant, il reste jusqu'au départ suivant. Un voyage rapide n'est pas de la marche.
+- **« Suis la flèche ! »** : bulle de la première fois, `tutoriel.bulles.boussole`, dite par Lou s'il y en a une (sa tête, son trait). À plusieurs, la
+  phrase « Ce que l'un trouve compte pour toute l'équipe. » s'y ajoute. Sur un petit écran, le bloc attend qu'elle parte pour se déplier. Une exposition
+  dont la configuration est enregistrée sans cette bulle ne la montre pas : la cocher dans l'onglet « Tutoriel ».
+- **Une couleur par joueur** : pastilles des deux cartes à `--nv-joueur-N`, plus grandes, avec l'initiale ; la mienne aussi, à plusieurs.
+- **Une seule bordure** : `--wt-bordure` (3 px, `styles.css`) pour le bloc, les cartes d'avis, les fenêtres et le trait sous leur titre, les bulles et les
+  conseils. Un nouveau bloc du jeu la reprend ; les filets intérieurs restent à 1 px.
+- **Accessibilité** : `aria-expanded` suit l'ouverture, une seule annonce par objectif, le focus revient à la scène s'il était dans le bloc qui se
+  replie ; mouvements réduits : ni animation du bloc, ni rotation du chevron.
+- **Tutoriel** : les cinq captures refaites. **Tests** : `tests/repli.test.js`, `tests/a-faire.test.js`, `tests/conseils.test.js`. Manifeste **0.129.0**.
+  Ressources, socle et librairie : rien.

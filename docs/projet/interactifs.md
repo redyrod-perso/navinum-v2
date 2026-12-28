@@ -1886,7 +1886,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 24 000 octets (#700) : il reste de la place aux écrans vus. Captures et
   portraits livrés avec le jeu (`outils/portraits/`). Tests : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste 0.60.0.
   **Socle : rien.**
-- **Conseils dans le jeu (#582)** : trois bulles, la première fois seulement (premier habitant à portée, première mission, premier objet),
+- **Conseils dans le jeu (#582)** : des bulles, la première fois seulement (boussole, premier habitant à portée, première mission, premier objet, premier monument),
   réglées dans l'onglet « Tutoriel » (`tutoriel.bulles`, un texte par appareil). Jamais bloquantes ; « Plus de conseils » les coupe. Menu,
   Aide : « Revoir le tutoriel » (`api.dejaVu.effacer()`) et « Conseils dans le jeu ». Placement pur et testé
   (`src/logique/conseils.js`). Tests : `tests/conseils.test.js`. Manifeste 0.61.0. **Socle : rien.**
@@ -1898,6 +1898,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   + et − au doigt, « Distance de la caméra » dans le menu pour qui ne pince pas ; avec un compagnon, plus de ligne d'indice ni de bouton
   « Aide » : l'indice d'un coéquipier arrive par une carte, avec son coût, et reste dans la bulle de Lou. Tests :
   `tests/telephone.test.js`. Manifeste 0.128.1. **Socle : rien.**
+- **Boussole du bloc « À faire » (#766)** : grand cadran dont l'aiguille montre la cible, action, lieu et distance en grand. Le bloc s'ouvre à chaque
+  nouvel objectif, se replie dès que le joueur marche (`src/logique/repli.js`), un toucher le rouvre ; bulle « Suis la flèche ! » la première fois
+  (`tutoriel.bulles.boussole`). Joueurs à leur couleur (`--nv-joueur-N`) sur les cartes, le mien compris ; une seule bordure de 3 px
+  (`--wt-bordure`). Tests : `tests/repli.test.js`. Manifeste 0.129.0. **Socle : rien.**
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**

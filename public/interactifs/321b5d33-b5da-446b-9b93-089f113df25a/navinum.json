@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.128.1",
+  "version": "0.129.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -3418,11 +3418,11 @@
                 },
                 {
                   "x": 79,
-                  "y": 27
+                  "y": 25
                 },
                 {
                   "x": 95,
-                  "y": 27
+                  "y": 25
                 }
               ],
               "appareil": "toucher",
@@ -3467,6 +3467,11 @@
             }
           ],
           "bulles": {
+            "boussole": {
+              "active": true,
+              "toucher": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>",
+              "clavier": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>"
+            },
             "personnage": {
               "active": true,
               "toucher": "<p><strong>{personnage}</strong> veut te parler : touche ce bouton.</p>",
@@ -3539,11 +3544,11 @@
                   },
                   {
                     "x": 79,
-                    "y": 27
+                    "y": 25
                   },
                   {
                     "x": 95,
-                    "y": 27
+                    "y": 25
                   }
                 ],
                 "appareil": "toucher",
@@ -3722,6 +3727,11 @@
             "description": "Un conseil court, la première fois seulement, à côté de l'élément dont il parle. Le joueur peut les couper (« Plus de conseils », ou dans le menu).",
             "type": "object",
             "default": {
+              "boussole": {
+                "active": true,
+                "toucher": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>",
+                "clavier": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>"
+              },
               "personnage": {
                 "active": true,
                 "toucher": "<p><strong>{personnage}</strong> veut te parler : touche ce bouton.</p>",
@@ -3744,6 +3754,36 @@
               }
             },
             "properties": {
+              "boussole": {
+                "title": "À l'arrivée, première direction à suivre",
+                "type": "object",
+                "default": {
+                  "active": true,
+                  "toucher": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>",
+                  "clavier": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>"
+                },
+                "properties": {
+                  "active": {
+                    "title": "Montrer cette bulle",
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "toucher": {
+                    "title": "Texte sur écran tactile",
+                    "type": "string",
+                    "maxLength": 160,
+                    "format": "navinum-texte",
+                    "default": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>"
+                  },
+                  "clavier": {
+                    "title": "Texte au clavier et à la souris",
+                    "type": "string",
+                    "maxLength": 160,
+                    "format": "navinum-texte",
+                    "default": "<p><strong>Suis la flèche !</strong></p><p>Elle montre où aller. Le nombre dit à combien de mètres.</p>"
+                  }
+                }
+              },
               "personnage": {
                 "title": "Premier personnage à portée",
                 "type": "object",
