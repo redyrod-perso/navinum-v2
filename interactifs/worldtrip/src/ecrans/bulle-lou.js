@@ -1,6 +1,6 @@
 /*
  * Bulle du bouton de Lou (#709) : une petite fenêtre posée près du bouton, sans couper le jeu. En haut ce que dit Lou, « Arrête-toi »
- * tant qu'elle montre le chemin, puis les lieux proches (en choisir un y mène) et, pendant une question, « Un indice ». Sans compagnon, le
+ * tant qu'elle montre le chemin, les indices déjà pris par l'équipe (#765), puis les lieux proches (en choisir un y mène) et, pendant une question, « Un indice ». Sans compagnon, le
  * même bouton n'ouvre que la liste. Elle se ferme en touchant ailleurs, avec Échap ou en rappuyant ; le guide, lui, continue. Ce
  * qu'elle propose : main.js.
  */
@@ -26,6 +26,12 @@ export function bulleLou({ ancre, obstacles, quitter }) {
     ancre.setAttribute('aria-expanded', 'false');
     ancre.setAttribute('aria-controls', 'wt-lou');
     let lignes = [];
+    let notes = [];
+    /** Rien à portée : on le dit ; la liste reste si elle a des indices. */
+    const majListe = () => {
+        liste.hidden = lignes.length + notes.length === 0;
+        vide.hidden = lignes.length > 0;
+    };
     let derniere = 0;
 
     const dehors = (e) => { if (!noeud.contains(e.target) && !ancre.contains(e.target)) fermer(); };
@@ -69,9 +75,10 @@ export function bulleLou({ ancre, obstacles, quitter }) {
         get ouverte() { return !noeud.hidden; },
         /**
          * `titre` : dit tant que Lou ne parle pas ; `lieux` : [{ id, nom, mention, distance, aller() }], du plus proche au plus loin ;
-         * `arreter()` ; `indice` : { texte, detail, demander() } ou null.
+         * `arreter()` ; `indice` : { texte, detail, demander() } ou null ;
+         * `notes` : indices déjà obtenus à cette étape (textes), en tête de la liste, qui défile.
          */
-        ouvrir({ titre, lieux, arreter, indice: aide }) {
+        ouvrir({ titre, lieux, arreter, indice: aide, notes: textes = [] }) {
             parole.textContent = titre;
             noeud.setAttribute('aria-label', titre);
             arret.hidden = true; // suivre() le montre si Lou guide
@@ -82,9 +89,10 @@ export function bulleLou({ ancre, obstacles, quitter }) {
                     el('span', {}, l.nom, l.mention ? el('span', { class: 'wt-lou__mission nv-petit' }, ` · ${l.mention}`) : null), metres);
                 return { id: l.id, bouton, metres, noeud: el('li', {}, bouton) };
             });
-            liste.replaceChildren(...lignes.map((l) => l.noeud));
-            liste.hidden = lignes.length === 0;
-            vide.hidden = lignes.length > 0;
+            notes = textes.map((t) => el('li', { class: 'wt-lou__note' }, t));
+            liste.replaceChildren(...notes, ...lignes.map((l) => l.noeud));
+            liste.setAttribute('aria-label', notes.length ? 'Indices et lieux proches' : 'Lieux proches');
+            majListe();
             indice.hidden = !aide;
             if (aide) {
                 indice.replaceChildren(el('span', {}, aide.texte), el('span', { class: 'wt-lou__metres' }, aide.detail));
@@ -115,8 +123,7 @@ export function bulleLou({ ancre, obstacles, quitter }) {
             const partis = lignes.filter((l) => !distances.has(l.id));
             lignes = lignes.filter((l) => distances.has(l.id));
             for (const ligne of partis) retirer(ligne.bouton, () => ligne.noeud.remove());
-            liste.hidden = lignes.length === 0;
-            vide.hidden = lignes.length > 0;
+            majListe();
             placer();
         },
         focus() { premier()?.focus(); },

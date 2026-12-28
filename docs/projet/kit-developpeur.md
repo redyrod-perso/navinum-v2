@@ -3058,6 +3058,8 @@ hauteur manque le plus.
   partie qui défile (Archives oubliées, #622).
 - **La page ne défile jamais pendant une partie** :
   - hauteur en `100dvh` (et non `100vh`, faussé par la barre d'adresse des téléphones) ;
+  - écran de jeu en `position: fixed`, comme l'en-tête commun, et `window.scrollTo(0, 0)` à l'entrée : Safari (iPhone) peut garder le défilement de
+    l'écran d'avant, et le haut du jeu passe alors sous l'en-tête (WorldTrip, #765) ;
   - le plateau se dimensionne sur la place restante.
 - **Masquer les blocs secondaires sur petit écran**, pour ne garder que l'essentiel : règles détaillées, rappel des
   commandes clavier, record, libellés longs. Pas de texte réduit à l'illisible : on enlève plutôt qu'on rapetisse.

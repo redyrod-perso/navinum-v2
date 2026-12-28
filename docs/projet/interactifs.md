@@ -1707,7 +1707,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
 - **Jouabilité, zoom (#517)** : recul de 2 à 30 m, la caméra montant vers une vue d'ensemble au-delà de 8 m ; recul
   lissé à l'affichage (aucun lissage en mouvements réduits) ; pincement au pavé tactile (`wheel` + `ctrlKey`), molette
-  plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px) et touches + et −.
+  plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px, à la souris seulement depuis #765) et touches + et −.
   Aides à jour. Tests : `tests/commandes.test.js`, `tests/camera.test.js`. Manifeste 0.27.0. **Socle : rien.**
 - **Murs et caméra (#518)** : la caméra teste la forme exacte des obstacles (prismes des bâtiments, cylindres,
   boîtes) sur cinq rayons, au lieu de la boîte englobante qu'elle ignorait quand le point visé y était (on voyait
@@ -1893,6 +1893,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Indice de l'équipe repliable (#592)** : à plusieurs, la ligne « Un indice pour l'équipe : −5 XP chacun » se replie par une croix en
   un bouton « Aide », chez ce joueur seulement ; un nouvel indice d'un coéquipier la déplie une fois. Croix « Fermer » commune à
   tous les panneaux du jeu, sauf le tutoriel (« Passer »). Tests : `tests/aide-equipe.test.js`. Manifeste 0.62.0. **Socle : rien.**
+  Depuis #765, seulement dans une ville sans compagnon.
+- **Sur un vrai téléphone (#765)** : écran de jeu fixe, comme l'en-tête (sur iPhone, une page restée défilée cachait le haut du HUD) ; plus de boutons
+  + et − au doigt, « Distance de la caméra » dans le menu pour qui ne pince pas ; avec un compagnon, plus de ligne d'indice ni de bouton
+  « Aide » : l'indice d'un coéquipier arrive par une carte, avec son coût, et reste dans la bulle de Lou. Tests :
+  `tests/telephone.test.js`. Manifeste 0.128.1. **Socle : rien.**
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**

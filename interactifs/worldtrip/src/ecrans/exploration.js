@@ -29,7 +29,7 @@ export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { carnet(), menu(), interagir(), lou({ clavier }) (bouton de Lou, #709), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
+ * accessible du canvas). `actions` : { carnet(), menu(), interagir(), lou({ clavier }) (bouton de Lou, #709), carte(), zoomer(sens) (boutons + / −, #517, absents sur un écran tactile), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
  * objectif() et avis(avis) (ligne d'objectif et carte d'avis touchées, #685) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
@@ -91,11 +91,12 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     let minuterieTitre = null;
     // Zoom de la caméra (#517) : pour qui ne pince pas ; boutons discrets à droite, à mi-hauteur (hors du joystick,
     // des boutons du HUD et de la mini-carte). Pas de focus au clic : les raccourcis de la scène restent actifs.
+    // Écran tactile : on pince, ou « Distance de la caméra » dans le menu (#765).
     const boutonZoom = (texte, nom, sens, touche) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton wt-zooms__bouton', 'aria-label': nom, title: nom, 'aria-keyshortcuts': touche,
         onpointerdown: (e) => e.preventDefault(), onclick: () => actions.zoomer?.(sens),
     }, texte);
-    const zooms = el('div', { class: 'wt-zooms', role: 'group', 'aria-label': 'Zoom de la caméra' },
+    const zooms = etatLocal.mobile ? null : el('div', { class: 'wt-zooms', role: 'group', 'aria-label': 'Zoom de la caméra' },
         boutonZoom('+', 'Rapprocher la caméra (+)', -1, '+'), boutonZoom('−', 'Éloigner la caméra (−)', 1, '-'));
     // Boutons du jeu : icône + libellé ; sur téléphone, l'icône seule (le libellé reste le nom accessible, styles.css)
     const bouton = (nom, texte, onclick, raccourci) => el('button', {

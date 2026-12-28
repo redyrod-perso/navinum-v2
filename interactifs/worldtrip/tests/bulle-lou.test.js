@@ -100,3 +100,18 @@ test('branchements : Échap ferme la bulle avant d’ouvrir le menu, un panneau 
     }
     assert.ok(REPLIQUES.rechercheSansLieu.every((r) => /lieux? proches?/.test(r)), 'endroit inconnu : elle propose les lieux proches');
 });
+
+test('à plusieurs (#765) : les indices déjà pris sont en tête de la liste, même sans lieu proche', () => {
+    const { bulle, ouvrir, suivre } = preparer({ notes: ['Indice de Léa : Cherche au quai.', 'Ton indice : Près du phare.'] });
+    ouvrir();
+    const liste = bulle.noeud.tous.find((e) => e.nom === 'ul');
+    assert.equal(liste.enfants[0].textContent, 'Indice de Léa : Cherche au quai.');
+    assert.equal(liste.enfants.length, 4);
+    assert.equal(liste.getAttribute('aria-label'), 'Indices et lieux proches');
+    suivre(false, []);
+    assert.deepEqual([liste.hidden, liste.enfants.length], [false, 2], 'les lieux partent, les indices restent');
+    const sans = preparer();
+    sans.ouvrir();
+    sans.suivre(false, []);
+    assert.equal(sans.bulle.noeud.tous.find((e) => e.nom === 'ul').hidden, true);
+});

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SUIVI, nouveauCompagnon, pasCompagnon } from '../src/logique/compagnon.js';
-import { RienAEcrire, consignesDeLEquipe } from '../src/logique/equipe.js';
+import { RienAEcrire, consignesDeLEquipe, titreDeLIndice } from '../src/logique/equipe.js';
 import { CAISSE, GABARITS } from '../src/logique/ferry.js';
 import { marquesDeMission, trouvaillesDuJoueur } from '../src/logique/missions.js';
 import { objectifCourant, paroleDeLObjectif, paroleDeLaNouvelle } from '../src/logique/objectif.js';
@@ -138,11 +138,21 @@ test('photo : une seule Lou, au bout du premier rang, à la même place chez tou
     assert.match(texteDeLaPhoto([moi, { nom: 'Bruno' }, lou], { lieu: 'Quai', legende: '1880' }), /toi, Bruno et Lou/);
 });
 
-test('consignes de l’équipe : l’indice vient de Lou quand elle est là, au même prix', () => {
-    const mission = { mission: ville.missions[0], fini: false, indicesPar: [] };
-    const texte = (compagnon) => consignesDeLEquipe({ commun: {}, membres: [{ nom: 'Léa', moi: true }], mission, maintenant: 0, titre: () => null, compagnon })[0].texte;
-    assert.equal(texte('Lou'), 'Besoin d’aide ? Lou a un indice pour l’équipe\u00a0: −5 XP chacun.');
-    assert.equal(texte(null), 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.');
+test('consignes de l’équipe (#765) : avec Lou, ni ligne d’indice ni bouton « Aide » ; sans compagnon, l’indice reste là', () => {
+    const mission = { mission: ville.missions[0], fini: false, indicesPar: [{ texte: 'Cherche au quai.', joueur: 'Bruno', reste: 1 }] };
+    const membres = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Bruno', statut: 'present' }];
+    const lignes = (plus) => consignesDeLEquipe({ commun: {}, membres, mission, maintenant: 0, titre: () => 'M', ...plus });
+    assert.deepEqual(lignes({ compagnon: true }), []);
+    assert.deepEqual(lignes({ compagnon: false }), [{ texte: 'Indice de Bruno : Cherche au quai.', actions: ['indice'], aide: true }]);
+    assert.equal(lignes({ mission: { ...mission, indicesPar: [] } })[0].texte, 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.');
+    // La mission proposée et les « prêts » ne dépendent pas du compagnon
+    assert.deepEqual(lignes({ compagnon: true, mission: null, commun: { proposition: { mission: 'm', par: 'Bruno' } } })[0].actions, ['lancer', 'refuser']);
+    assert.deepEqual(lignes({ compagnon: true, commun: { prets: { depuis: 0, noms: ['Bruno'], a: 0 } } }).map((l) => l.actions[0]), ['pret']);
+});
+
+test('un indice de l’équipe dit de qui il vient', () => {
+    assert.deepEqual(['Léa', 'Bruno', '', undefined].map((joueur) => titreDeLIndice({ joueur }, 'Léa')), ['Ton indice', 'Indice de Bruno', 'Indice', 'Indice']);
+    assert.equal(titreDeLIndice({ joueur: '' }, ''), 'Indice', 'joueur inconnu : pas le mien');
 });
 
 test('crans légers : seuls les coéquipiers les plus proches en détail, sans clignoter ; tous dans les crans plus beaux', () => {

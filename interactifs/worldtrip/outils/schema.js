@@ -153,7 +153,7 @@ const ecranTutoriel = (valeurs) => ({ titre: '', modele: 'illustration', texte: 
 export const ECRANS_PAR_DEFAUT = [
     ecranTutoriel({
         titre: 'Se déplacer', appareil: 'toucher', image: 'images/tutoriel/deplacer-toucher.webp',
-        texte: enForme([], ['<strong>Joystick</strong> : marcher, à fond pour courir.', '<strong>Glisser sur la scène</strong> : tourner la vue.', '<strong>Pincer, ou + et −</strong> : zoomer.']),
+        texte: enForme([], ['<strong>Joystick</strong> : marcher, à fond pour courir.', '<strong>Glisser sur la scène</strong> : tourner la vue.', '<strong>Pincer</strong> : zoomer.']),
     }),
     ecranTutoriel({
         titre: 'Se déplacer', appareil: 'clavier', image: 'images/tutoriel/deplacer-clavier.webp',

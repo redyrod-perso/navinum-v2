@@ -45,6 +45,7 @@ globalThis.document = {
 // etat.js crée la librairie à l'import : fausse librairie, page sans paramètres
 globalThis.window = { location: { search: '' }, NavinumAPI: class { constructor() { this.voix = null; } static erreurs = {}; } };
 const { ecranExploration } = await import('../src/ecrans/exploration.js');
+const { etatLocal } = await import('../src/etat.js');
 
 const destination = { titre: 'Marché', scene: { texte: 'Un marché' } };
 const ecran = () => ecranExploration({}, destination);
@@ -125,9 +126,19 @@ test('barre du trajet (#676) : « Passer » visible, nommé, sans « Continuer �
     assert.ok(barre.hidden);
 });
 
-test('téléphone en portrait, à plusieurs : le zoom quitte la colonne des boutons, sinon il couvre « Menu » (#691)', () => {
+test('fenêtre étroite sur ordinateur, à plusieurs : le zoom quitte la colonne des boutons, sinon il couvre « Menu » (#691)', () => {
     const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
     const regle = css.match(/@media \(orientation: portrait\) and \(max-width: 600px\) \{\s*\.wt-jeu:has\(\.wt-voix__parler:not\(\[hidden\]\)\) \.wt-zooms \{([^}]*)\}/)?.[1] ?? '';
     assert.match(regle, /top: auto; bottom:/);
     assert.match(regle, /grid-auto-flow: column/);
+});
+
+test('écran tactile (#765) : pas de boutons + et −, on pince ; à la souris, ils restent', () => {
+    assert.equal(ecran().racine.tous('wt-zooms__bouton').length, 2);
+    etatLocal.mobile = true;
+    try {
+        assert.equal(ecran().racine.tous('wt-zooms').length, 0);
+    } finally {
+        etatLocal.mobile = false;
+    }
 });

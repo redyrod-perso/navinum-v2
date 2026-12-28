@@ -15,7 +15,7 @@ import { api, app, erreurs } from './etat.js';
 import {
     AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecFinis, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
     departSiTousPrets, encoderPosition, estVoyage, finisDe, finisIci, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
-    missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
+    missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement, titreDeLIndice,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
@@ -319,7 +319,8 @@ function suivreMission(etat) {
     } else if (m && avant?.rang === m.rang && m.etape === avant.etape && !m.fini) {
         // Indice révélé à l'équipe (#530) : annoncé à chacun, avec qui l'a demandé
         const nouveaux = m.indicesPar.slice(avant.indicesPar?.length ?? 0);
-        if (nouveaux.length) annoncer(nouveaux.map((i) => `${i.joueur && i.joueur !== etat.moi ? `Indice de ${i.joueur}` : 'Indice'} : ${i.texte}`).join(' '));
+        if (nouveaux.length) annoncer(nouveaux.map((i) => `${titreDeLIndice(i, etat.moi)}, −5 XP chacun : ${i.texte}`).join(' '));
+        for (const i of nouveaux) if (i.joueur !== etat.moi) groupe.jeu.indiceRecu({ titre: titreDeLIndice(i, etat.moi), texte: i.texte });
     }
     // Fin d'abord : un panneau d'étape ouvert y lit la dernière étape réglée
     if (m?.fini && !groupe.finies.has(m.rang)) {
@@ -336,7 +337,7 @@ function majConsignes() {
     const titre = (id) => missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === id)?.titre ?? null;
     const m = groupe.mission;
     const sansIndice = Boolean(m) && groupe.sansIndice === `${m.rang}:${m.etape}`;
-    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice, compagnon: groupe.jeu.compagnon() });
+    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice, compagnon: groupe.jeu.compagnon() !== null });
     groupe.aide = suivreAide(groupe.aide, m, membres().find((j) => j.moi)?.nom);
     groupe.jeu.consignes(lignes.map((l) => ({
         texte: l.texte,
@@ -397,12 +398,12 @@ export async function indiceDeLEquipe(demande = null) {
     return r;
 }
 
-/** Indices de l'étape en cours de la mission de l'équipe : { cle, vus, reste (null : inconnu) }, ou null sans mission. */
+/** Indices de l'étape en cours de la mission de l'équipe : { cle, vus, textes (« Indice de Léa : … »), reste (null : inconnu) }, ou null sans mission. */
 export function indicesDeLEquipe() {
     const m = missionDeLEquipe();
     if (!m) return null;
     const cle = `${m.rang}:${m.etape}`;
-    return { cle, vus: m.indicesPar.length, reste: groupe.sansIndice === cle || m.plusDIndice ? 0 : m.indicesPar.at(-1)?.reste ?? null };
+    return { cle, vus: m.indicesPar.length, textes: m.indicesPar.map((i) => `${titreDeLIndice(i, monNom())} : ${i.texte}`), reste: groupe.sansIndice === cle || m.plusDIndice ? 0 : m.indicesPar.at(-1)?.reste ?? null };
 }
 
 /** Ce que l'équipe a trouvé pour l'étape en cours (#691), RIEN_TROUVE sans mission ; null hors groupe. */

@@ -20,7 +20,7 @@ const COMMANDES_CLAVIER = [
 const COMMANDES_TACTILES = [
     ['Joystick en bas à droite', 'se déplacer (à fond : courir)'],
     ['Glisser sur la scène', 'tourner la caméra'],
-    ['Pincer, ou boutons + et − à droite', 'zoomer (même joystick tenu)'],
+    ['Pincer', 'zoomer (ou « Distance de la caméra », dans le menu)'],
     ['Bouton « Parler », en bas', 'parler ; « Examiner » ou « Monter » selon l’endroit'],
 ];
 

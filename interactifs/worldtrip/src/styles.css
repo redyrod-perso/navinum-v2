@@ -23,7 +23,7 @@
     box-sizing: border-box;
 }
 /* Derrière l'écran de chargement (#689) : la ville à sa taille, encore invisible ; puis l'écran s'efface sur elle */
-.wt-app--chargement > .wt-jeu { position: fixed; inset: 0; visibility: hidden; }
+.wt-app--chargement > .wt-jeu { visibility: hidden; }
 .wt-voile { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: var(--nv-fond); transition: opacity 250ms; }
 .wt-voile--parti { opacity: 0; }
 .wt-chargement { width: min(36rem, 100%); box-sizing: border-box; }
@@ -97,9 +97,10 @@
 /* « Entrer » reste à portée quand les cartes dépassent l'écran */
 .wt-chargement--niveaux .wt-chargement__pied { position: sticky; bottom: 0; padding-block: var(--nv-esp-2); background: var(--nv-fond); }
 
-/* Exploration : la scène occupe tout l'écran ; HUD sur fond sombre semi-opaque */
-.wt-jeu { position: relative; height: 100dvh; overflow: hidden; background: var(--nv-fond-profond); }
-body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; }
+/* Exploration : la scène occupe tout l'écran ; HUD sur fond sombre semi-opaque. Fixe, comme l'en-tête commun : une page restée défilée
+   ne glisse pas le haut du HUD dessous (#765). La page n'est plus haute que l'écran : sur iPhone, les 100vh du thème le sont */
+.wt-jeu { position: fixed; top: 0; left: 0; width: 100%; height: 100dvh; overflow: hidden; background: var(--nv-fond-profond); }
+body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; min-height: 0; }
 .wt-scene { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
 .wt-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 /* Rappel des touches (ordinateur, #513) : bouton « Touches » en bas, la liste se déplie au-dessus */
@@ -636,7 +637,7 @@ label.wt-menu__ligne { cursor: pointer; }
    scène (hors d'elle : le toucher sur le joystick ne tourne pas la caméra) */
 .wt-jeu .wt-joystick { position: absolute; z-index: 1; }
 
-/* Zoom de la caméra (#517) : deux boutons discrets à droite, à mi-hauteur (hors du joystick, en bas, et des boutons
+/* Zoom de la caméra (#517), à la souris seulement (#765) : deux boutons discrets à droite, à mi-hauteur (hors du joystick, en bas, et des boutons
    du HUD, en haut), assez grands pour le doigt (44 px) */
 .wt-zooms {
     position: absolute;
@@ -966,7 +967,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 @media (orientation: portrait) and (max-width: 400px) {
     .wt-mission__ligne { font-size: 0.8125rem; }
 }
-/* La colonne des boutons descend jusqu'au zoom : à plusieurs (la voix, et Lou depuis #691), ou sur un petit écran. Le zoom passe en
+/* Fenêtre étroite sur ordinateur : la colonne des boutons descend jusqu'au zoom, à plusieurs (la voix, et Lou depuis #691), ou sur un petit écran. Le zoom passe en
    ligne, juste au-dessus du joystick, sinon « Menu » est dessous */
 @media (orientation: portrait) and (max-width: 600px) {
     .wt-jeu:has(.wt-voix__parler:not([hidden])) .wt-zooms { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); translate: none; grid-auto-flow: column; }
@@ -1568,6 +1569,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-lou > .wt-lou__lieux[hidden] { display: none; }
 .wt-lou :is(.wt-lou__lieu, .wt-lou__indice) { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-2); padding: var(--nv-esp-1) var(--nv-esp-2); text-align: start; font-size: var(--nv-taille-petite); }
 .wt-lou .wt-lou__indice[hidden] { display: none; }
+.wt-lou__note { padding: var(--nv-esp-1) var(--nv-esp-2); border-inline-start: 3px solid var(--wt-compagnon); font-size: var(--nv-taille-petite); line-height: 1.35; overflow-wrap: anywhere; }
 .wt-lou .wt-lou__arret { min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); white-space: nowrap; }
 .wt-lou__metres { flex: none; white-space: nowrap; color: var(--nv-texte-doux); font-variant-numeric: tabular-nums; }
 .wt-lou__mission { color: var(--nv-corail-clair); font-weight: var(--nv-graisse-forte); }

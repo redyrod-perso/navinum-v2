@@ -148,6 +148,8 @@ const jeu = {
      * niveau suivant à proposer, objets restant à trouver.
      */
     avis: suiviAvis(),
+    /** Cartes d'un indice pris par un coéquipier (#765), retirées à l'étape suivante. */
+    avisIndices: [],
     restants: [],
     monument: null,
     suivant: null,
@@ -571,6 +573,16 @@ const branchements = {
     },
     /** Un coéquipier a fait avancer la mission (#691) : dit avec l'objectif qui change (annoncerObjectif()). */
     nouvelle: (n) => { jeu.nouvelle = n; },
+    /**
+     * Un coéquipier a pris un indice, que chacun paie : carte à l'écran, qui ouvre la bulle du compagnon où il reste (#765). Sans
+     * compagnon, la ligne des consignes le montre.
+     */
+    indiceRecu: ({ titre, texte }) => {
+        if (!jeu.monde?.compagnon) return;
+        const avis = { titre: `${titre} · ${coutIndice()}`, detail: texte, icone: 'autour', ouvrir: () => boutonDeLou() };
+        jeu.avisIndices.push(avis);
+        montrerAvis(avis);
+    },
     compagnon: () => (compagnonPresent(jeu.compagnon.reglage) ? jeu.compagnon.reglage.nom : null),
     mission: suivreMissionDuGroupe,
     /**
@@ -1075,6 +1087,8 @@ async function ouvrirLaVille(exploration, monde) {
     const voile = el('div', { class: 'wt-app--chargement wt-voile', inert: true, 'aria-hidden': 'true' });
     const haut = window.scrollY;
     entrer(exploration, monde, place);
+    // Safari (iPhone) garde le défilement de l'écran d'avant ou du clavier, même si la page n'est plus que l'écran de jeu (#765)
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     if (jeu.monde !== monde || mouvementsReduits(jeu.options, etatLocal.reduit)) return;
     voile.append(choix.ecran.racine);
     app.append(voile);
@@ -1813,7 +1827,7 @@ function retenirIndices(rang, r) {
 /** À plusieurs (#691) : l'indice de l'équipe, au même prix ; un indice qu'un coéquipier vient d'obtenir est dit sans en payer un autre. */
 async function indiceDeLEquipeParLeCompagnon(demande) {
     const r = await indiceDeLEquipe(demande);
-    if (r === undefined || !jeu.monde?.compagnon) return; // annoncé et gardé par les consignes de l'équipe
+    if (r === undefined || !jeu.monde?.compagnon) return;
     if (!r) annoncerCompagnon('plusIndice');
     else {
         const texte = `Indice : ${r.texte}`;
@@ -1921,6 +1935,7 @@ function boutonDeLou({ clavier = false, tab = false } = {}) {
             annoncerCompagnon('rien');
         },
         indice: indiceDeLaBulle(),
+        notes: (jeu.monde.compagnon && indicesDeLEquipe()?.textes) || [],
     });
     jeu.bulleSur = jeu.objectif?.cle;
     if (jeu.monde.compagnon) ouAller();
@@ -2251,6 +2266,8 @@ function jouerEtape(point, mission, rang, dans = null) {
  */
 function suivreMissionDuGroupe(m) {
     const avant = jeu.missions.enCours;
+    // Étape suivante : la carte d'un indice qui attendait son tour ne sert plus
+    if (avant?.id !== m?.mission.id || avant?.etape !== m?.etape) jeu.avisIndices.splice(0).forEach((a) => jeu.avis.retirer(a));
     jeu.missions = {
         ...jeu.missions,
         enCours: m ? {
@@ -3155,6 +3172,7 @@ function menu({ retour = null } = {}) {
         surRevoir: ecransIci(ici())[monAppareil()].length ? revoirTutoriel : null,
         recommencer: villeARecommencer(),
         conseils: Object.keys(MOMENTS).some(texteConseil),
+        recul: etatLocal.mobile ? jeu.commandes.recul : null, // plus de boutons + / − au doigt (#765)
         retour,
         surChanger: (options) => {
             const ancien = jeu.options;

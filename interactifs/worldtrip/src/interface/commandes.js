@@ -14,7 +14,7 @@
  *   `camera.etat().distance` ; le lissage à l'affichage est dans src/scene/monde.js (logique/camera.js, lisserZoom).
  */
 import { allureDemandee, estToucheMaj, facteurMolette, gestesScene, raccourciDe } from '../logique/commandes.js';
-import { orbiter, PAS_TOUCHE, zoomer } from '../logique/camera.js';
+import { orbiter, partDuRecul, PAS_TOUCHE, reculDeLaPart, zoomer } from '../logique/camera.js';
 
 /** Une saisie, une liste ou un panneau a le focus : ses touches lui reviennent. */
 function focusSurUneSaisie(cible) {
@@ -28,8 +28,8 @@ function focusSurUneSaisie(cible) {
  * { sensibilite, inverser, reculMax } (réglages du menu, recul maximal du cran, #521) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
  * `raccourcis` : { interagir, carnet, compagnon, lieux, carte, menu }, fonctions appelées par E ou Entrée, J, C, Tab, M et Échap.
  * `surGeste()` : un appui, une touche ou la molette, n'importe où dans la page (il passe le tour d'arrivée, #670).
- * Rend { direction(), course(), camera: { etat(), orienter(lacet) }, zoomer(sens), relacher(), arreter() } ; `zoomer(1)` recule d'un
- * pas, `zoomer(-1)` avance (boutons + / − de l'écran).
+ * Rend { direction(), course(), camera: { etat(), orienter(lacet) }, zoomer(sens), recul: { part(), regler(part) }, relacher(), arreter() } ; `zoomer(1)` recule d'un
+ * pas, `zoomer(-1)` avance (boutons + / − de l'écran) ; `recul` : le même, de 0 (tout près) à 1 (curseur du menu, #765).
  */
 export function ecouterCommandes({ zone, deplacement, joystick = null, camera, options = () => ({}), actif = () => true, raccourcis = {}, surGeste = () => {} }) {
     /** Touches Maj enfoncées (ShiftLeft, ShiftRight), suivies par keydown et keyup. */
@@ -129,6 +129,10 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
         /** `orienter(lacet)` : le jeu tourne la caméra (course, plan de drone, src/logique/drone.js). */
         camera: { etat: () => cam, orienter: (lacet) => { cam = { ...cam, lacet }; } },
         zoomer: pas,
+        recul: {
+            part: () => partDuRecul(cam.distance, options().reculMax),
+            regler: (part) => { cam = { ...cam, distance: reculDeLaPart(part, options().reculMax) }; },
+        },
         /** Un panneau s'ouvre : Maj et doigts sur la caméra relâchés (le déplacement s'arrête seul, `actif()` étant faux). */
         relacher: toutRelacher,
         arreter() {

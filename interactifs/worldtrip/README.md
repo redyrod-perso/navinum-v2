@@ -1009,7 +1009,7 @@ inchangés). Manifeste **0.25.3**.
 - **Toucher** : gestes sur la scène suivis par `gestesScene()` (`src/logique/commandes.js`, sans DOM) : un doigt
   tourne, deux pincent, un troisième est ignoré ; quand un doigt se lève, l'autre reprend la rotation sans saut. Le
   joystick est hors de la scène : **on pince en tenant le joystick**. `lostpointercapture` libère aussi un doigt.
-- **Boutons + / −** (44 px, à droite à mi-hauteur, style des boutons du HUD, `aria-keyshortcuts`) et **touches + et −**
+- **Boutons + / −** (à la souris seulement depuis #765 ; 44 px, à droite à mi-hauteur, style des boutons du HUD, `aria-keyshortcuts`) et **touches + et −**
   (`=` et `_` en QWERTY, pavé numérique ; tenues, elles répètent) : un pas de 30 % (`PAS_TOUCHE`). Ctrl/Cmd + et −
   restent le zoom du navigateur.
 - Aides à jour : écran de chargement, menu et rappel des touches.
@@ -2526,6 +2526,8 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 Retour d'essai du porteur (23/12, un iPhone et un Android) : « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. », puis
 l'indice révélé (#530), restaient sur la scène pendant toute l'étape, sans moyen de les fermer.
 
+> Depuis #765, seulement dans une ville sans compagnon : avec Lou, l'indice se demande et se retrouve auprès d'elle.
+
 - **Croix « Masquer l'aide »** (44 px) sur la ligne de l'indice : elle laisse un bouton « Aide », qui la rouvre avec le dernier
   indice. Chez ce joueur seulement : rien n'est envoyé à l'équipe.
 - **Repliée, elle le reste** pendant l'étape, aux étapes, missions et destinations suivantes. Un nouvel indice d'un coéquipier la
@@ -3913,3 +3915,21 @@ Carte graphique intégrée d'un ordinateur portable : l'écart d'un passage à l
 - **Image** : inchangée. **Tests** : `tests/chemin-lou.test.js`. Manifeste **0.127.0**. Ressources, socle et librairie : rien. Essai sur un vrai téléphone à faire.
 - **Avec le guidage à l'écran** (0.128.0, `montrerLeCote()`) : tant que son chemin se calcule, Lou ne montre aucun côté (vers la cible à vol d'oiseau, ce serait
   parfois le mauvais), et la recherche avance même si la cible est hors de l'écran. Deux tests dans `tests/chemin-lou.test.js`.
+
+## Sur un vrai téléphone : haut du jeu, zoom et indice de l'équipe (#765)
+
+Retour d'un essai à deux (28/12, un iPhone et un Android).
+
+- **Haut du jeu caché à l'entrée (iPhone)** : le HUD était placé dans la page, l'en-tête sur l'écran. Une page restée défilée (écran de chargement plus
+  haut que l'écran, clavier) glissait donc Lou et « À faire » sous l'en-tête. Chrome remet la page en haut tout seul ; Safari peut garder le
+  défilement, surtout que les `100vh` du thème y dépassent la partie visible. Cause probable, **pas reproduite sur un iPhone** : le même effet est
+  obtenu dans Chrome en défilant la page de force. Désormais `.wt-jeu` est fixe comme l'en-tête, la page n'est plus haute que l'écran, et
+  `ouvrirLaVille()` la remet en haut.
+- **Zoom** : plus de boutons + et − sur un écran tactile, on pince. Sans pincer : curseur « Distance de la caméra » du menu (`commandes.recul`,
+  proportions égales comme le pincement). Ordinateur : inchangé.
+- **Indice de l'équipe** : avec un compagnon, plus de ligne ni de bouton « Aide » sur la scène. L'indice d'un coéquipier arrive par une carte
+  (« Indice de Léa · −5 XP chacun », et son texte), retirée à l'étape suivante ; il reste en tête de la bulle de Lou, aussi après un rechargement. Sans
+  compagnon, la ligne repliable (#592) reste.
+- **Tutoriel** : texte « Pincer : zoomer » et trois captures refaites sans les boutons. Une exposition dont la configuration est enregistrée garde son texte.
+- **Tests** : `tests/telephone.test.js`, `tests/voix-hud.test.js`, `tests/bulle-lou.test.js`, `tests/lou-equipe.test.js`, `tests/camera.test.js`. Manifeste
+  **0.128.1**. Ressources, socle et librairie : rien.
