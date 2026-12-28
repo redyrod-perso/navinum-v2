@@ -17,7 +17,8 @@ const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
 const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
-const configs = Object.values(parse(lire('../../../data/jeux/worldtrip/jeu.yaml')).parcours).map((p) => p.interactifs[0].config);
+// Les villes du portail et les deux petits voyages des tests
+const configs = ['voyages-test', 'worldtrip'].flatMap((j) => Object.values(parse(lire(`../../../data/jeux/${j}/jeu.yaml`)).parcours)).map((p) => p.interactifs[0].config);
 const villes = configs.map((config) => {
     const voyage = voyageComplet(NIVEAUX.map((niveau) => lireVoyage(config, SCENES, { parDefaut: 'marche', niveau })));
     const explications = Object.fromEntries(config.destinations.flatMap((d) => d.missions ?? []).map((m) => [m.id, m.etapes.map((e) => e.explication).filter(Boolean)]));

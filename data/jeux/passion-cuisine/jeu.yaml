@@ -175,6 +175,7 @@ interactif:
 exposition:
   cuisine:
     libelle: Cuisine
+    ordre: 5
     slug: cuisine
     synopsis: Épices, recettes du monde et tables de peintres. Passe en cuisine, on t'attend !
     description: >-

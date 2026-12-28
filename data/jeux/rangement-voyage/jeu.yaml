@@ -96,6 +96,7 @@ exposition:
   entrepots-du-monde:
     libelle: Les entrepôts du monde
     slug: les-entrepots-du-monde
+    ordre: 6
     synopsis: Les navires déchargent dans les entrepôts. D'où viennent ces marchandises ?
     description: Un casse-tête coopératif de 1 à 4 joueurs, dès 9 ans, dans les entrepôts de Marseille vers 1880 ou de Venise vers 1490. Pousse les caisses jusqu'à la zone de leur pays d'origine et découvre, à chaque caisse rangée, comment et par qui la marchandise a été produite.
     publics: Dès 9 ans, seul ou en équipe de 2 à 4

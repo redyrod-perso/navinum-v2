@@ -344,7 +344,8 @@
   de `ReglagesPortail`). Obligatoire dans le formulaire ; à la création, celui du portail est proposé. Un organisateur le règle
   pour ses expositions. Migration `Version20261225010000` : les expositions existantes ont pris le mode du portail. Effet pour
   le visiteur : `portail.md`, « Mode et textes de présence ».
-- **Exposition dans le portail (#598)** : « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
+- **Exposition dans le portail (#598)** : la liste suit l'ordre du portail (colonne « Ordre », puis la plus récente d'abord).
+  L'`ordre` d'un jeu de données n'est qu'une valeur par défaut : recharger le jeu garde celui choisi ici. « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
   (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
 - **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte
   `App\Validator\ExpositionsNonPleines`), puisque le lien se règle dans son formulaire ; le message nomme l'exposition

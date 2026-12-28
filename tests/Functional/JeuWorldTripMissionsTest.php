@@ -27,6 +27,8 @@ class JeuWorldTripMissionsTest extends WebTestCase
 
     private const MANIFESTE = 'public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json';
     private const JEU = 'data/jeux/worldtrip/jeu.yaml';
+    /** Les deux petits voyages aux missions courtes (Rosa, Marco) */
+    private const ESSAIS = 'data/jeux/voyages-test/jeu.yaml';
     private const EPREUVE = '/destinations/0/missions/0/etapes';
 
     private KernelBrowser $client;
@@ -47,7 +49,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
 
         $racine = static::getContainer()->getParameter('kernel.project_dir');
         $manifeste = json_decode((string) file_get_contents("$racine/".self::MANIFESTE), true);
-        $parcours = Yaml::parseFile("$racine/".self::JEU)['parcours'];
+        $parcours = Yaml::parseFile("$racine/".self::ESSAIS)['parcours'];
         $this->voyage = $parcours['marche-mediterraneen']['interactifs'][0]['config'];
         $this->village = $parcours['village-cotier']['interactifs'][0]['config'];
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -219,8 +221,9 @@ class JeuWorldTripMissionsTest extends WebTestCase
     {
         $rapport = static::getContainer()->get(JeuxDeDonnees::class)->charger('worldtrip', simuler: true);
         // Chargement simulé sans erreur : la configuration du voyage est validée par le schéma du manifeste
-        $this->assertContains('parcours:marche-mediterraneen', [...$rapport['crees'], ...$rapport['misAJour']]);
-        $this->assertContains('parcours:village-cotier', [...$rapport['crees'], ...$rapport['misAJour']]);
+        foreach (['marseille', 'bordeaux', 'nantes', 'la-rochelle'] as $ville) {
+            $this->assertContains("parcours:$ville-1880", [...$rapport['crees'], ...$rapport['misAJour']]);
+        }
     }
 
     /**
@@ -269,8 +272,6 @@ class JeuWorldTripMissionsTest extends WebTestCase
         $this->assertSame(8, $avec);
         $this->assertSame(2, $avant);
         $this->assertEqualsCanonicalizing([
-            'etal-de-rosa, étape 3', // devinette : quel objet garde l'huile ?
-            'filet-de-marco, étape 2', // « quelque part sur le port »
             'patente-de-sante, étape 3', // le texte ne dit pas où est le registre
             'adresse-dans-le-panier, étape 2', // trouver l'adresse en lisant les plaques est l'exercice
             'chai-du-negociant, étape 2', // « par le fleuve » seulement ; le quai est donné par un indice payant

@@ -41,6 +41,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
         $this->client->disableReboot();
         static::getContainer()->set('clock', new MockClock('2026-12-11 10:00:00 UTC'));
         $this->chargerJeu('worldtrip');
+        $this->chargerJeu('voyages-test');
         $this->s = bin2hex(random_bytes(4));
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -65,6 +66,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
             static::getContainer()->get(EntityManagerInterface::class)->createQuery('DELETE FROM '.LaunchToken::class.' l WHERE l.token IN (:jetons)')
                 ->setParameter('jetons', array_values($this->lancements))->execute();
             static::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->retirerJeu('voyages-test');
             $this->retirerJeu('worldtrip');
         } finally {
             parent::tearDown();

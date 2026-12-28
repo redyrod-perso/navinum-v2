@@ -102,6 +102,8 @@ class AdminCrudTest extends WebTestCase
         foreach (['2020-01-01' => 'Ancienne', '2022-01-01' => 'Recente', '2021-01-01' => 'Moyenne'] as $date => $nom) {
             $em->persist((new Exposition())->setLibelle($prefixe.$nom)->setCreatedAt(new \DateTimeImmutable($date)));
         }
+        // Une exposition qui a un ordre dans le portail passe avant les autres (la plus ancienne de toutes, ici)
+        $em->persist((new Exposition())->setLibelle($prefixe.'Premiere')->setOrdre(1)->setCreatedAt(new \DateTimeImmutable('2019-01-01')));
         foreach (['Cerise', 'Abricot', 'Banane'] as $nom) {
             $em->persist((new Typologie())->setLibelle($prefixe.$nom));
         }
@@ -111,7 +113,7 @@ class AdminCrudTest extends WebTestCase
             fn (string $texte) => preg_match('/'.$prefixe.'(\w+)/', $texte, $m) ? $m[1] : null,
             $client->request('GET', $url.'?q='.$prefixe)->filter('table tbody tr')->each(fn ($tr) => $tr->text()),
         )));
-        $this->assertSame(['Recente', 'Moyenne', 'Ancienne'], $lignes('/admin/expositions'));
+        $this->assertSame(['Premiere', 'Recente', 'Moyenne', 'Ancienne'], $lignes('/admin/expositions'));
         $this->assertSame(['Abricot', 'Banane', 'Cerise'], $lignes('/admin/typologies'));
     }
 

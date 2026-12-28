@@ -402,6 +402,7 @@ final class JeuxDeDonnees
                 if (!\is_int($v['ordre'] ?? 0)) {
                     throw new JeuInvalide("$id : ordre : un nombre entier est attendu.");
                 }
+                $ordreActuel = $e->getOrdre();
                 $e->setLibelle($this->texte($v, 'libelle', $id))
                     ->setOrdre($v['ordre'] ?? null)
                     ->setQuestion($v['question'] ?? null)
@@ -423,6 +424,8 @@ final class JeuxDeDonnees
                         throw new JeuInvalide("$id : $champ : ".$violation->getMessage());
                     }
                 }
+                // L'ordre du jeu, une fois contrôlé, n'est qu'une valeur par défaut : celui de l'admin est gardé au rechargement
+                $e->setOrdre($ordreActuel ?? $e->getOrdre());
                 break;
             case 'parcours':
                 \assert($e instanceof Parcours);
