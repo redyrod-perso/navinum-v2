@@ -14,7 +14,8 @@ npm run dev     # serveur Vite ; /build et /theme sont relayés vers le Navinum 
   Navinum. `image` et `imageModifiee` d'une scène sont des champs `navinum-media` (1.12.1, #631) : une image de la
   médiathèque, ou un fichier de ce dossier (`scenes/…`) ; une adresse `http` d'un autre site n'est plus acceptée. Les deux
   tableaux de la passion « Cuisine » (Vermeer, facile ; Louise Moillon, difficile) sont dans le jeu de données
-  `passion-cuisine`, avec leurs différences secrètes ; les six scènes de « Faune marine » sont dans `passion-faune-marine`.
+  `passion-cuisine`, avec leurs différences secrètes ; les six scènes de « Faune marine » sont dans `passion-faune-marine`,
+  et cinq tableaux retouchés dans `passion-peintres`, à côté des deux scènes de l'atelier reprises d'ici.
 - `public/medailles/` : images des médailles « Œil de lynx », « Éclair », « Esprit d'équipe », déclarées dans le
   manifeste (`gamification.medailles`, #169) : l'import les crée en base, l'admin fait foi ensuite.
   « En équipe » (#502, partie terminée à plusieurs, avec 20 XP de bonus) est commune aux jeux et n'a pas d'image.
@@ -80,6 +81,11 @@ python3 outils/retouches.py $D/marchande-original.webp $D/marchande-difficile.we
 D=../../data/jeux/passion-faune-marine/images/differences   # « Faune marine » (#738)
 for s in crustaces nus ange anemones goelands huile; do
   python3 outils/retouches.py $D/$s-original.webp $D/$s-modifiee.webp outils/faune-$s.json 86
+done
+
+D=../../data/jeux/passion-peintres/images/differences   # « Peintres » (#739)
+for s in chambre jatte bohemienne folies canotiers; do
+  python3 outils/retouches.py $D/$s-original.webp $D/$s-modifiee.webp outils/peintres-$s.json 86
 done
 ```
 

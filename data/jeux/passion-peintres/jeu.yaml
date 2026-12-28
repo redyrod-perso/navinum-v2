@@ -1,0 +1,1193 @@
+# Passion « Peintres » (#739) : les jeux existants déclinés sur un thème, sans rien changer à leur code. Le quiz (5 thèmes de
+# 10 questions, de la plus facile à la plus difficile), Dévoilement (15 tableaux, difficulté croissante) et les 7 différences
+# (sept scènes, quatre faciles et trois difficiles : cinq tableaux retouchés et les deux scènes de L'atelier du peintre, reprises
+# de `sept-differences`, images livrées avec le jeu). Même modèle que `passion-faune-marine`. Format : data/jeux/README.md.
+#
+# TEXTES À VALIDER par le porteur ou le musée : questions, réponses et anecdotes. La source de chaque fait est notée en
+# commentaire (`# source :`), jamais affichée au joueur ; pages ou extraits consultés le 2026-12-28. Images : domaine public ou CC0,
+# sources et licences ci-dessous et dans LICENCE.md.
+#
+# Les autres images sont dans ce jeu de données, section `image` : les jeux les prennent dans la médiathèque (`@image:cle`, #631).
+# Secrets : la bonne réponse et l'anecdote d'une question du quiz restent sur le serveur jusqu'à la réponse, comme les zones des
+# 7 différences jusqu'à la trouvaille. Le quiz du cartel de Dévoilement est lu par le navigateur : il ne rapporte rien.
+titre: Passion peintres
+description: Exposition « Peintres », un parcours avec le quiz (5 thèmes, 50 questions), Dévoilement (15 tableaux) et les 7 différences (7 scènes).
+environnements: [dev, prod, test]
+
+image:
+  affiche-grande-vague:
+    fichier: images/affiche-grande-vague.webp
+    titre: 'La Grande Vague de Kanagawa (vers 1831), en affiche'
+    texteAlternatif: 'Une immense vague bleue à l''écume blanche se dresse au-dessus de longues barques, une montagne enneigée au loin.'
+    auteur: 'Katsushika Hokusai'
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  # Objets détourés des scènes du portail (#605)
+  scene-perle:
+    fichier: images/scene/perle.webp
+    titre: 'La Jeune Fille à la perle (vers 1665), détourée'
+    texteAlternatif: 'Une jeune fille au foulard bleu et jaune, un bijou brillant à l''oreille.'
+    auteur: 'Johannes Vermeer'
+    source: https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg
+    licence: Domaine public
+  scene-van-gogh:
+    fichier: images/scene/van-gogh.webp
+    titre: 'Autoportrait (1889), détouré'
+    texteAlternatif: 'Van Gogh, barbe rousse et veste bleu-vert, l''air sérieux.'
+    auteur: 'Vincent van Gogh'
+    source: https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg
+    licence: Domaine public
+  scene-vague:
+    fichier: images/scene/grande-vague.webp
+    titre: 'La Grande Vague de Kanagawa (vers 1831), la vague détourée'
+    texteAlternatif: 'La grande vague de Hokusai et son écume en forme de griffes.'
+    auteur: 'Katsushika Hokusai'
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  scene-couple:
+    fichier: images/scene/couple-au-parapluie.webp
+    titre: 'Rue de Paris, temps de pluie (1877), le couple détouré'
+    texteAlternatif: 'Un homme en haut-de-forme et une femme en robe sombre marchent sous un même parapluie.'
+    auteur: 'Gustave Caillebotte'
+    source: https://commons.wikimedia.org/wiki/File:Gustave_Caillebotte_-_Paris_Street;_Rainy_Day_-_Google_Art_Project.jpg
+    licence: Domaine public
+  # Images de Dévoilement, une par niveau (1440 × 900)
+  niveau-hokusai:
+    fichier: images/devoilement/hokusai.webp
+    titre: 'La Grande Vague de Kanagawa (vers 1831)'
+    texteAlternatif: 'Une immense vague bleue à l''écume blanche se dresse au-dessus de longues barques, une montagne enneigée au loin.'
+    auteur: 'Katsushika Hokusai'
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  niveau-monet:
+    fichier: images/devoilement/monet.webp
+    titre: 'Impression, soleil levant (1872)'
+    texteAlternatif: 'Un port dans la brume bleutée, un soleil orange qui se reflète dans l''eau et une petite barque sombre.'
+    auteur: 'Claude Monet'
+    source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
+    licence: Domaine public
+  niveau-courbet:
+    fichier: images/devoilement/courbet.webp
+    titre: 'Le Désespéré (vers 1844)'
+    texteAlternatif: 'Un jeune barbu aux yeux grands ouverts, vu de tout près, s''agrippe les cheveux à deux mains.'
+    auteur: 'Gustave Courbet'
+    source: https://commons.wikimedia.org/wiki/File:Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_(1843).jpg
+    licence: Domaine public
+  niveau-perle:
+    fichier: images/devoilement/perle.webp
+    titre: 'La Jeune Fille à la perle (vers 1665)'
+    texteAlternatif: 'Une jeune fille se retourne vers nous, la bouche entrouverte, un bijou brillant à l''oreille, sur un fond très sombre.'
+    auteur: 'Johannes Vermeer'
+    source: https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg
+    licence: Domaine public
+  niveau-nuit:
+    fichier: images/devoilement/nuit.webp
+    titre: 'La Nuit étoilée (1889)'
+    texteAlternatif: 'Un ciel bleu plein de tourbillons, d''étoiles et de halos jaunes, au-dessus d''un village endormi et d''une grande silhouette sombre.'
+    auteur: 'Vincent van Gogh'
+    source: https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg
+    licence: Domaine public
+  niveau-morisot:
+    fichier: images/devoilement/morisot.webp
+    titre: 'Le Berceau (1872)'
+    texteAlternatif: 'Une jeune femme pensive, la joue dans la main, veille sur un bébé endormi derrière un grand voile blanc.'
+    auteur: 'Berthe Morisot'
+    source: https://commons.wikimedia.org/wiki/File:Berthe_Morisot_-_The_Cradle_-_Google_Art_Project.jpg
+    licence: Domaine public
+  niveau-cassatt:
+    fichier: images/devoilement/cassatt.webp
+    titre: 'Petite Fille dans un fauteuil bleu (1878)'
+    texteAlternatif: 'Une fillette affalée dans un gros fauteuil bleu à fleurs, un bras derrière la tête. Une petite boule de poils dort sur le fauteuil d''à côté.'
+    auteur: 'Mary Cassatt'
+    source: https://commons.wikimedia.org/wiki/File:Mary_Cassatt_-_Little_Girl_in_a_Blue_Armchair_-_NGA_1983.1.18.jpg
+    licence: Domaine public
+  niveau-raboteurs:
+    fichier: images/devoilement/raboteurs.webp
+    titre: 'Les Raboteurs de parquet (1875)'
+    texteAlternatif: 'Trois ouvriers torse nu, à genoux, rabotent le parquet d''une grande pièce vide. La lumière vient d''une fenêtre au fond.'
+    auteur: 'Gustave Caillebotte'
+    source: https://commons.wikimedia.org/wiki/File:Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg
+    licence: Domaine public
+  niveau-degas:
+    fichier: images/devoilement/degas.webp
+    titre: 'Le Foyer de la danse à l''Opéra (1872)'
+    texteAlternatif: 'Une grande salle dorée où des danseuses en tutu blanc répètent. L''une d''elles attend, seule, au milieu du parquet.'
+    auteur: 'Edgar Degas'
+    source: https://commons.wikimedia.org/wiki/File:Edgar_Degas_-_The_Dance_Foyer_at_the_Opera_on_the_rue_Le_Peletier.jpg
+    licence: Domaine public
+  niveau-bonheur:
+    fichier: images/devoilement/bonheur.webp
+    titre: 'Le Marché aux chevaux (1852-1855)'
+    texteAlternatif: 'De puissants chevaux blancs, bruns et noirs trottent et se cabrent, menés par des marchands, devant une rangée d''arbres.'
+    auteur: 'Rosa Bonheur'
+    source: https://commons.wikimedia.org/wiki/File:Rosa_Bonheur,_The_Horse_Fair,_1852%E2%80%9355.jpg
+    licence: Domaine public
+  niveau-echecs:
+    fichier: images/devoilement/echecs.webp
+    titre: 'La Partie d''échecs (1555)'
+    texteAlternatif: 'Trois jeunes filles en robes brodées autour d''un échiquier, dehors, devant un paysage bleuté. Une femme plus âgée les regarde.'
+    auteur: 'Sofonisba Anguissola'
+    source: https://commons.wikimedia.org/wiki/File:The_Chess_Game_(Sofonisba_Anguissola)_1555_(4096x3236px).jpg
+    licence: Domaine public
+  niveau-bruegel:
+    fichier: images/devoilement/bruegel.webp
+    titre: 'Chasseurs dans la neige (1565)'
+    texteAlternatif: 'Trois chasseurs et leurs chiens marchent dans la neige vers un village. Au loin, des patineurs sur des étangs gelés et de hautes montagnes.'
+    auteur: 'Pieter Bruegel l''Ancien'
+    source: https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Hunters_in_the_Snow_(Winter)_-_Google_Art_Project.jpg
+    licence: Domaine public
+  niveau-athenes:
+    fichier: images/devoilement/athenes.webp
+    titre: 'L''École d''Athènes (vers 1510)'
+    texteAlternatif: 'Sous de grandes voûtes, une foule de savants en toges discute, lit et écrit sur les marches. Au centre, deux hommes avancent côte à côte.'
+    auteur: 'Raphaël'
+    source: https://commons.wikimedia.org/wiki/File:%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg
+    licence: Domaine public
+  niveau-galette:
+    fichier: images/devoilement/galette.webp
+    titre: 'Bal du moulin de la Galette (1876)'
+    texteAlternatif: 'Une foule joyeuse danse et bavarde en plein air, sous des arbres et des lampes, tachetée de lumière.'
+    auteur: 'Pierre-Auguste Renoir'
+    source: https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir,_Le_Moulin_de_la_Galette.jpg
+    licence: Domaine public
+  niveau-kandinsky:
+    fichier: images/devoilement/kandinsky.webp
+    titre: 'Composition VII (1913)'
+    texteAlternatif: 'Un tourbillon de formes et de couleurs vives : taches, traits noirs, courbes et éclats qui se croisent dans tous les sens.'
+    auteur: 'Vassily Kandinsky'
+    source: https://commons.wikimedia.org/wiki/File:Composition_VII_-_Wassily_Kandinsky,_GAC.jpg
+    licence: Domaine public
+  # Scènes des 7 différences (1024 × 768) : le tableau, puis le tableau retouché
+  chambre-original:
+    fichier: images/differences/chambre-original.webp
+    titre: 'La Chambre à Arles'
+    texteAlternatif: 'Une petite chambre aux murs bleus : un grand lit de bois jaune, deux chaises de paille, une table avec une cruche, une fenêtre verte, un miroir et des tableaux au mur.'
+    auteur: 'Vincent van Gogh'
+    source: https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg
+    licence: Domaine public
+  chambre-modifiee:
+    fichier: images/differences/chambre-modifiee.webp
+    titre: 'La Chambre à Arles, tableau retouché'
+    texteAlternatif: 'Une petite chambre aux murs bleus : un grand lit de bois jaune, deux chaises de paille, une table avec une cruche, une fenêtre verte, un miroir et des tableaux au mur.'
+    auteur: 'Vincent van Gogh'
+    source: https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg
+    licence: Domaine public
+  jatte-original:
+    fichier: images/differences/jatte-original.webp
+    titre: 'Un dimanche à la Grande Jatte'
+    texteAlternatif: 'Des promeneurs au bord de l''eau, un jour de soleil : des dames avec des ombrelles, un homme allongé, une fillette, des chiens, des voiliers. Tout est peint en petites touches de couleur.'
+    auteur: 'Georges Seurat'
+    source: https://commons.wikimedia.org/wiki/File:A_Sunday_on_La_Grande_Jatte,_Georges_Seurat,_1884.jpg
+    licence: Domaine public
+  jatte-modifiee:
+    fichier: images/differences/jatte-modifiee.webp
+    titre: 'Un dimanche à la Grande Jatte, tableau retouché'
+    texteAlternatif: 'Des promeneurs au bord de l''eau, un jour de soleil : des dames avec des ombrelles, un homme allongé, une fillette, des chiens, des voiliers. Tout est peint en petites touches de couleur.'
+    auteur: 'Georges Seurat'
+    source: https://commons.wikimedia.org/wiki/File:A_Sunday_on_La_Grande_Jatte,_Georges_Seurat,_1884.jpg
+    licence: Domaine public
+  bohemienne-original:
+    fichier: images/differences/bohemienne-original.webp
+    titre: 'La Bohémienne endormie'
+    texteAlternatif: 'Une nuit de pleine lune dans le désert : une femme en robe rayée dort par terre, près d''une mandoline et d''une cruche. Un lion se penche vers elle.'
+    auteur: 'Henri Rousseau'
+    source: https://commons.wikimedia.org/wiki/File:Henri_Rousseau_-_La_Boh%C3%A9mienne_endormie_-_Google_Art_Project.jpg
+    licence: Domaine public
+  bohemienne-modifiee:
+    fichier: images/differences/bohemienne-modifiee.webp
+    titre: 'La Bohémienne endormie, tableau retouché'
+    texteAlternatif: 'Une nuit de pleine lune dans le désert : une femme en robe rayée dort par terre, près d''une mandoline et d''une cruche. Un lion se penche vers elle.'
+    auteur: 'Henri Rousseau'
+    source: https://commons.wikimedia.org/wiki/File:Henri_Rousseau_-_La_Boh%C3%A9mienne_endormie_-_Google_Art_Project.jpg
+    licence: Domaine public
+  folies-original:
+    fichier: images/differences/folies-original.webp
+    titre: 'Un bar aux Folies Bergère'
+    texteAlternatif: 'Une serveuse en veste sombre se tient derrière un comptoir de marbre, entre des bouteilles, un verre de roses et une coupe d''oranges. Derrière elle, un miroir reflète une salle pleine de monde.'
+    auteur: 'Édouard Manet'
+    source: https://commons.wikimedia.org/wiki/File:Edouard_Manet,_A_Bar_at_the_Folies-Berg%C3%A8re.jpg
+    licence: Domaine public
+  folies-modifiee:
+    fichier: images/differences/folies-modifiee.webp
+    titre: 'Un bar aux Folies Bergère, tableau retouché'
+    texteAlternatif: 'Une serveuse en veste sombre se tient derrière un comptoir de marbre, entre des bouteilles, un verre de roses et une coupe d''oranges. Derrière elle, un miroir reflète une salle pleine de monde.'
+    auteur: 'Édouard Manet'
+    source: https://commons.wikimedia.org/wiki/File:Edouard_Manet,_A_Bar_at_the_Folies-Berg%C3%A8re.jpg
+    licence: Domaine public
+  canotiers-original:
+    fichier: images/differences/canotiers-original.webp
+    titre: 'Le Déjeuner des canotiers'
+    texteAlternatif: 'Un repas entre amis sur un balcon, au bord de l''eau : des chapeaux de paille, une femme qui joue avec un petit chien, des bouteilles, des verres et des fruits sur une nappe blanche.'
+    auteur: 'Pierre-Auguste Renoir'
+    source: https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg
+    licence: Domaine public
+  canotiers-modifiee:
+    fichier: images/differences/canotiers-modifiee.webp
+    titre: 'Le Déjeuner des canotiers, tableau retouché'
+    texteAlternatif: 'Un repas entre amis sur un balcon, au bord de l''eau : des chapeaux de paille, une femme qui joue avec un petit chien, des bouteilles, des verres et des fruits sur une nappe blanche.'
+    auteur: 'Pierre-Auguste Renoir'
+    source: https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg
+    licence: Domaine public
+
+typologie:
+  joueur:
+    libelle: Joueur
+
+organisateur:
+  passions:
+    libelle: Navinum (passion peintres)
+
+interactif:
+  quiz:
+    manifeste: public/interactifs/01a1ff1a-e2c7-7a84-a105-14bce90f8e06/navinum.json
+  devoilement:
+    manifeste: public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/navinum.json
+  differences:
+    manifeste: public/interactifs/01a2240c-0aaa-7209-9a74-ca602ee32fd1/navinum.json
+
+exposition:
+  peintres:
+    libelle: Peintres
+    ordre: 2
+    slug: peintres
+    synopsis: De Raphaël à Kandinsky, entre dans l'atelier des grands peintres !
+    description: >-
+      Qui a donné son nom à l'impressionnisme ? Avec quoi fabriquait-on le « brun momie » ? Réponds au quiz, dévoile quinze
+      tableaux célèbres, puis trouve ce que nous avons changé dans les chefs-d'œuvre.
+    logo: '@image:niveau-nuit'
+    illustration: '@image:affiche-grande-vague'
+    scene:
+      sol: { image: '@image:niveau-nuit', cadrage: { x: 30, y: 8, largeur: 40, hauteur: 45 } }
+      couleur: '#2f4fa3'
+      objets:
+        - { image: '@image:scene-van-gogh', taille: 1.3, animation: aucune }
+        - { image: '@image:scene-vague', taille: 1.5, animation: balance }
+        - { image: '@image:scene-perle', taille: 1.2, animation: aucune }
+    publics: Tout public, dès 12 ans
+    langues: fr
+    debut: '2026-01-01'
+    fin: '2027-12-31'
+    editeur: '@organisateur:passions'
+    diffuseur: '@organisateur:passions'
+
+parcours:
+  chefs-d-oeuvre:
+    libelle: Les chefs-d'œuvre
+    slug: chefs-d-oeuvre
+    image: '@image:affiche-grande-vague'
+    ordre: 1
+    expositions: ['@exposition:peintres']
+    interactifs:
+      - interactif: '@interactif:quiz'
+        ordre: 1
+        titre: Le quiz des peintres
+        slug: quiz-des-peintres
+        image: '@image:niveau-galette'
+        scene:
+          sol: { image: '@image:niveau-monet', cadrage: { x: 55, y: 55, largeur: 40, hauteur: 40 } }
+          couleur: '#5f8f9c'
+          objets:
+            - { image: '@image:scene-couple', taille: 1.5, animation: aucune }
+        config:
+          nbQuestions: 10
+          tempsParQuestion: 30
+          themes:
+            - id: impressionnistes
+              libelle: Les impressionnistes
+              questions:
+                # source : https://en.wikipedia.org/wiki/First_Impressionist_Exhibition
+                # source : https://www.france-memoire.fr/wp-content/uploads/2022/07/charivari_documentv2.pdf
+                - question: 'Quel tableau de Claude Monet a donné son nom à l''impressionnisme ?'
+                  reponses: ['Les Nymphéas', 'Impression, soleil levant', 'La Gare Saint-Lazare', 'Femmes au jardin']
+                  correcte: 1
+                  anecdote: 'En 1874, le critique Louis Leroy se moque du titre dans le journal « Le Charivari » et parle d''exposition des « impressionnistes ». Le mot est resté !'
+                # source : https://www.metmuseum.org/fr/essays/edgar-degas-1834-1917-painting-and-drawing
+                - question: 'Quel peintre est célèbre pour ses danseuses de ballet ?'
+                  reponses: ['Paul Cézanne', 'Alfred Sisley', 'Camille Pissarro', 'Edgar Degas']
+                  correcte: 3
+                  anecdote: 'Il leur a consacré environ 1 500 œuvres. Il les montrait surtout au travail : en répétition, en coulisses, en train de se reposer.'
+                # source : https://www.metmuseum.org/toah/works-of-art/1983.532
+                # source : https://www.nationalgallery.org.uk/paintings/claude-monet-the-water-lily-pond
+                - question: 'Dans quel village Monet a-t-il peint ses Nymphéas ?'
+                  reponses: ['Giverny', 'Argenteuil', 'Étretat', 'Honfleur']
+                  correcte: 0
+                  anecdote: 'En 1893, il y fait creuser un bassin et le remplit de nénuphars. Il a donc fabriqué lui-même le paysage qu''il voulait peindre !'
+                # source : https://www.musee-orsay.fr/fr/node/338131
+                # source : https://www.musee-orsay.fr/fr/oeuvres/497
+                - question: 'Qui a peint le « Bal du moulin de la Galette » ?'
+                  reponses: ['Édouard Manet', 'Claude Monet', 'Pierre-Auguste Renoir', 'Gustave Caillebotte']
+                  correcte: 2
+                  anecdote: 'On y danse un dimanche après-midi de 1876. À l''époque, Renoir a peu d''argent : ses amis posent pour lui.'
+                # source : https://www.culture.gouv.fr/thematiques/musees/Les-musees-en-France/les-collections-des-musees-de-france/decouvrir-les-collections/les-huit-expositions-impressionnistes-1874-1886/1874-premiere-exposition
+                # source : https://en.wikipedia.org/wiki/First_Impressionist_Exhibition
+                - question: 'En quelle année a eu lieu la première exposition des impressionnistes ?'
+                  reponses: ['1789', '1874', '1830', '1914']
+                  correcte: 1
+                  anecdote: 'Elle a duré un mois, du 15 avril au 15 mai. Les artistes l''ont organisée eux-mêmes, sans attendre l''accord du Salon officiel.'
+                # source : https://www.musee-orsay.fr/fr/oeuvres/1132
+                # source : https://www.worldhistory.org/Berthe_Morisot/
+                - question: 'Quelle peintre expose avec le groupe dès cette première exposition ?'
+                  reponses: ['Berthe Morisot', 'Frida Kahlo', 'Rosa Bonheur', 'Camille Claudel']
+                  correcte: 0
+                  anecdote: 'Elle y montre « Le Berceau ». Ensuite, elle n''a manqué qu''une seule des expositions du groupe : celle de 1879, juste après la naissance de sa fille.'
+                # source : https://www.culture.gouv.fr/thematiques/musees/Les-musees-en-France/les-collections-des-musees-de-france/decouvrir-les-collections/les-huit-expositions-impressionnistes-1874-1886/1874-premiere-exposition
+                # source : https://en.wikipedia.org/wiki/First_Impressionist_Exhibition
+                - question: 'Chez quel photographe cette première exposition s''est-elle tenue ?'
+                  reponses: ['Niépce', 'Daguerre', 'Nadar', 'Atget']
+                  correcte: 2
+                  anecdote: 'Elle s''installe dans ses anciens ateliers, au 35 boulevard des Capucines, à Paris.'
+                # source : https://americanart.si.edu/node/2061
+                # source : https://www.slam.org/blog/the-artistic-friendship-of-mary-cassatt-and-edgar-degas/
+                - question: 'De quel pays venait Mary Cassatt, invitée dans le groupe par Degas ?'
+                  reponses: ['De Russie', 'D''Italie', 'De Norvège', 'Des États-Unis']
+                  correcte: 3
+                  anecdote: 'Elle était la seule Américaine du groupe. Elle a peint beaucoup de scènes de la vie des femmes et des enfants.'
+                # source : https://www.culture.gouv.fr/en/Thematic/Museums/Les-musees-en-France/Collections-of-museums-in-France/Discover-the-collections/Impressionist-exhibitions
+                - question: 'Combien d''expositions les impressionnistes ont-ils organisées ensemble ?'
+                  reponses: ['Deux', 'Quinze', 'Trente', 'Huit']
+                  correcte: 3
+                  anecdote: 'La dernière a lieu en 1886, douze ans après la première.'
+                # source : https://smarthistory.org/artist/camille-pissarro
+                # source : https://www.worldhistory.org/Camille_Pissarro
+                - question: 'Quel peintre est le seul à avoir participé à toutes ces expositions ?'
+                  reponses: ['Claude Monet', 'Camille Pissarro', 'Edgar Degas', 'Alfred Sisley']
+                  correcte: 1
+                  anecdote: 'Il était plus âgé que la plupart des autres, et il leur donnait volontiers des conseils.'
+            - id: vie-moderne
+              libelle: La vie moderne
+              questions:
+                # source : https://www.musee-orsay.fr/fr/oeuvres/10897
+                # source : https://www.artic.edu/artworks/16571/arrival-of-the-normandy-train-gare-saint-lazare
+                - question: 'Quelle gare de Paris Monet a-t-il peinte plusieurs fois ?'
+                  reponses: ['La gare de Lyon', 'La gare du Nord', 'La gare Saint-Lazare', 'La gare d''Orsay']
+                  correcte: 2
+                  anecdote: 'Il a demandé l''autorisation de s''y installer pour travailler. En 1877, il en tire douze tableaux pleins de vapeur.'
+                # source : https://www.musee-orsay.fr/fr/node/338131
+                - question: 'Dans quel quartier de Paris se trouvait le moulin de la Galette ?'
+                  reponses: ['Montmartre', 'Le Marais', 'Montparnasse', 'Belleville']
+                  correcte: 0
+                  anecdote: 'Les Parisiens venaient y danser le dimanche après-midi. Renoir en a fait l''un des tableaux les plus connus du musée d''Orsay.'
+                # source : https://archive.artic.edu/500ways/artwork/20684
+                # source : https://en.wikipedia.org/wiki/Paris_Street;_Rainy_Day
+                - question: 'Qui a peint « Rue de Paris, temps de pluie » ?'
+                  reponses: ['Edgar Degas', 'Berthe Morisot', 'Paul Gauguin', 'Gustave Caillebotte']
+                  correcte: 3
+                  anecdote: 'La toile est immense : plus de 2 mètres de haut et près de 3 mètres de large. On a l''impression de marcher sur les pavés mouillés.'
+                # source : https://www.vangoghmuseum.nl/en/collection/p0914N1996
+                # source : https://www.artic.edu/artworks/82287/moulin-rouge-la-goulue
+                - question: 'Pour quel lieu Toulouse-Lautrec a-t-il dessiné sa première affiche, en 1891 ?'
+                  reponses: ['La tour Eiffel', 'Le Moulin-Rouge', 'Le cirque d''Hiver', 'L''Opéra']
+                  correcte: 1
+                  anecdote: 'Environ 3 000 affiches ont été collées dans les rues. On y voit la danseuse La Goulue en plein mouvement.'
+                # source : https://www.moma.org/collection/works/79802
+                - question: 'Dans quelle ville Van Gogh a-t-il peint « La Nuit étoilée » ?'
+                  reponses: ['Paris', 'Saint-Rémy-de-Provence', 'Marseille', 'Auvers-sur-Oise']
+                  correcte: 1
+                  anecdote: 'Il s''inspire de la vue de sa fenêtre, à l''asile où on le soigne. Mais le village, lui, ne se voyait pas de là : il l''a ajouté.'
+                # source : https://www.musee-orsay.fr/fr/oeuvres/105
+                - question: 'Que font les ouvriers peints par Caillebotte en 1875 ?'
+                  reponses: ['Ils pavent une rue', 'Ils repeignent un pont', 'Ils rabotent un parquet', 'Ils posent des rails']
+                  correcte: 2
+                  anecdote: 'Le Salon refuse le tableau. Des critiques parlent d''un « sujet vulgaire » : à l''époque, on montre rarement des ouvriers des villes au travail.'
+                # source : https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte
+                - question: 'Comment s''appelle la technique de Seurat, avec ses petites touches de couleur ?'
+                  reponses: ['Le pointillisme', 'Le cubisme', 'Le pochoir', 'Le collage']
+                  correcte: 0
+                  anecdote: 'De près, tu vois des touches séparées. De loin, ton œil les mélange tout seul !'
+                # source : https://www.artic.edu/artworks/27992/a-sunday-on-la-grande-jatte-1884
+                # source : https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte
+                - question: 'Dans « Un dimanche après-midi à l''île de la Grande Jatte », quel animal étonnant une dame tient-elle en laisse ?'
+                  reponses: ['Un renard', 'Un paon', 'Un cochon', 'Un singe']
+                  correcte: 3
+                  anecdote: 'Seurat a ajouté l''animal à la dernière minute. Il a travaillé environ deux ans sur ce tableau, large de 3 mètres.'
+                # source : https://artsandculture.google.com/asset/a-bar-at-the-folies-bergère/NQE8B0Mjo2nq2g
+                # source : https://courtauld.ac.uk/wp-content/uploads/2021/11/A-closer-look-ABATFB.pdf
+                - question: 'Dans « Un bar aux Folies Bergère » de Manet, de qui voit-on seulement les pieds, en haut à gauche ?'
+                  reponses: ['D''une statue', 'D''une trapéziste', 'D''un pianiste', 'D''un pompier']
+                  correcte: 1
+                  anecdote: 'Ses bottines vertes se balancent au-dessus du public. La serveuse s''appelait Suzon : elle a posé dans l''atelier du peintre.'
+                # source : https://en.wikipedia.org/wiki/L'Absinthe
+                # source : https://worldhistory.org/image/15551
+                - question: 'Dans quel café de Paris Degas situe-t-il son tableau « L''Absinthe » ?'
+                  reponses: ['Le Procope', 'Les Deux Magots', 'La Nouvelle-Athènes', 'Le Chat noir']
+                  correcte: 2
+                  anecdote: 'Ce café de la place Pigalle était un rendez-vous d''artistes. Mais Degas a peint la scène dans son atelier, avec une actrice et un ami graveur.'
+            - id: mer
+              libelle: La mer dans l'art
+              questions:
+                # source : https://www.metmuseum.org/art/collection/search/45434
+                - question: 'Qui a créé « La Grande Vague de Kanagawa » ?'
+                  reponses: ['Hokusai', 'Hiroshige', 'Utamaro', 'Kuniyoshi']
+                  correcte: 0
+                  anecdote: 'Ce n''est pas une peinture mais une estampe : une image imprimée avec des planches de bois gravées. On pouvait donc en tirer beaucoup.'
+                # source : https://www.metmuseum.org/fr/essays/hokusai-great-wave
+                - question: 'Quelle montagne aperçoit-on au loin, derrière la Grande Vague ?'
+                  reponses: ['L''Everest', 'Le mont Blanc', 'Le mont Fuji', 'Le Kilimandjaro']
+                  correcte: 2
+                  anecdote: 'C''est la vedette de la série, mais ici elle paraît toute petite face à la vague.'
+                # source : https://www.louvre.fr/decouvrir/les-parcours-de-visite/chefs-d-oeuvre-du-louvre/romantisme-actualite-et-sensualite
+                # source : https://www.universalis.fr/encyclopedie/le-radeau-de-la-meduse/
+                - question: 'Quel naufrage Théodore Géricault a-t-il peint dans un immense tableau du Louvre ?'
+                  reponses: ['Celui du Titanic', 'Celui de La Méduse', 'Celui de L''Astrolabe', 'Celui de La Belle Poule']
+                  correcte: 1
+                  anecdote: 'En 1816, le navire s''échoue au large de la Mauritanie. Environ 150 personnes s''entassent sur un radeau et dérivent pendant treize jours.'
+                # source : https://www.mba-lyon.fr/sites/mba/files/2025-11/Etretat_DP_web.pdf
+                # source : https://www.rcf.fr/articles/actualite/guillaume-goubert-etretat-havre-des-peintres
+                - question: 'Sur quelle côte Gustave Courbet a-t-il peint ses vagues ?'
+                  reponses: ['La Côte d''Azur', 'La Vendée', 'La Corse', 'La Normandie']
+                  correcte: 3
+                  anecdote: 'En 1869, il assiste à une tempête à Étretat. L''écrivain Maupassant l''a vu peindre à sa fenêtre, face à la mer.'
+                # source : https://monetskueste.staedelmuseum.de/en/
+                - question: 'À quel animal Maupassant comparait-il la falaise d''Étretat, peinte par Monet ?'
+                  reponses: ['Une baleine', 'Un dragon', 'Une girafe', 'Un éléphant']
+                  correcte: 3
+                  anecdote: 'Il y voyait un éléphant géant qui plonge sa trompe dans la mer. Regarde une photo de la falaise : on ne voit plus que ça !'
+                # source : https://www.nationalgallery.org.uk/paintings/joseph-mallord-william-turner-the-fighting-temeraire
+                - question: 'Dans « Le Dernier Voyage du Téméraire » de Turner, qu''est-ce qui tire le vieux navire de guerre ?'
+                  reponses: ['Un remorqueur à vapeur', 'Une baleine', 'Des rameurs', 'Des chevaux sur la rive']
+                  correcte: 0
+                  anecdote: 'On l''emmène à la casse, en 1838. En vrai, il y avait deux remorqueurs : Turner n''en a peint qu''un.'
+                # source : https://www.metmuseum.org/fr/essays/hokusai-great-wave
+                # source : https://en.wikipedia.org/wiki/Thirty-six_Views_of_Mount_Fuji
+                - question: 'La Grande Vague fait partie d''une série d''estampes. Laquelle ?'
+                  reponses: ['Cent vues d''Edo', 'Trente-six vues du mont Fuji', 'Les Cinquante-trois Relais du Tokaido', 'Le Dit du Genji']
+                  correcte: 1
+                  anecdote: 'Pour cette série, Hokusai a cherché à montrer la montagne de partout : de la mer, de la ville, des champs…'
+                # source : https://en.wikipedia.org/wiki/The_Ninth_Wave
+                # source : https://www.thehistoryofart.org/ivan-aivazovsky/light-memory-and-marine-technique/
+                - question: 'Qui a peint « La Neuvième Vague », où des naufragés s''accrochent à un mât ?'
+                  reponses: ['Vassily Kandinsky', 'Ilia Répine', 'Ivan Aïvazovski', 'Marc Chagall']
+                  correcte: 2
+                  anecdote: 'Ce peintre de la mer Noire travaillait surtout en atelier, de mémoire. Sa toile mesure plus de 3 mètres de large.'
+                # source : https://www.metmuseum.org/fr/essays/hokusai-great-wave
+                # source : https://www.metmuseum.org/es/about-the-met/conservation-and-scientific-research/conservation-stories/2020/hokusai-great-wave
+                - question: 'Quel bleu, tout nouveau au Japon, Hokusai utilise-t-il pour sa vague ?'
+                  reponses: ['Le bleu de Delft', 'Le bleu de Prusse', 'Le bleu Klein', 'Le bleu de cobalt']
+                  correcte: 1
+                  anecdote: 'Il venait de l''étranger et tout le monde en voulait. Les imprimeurs l''ont superposé à de l''indigo pour donner du relief à la vague.'
+                # source : https://en.wikipedia.org/wiki/Thirty-six_Views_of_Mount_Fuji
+                # source : https://www.ebsco.com/research-starters/history/thirty-six-views-mount-fuji
+                - question: 'Combien d''images compte vraiment la série des « Trente-six vues du mont Fuji » ?'
+                  reponses: ['26', '36', '100', '46']
+                  correcte: 3
+                  anecdote: 'Elle a eu tant de succès que Hokusai en a dessiné dix de plus… sans changer le titre.'
+            - id: portraits
+              libelle: Portraits célèbres
+              questions:
+                # source : https://en.wikipedia.org/wiki/Mona_Lisa
+                - question: 'Qui a peint la Joconde ?'
+                  reponses: ['Michel-Ange', 'Raphaël', 'Sandro Botticelli', 'Léonard de Vinci']
+                  correcte: 3
+                  anecdote: 'On l''appelle aussi « Mona Lisa ». Le tableau est plus petit qu''on ne le croit : 77 centimètres de haut.'
+                # source : https://en.wikipedia.org/wiki/Vertumnus_(Arcimboldo)
+                # source : https://www.cabinet.ox.ac.uk/node/4105
+                - question: 'Avec quoi Arcimboldo compose-t-il le portrait de l''empereur Rodolphe II ?'
+                  reponses: ['Des pièces de monnaie', 'Des fruits et des légumes', 'Des coquillages', 'Des livres']
+                  correcte: 1
+                  anecdote: 'L''empereur y joue Vertumne, le dieu romain des saisons. Ce n''était pas une moquerie : la récolte célébrait la richesse de son règne.'
+                # source : https://www.mauritshuis.nl/en/our-collection/artworks/670-girl-with-a-pearl-earring
+                - question: 'Qui a peint « La Jeune Fille à la perle » ?'
+                  reponses: ['Rembrandt', 'Frans Hals', 'Johannes Vermeer', 'Pierre Paul Rubens']
+                  correcte: 2
+                  anecdote: 'La perle est trop grosse pour être vraie, dit le musée. C''est peut-être du verre verni !'
+                # source : https://www.vangoghmuseum.nl/en/art-and-stories/stories/5-things-you-need-to-know-about-van-goghs-self-portraits
+                # source : https://www.rijksmuseum.nl/en/stories/story/van-goghs-self-portraits-in-paris
+                - question: 'Pourquoi Van Gogh a-t-il peint autant d''autoportraits à Paris ?'
+                  reponses: ['Il n''avait pas de quoi payer des modèles', 'Il voulait les vendre à sa famille', 'Il préparait une affiche', 'Il détestait les paysages']
+                  correcte: 0
+                  anecdote: 'Le modèle le moins cher, c''était lui ! Il en a peint plus de 25 en deux ans, parfois au dos d''autres tableaux pour économiser la toile.'
+                # source : https://en.chateauversailles.fr/discover/history/great-characters/elisabeth-louise-vigee-brun
+                - question: 'De quelle reine Élisabeth Vigée Le Brun était-elle la portraitiste ?'
+                  reponses: ['Catherine de Médicis', 'Anne d''Autriche', 'Marie-Antoinette', 'La reine Victoria']
+                  correcte: 2
+                  anecdote: 'Elle l''a peinte trente fois en six ans. Un portrait en robe de coton toute simple a fait scandale : il a fallu le remplacer.'
+                # source : https://smarthistory.org/diego-velazquez-las-meninas
+                # source : https://en.wikipedia.org/wiki/Las_Meninas
+                - question: 'Dans « Les Ménines », qui Vélasquez a-t-il peint à gauche, un pinceau à la main ?'
+                  reponses: ['Lui-même', 'Le roi d''Espagne', 'Son professeur', 'Un bouffon']
+                  correcte: 0
+                  anecdote: 'Et le roi et la reine ? Cherche le miroir, au fond de la pièce : on y voit leur reflet.'
+                # source : https://www.history.com/this-day-in-history/december-12/mona-lisa-recovered-in-florence
+                # source : https://www.smithsonianmag.com/arts-culture/the-theft-that-made-the-mona-lisa-a-masterpiece-16406234/
+                - question: 'En quelle année la Joconde a-t-elle été volée au Louvre ?'
+                  reponses: ['1789', '1870', '1968', '1911']
+                  correcte: 3
+                  anecdote: 'Le voleur, Vincenzo Peruggia, avait travaillé au musée. On l''a arrêté deux ans plus tard à Florence, quand il a voulu rendre le tableau contre une récompense.'
+                # source : https://www.nationalgallery.org.uk/paintings/jan-van-eyck-the-arnolfini-portrait
+                - question: 'Dans « Les Époux Arnolfini », quel objet montre deux visiteurs que l''on ne voit pas ailleurs ?'
+                  reponses: ['Une carafe', 'Un miroir', 'Un bouclier', 'Une fenêtre']
+                  correcte: 1
+                  anecdote: 'Juste au-dessus, le peintre a écrit en latin : « Jan van Eyck a été ici, 1434 ». L''un des deux visiteurs, c''est peut-être lui.'
+                # source : https://focus.louvre.fr/en/node/37
+                # source : https://en.wikipedia.org/wiki/Mona_Lisa
+                - question: 'Sur quoi la Joconde est-elle peinte ?'
+                  reponses: ['Une planche de bois', 'Une toile de lin', 'Une plaque de cuivre', 'Un morceau de cuir']
+                  correcte: 0
+                  anecdote: 'C''est du peuplier, très mince. Avec les siècles, il s''est bombé, et la peinture s''est couverte de fines craquelures.'
+                # source : https://www.mauritshuis.nl/en/our-collection/artworks/670-girl-with-a-pearl-earring
+                - question: '« La Jeune Fille à la perle » n''est pas un vrai portrait. Comment appelle-t-on ce genre de tableau ?'
+                  reponses: ['Une vanité', 'Une grisaille', 'Une tronie', 'Une prédelle']
+                  correcte: 2
+                  anecdote: 'C''est l''étude d''un personnage imaginaire. Quelqu''un a sans doute posé, mais le but n''était pas de montrer qui.'
+            - id: secrets-d-atelier
+              libelle: Secrets d'atelier
+              questions:
+                # source : https://en.wikipedia.org/wiki/Palette_(painting)
+                # source : https://www.getty.edu/publications/artists-things/things/palette/
+                - question: 'Comment s''appelle la planchette où le peintre mélange ses couleurs ?'
+                  reponses: ['Le chevalet', 'La palette', 'Le châssis', 'La spatule']
+                  correcte: 1
+                  anecdote: 'Souvent, elle a un trou pour le pouce. L''autre main reste libre pour tenir le pinceau.'
+                # source : https://www.historytoday.com/archive/months-past/john-goffe-rand-invents-paint-tubes
+                # source : https://www.smithsonianmag.com/arts-culture/never-underestimate-the-power-of-a-paint-tube-36637764/
+                - question: 'Quelle invention de 1841 a aidé les peintres à travailler en plein air ?'
+                  reponses: ['Le tube de peinture', 'L''ampoule électrique', 'Le crayon à papier', 'Le stylo à bille']
+                  correcte: 0
+                  anecdote: 'On la doit à l''Américain John Goffe Rand. Plus besoin de préparer ses couleurs juste avant : il suffit d''ouvrir le bouchon.'
+                # source : https://www.nationalgallery.org.uk/paintings/glossary/tempera
+                # source : https://artcons.artsci.udel.edu/kress/historical-materials-techniques/entry/7152
+                - question: 'Avant la peinture à l''huile, avec quel aliment liait-on souvent les couleurs ?'
+                  reponses: ['Le miel', 'Le beurre', 'La farine', 'Le jaune d''œuf']
+                  correcte: 3
+                  anecdote: 'C''est la peinture « a tempera ». L''œuf s''abîme vite : le peintre ne préparait que les couleurs de sa journée.'
+                # source : https://www.npr.org/2022/07/14/1111527437/van-gogh-painting-discovered-self-portrait
+                # source : https://www.vangoghmuseum.nl/en/art-and-stories/stories/5-things-you-need-to-know-about-van-goghs-self-portraits
+                - question: 'Comment a-t-on découvert, en 2022, un autoportrait de Van Gogh caché au dos d''un autre tableau ?'
+                  reponses: ['Grâce à un chien', 'Grâce à une lettre', 'Grâce aux rayons X', 'En le lavant']
+                  correcte: 2
+                  anecdote: 'Il est collé derrière une « Tête de paysanne », sous du carton. Van Gogh se servait parfois des deux côtés de ses toiles.'
+                # source : https://www.vermeerdelft.nl/en/blogs/vermeer-use-of-colour-ultramarine
+                # source : https://hyperallergic.com/315564/lapis-lazuli-a-blue-more-precious-than-gold/
+                - question: 'Le plus précieux des bleus anciens, l''outremer, était fait avec…'
+                  reponses: ['Des myrtilles', 'Des plumes de paon', 'Du verre de bouteille', 'Une pierre broyée']
+                  correcte: 3
+                  anecdote: 'C''est le lapis-lazuli, venu d''Afghanistan. Ce bleu a parfois coûté plus cher que l''or, mais Vermeer en mettait beaucoup !'
+                # source : https://www.getty.edu/news/the-bug-that-had-the-world-seeing-red/
+                - question: 'Le rouge carmin vient d''un petit animal. Lequel ?'
+                  reponses: ['Un escargot', 'Un insecte', 'Une étoile de mer', 'Une grenouille']
+                  correcte: 1
+                  anecdote: 'La cochenille vit sur des cactus. Il en faut environ 70 000, séchées, pour une livre de colorant, soit 450 grammes.'
+                # source : https://en.wikipedia.org/wiki/Giornata
+                # source : https://www.nationalgeographic.com/history/history-magazine/article/michelangelo-renaissance-art-sistine-chapel
+                - question: 'Pour une fresque, sur quoi le peintre pose-t-il ses couleurs ?'
+                  reponses: ['De l''enduit frais', 'Du sable', 'De la cire', 'Du papier mouillé']
+                  correcte: 0
+                  anecdote: 'Il faut finir avant que ça sèche ! On avance donc morceau par morceau, un par jour. Michel-Ange a peint ainsi le plafond de la chapelle Sixtine.'
+                # source : https://www.eurekalert.org/news-releases/468061
+                # source : https://physicsworld.com/a/getting-beneath-mona-lisas-skin/
+                - question: 'Le « sfumato » de Léonard de Vinci, qu''est-ce que c''est ?'
+                  reponses: ['Des contours fondus, sans trait', 'Un vernis noir', 'Une signature secrète', 'Un cadre doré']
+                  correcte: 0
+                  anecdote: 'Il superposait des couches transparentes incroyablement fines : un ou deux millièmes de millimètre chacune.'
+                # source : https://www.smithsonianmag.com/arts-culture/never-underestimate-the-power-of-a-paint-tube-36637764/
+                # source : https://si.edu/es/object/AAADCD_coll_208862
+                - question: 'Avant les tubes en métal, dans quoi gardait-on souvent la peinture à l''huile ?'
+                  reponses: ['Une coquille d''œuf', 'Une corne de vache', 'Une vessie d''animal', 'Un bas de laine']
+                  correcte: 2
+                  anecdote: 'C''était souvent une vessie de porc. On la perçait avec une punaise pour faire sortir la couleur… et on la refermait mal !'
+                # source : https://www.smithsonianmag.com/smart-news/ground-mummies-were-once-ingredient-paint-180950350/
+                # source : https://en.wikipedia.org/wiki/Mummy_brown
+                - question: 'Avec quoi fabriquait-on vraiment la couleur « brun momie » ?'
+                  reponses: ['Des bandelettes teintes', 'Des momies égyptiennes', 'Du chocolat', 'Du bois brûlé']
+                  correcte: 1
+                  anecdote: 'Quand le peintre Edward Burne-Jones l''a appris, il a enterré son tube de peinture dans son jardin !'
+      - interactif: '@interactif:devoilement'
+        ordre: 2
+        titre: Tableaux cachés
+        slug: tableaux-caches
+        image: '@image:niveau-perle'
+        scene:
+          sol: { image: '@image:niveau-cassatt', cadrage: { x: 62, y: 72, largeur: 34, hauteur: 28 } }
+          couleur: '#4aa3b8'
+          objets:
+            - { image: '@image:scene-perle', taille: 1.5, animation: aucune }
+        config:
+          niveaux:
+            # source : https://www.metmuseum.org/art/collection/search/45434
+            # source : https://news.artnet.com/art-world/three-things-hokusai-great-wave-2367449
+            - image: '@image:niveau-hokusai'
+              titre: 'La Grande Vague de Kanagawa'
+              legende: 'Hokusai, vers 1831'
+              anecdote: 'L''écume ressemble à des griffes prêtes à attraper les rameurs. Et la petite montagne, au fond ? C''est le mont Fuji !'
+              texteAlternatif: 'Une immense vague bleue à l''écume blanche se dresse au-dessus de longues barques, une montagne enneigée au loin.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 75
+              rodeurs: 1
+              gardiens: 0
+              traqueur: false
+              vitesse: 0.7
+              vitesseGardiens: 1
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Combien de barques sont prises dans la tempête ?'
+                reponse: 'Trois'
+                leurres: ['Une', 'Six']
+            # source : https://www.france-memoire.fr/wp-content/uploads/2022/07/charivari_documentv2.pdf
+            # source : https://en.wikipedia.org/wiki/Impression,_Sunrise
+            - image: '@image:niveau-monet'
+              titre: 'Impression, soleil levant'
+              legende: 'Claude Monet, 1872'
+              anecdote: 'C''est le titre de ce tableau qui a donné son nom aux impressionnistes. Au départ, c''était une moquerie !'
+              texteAlternatif: 'Un port dans la brume bleutée, un soleil orange qui se reflète dans l''eau et une petite barque sombre.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 76
+              rodeurs: 1
+              gardiens: 1
+              traqueur: false
+              vitesse: 0.8
+              vitesseGardiens: 0.7
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Quel port devine-t-on dans la brume ?'
+                reponse: 'Le Havre'
+                leurres: ['Marseille', 'Bordeaux']
+            # source : https://www.musee-orsay.fr/fr/oeuvres/272956
+            # source : https://en.wikipedia.org/wiki/Le_Désespéré
+            - image: '@image:niveau-courbet'
+              titre: 'Le Désespéré'
+              legende: 'Gustave Courbet, vers 1844'
+              anecdote: 'Les yeux écarquillés, les mains dans les cheveux : on dirait qu''il vient de te voir. Courbet a emporté ce tableau avec lui quand il a dû partir en Suisse.'
+              texteAlternatif: 'Un jeune barbu aux yeux grands ouverts, vu de tout près, s''agrippe les cheveux à deux mains.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 77
+              rodeurs: 2
+              gardiens: 1
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 0.7
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Qui est ce jeune barbu ?'
+                reponse: 'Le peintre lui-même'
+                leurres: ['Un acteur célèbre', 'Un voleur arrêté']
+            # source : https://www.mauritshuis.nl/en/our-collection/artworks/670-girl-with-a-pearl-earring
+            - image: '@image:niveau-perle'
+              titre: 'La Jeune Fille à la perle'
+              legende: 'Johannes Vermeer, vers 1665'
+              anecdote: 'Personne ne sait qui elle est : c''est sans doute un personnage imaginaire. Et sa perle est trop grosse pour être vraie.'
+              texteAlternatif: 'Une jeune fille se retourne vers nous, la bouche entrouverte, un bijou brillant à l''oreille, sur un fond très sombre.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 78
+              rodeurs: 2
+              gardiens: 2
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 0.8
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Que porte-t-elle sur la tête ?'
+                reponse: 'Un turban'
+                leurres: ['Un chapeau', 'Une couronne']
+            # source : https://www.moma.org/collection/works/79802
+            - image: '@image:niveau-nuit'
+              titre: 'La Nuit étoilée'
+              legende: 'Vincent van Gogh, 1889'
+              anecdote: 'Van Gogh a peint cette nuit… en plein jour, en plusieurs fois. Le village est inventé : il ne le voyait pas de sa fenêtre.'
+              texteAlternatif: 'Un ciel bleu plein de tourbillons, d''étoiles et de halos jaunes, au-dessus d''un village endormi et d''une grande silhouette sombre.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 79
+              rodeurs: 2
+              gardiens: 2
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 1
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 0
+              quiz:
+                question: 'Quel arbre monte vers le ciel comme une flamme noire ?'
+                reponse: 'Un cyprès'
+                leurres: ['Un sapin', 'Un palmier']
+            # source : https://www.musee-orsay.fr/fr/oeuvres/1132
+            - image: '@image:niveau-morisot'
+              titre: 'Le Berceau'
+              legende: 'Berthe Morisot, 1872'
+              anecdote: 'La maman s''appelle Edma, le bébé Blanche. Elle tire le voile, comme pour protéger sa petite fille de nos regards.'
+              texteAlternatif: 'Une jeune femme pensive, la joue dans la main, veille sur un bébé endormi derrière un grand voile blanc.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 80
+              rodeurs: 3
+              gardiens: 2
+              traqueur: false
+              vitesse: 1
+              vitesseGardiens: 1
+              bonus: true
+              pieges: false
+              partPieges: 0
+              duree: 180
+              quiz:
+                question: 'Qui était Edma pour Berthe Morisot ?'
+                reponse: 'Une sœur'
+                leurres: ['Une voisine', 'Une cliente']
+            # source : https://www.nga.gov/artworks/61368-little-girl-blue-armchair
+            # source : https://en.wikipedia.org/wiki/Little_Girl_in_a_Blue_Armchair
+            - image: '@image:niveau-cassatt'
+              titre: 'Petite Fille dans un fauteuil bleu'
+              legende: 'Mary Cassatt, 1878'
+              anecdote: 'Elle s''ennuie, et elle ne s''en cache pas ! Degas, l''ami de Mary Cassatt, a même peint un bout du fond.'
+              texteAlternatif: 'Une fillette affalée dans un gros fauteuil bleu à fleurs, un bras derrière la tête. Une petite boule de poils dort sur le fauteuil d''à côté.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 81
+              rodeurs: 3
+              gardiens: 2
+              traqueur: false
+              vitesse: 1.2
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 25
+              duree: 180
+              quiz:
+                question: 'Quel animal dort sur l''autre fauteuil ?'
+                reponse: 'Un chien'
+                leurres: ['Un chat', 'Un lapin']
+            # source : https://www.musee-orsay.fr/fr/oeuvres/105
+            # source : https://commons.wikimedia.org/wiki/File:Gustave_Caillebotte_-_The_Floor_Planers_-_Google_Art_Project.jpg
+            - image: '@image:niveau-raboteurs'
+              titre: 'Les Raboteurs de parquet'
+              legende: 'Gustave Caillebotte, 1875'
+              anecdote: 'Le Salon l''a refusé : des critiques trouvaient le sujet « vulgaire ». Le tableau est aujourd''hui au musée d''Orsay.'
+              texteAlternatif: 'Trois ouvriers torse nu, à genoux, rabotent le parquet d''une grande pièce vide. La lumière vient d''une fenêtre au fond.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 82
+              rodeurs: 3
+              gardiens: 2
+              traqueur: false
+              vitesse: 1.4
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 35
+              duree: 180
+              quiz:
+                question: 'Qu''est-ce qui est posé par terre, tout à droite ?'
+                reponse: 'Une bouteille'
+                leurres: ['Une lampe', 'Une paire de bottes']
+            # source : https://www.musee-orsay.fr/fr/oeuvres/1152
+            # source : https://www.thehistoryofart.org/edgar-degas/dance-class-at-the-opera/
+            - image: '@image:niveau-degas'
+              titre: 'Le Foyer de la danse à l''Opéra'
+              legende: 'Edgar Degas, 1872'
+              anecdote: 'Le tableau est tout petit : 46 centimètres de large. Degas y a peint l''Opéra de la rue Le Peletier, qui n''existe plus.'
+              texteAlternatif: 'Une grande salle dorée où des danseuses en tutu blanc répètent. L''une d''elles attend, seule, au milieu du parquet.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 84
+              rodeurs: 3
+              gardiens: 2
+              traqueur: true
+              vitesse: 1
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 35
+              duree: 180
+              quiz:
+                question: 'Qu''est-ce qui a détruit cet Opéra, un an plus tard ?'
+                reponse: 'Un incendie'
+                leurres: ['Une inondation', 'Une tornade']
+            # source : https://www.metmuseum.org/toah/works-of-art/87.25
+            # source : https://www.nationalgallery.org.uk/paintings/rosa-bonheur-the-horse-fair
+            - image: '@image:niveau-bonheur'
+              titre: 'Le Marché aux chevaux'
+              legende: 'Rosa Bonheur, 1852-1855'
+              anecdote: 'Pendant plus d''un an, elle est allée dessiner au marché deux fois par semaine. Elle ne voulait pas se faire remarquer : il lui a fallu une autorisation de la police !'
+              texteAlternatif: 'De puissants chevaux blancs, bruns et noirs trottent et se cabrent, menés par des marchands, devant une rangée d''arbres.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 85
+              rodeurs: 3
+              gardiens: 2
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 35
+              duree: 180
+              quiz:
+                question: 'Comment Rosa Bonheur s''habillait-elle pour aller à ce marché ?'
+                reponse: 'En homme'
+                leurres: ['En paysanne', 'En religieuse']
+            # source : https://en.wikipedia.org/wiki/The_Game_of_Chess_(Sofonisba_Anguissola)
+            # source : https://commons.wikimedia.org/wiki/File:The_Chess_Game_(Sofonisba_Anguissola)_1555_(4096x3236px).jpg
+            - image: '@image:niveau-echecs'
+              titre: 'La Partie d''échecs'
+              legende: 'Sofonisba Anguissola, 1555'
+              anecdote: 'Sofonisba avait environ 23 ans quand elle a peint ses trois petites sœurs. Aux échecs, on joue avec sa tête : elle montre des filles intelligentes.'
+              texteAlternatif: 'Trois jeunes filles en robes brodées autour d''un échiquier, dehors, devant un paysage bleuté. Une femme plus âgée les regarde.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 86
+              rodeurs: 3
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.3
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 40
+              duree: 180
+              quiz:
+                question: 'Que lève la joueuse de droite ?'
+                reponse: 'Une main'
+                leurres: ['Une coupe', 'Un éventail']
+            # source : https://www.khm.at/en/objectdb/detail/327/
+            # source : https://en.wikipedia.org/wiki/The_Hunters_in_the_Snow
+            - image: '@image:niveau-bruegel'
+              titre: 'Chasseurs dans la neige'
+              legende: 'Pieter Bruegel l''Ancien, 1565'
+              anecdote: 'La chasse a été mauvaise : les hommes et les chiens rentrent fatigués. En bas, le village s''amuse sur la glace.'
+              texteAlternatif: 'Trois chasseurs et leurs chiens marchent dans la neige vers un village. Au loin, des patineurs sur des étangs gelés et de hautes montagnes.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 87
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1
+              bonus: true
+              pieges: true
+              partPieges: 45
+              duree: 180
+              quiz:
+                question: 'Quel est le seul animal qu''ils rapportent ?'
+                reponse: 'Un renard'
+                leurres: ['Un sanglier', 'Un cerf']
+            # source : https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/stanze-di-raffaello/stanza-della-segnatura/scuola-di-atene.html
+            # source : https://en.wikipedia.org/wiki/The_School_of_Athens
+            - image: '@image:niveau-athenes'
+              titre: 'L''École d''Athènes'
+              legende: 'Raphaël, vers 1510'
+              anecdote: 'Raphaël a réuni des savants de l''Antiquité qui ne se sont jamais tous rencontrés. Il s''est glissé parmi eux : tout à droite, avec un béret noir.'
+              texteAlternatif: 'Sous de grandes voûtes, une foule de savants en toges discute, lit et écrit sur les marches. Au centre, deux hommes avancent côte à côte.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 88
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1.2
+              bonus: true
+              pieges: true
+              partPieges: 50
+              duree: 180
+              quiz:
+                question: 'Au centre, quel philosophe montre le ciel du doigt ?'
+                reponse: 'Platon'
+                leurres: ['Socrate', 'Pythagore']
+            # source : https://www.musee-orsay.fr/fr/node/338131
+            # source : https://www.musee-orsay.fr/fr/oeuvres/497
+            - image: '@image:niveau-galette'
+              titre: 'Bal du moulin de la Galette'
+              legende: 'Pierre-Auguste Renoir, 1876'
+              anecdote: 'Regarde les taches claires sur les robes et sur le sol : c''est le soleil qui passe entre les feuilles.'
+              texteAlternatif: 'Une foule joyeuse danse et bavarde en plein air, sous des arbres et des lampes, tachetée de lumière.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 89
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1.3
+              bonus: true
+              pieges: true
+              partPieges: 55
+              duree: 210
+              quiz:
+                question: 'Quel autre peintre a acheté ce tableau à son ami Renoir, en 1879 ?'
+                reponse: 'Caillebotte'
+                leurres: ['Van Gogh', 'Cézanne']
+            # source : https://artsandculture.google.com/story/rQWBjKX9MXThIw
+            # source : https://en.wikipedia.org/wiki/Composition_VII
+            - image: '@image:niveau-kandinsky'
+              titre: 'Composition VII'
+              legende: 'Vassily Kandinsky, 1913'
+              anecdote: 'Ne cherche pas de personnage : tout est dans les formes et les couleurs. Kandinsky a fait plus de trente essais avant de se lancer.'
+              texteAlternatif: 'Un tourbillon de formes et de couleurs vives : taches, traits noirs, courbes et éclats qui se croisent dans tous les sens.'
+              credit: 'Domaine public, via Wikimedia Commons'
+              objectif: 90
+              rodeurs: 4
+              gardiens: 3
+              traqueur: true
+              vitesse: 1.2
+              vitesseGardiens: 1.4
+              bonus: true
+              pieges: true
+              partPieges: 60
+              duree: 240
+              quiz:
+                question: 'Après tous ces essais, combien de temps lui a pris la grande toile ?'
+                reponse: 'Quatre jours'
+                leurres: ['Quatorze mois', 'Dix ans']
+      - interactif: '@interactif:differences'
+        ordre: 3
+        titre: Le faux et le vrai
+        slug: le-faux-et-le-vrai
+        image: '@image:chambre-original'
+        scene:
+          sol: { image: '@image:niveau-nuit', cadrage: { x: 30, y: 8, largeur: 40, hauteur: 45 } }
+          couleur: '#2f4fa3'
+          objets:
+            - { image: '@image:scene-van-gogh', taille: 1.5, animation: aucune }
+        config:
+          mode: cooperatif
+          duree: 240
+          scenes:
+            # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+            - id: atelier
+              titre: 'L''atelier du peintre'
+              niveau: facile
+              image: 'scenes/atelier-original.jpg'
+              imageModifiee: 'scenes/atelier-modifiee.jpg'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Un atelier lumineux : chevalet avec un paysage de rivière, palette, plante à la fenêtre, chat endormi, pinceaux, buste en plâtre, théière, coupe de fruits et lampe à huile.'
+              credit: 'Illustration générée par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum'
+              differences:
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 189, y: 279, r: 102, libelle: 'Un tournesol a poussé à la fenêtre',
+                    anecdote: 'Van Gogh a peint sept bouquets de tournesols à Arles en 1888 et 1889 ; l''un d''eux a été détruit pendant la Seconde Guerre mondiale.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 515, y: 99, r: 121, libelle: 'Un chapeau de paille coiffe le chevalet',
+                    anecdote: 'Peindre en plein air devient courant au XIXe siècle grâce au tube de peinture en métal, inventé en 1841 : plus besoin de broyer ses couleurs à l''atelier.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 524, y: 244, r: 62, libelle: 'Un voilier navigue sur la rivière du tableau',
+                    anecdote: 'Les peintres de paysage ajoutaient souvent un petit bateau ou un promeneur : ce détail donne l''échelle et invite le regard dans le tableau.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 714, y: 154, r: 54, libelle: 'Un papillon s''est posé sur le mur',
+                    anecdote: 'Le monarque migre chaque automne du Canada jusqu''au Mexique : environ 4 000 kilomètres pour un papillon de moins d''un gramme.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 724, y: 354, r: 69, libelle: 'Le buste porte une couronne de laurier',
+                    anecdote: 'Dans la Grèce antique, la couronne de laurier récompensait les vainqueurs des jeux Pythiques de Delphes, donnés en l''honneur d''Apollon.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 659, y: 554, r: 69, libelle: 'Les pinceaux sont devenus des crayons de couleur',
+                    anecdote: 'La mine de crayon moderne, mélange de graphite et d''argile cuits, a été mise au point par le Français Nicolas-Jacques Conté en 1795.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 864, y: 544, r: 76, libelle: 'Le raisin est devenu des bananes',
+                    anecdote: 'Dans les natures mortes, un fruit qui commence à se gâter rappelait que tout passe : c''est le thème des « vanités ».' }
+            # source : https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg
+            # source : https://www.vangoghmuseum.nl/en/collection/s0047V1962
+            - id: chambre
+              titre: 'La Chambre à Arles, tableau retouché'
+              niveau: facile
+              image: '@image:chambre-original'
+              imageModifiee: '@image:chambre-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une petite chambre aux murs bleus : un grand lit de bois jaune, deux chaises de paille, une table avec une cruche, une fenêtre verte, un miroir et des tableaux au mur.'
+              credit: 'Vincent van Gogh, « La Chambre à Arles », 1888, domaine public, via Wikimedia Commons ; tableau recadré et retouché par Navinum pour le jeu : les différences ne sont pas du peintre'
+              differences:
+                # source : https://www.nortonsimon.org/vangoghbedroom
+                # source : https://www.vangoghmuseum.nl/en/collection/s0047V1962
+                - { x: 560, y: 357, r: 84, libelle: 'La couverture rouge est devenue bleue',
+                    anecdote: 'Dans une lettre, Van Gogh la décrit « rouge sang ». Les couleurs vives de sa chambre devaient pourtant donner une impression de repos.' }
+                # source : https://archive.artic.edu/van-gogh-bedrooms/chair
+                # source : https://en.wikipedia.org/wiki/Bedroom_in_Arles
+                - { x: 95, y: 457, r: 82, libelle: 'L''assise de la chaise est devenue rouge',
+                    anecdote: 'Van Gogh aimait ces chaises de paille toutes simples. Peu après, il a peint un tableau rien que pour la sienne, et un autre pour le fauteuil de Gauguin.' }
+                # source : https://www.vangoghmuseum.nl/en/collection/s0047V1962
+                - { x: 823, y: 142, r: 70, libelle: 'Un dessin a disparu du mur',
+                    anecdote: 'Van Gogh avait décoré la pièce lui-même, avec des meubles simples et ses propres œuvres.' }
+                # source : https://www.vangoghmuseum.nl/en/collection/s0047V1962
+                # source : https://www.moma.org/collection/works/79802
+                - { x: 502, y: 95, r: 64, libelle: 'Le paysage est devenu « La Nuit étoilée »',
+                    anecdote: 'Impossible ! La chambre est peinte en octobre 1888, et « La Nuit étoilée » l''année suivante.' }
+                # source : https://www.nortonsimon.org/vangoghbedroom
+                - { x: 197, y: 84, r: 77, libelle: 'Le miroir a disparu',
+                    anecdote: 'Van Gogh y tenait : dans la lettre où il raconte son tableau, il cite le miroir parmi les objets de la pièce.' }
+                # source : https://en.wikipedia.org/wiki/Bedroom_in_Arles
+                - { x: 238, y: 233, r: 56, libelle: 'La cruche et la cuvette bleues sont devenues roses',
+                    anecdote: 'Il a peint trois versions de cette chambre. Elles se ressemblent tellement qu''on pourrait jouer aux différences avec !' }
+                # source : https://en.wikipedia.org/wiki/Bedroom_in_Arles
+                # source : https://www.artic.edu/artworks/28560/the-bedroom
+                - { x: 458, y: 228, r: 64, libelle: 'Le vêtement bleu est devenu rose',
+                    anecdote: 'Cette chambre se trouvait dans la « Maison jaune », à Arles. Van Gogh venait d''y emménager depuis un mois.' }
+            # source : https://commons.wikimedia.org/wiki/File:A_Sunday_on_La_Grande_Jatte,_Georges_Seurat,_1884.jpg
+            # source : https://www.artic.edu/artworks/27992/a-sunday-on-la-grande-jatte-1884
+            - id: jatte
+              titre: 'Un dimanche à la Grande Jatte, tableau retouché'
+              niveau: facile
+              image: '@image:jatte-original'
+              imageModifiee: '@image:jatte-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Des promeneurs au bord de l''eau, un jour de soleil : des dames avec des ombrelles, un homme allongé, une fillette, des chiens, des voiliers. Tout est peint en petites touches de couleur.'
+              credit: 'Georges Seurat, « Un dimanche après-midi à l''île de la Grande Jatte », 1884-1886, domaine public, via Wikimedia Commons ; tableau recadré et retouché par Navinum pour le jeu : les différences ne sont pas du peintre'
+              differences:
+                # source : https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte
+                # source : https://colourlex.com/project/seurat-la-grande-jatte/
+                - { x: 487, y: 133, r: 66, libelle: 'L''ombrelle rouge est devenue bleue',
+                    anecdote: 'Le tableau mesure 3 mètres de large. Seurat y a travaillé environ deux ans.' }
+                # source : https://content.time.com/time/arts/article/0,8599,691044,00.html
+                - { x: 446, y: 579, r: 112, libelle: 'Le chien noir est devenu roux',
+                    anecdote: 'Compte bien : on trouve trois chiens dans ce parc.' }
+                # source : https://www.artic.edu/artworks/61616/oil-sketch-for-a-sunday-on-la-grande-jatte-1884
+                - { x: 444, y: 376, r: 54, libelle: 'La robe blanche de la fillette est devenue bleue',
+                    anecdote: 'Avant la grande toile, Seurat a peint plus de vingt petites études, sur place et à l''atelier.' }
+                # source : https://www.artic.edu/artworks/27992/a-sunday-on-la-grande-jatte-1884
+                # source : https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte
+                - { x: 772, y: 648, r: 64, libelle: 'Le singe a disparu',
+                    anecdote: 'Il était tenu en laisse par la dame de droite. Seurat l''avait ajouté au tout dernier moment.' }
+                # source : https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte
+                - { x: 167, y: 630, r: 74, libelle: 'Le maillot rouge est devenu vert',
+                    anecdote: 'La scène se passe sur une île de la Seine, aux portes de Paris.' }
+                # source : https://pubs.rsc.org/en/content/articlehtml/2011/ja/c0ja00151a
+                # source : https://colourlex.com/project/seurat-la-grande-jatte/
+                - { x: 741, y: 266, r: 54, libelle: 'La robe orange est devenue violette',
+                    anecdote: 'L''herbe était plus lumineuse autrefois. Un des jaunes de Seurat a bruni, et cela a commencé de son vivant !' }
+                # source : https://colourlex.com/project/seurat-la-grande-jatte/
+                # source : https://en.wikipedia.org/wiki/A_Sunday_Afternoon_on_the_Island_of_La_Grande_Jatte
+                - { x: 283, y: 297, r: 54, libelle: 'La petite ombrelle est devenue verte',
+                    anecdote: 'Regarde le bord de l''image : ce cadre de points colorés est peint aussi. Seurat l''a ajouté quelques années plus tard.' }
+            # source : https://commons.wikimedia.org/wiki/File:Henri_Rousseau_-_La_Bohémienne_endormie_-_Google_Art_Project.jpg
+            # source : https://www.moma.org/collection/works/80172
+            - id: bohemienne
+              titre: 'La Bohémienne endormie, tableau retouché'
+              niveau: facile
+              image: '@image:bohemienne-original'
+              imageModifiee: '@image:bohemienne-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une nuit de pleine lune dans le désert : une femme en robe rayée dort par terre, près d''une mandoline et d''une cruche. Un lion se penche vers elle.'
+              credit: 'Henri Rousseau, « La Bohémienne endormie », 1897, domaine public, via Wikimedia Commons ; tableau recadré, éclairci et retouché par Navinum pour le jeu : les différences ne sont pas du peintre'
+              differences:
+                # source : https://artsandculture.google.com/asset/the-sleeping-gypsy-henri-rousseau/4gGIGzr3QW9xkw
+                # source : https://en.wikipedia.org/wiki/Henri_Rousseau
+                - { x: 836, y: 73, r: 54, libelle: 'La pleine lune est devenue un croissant',
+                    anecdote: 'Henri Rousseau a appris à peindre presque tout seul. Il gagnait sa vie à l''octroi, la douane de Paris : on l''appelle « le Douanier ».' }
+                # source : https://www.moma.org/collection/works/80172
+                # source : https://en.wikipedia.org/wiki/The_Sleeping_Gypsy
+                - { x: 978, y: 612, r: 96, libelle: 'La cruche est devenue bleue',
+                    anecdote: 'Rousseau l''a expliqué lui-même : c''est la réserve d''eau de la voyageuse.' }
+                # source : https://www.moma.org/collection/works/80172
+                # source : https://en.wikipedia.org/wiki/The_Sleeping_Gypsy
+                - { x: 717, y: 642, r: 78, libelle: 'La mandoline est devenue orange',
+                    anecdote: 'La dormeuse est musicienne : elle se promène avec son instrument.' }
+                # source : https://news.artnet.com/art-world/untangling-the-myths-behind-henri-rousseau-eccentric-masterpiece-2724971
+                - { x: 540, y: 340, r: 122, libelle: 'La crinière du lion est devenue orange',
+                    anecdote: 'Rousseau a sans doute copié un lion de bronze, sur une fontaine près du Jardin des Plantes, à Paris.' }
+                # source : https://en.wikipedia.org/wiki/The_Sleeping_Gypsy
+                - { x: 132, y: 254, r: 120, libelle: 'Le lion a perdu sa queue',
+                    anecdote: 'Pas de panique : il renifle la dormeuse, mais il ne la mange pas. C''est Rousseau qui le dit.' }
+                # source : https://www.theartstory.org/amp/artist/rousseau-henri/artworks/
+                # source : https://en.wikipedia.org/wiki/Henri_Rousseau
+                - { x: 100, y: 446, r: 54, libelle: 'Un voilier passe au loin',
+                    anecdote: 'Rousseau prétendait parfois avoir voyagé. En fait, il n''a jamais quitté la France !' }
+                # source : https://en.wikipedia.org/wiki/The_Sleeping_Gypsy
+                # source : https://www.moma.org/collection/works/80172
+                - { x: 93, y: 617, r: 66, libelle: 'Une seconde cruche est apparue',
+                    anecdote: 'Ce tableau a dormi des années chez un marchand de charbon. Quand il a reparu, en 1924, certains ont cru à un faux.' }
+            # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+            - id: atelier-difficile
+              titre: 'L''atelier du peintre'
+              niveau: difficile
+              image: 'scenes/atelier-original.jpg'
+              imageModifiee: 'scenes/atelier-difficile.jpg'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Un atelier lumineux : chevalet avec un paysage de rivière, palette, plante à la fenêtre, chat endormi, pinceaux, buste en plâtre, théière, coupe de fruits et lampe à huile.'
+              credit: 'Illustration générée par IA (FLUX.2 Klein, Black Forest Labs) pour Navinum ; différences retouchées à la main'
+              differences:
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 622, y: 406, r: 11, libelle: 'La touche rouge de la palette est devenue verte',
+                    anecdote: 'Pendant des siècles, les peintres broyaient eux-mêmes leurs pigments ; le tube de peinture souple, inventé en 1841, a permis de peindre en plein air.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 284, y: 172, r: 26, libelle: 'Le pompon du rideau a disparu',
+                    anecdote: 'Les peintres recherchaient la lumière venue du nord : indirecte, elle change peu au fil de la journée et ne fausse pas les couleurs.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 175, y: 210, r: 11, libelle: 'La fleur blanche de la plante est devenue mauve',
+                    anecdote: 'Le mauve fut le premier colorant de synthèse : le jeune chimiste anglais William Perkin le découvrit par hasard en 1856.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 732, y: 620, r: 14, libelle: 'La rose peinte sur la théière est bleue',
+                    anecdote: 'Aucune rose ne produit naturellement de pigment bleu : la rose bleue est longtemps restée le symbole de l''impossible.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 893, y: 595, r: 25, libelle: 'Une pomme est verte',
+                    anecdote: 'Paul Cézanne a peint des dizaines de natures mortes aux pommes ; il aurait voulu « étonner Paris avec une pomme ».' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 513, y: 621, r: 7, libelle: 'Le bouton du chevalet a disparu',
+                    anecdote: 'Léger et pliant, le chevalet de campagne a suivi les peintres de plein air, comme les impressionnistes, au bord des rivières et dans les champs.' }
+                # source : data/jeux/sept-differences/jeu.yaml (scène existante, reprise telle quelle)
+                - { x: 571, y: 195, r: 20, libelle: 'Le nuage du tableau s''est retourné',
+                    anecdote: 'Le peintre anglais John Constable a réalisé des dizaines d''études de nuages, en notant au dos l''heure et la direction du vent.' }
+            # source : https://commons.wikimedia.org/wiki/File:Edouard_Manet,_A_Bar_at_the_Folies-Bergère.jpg
+            # source : https://courtauld.ac.uk/wp-content/uploads/2021/11/A-closer-look-ABATFB.pdf
+            - id: folies
+              titre: 'Un bar aux Folies Bergère, tableau retouché'
+              niveau: difficile
+              image: '@image:folies-original'
+              imageModifiee: '@image:folies-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Une serveuse en veste sombre se tient derrière un comptoir de marbre, entre des bouteilles, un verre de roses et une coupe d''oranges. Derrière elle, un miroir reflète une salle pleine de monde.'
+              credit: 'Édouard Manet, « Un bar aux Folies Bergère », 1882, domaine public, via Wikimedia Commons ; tableau recadré et retouché par Navinum pour le jeu : les différences ne sont pas du peintre'
+              differences:
+                # source : https://artsandculture.google.com/asset/a-bar-at-the-folies-bergère/NQE8B0Mjo2nq2g
+                - { x: 54, y: 50, r: 22, libelle: 'Les bottines vertes sont devenues rouges',
+                    anecdote: 'Ce sont celles d''une acrobate, sur son trapèze. Manet n''a peint que ses pieds !' }
+                # source : https://courtauld.ac.uk/wp-content/uploads/2021/11/A-closer-look-ABATFB.pdf
+                - { x: 738, y: 557, r: 26, libelle: 'Une orange est devenue verte',
+                    anecdote: 'Le musée pense plutôt à des clémentines.' }
+                # source : https://ipo.blog.gov.uk/2026/01/08/the-red-triangle-that-made-history-celebrating-150-years-of-uk-trade-mark-no-1/
+                # source : https://courtauld.ac.uk/wp-content/uploads/2021/11/A-closer-look-ABATFB.pdf
+                - { x: 949, y: 641, r: 19, libelle: 'Le triangle rouge de la bière est devenu bleu',
+                    anecdote: 'C''est la marque anglaise Bass. En 1876, son triangle rouge est devenu la toute première marque déposée du Royaume-Uni.' }
+                # source : https://en.wikipedia.org/wiki/A_Bar_at_the_Folies-Bergère
+                - { x: 662, y: 99, r: 28, libelle: 'Un globe lumineux a disparu',
+                    anecdote: 'Manet a fait des croquis sur place, dans la salle. Mais il a peint le tableau dans son atelier.' }
+                # source : https://en.wikipedia.org/wiki/A_Bar_at_the_Folies-Bergère
+                - { x: 608, y: 561, r: 29, libelle: 'La rose est devenue jaune',
+                    anecdote: 'La serveuse s''appelait Suzon et travaillait vraiment aux Folies Bergère. Elle a posé derrière un faux bar.' }
+                # source : https://courtauld.ac.uk/wp-content/uploads/2021/11/A-closer-look-ABATFB.pdf
+                # source : https://en.wikipedia.org/wiki/A_Bar_at_the_Folies-Bergère
+                - { x: 506, y: 263, r: 22, libelle: 'Le médaillon est devenu bleu',
+                    anecdote: 'C''est le dernier grand tableau de Manet. Il l''a montré au Salon de 1882.' }
+                # source : https://courtauld.ac.uk/wp-content/uploads/2021/11/A-closer-look-ABATFB.pdf
+                - { x: 341, y: 572, r: 27, libelle: 'Le bracelet doré est devenu vert',
+                    anecdote: 'Cherche la signature : Manet l''a cachée sur l''étiquette de la bouteille, tout à gauche.' }
+            # source : https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Luncheon_of_the_Boating_Party_-_Google_Art_Project.jpg
+            # source : https://www.phillipscollection.org/collection/luncheon-boating-party
+            - id: canotiers
+              titre: 'Le Déjeuner des canotiers, tableau retouché'
+              niveau: difficile
+              image: '@image:canotiers-original'
+              imageModifiee: '@image:canotiers-modifiee'
+              largeur: 1024
+              hauteur: 768
+              texteAlternatif: 'Un repas entre amis sur un balcon, au bord de l''eau : des chapeaux de paille, une femme qui joue avec un petit chien, des bouteilles, des verres et des fruits sur une nappe blanche.'
+              credit: 'Pierre-Auguste Renoir, « Le Déjeuner des canotiers », 1880-1881, domaine public, via Wikimedia Commons ; tableau recadré et retouché par Navinum pour le jeu : les différences ne sont pas du peintre'
+              differences:
+                # source : https://mymodernmet.com/renoir-luncheon-of-the-boating-party/2
+                - { x: 612, y: 125, r: 29, libelle: 'La casquette est devenue rouge',
+                    anecdote: 'Qui sont tous ces gens ? Des amis de Renoir. On a retrouvé leurs noms en 1912.' }
+                # source : https://www.phillipscollection.org/blog/2017-12-07-beneath-surface-luncheon-boating-party-part-3
+                # source : https://www.phillipscollection.org/blog/2017-12-04-beneath-surface-luncheon-boating-party-part-1
+                - { x: 442, y: 640, r: 30, libelle: 'Un petit verre a disparu de la table',
+                    anecdote: 'Renoir a changé d''avis plusieurs fois : pendant des mois, il a déplacé des gens et des objets.' }
+                # source : https://dcist.com/story/17/10/11/as-the-phillips-collection-gets
+                - { x: 428, y: 571, r: 29, libelle: 'Le raisin noir est devenu vert',
+                    anecdote: 'En 1923, un collectionneur américain a payé ce tableau 125 000 dollars.' }
+                # source : https://www.phillipscollection.org/blog/2017-12-04-beneath-surface-luncheon-boating-party-part-1
+                # source : https://www.phillipscollection.org/blog/2017-12-06-beneath-surface-luncheon-boating-party-part-2
+                - { x: 227, y: 148, r: 25, libelle: 'Un voilier a disparu',
+                    anecdote: 'Il y avait aussi un pont, bien visible, au fond. Renoir l''a presque entièrement recouvert.' }
+                # source : https://dcist.com/story/17/10/11/as-the-phillips-collection-gets
+                - { x: 826, y: 312, r: 24, libelle: 'La cravate est devenue rouge',
+                    anecdote: 'Une actrice célèbre, Jeanne Samary, est peut-être de la fête : cherche-la en haut à droite.' }
+                # source : https://www.phillipscollection.org/blog/2017-12-04-beneath-surface-luncheon-boating-party-part-1
+                # source : https://www.smithsonianmag.com/smart-news/new-exhibit-looks-behind-and-beneath-famed-renoir-painting-180965178
+                - { x: 479, y: 342, r: 23, libelle: 'Le nœud rouge est devenu bleu',
+                    anecdote: 'Lève les yeux : le store rayé n''était pas prévu. Renoir l''a peint après coup, par-dessus le ciel.' }
+                # source : https://www.npr.org/2017/10/26/559515290/guess-who-renoir-was-in-love-with-in-luncheon-of-the-boating-party
+                - { x: 411, y: 187, r: 24, libelle: 'Le ruban du chapeau est devenu rouge',
+                    anecdote: 'Renoir était amoureux d''une des invitées, Aline Charigot. Elle est devenue sa femme.' }

@@ -36,6 +36,8 @@ abstract class JeuPassionTestCase extends WebTestCase
     protected const NIVEAUX = 0;
     /** @var array<string, string> scènes des 7 différences : identifiant => niveau */
     protected const SCENES = [];
+    /** @var list<string> scènes reprises telles quelles du jeu `sept-differences`, images livrées avec l'interactif */
+    protected const SCENES_REPRISES = [];
     /** @var array<string, string> slug de chaque étape => clé de son image */
     protected const IMAGES_DES_ETAPES = [];
 
@@ -63,10 +65,20 @@ abstract class JeuPassionTestCase extends WebTestCase
         return self::jeu()['parcours'][static::PARCOURS]['interactifs'][$rang]['config'];
     }
 
-    /** Fichier d'une image du jeu de données, par sa référence `@image:cle`. */
+    /** Fichier d'une image : référence `@image:cle` du jeu de données, ou fichier livré avec les 7 différences (`scenes/…`). */
     protected static function fichier(string $reference): string
     {
+        if (!str_starts_with($reference, '@image:')) {
+            return \dirname(__DIR__, 2).'/'.\dirname(self::jeu()['interactif']['differences']['manifeste']).'/'.$reference;
+        }
+
         return self::dossier().'/'.self::jeu()['image'][substr($reference, \strlen('@image:'))]['fichier'];
+    }
+
+    /** @return list<array<string, mixed>> scènes des 7 différences propres à ce jeu de données */
+    private static function scenesPropres(): array
+    {
+        return array_values(array_filter(self::config(2)['scenes'], static fn (array $s): bool => !\in_array($s['id'], static::SCENES_REPRISES, true)));
     }
 
     public function testQuizDixQuestionsSourceesParTheme(): void
@@ -130,7 +142,7 @@ abstract class JeuPassionTestCase extends WebTestCase
                 $this->assertNotEmpty($d['anecdote'], $d['libelle']);
                 // Mêmes règles que les scènes d'origine : objets entiers en facile, petits détails en difficile
                 'facile' === $scene['niveau'] ? $this->assertGreaterThan(50, $d['r'], $d['libelle']) : $this->assertLessThanOrEqual(30, $d['r'], $d['libelle']);
-                foreach (\array_slice($differences, $i + 1) as $autre) {
+                foreach (\in_array($scene['id'], static::SCENES_REPRISES, true) ? [] : \array_slice($differences, $i + 1) as $autre) {
                     $this->assertGreaterThan($d['r'] + $autre['r'], hypot($d['x'] - $autre['x'], $d['y'] - $autre['y']), $d['libelle'].' / '.$autre['libelle'].' : zones séparées');
                 }
             }
@@ -150,12 +162,13 @@ abstract class JeuPassionTestCase extends WebTestCase
     public function testSeptDifferencesRienNeChangeHorsDesZones(): void
     {
         $pas = 4; // moyenne par carré de 4 pixels : efface le bruit de la compression
-        foreach (self::config(2)['scenes'] as $scene) {
+        // Les scènes reprises de `sept-differences`, composées autrement, ne sont pas des retouches d'une même image
+        foreach (self::scenesPropres() as $scene) {
             $vues = [];
             foreach (['image', 'imageModifiee'] as $champ) {
                 $this->assertSame([$scene['largeur'], $scene['hauteur']], \array_slice(getimagesize(self::fichier($scene[$champ])), 0, 2), $scene[$champ]);
                 [$l, $h] = [intdiv($scene['largeur'], $pas), intdiv($scene['hauteur'], $pas)];
-                imagecopyresampled($vues[$champ] = imagecreatetruecolor($l, $h), imagecreatefromwebp(self::fichier($scene[$champ])), 0, 0, 0, 0, $l, $h, $scene['largeur'], $scene['hauteur']);
+                imagecopyresampled($vues[$champ] = imagecreatetruecolor($l, $h), imagecreatefromstring((string) file_get_contents(self::fichier($scene[$champ]))), 0, 0, 0, 0, $l, $h, $scene['largeur'], $scene['hauteur']);
             }
             $dehors = 0;
             $dedans = array_fill(0, 7, 0);
@@ -185,8 +198,8 @@ abstract class JeuPassionTestCase extends WebTestCase
         }
 
         // Les images des étapes viennent toutes du jeu de données (#631) : rien du thème dans le dossier d'un interactif
-        $references = [...array_column(self::config(1)['niveaux'], 'image'), ...array_column(self::config(2)['scenes'], 'image'), ...array_column(self::config(2)['scenes'], 'imageModifiee')];
-        $this->assertCount(static::NIVEAUX + 2 * \count(static::SCENES), array_unique($references));
+        $references = [...array_column(self::config(1)['niveaux'], 'image'), ...array_column(self::scenesPropres(), 'image'), ...array_column(self::scenesPropres(), 'imageModifiee')];
+        $this->assertCount(static::NIVEAUX + 2 * (\count(static::SCENES) - \count(static::SCENES_REPRISES)), array_unique($references));
         foreach ($references as $reference) {
             $this->assertFileExists(self::fichier($reference), $reference);
         }
@@ -259,7 +272,7 @@ abstract class JeuPassionTestCase extends WebTestCase
             $credits = array_column(static::getContainer()->get(Credits::class)->visibles()['interactifs'], 'credits', 'libelle');
             $titres = static fn (array $references): array => array_map(static fn (string $r): string => self::jeu()['image'][substr($r, \strlen('@image:'))]['titre'], $references);
             $this->assertSame([], array_diff($titres(array_column(self::config(1)['niveaux'], 'image')), array_column($credits['Dévoilement'], 'titre')));
-            $this->assertSame([], array_diff($titres(array_column(self::config(2)['scenes'], 'image')), array_column($credits['7 différences'], 'titre')));
+            $this->assertSame([], array_diff($titres(array_column(self::scenesPropres(), 'image')), array_column($credits['7 différences'], 'titre')));
 
             // 7 différences : ni zone, ni libellé, ni anecdote avant la trouvaille ; vérifiées par le serveur
             $publique = $this->configurationLancee($jetons[2]);
@@ -268,7 +281,9 @@ abstract class JeuPassionTestCase extends WebTestCase
             $l = ['launchToken' => $jetons[2]];
             $this->appel("/api/launch/{$jetons[2]}/visiteur", [], $joueur);
             foreach (self::config(2)['scenes'] as $rang => $scene) {
-                $this->assertMatchesRegularExpression('#^https?://[^/]+/medias/.+\.webp$#', $publique['scenes'][$rang]['imageModifiee'], $scene['id']);
+                \in_array($scene['id'], static::SCENES_REPRISES, true)
+                    ? $this->assertStringEndsWith($scene['imageModifiee'], $publique['scenes'][$rang]['imageModifiee'])
+                    : $this->assertMatchesRegularExpression('#^https?://[^/]+/medias/.+\.webp$#', $publique['scenes'][$rang]['imageModifiee'], $scene['id']);
                 foreach ($scene['differences'] as $d) {
                     $this->assertStringNotContainsString($d['libelle'], $visible);
                     $this->assertStringNotContainsString($d['anecdote'], $visible);
