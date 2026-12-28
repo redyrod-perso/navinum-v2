@@ -125,6 +125,7 @@ VILLES = {
         'couleur_eau': (0.13, 0.16, 0.12),  # la Seine, verte et trouble
         # Pierre de taille de Paris, claire ou patinée : teintes plausibles, sans source (#750)
         'facades': ['#ece4d2', '#e2d8c3', '#d6cbb4', '#f0eadb', '#dcd3c2', '#cdc3b0', '#e7dcc6', '#d2c8b6'],
+        'immeubles': 'zinc',  # façades à boutiques et balcons, toits de zinc (#751, blender/immeubles_zinc.py)
         'bateaux': None,
         # 5 km de large : la photo des toits en demande plus que les 2 400 px d'une ville ordinaire
         'photo': 5000,

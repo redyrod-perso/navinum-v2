@@ -4235,7 +4235,7 @@ Vaut pour toutes les villes, sans réglage.
 ## Paris, juillet 1880 : la Seine, l'île et trois niveaux (#750)
 
 Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` : ouverte par `?scene=paris` seulement.
-Origine : le parvis de Notre-Dame. Bâtiments et ponts sont encore de simples volumes ; monuments, rues, bateau, vie et missions viennent ensuite.
+Origine : le parvis de Notre-Dame. Ville et ponts de 1880 depuis la partie 2 (#751, plus bas) ; monuments, rues, bateau, vie et missions viennent ensuite.
 
 - **Quatre quartiers** : `q1` L'île de la Cité, `q2` La rive droite, `q3` Les Tuileries, `q4` Le Champ-de-Mars, à 4 km. La brume (900 à 1 800 m) le cache
   entièrement depuis l'île. On passera des uns aux autres en bateau : aucun chemin à pied n'est prévu.
@@ -4261,13 +4261,30 @@ La durée compte la marche, la lecture, les étapes et le bateau (70 et 90 s, hy
 
 | Quartier | Détaillé | Allégé | Terrain |
 |---|---|---|---|
-| `q1` L'île de la Cité | 2,89 Mo | 0,86 Mo | 38 Ko |
-| `q2` La rive droite | 1,97 Mo | 0,62 Mo | 59 Ko |
-| `q3` Les Tuileries | 1,28 Mo | 0,42 Mo | 74 Ko |
-| `q4` Le Champ-de-Mars | 1,55 Mo | 0,74 Mo | 73 Ko |
+| `q1` L'île de la Cité | 4,55 Mo | 2,16 Mo | 38 Ko |
+| `q2` La rive droite | 2,29 Mo | 1,10 Mo | 58 Ko |
+| `q3` Les Tuileries | 2,99 Mo | 1,59 Mo | 74 Ko |
+| `q4` Le Champ-de-Mars | 2,97 Mo | 1,76 Mo | 73 Ko |
 
 Mesures du 28/12, sur un ordinateur (carte graphique intégrée) : « haute » 1920 × 1080, 60 images par seconde sur huit étapes, 199 appels et 144 k triangles au
 pire ; « basse » 812 × 375, pire vue de chaque lieu dans 12 directions : 108 appels, 86 k triangles, 35 Mo de textures, 30 images par seconde (plafond).
 Essai sur un vrai téléphone à faire.
 
 - **Tests** : `tests/paris.test.js`, et les tests communs aux scènes. Manifeste **0.130.0**. Socle et librairie : rien.
+
+### La ville, ses ponts, ses toits et ses façades (#751)
+
+- **Façades et toits** : boutiques, étages à persiennes grises, balcons de fer au deuxième et au cinquième, comble à lucarnes, terrasson de zinc, cheminées.
+  Une seule texture pour toute la façade (`outils/blender/immeubles_zinc.py`). **Dessin plausible**, pas le relevé d'immeubles réels. Les emprises et les
+  hauteurs viennent de l'IGN.
+- **Retiré** : édicules et abris d'aujourd'hui (métro compris), petits bâtiments d'après 1914, constructions de 1993 dans les cours du Louvre. 45 immeubles d'après
+  1880 sont ramenés à la hauteur de leurs voisins d'alors. Statue de Charlemagne, voies sur berge et square du Vert-Galant : absents.
+- **Ponts** : pont Notre-Dame à cinq arches de pierre, pont au Double à une arche de pierre, pont d'Arcole en fer, pont des Arts à neuf arches de fonte, pont du
+  Carrousel à trois. Six autres ponts sont en décor. Le **nombre d'arches** des ponts de Solférino, de la Concorde, des Invalides, de l'Alma, Louis-Philippe et de
+  la Tournelle, et la matière du pont Saint-Louis, sont **à confirmer** (dit dans `1880.json`).
+- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde, les Champs-Élysées, les Invalides et la colline du Trocadéro (#758).
+- **Poids mesuré avant les monuments**, cran « basse », pire de 12 directions par lieu : **104 appels et 165 k triangles** en 812 × 375, 77 et 156 k en
+  375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
+  pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
+- **Encore de simples volumes**, habillés de façades ordinaires : Notre-Dame, Palais de Justice, Hôtel de Ville, Louvre, tour Saint-Jacques, ruines des
+  Tuileries (#752 à #755). Manifeste **0.131.0**.

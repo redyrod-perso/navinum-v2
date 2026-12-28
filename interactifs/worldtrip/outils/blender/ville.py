@@ -62,6 +62,7 @@ sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import galeries  # noqa: E402
+import immeubles_zinc  # noqa: E402
 import retouches  # noqa: E402
 import terrain  # noqa: E402
 import villes  # noqa: E402
@@ -80,6 +81,7 @@ GRAINE = 7
 
 VILLE = villes.courante()
 FACADES = VILLE['facades']
+ZINC = VILLE.get('immeubles') == 'zinc'  # immeubles de pierre à toit de zinc (#751) ; sinon façades enduites et toits de tuiles
 D, QUARTIERS = terrain.charger()
 R = D['relief']
 BASSIN = max(D['bassin'], key=len)
@@ -754,7 +756,7 @@ DECOR_SIMPLE = 1.5   # m : détail oublié dans le contour d'un bâtiment du dé
 DECOR_AIRE = 60      # m² : au-dessous, un bâtiment du décor léger n'est pas dessiné
 
 
-def decor_leger(lots):
+def decor_leger(lots, detail):
     """Bâtiments hors du contour (`decor` de quartiers.json, #750) : murs et toit sans détail, un seul objet par quartier, sans obstacle ni
     occlusion (couleurs assombries, sinon ils paraissent plus clairs que les vrais). Le sol est celui des `terres`."""
     if not D.get('decor'):
@@ -773,6 +775,10 @@ def decor_leger(lots):
         cx, cz = terrain.centre(poly)
         graine = int(abs(cx * 7.3 + cz * 3.1))
         haut = sol_ + (b.get('hauteur') or terrain.HAUTEUR_DEFAUT)
+        if ZINC:
+            immeubles_zinc.immeuble(sys.modules[__name__], lots, f'{quartier(cx, cz)}-loin', poly, sol_, haut, graine, detail, 0.82, False)
+            n += 1
+            continue
         cle, toit = f'{quartier(cx, cz)}-loin', rgb(('#7f868d', '#767c84', '#8a8f94')[graine % 3], 0.9)
         murs(lots, cle, poly, DECOR_BAS, haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
         k = len(poly)
@@ -783,6 +789,47 @@ def decor_leger(lots):
         else:
             aplat(lots, cle, 'couleurs', toit, poly, haut)
         n += 1
+    return n
+
+
+def horizon(lots, detail):
+    """Ville au-delà du décor (`horizon` de 1880.json, #751) : îlots sans détail sur les `terres`, jusque dans la brume, pour qu'on ne voie pas
+    la ville s'arrêter. Une trame oblique d'îlots, plus grands au loin ; ceux de la première distance ont des façades (immeubles_zinc.py)."""
+    h = D.get('horizon')
+    if not h:
+        return 0
+    prises = [CONTOUR, *D['zones_decor'], *h.get('vides', [])]
+    tirage = random.Random('horizon')
+    ux, uz = math.cos(h['angle']), math.sin(h['angle'])
+    n = 0
+    for t in D['terres']:
+        if t['hauteur'] < 5:
+            continue
+        c, q = t['contour'], t.get('quartier', QUARTIERS[0]['id'])
+        us, vs = [x * ux + z * uz for x, z in c], [z * ux - x * uz for x, z in c]
+        for rang, ((long, large), (dmin, dmax)) in enumerate(zip(h['ilots'], h['distances'])):
+            for i in range(int(min(us) // long), int(max(us) // long) + 1):
+                for j in range(int(min(vs) // large), int(max(vs) // large) + 1):
+                    hasard = tirage.random(), tirage.random(), tirage.randrange(1000)
+                    u, v = (i + 0.5) * long, (j + 0.5) * large
+                    a, b = long / 2 - 6, large / 2 - 6
+                    e = [((u + s * a) * ux - (v + w * b) * uz, (u + s * a) * uz + (v + w * b) * ux) for s, w in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
+                    x, z = terrain.centre(e)
+                    if not dmin <= terrain.distance_ligne((x, z), CONTOUR + CONTOUR[:1])[0] < dmax:
+                        continue
+                    essais = e + [((p[0] + r[0]) / 2, (p[1] + r[1]) / 2) for p, r in zip(e, e[1:] + e[:1])] + [(x, z)]
+                    if not all(terrain.dans(*p, c) for p in essais) or any(terrain.dans(*p, zone) for p in essais for zone in prises):
+                        continue
+                    pied, haut = t['hauteur'] - 1, t['hauteur'] + h['hauteur'][0] + (h['hauteur'][1] - h['hauteur'][0]) * hasard[0]
+                    n += 1
+                    if rang == 0:
+                        immeubles_zinc.immeuble(sys.modules[__name__], lots, f'{q}-loin', e, pied + 1, haut, hasard[2], detail, 0.82, False)
+                        continue
+                    murs(lots, f'{q}-loin', e, pied, haut, 'couleurs', rgb(FACADES[hasard[2] % len(FACADES)], 0.66 + 0.12 * hasard[1]), None)
+                    faite = decaler(e, -4.0)
+                    s = [(px, haut, pz) for px, pz in e] + [(px, haut + 3.5, pz) for px, pz in faite]
+                    gris = rgb(immeubles_zinc.ZINC[hasard[2] % 4], 0.86)
+                    lots.ajouter(f'{q}-loin', 'couleurs', gris, s, [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)] + [(4, 5, 6, 7)])
     return n
 
 
@@ -916,6 +963,8 @@ def ponts_decor(lots, detail, obstacles):
     Saint-André, piles et culées de pierre."""
     fer, pierre = rgb('#4d4a48'), rgb(PIERRE)
     for pont in D.get('ponts_decor', []):
+        if 'arches' in pont:  # arches : voir ponts()
+            continue
         xa, za, ux, uz, lg = terrain.repere_pont(pont)
         travee, demi, haut = lg / pont['travees'], pont['largeur'] / 2, pont['poutre']
         angle = math.atan2(-uz, ux)
@@ -955,7 +1004,7 @@ def ponts_decor(lots, detail, obstacles):
             if culee and dans_contour(x, z):
                 polygone_obstacle(obstacles, f"{pont['id']}-culee-{a}", x, z, 22.0, pont['largeur'] + 6,
                                   terrain.niveau_tablier(pont, t), angle)
-    return len(D.get('ponts_decor', []))
+    return sum('arches' not in p for p in D.get('ponts_decor', []))
 
 
 CHAUSSEE = 1.2   # m : épaisseur du tablier au-dessus des arches
@@ -967,8 +1016,12 @@ def ponts(lots, detail):
     """Ponts praticables (`ponts` de 1880.json) : tablier au niveau du relief (terrain.poser_ponts()), arches en plein
     ou anse de panier, piles et parapets. Un dessin simple, qu'un monument fait à la main peut remplacer."""
     pierre, sombre = rgb(PIERRE, 1.12), rgb(PIERRE, 0.8)
-    for pont in PONTS:
+    au_loin = [dict(p, ferme=None) for p in D.get('ponts_decor', []) if 'arches' in p]  # hors de la promenade (#751)
+    for pont in PONTS + au_loin:
         if pont.get('monument'):  # dessiné par le script de son monument (#553)
+            continue
+        if pont.get('style'):
+            pont_soigne(lots, pont, detail)
             continue
         lg = terrain.repere_pont(pont)[4]
         arches, demi = pont['arches'], pont['largeur'] / 2
@@ -1032,20 +1085,163 @@ def ponts(lots, detail):
                 plaque([p(ta, va, -3), p(tb, vb, -3), p(tb, vb, haut), p(ta, va, haut)],
                        (ta + tb - 2 * t, va + vb, 0), pierre)
             plaque([p(t_, v_, haut) for t_, v_ in coins], (0, 0, 1), pierre)
-        if pont.get('ferme') is not None and detail:  # barrière de bois (#660) : poteaux et trois lisses
-            t = pont['ferme']
-            x, z = terrain.point_pont(pont, t, 0)
-            _, _, ux, uz, _ = terrain.repere_pont(pont)
-            bois = rgb('#7a5f42')
-            pc = Pieces(lots.lots.setdefault((lot(x, z), 'couleurs'), Geo()))
-            y, n = dessus(t, 0), max(2, round(pont['largeur'] / 2))
-            angle = math.atan2(-ux, -uz)  # long côté en travers du tablier
-            for k in range(n + 1):
-                a, b = terrain.point_pont(pont, t, (2 * k / n - 1) * (demi - 0.12))
-                pc.boite(a, y - 0.2, b, 0.16, terrain.HAUT_BARRIERE + 0.2, 0.16, bois, angle)
-            for h in (0.3, 0.65, 1.0):
-                pc.boite(x, y + h, z, 2 * demi, 0.12, 0.07, bois, angle)
-    return len(PONTS)
+        if pont.get('ferme') is not None and detail:
+            barriere(lots, pont, dessus)
+    return len(PONTS) + len(au_loin)
+
+
+PAS_ARCHE = 10   # morceaux par arche d'un pont soigné
+FER, GARDE_CORPS = '#4a5550', '#3c4440'
+
+
+def decoupe(t0, t1, pas):
+    """De t0 à t1, en morceaux égaux de `pas` m au plus."""
+    n = max(1, math.ceil((t1 - t0) / pas))
+    return [t0 + (t1 - t0) * k / n for k in range(n + 1)]
+
+
+def au_dessus_de_l_eau(pont):
+    """(début, fin) de la partie du pont qui passe au-dessus de l'eau : c'est elle que ses arches se partagent."""
+    lg = terrain.repere_pont(pont)[4]
+    ts = [t for t in decoupe(0, lg, 0.5) if dans_bassin(*terrain.point_pont(pont, t, 0)[:2])]
+    return (ts[0], ts[-1]) if ts else (0, lg)
+
+
+def pont_soigne(lots, pont, detail):
+    """Pont à `style` (#751) : `pierre` (bandeau d'arche, corniche, avant-becs arrondis) ou `fer` (arcs minces, montants, garde-corps à jour).
+    Même tablier et mêmes parapets que ponts() : le terrain n'en sait rien. `pile` : largeur d'une pile (m) ; `naissance` : altitude des
+    naissances de l'arche."""
+    decor = pont.get('decor')
+    detail = detail and not decor
+    fer = pont['style'] == 'fer'
+    lg = terrain.repere_pont(pont)[4]
+    arches, demi, pile = pont['arches'], pont['largeur'] / 2, pont.get('pile', PILE)
+    naissance = pont.get('naissance', 1.0)
+    debut, fin = au_dessus_de_l_eau(pont)
+    travee = (fin - debut) / arches
+    _, _, ux, uz, _ = terrain.repere_pont(pont)
+    pierre, clair, sombre = rgb(PIERRE, 1.12), rgb(PIERRE, 1.24), rgb(PIERRE, 0.8)
+    metal, garde = rgb(FER), rgb(GARDE_CORPS)
+    epais = 0.7 if fer else CHAUSSEE
+
+    def p(t, v, y):
+        x, z = terrain.point_pont(pont, t, v)
+        return (x, y, z)
+
+    def plaque(pts, vers, couleur, matiere='couleurs', uv=None):
+        """Quadrilatère tourné vers `vers` ((t, v, y) dans le repère du pont)."""
+        cx, cz = sum(q[0] for q in pts) / 4, sum(q[2] for q in pts) / 4
+        cle = f'{quartier(cx, cz)}-loin' if decor else lot(cx, cz)
+        dehors = (ux * vers[0] - uz * vers[1], vers[2], uz * vers[0] + ux * vers[1])
+        i, j = ([q[k] - pts[0][k] for k in range(3)] for q in (pts[2], pts[1]))
+        normale = (i[1] * j[2] - i[2] * j[1], i[2] * j[0] - i[0] * j[2], i[0] * j[1] - i[1] * j[0])
+        face = (0, 1, 2, 3) if sum(m * n for m, n in zip(normale, dehors)) < 0 else (3, 2, 1, 0)
+        if not detail or uv is None:
+            lots.ajouter(cle, 'couleurs', couleur, pts, [face])
+        else:
+            lots.ajouter(cle, matiere, couleur, pts, [face], [[uv[k] for k in face]])
+
+    def dessus(t, v=0):
+        return terrain.niveau_tablier(pont, t) if decor else altitude(*terrain.point_pont(pont, t, v)) + 0.03
+
+    def intrados(t, a):
+        """Dessous de l'arche `a`, en t ; hors des arches, la naissance : un mur plein."""
+        milieu = debut + travee * (a + 0.5)
+        u = min(1.0, abs(t - milieu) / (travee / 2 - pile / 2))
+        cle_ = terrain.niveau_tablier(pont, milieu) - epais
+        return min(naissance + (cle_ - naissance) * math.sqrt(max(0.0, 1 - u * u)), terrain.niveau_tablier(pont, t) - epais)
+
+    for a in range(arches):
+        # Plus de points aux naissances, où l'arche est raide
+        ouverture = travee / 2 - pile / 2
+        d = debut + travee * a
+        ts = [d] + [d + travee / 2 - ouverture * math.cos(math.pi * k / PAS_ARCHE) for k in range(PAS_ARCHE + 1)] + [d + travee]
+        if a == 0 and debut > 0:  # abords, sur la terre : morceaux de 8 m au plus, le tablier suit le relief
+            ts = decoupe(0, debut, 8)[:-1] + ts
+        if a == arches - 1 and fin < lg:
+            ts += decoupe(fin, lg, 8)[1:]
+        for t0, t1 in zip(ts, ts[1:]):
+            b0, b1 = intrados(t0, a), intrados(t1, a)
+            hauts = [[dessus(t, v) for v in (-demi, demi)] for t in (t0, t1)]
+            bandes = ((-demi, 1.5 - demi), (1.5 - demi, demi - 1.5), (demi - 1.5, demi)) if not decor else ((-demi, demi),)
+            for k, (va, vb) in enumerate(bandes):  # trottoirs clairs de part et d'autre de la chaussée
+                coins = ((t0, va), (t1, va), (t1, vb), (t0, vb))
+                plaque([p(t, v, dessus(t, v)) for t, v in coins], (0, 0, 1), rgb(SOL, 1.0 if k == 1 or decor else 1.12), 'paves',
+                       [(t / PAVE, v / PAVE) for t, v in coins])
+            plaque([p(t0, -demi, b0), p(t1, -demi, b1), p(t1, demi, b1), p(t0, demi, b0)], (0, 0, -1), rgb(FER, 0.7) if fer else sombre)
+            for cote in (-1, 1):
+                v, y = cote * demi, (cote + 1) // 2
+                h0, h1 = hauts[0][y], hauts[1][y]
+                w = v + cote * terrain.PARAPET
+                if fer:
+                    for y0, y1, e in ((b0, b1, 0.75), (h0 - 0.75, h1 - 0.75, 0.75)):  # arc de rive, longeron
+                        plaque([p(t0, v, y0), p(t1, v, y1), p(t1, v, y1 + e), p(t0, v, y0 + e)], (0, cote, 0), metal)
+                        plaque([p(t0, v, y0), p(t1, v, y1), p(t1, v, y1 + e), p(t0, v, y0 + e)], (0, -cote, 0), metal)
+                    if h0 - 0.7 - b0 > 0.9:  # montant entre l'arc et le longeron
+                        for sens in (cote, -cote):
+                            plaque([p(t0 - 0.14, v, b0), p(t0 + 0.14, v, b0), p(t0 + 0.14, v, h0), p(t0 - 0.14, v, h0)], (0, sens, 0), metal)
+                else:
+                    plaque([p(t0, v, b0), p(t1, v, b1), p(t1, v, h1), p(t0, v, h0)], (0, cote, 0), pierre, 'pierre',
+                           [(t0 / MOTIF, b0 / MOTIF), (t1 / MOTIF, b1 / MOTIF), (t1 / MOTIF, h1 / MOTIF), (t0 / MOTIF, h0 / MOTIF)])
+                    s = v + cote * 0.06
+                    if b0 > naissance or b1 > naissance:  # bandeau de l'arche, un peu en avant du tympan
+                        plaque([p(t0, s, b0), p(t1, s, b1), p(t1, s, min(b1 + 0.6, h1)), p(t0, s, min(b0 + 0.6, h0))], (0, cote, 0), clair)
+                    c = v + cote * 0.45  # corniche au pied du parapet
+                    plaque([p(t0, c, h0 - 0.35), p(t1, c, h1 - 0.35), p(t1, c, h1), p(t0, c, h0)], (0, cote, 0), clair)
+                    plaque([p(t0, v, h0 - 0.35), p(t1, v, h1 - 0.35), p(t1, c, h1 - 0.35), p(t0, c, h0 - 0.35)], (0, 0, -1), sombre)
+                    plaque([p(t0, v, h0), p(t1, v, h1), p(t1, c, h1), p(t0, c, h0)], (0, 0, 1), clair)
+                hp = terrain.HAUT_PARAPET
+                if fer:  # garde-corps à jour : deux lisses, un poteau par morceau
+                    for e, haut in ((0.1, 0.12), (hp - 0.1, 0.1)):
+                        for sens in (cote, -cote):
+                            plaque([p(t0, v, h0 + e), p(t1, v, h1 + e), p(t1, v, h1 + e + haut), p(t0, v, h0 + e + haut)], (0, sens, 0), garde)
+                    n = max(1, round((t1 - t0) / 1.2)) if detail else 1
+                    for k in range(n):
+                        t = t0 + (t1 - t0) * k / n
+                        h = h0 + (h1 - h0) * k / n
+                        for sens in (cote, -cote):
+                            plaque([p(t - 0.04, v, h), p(t + 0.04, v, h), p(t + 0.04, v, h + hp), p(t - 0.04, v, h + hp)], (0, sens, 0), garde)
+                else:
+                    plaque([p(t0, v, h0), p(t1, v, h1), p(t1, v, h1 + hp), p(t0, v, h0 + hp)], (0, -cote, 0), pierre)
+                    plaque([p(t0, v, h0 + hp), p(t1, v, h1 + hp), p(t1, w, h1 + hp), p(t0, w, h0 + hp)], (0, 0, 1), clair)
+                    plaque([p(t0, w, h0), p(t1, w, h1), p(t1, w, h1 + hp), p(t0, w, h0 + hp)], (0, cote, 0), pierre)
+    for a in range(1, arches):  # piles et leurs becs, coiffés d'un chaperon
+        t, r = debut + travee * a, pile / 2
+        haut = min(naissance + 2.4, intrados(debut + travee * (a + 0.5), a) - 0.4)
+        bec = [(t - r, demi), (t - r * 0.7, demi + r * 0.72), (t, demi + r * 1.15), (t + r * 0.7, demi + r * 0.72), (t + r, demi)]
+        for cote in (-1, 1):
+            for (ta, va), (tb, vb) in zip(bec, bec[1:]):
+                vers = ((ta + tb) / 2 - t, cote * ((va + vb) / 2 - demi), 0)
+                plaque([p(ta, cote * va, -3), p(tb, cote * vb, -3), p(tb, cote * vb, haut), p(ta, cote * va, haut)], vers, pierre, 'pierre',
+                       [(ta / MOTIF, -3 / MOTIF), (tb / MOTIF, -3 / MOTIF), (tb / MOTIF, haut / MOTIF), (ta / MOTIF, haut / MOTIF)])
+                sommet = p(t, cote * demi, haut + r * 0.8)
+                plaque([p(ta, cote * va, haut), p(tb, cote * vb, haut), sommet, sommet], (vers[0], vers[1], 1), clair)
+        for bord in (-1, 1):  # flancs de la pile, sous l'arche
+            plaque([p(t + bord * r, -demi, -3), p(t + bord * r, demi, -3), p(t + bord * r, demi, naissance), p(t + bord * r, -demi, naissance)],
+                   (bord, 0, 0), sombre)
+    for t, bord in ((debut + pile / 2, 1), (fin - pile / 2, -1)):  # culées
+        plaque([p(t, -demi, -3), p(t, demi, -3), p(t, demi, naissance), p(t, -demi, naissance)], (bord, 0, 0), sombre)
+        for cote in (-1, 1):
+            u = debut if bord > 0 else fin
+            plaque([p(t, cote * demi, -3), p(u, cote * demi, -3), p(u, cote * demi, naissance), p(t, cote * demi, naissance)], (0, cote, 0), pierre)
+    if pont.get('ferme') is not None and detail:
+        barriere(lots, pont, dessus)
+
+
+def barriere(lots, pont, dessus):
+    """Barrière de bois d'un pont fermé (#660) : poteaux et trois lisses."""
+    t, demi = pont['ferme'], pont['largeur'] / 2
+    x, z = terrain.point_pont(pont, t, 0)
+    _, _, ux, uz, _ = terrain.repere_pont(pont)
+    bois = rgb('#7a5f42')
+    pc = Pieces(lots.lots.setdefault((lot(x, z), 'couleurs'), Geo()))
+    y, n = dessus(t, 0), max(2, round(pont['largeur'] / 2))
+    angle = math.atan2(-ux, -uz)  # long côté en travers du tablier
+    for k in range(n + 1):
+        a, b = terrain.point_pont(pont, t, (2 * k / n - 1) * (demi - 0.12))
+        pc.boite(a, y - 0.2, b, 0.16, terrain.HAUT_BARRIERE + 0.2, 0.16, bois, angle)
+    for h in (0.3, 0.65, 1.0):
+        pc.boite(x, y + h, z, 2 * demi, 0.12, 0.07, bois, angle)
 
 
 def pres_d_un_pont(x, z, marge):
@@ -1151,6 +1347,11 @@ def batiment(lots, b, centres, tuiles, stats, detail):
     cle = lot(cx, cz)
     graine = int(abs(cx * 7.3 + cz * 3.1))
     facade = rgb(FACADES[graine % len(FACADES)], 0.93 + (graine % 7) / 60)
+    if ZINC:
+        poly = immeubles_zinc.contour_simple(b['emprise'], 0.6) or poly
+        immeubles_zinc.immeuble(sys.modules[__name__], lots, cle, poly, bas + 0.6, haut, graine, detail)
+        stats['pentes'] += 1
+        return
     tuile = tuiles[min(range(len(centres)), key=lambda g: sum((a - c) ** 2 for a, c in zip(b['toit'], centres[g])))] \
         if b.get('toit') else tuiles[0]
     # Murs : rez-de-chaussée, puis étages (sauf construction basse) ; murs unis en allégé
@@ -1232,7 +1433,7 @@ def cuire_occlusion():
         scene.world = bpy.data.worlds.new('ciel')
     scene.world.light_settings.distance = AO_DISTANCE
     cuits = [o for o in scene.objects if o.type == 'MESH' and o.data.users == 1
-             and not o.name.endswith(('-eau', '-ecume', '-loin-couleurs')) and 'Col' in o.data.color_attributes]
+             and not o.name.endswith(('-eau', '-ecume', '-loin-couleurs', '-loin-facade', '-loin-zinc')) and 'Col' in o.data.color_attributes]
     if not cuits:
         return 0
     for o in scene.objects:
@@ -1946,7 +2147,7 @@ def construire(detail, habiller, amarres=()):
     vases(lots, detail)
     terres(lots)
     ports(lots, detail)
-    nb_decor = decor_leger(lots)
+    nb_decor = decor_leger(lots, detail) + horizon(lots, detail)
     obstacles = []
     nb_ponts = ponts(lots, detail) + ponts_decor(lots, detail, obstacles)
     nb_rails = rails(lots, detail)
@@ -1969,6 +2170,9 @@ def construire(detail, habiller, amarres=()):
     matieres = {'couleurs': matiere_couleurs('couleurs'), 'eau': materiau_eau()}
     if D.get('vases'):
         matieres['vase'] = materiau_vase()
+    if detail and ZINC:
+        matieres['facade'] = matiere_couleurs('facade', immeubles_zinc.image_facade(bpy))
+        matieres['zinc'] = matiere_couleurs('zinc', texture('zinc', 128, immeubles_zinc.dessin_zinc))
     if detail:
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
         matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))

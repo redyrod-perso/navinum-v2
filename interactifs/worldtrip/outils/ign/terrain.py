@@ -76,7 +76,7 @@ def charger(retouches=True):
     contour = decoupage.get('contour')
     if contour:
         donnees['contour'] = contour
-        zones = decoupage.get('decor', [])  # bâtiments montrés sans détail, hors du contour (#750)
+        zones = donnees['zones_decor'] = decoupage.get('decor', [])  # bâtiments montrés sans détail, hors du contour (#750)
         donnees['batiments'] = [b if dans(*centre(b['emprise']), contour) else dict(b, decor=True) for b in donnees['batiments']
                                 if len(b['emprise']) >= 3 and any(dans(*centre(b['emprise']), c) for c in [contour, *zones])]
     chemin_voies = villes.chemin(ville, 'voies.json')
