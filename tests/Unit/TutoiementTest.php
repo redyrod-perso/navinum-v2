@@ -20,7 +20,7 @@ final class TutoiementTest extends TestCase
     private const RACINE = __DIR__.'/../..';
 
     /** « vous », « votre »… ou un verbe en « -ez », sauf les mots courants et les noms propres qui finissent ainsi. */
-    private const VOUVOIEMENT = '/\b(?:vous|votre|vos|vôtres?)\b|\b(?!(?:chez|assez|nez|rez|suez|ravez|saviez)\b)\p{L}{2,}ez\b/iu';
+    private const VOUVOIEMENT = '/\b(?:vous|votre|vos|vôtres?)\b|\b(?!(?:chez|assez|nez|rez|suez|vélasquez|ravez|saviez)\b)\p{L}{2,}ez\b/iu';
 
     /** Fichiers lus par l'organisateur, dans l'admin, ou par le développeur d'un jeu. */
     private const POUR_L_ADMIN = [

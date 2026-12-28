@@ -72,6 +72,7 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 | `voyages-test` | Deux petits voyages de WorldTrip aux missions courtes, le marché (Rosa) et le village côtier (Marco), pour PHPUnit et `bin/parties-test` ; retirés du portail le 28/12/2026 | dev, test |
 | `passion-cuisine` | Passion « Cuisine » (#409) : les jeux existants déclinés sur un thème, sans changement de code. Exposition « Cuisine » et un parcours « À table ! » : le quiz (3 thèmes de 10 questions, une anecdote par question), Dévoilement (8 tableaux et photos du domaine public ou CC0) et les 7 différences (*La Laitière* de Vermeer, facile ; *La Marchande de fruits* de Louise Moillon, difficile ; en équipe, 4 minutes) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` ; toutes les images sont dans ce jeu de données (`@image:cle` dans la configuration des étapes, #631) | dev, prod, test |
 | `passion-faune-marine` | Passion « Faune marine » (#738), sur le modèle de `passion-cuisine` : exposition « Faune marine » et un parcours « Sous la surface » : le quiz (5 thèmes de 10 questions, de la plus facile à la plus difficile), Dévoilement (15 images : gravures, estampes, mosaïque et photos du domaine public ou CC0) et les 7 différences (6 scènes, 3 faciles et 3 difficiles ; en équipe, 4 minutes) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` ; toutes les images sont dans ce jeu de données | dev, prod, test |
+| `passion-peintres` | Passion « Peintres » (#739), sur le même modèle : exposition « Peintres » (ordre 2) et un parcours « Les chefs-d'œuvre » : le quiz (5 thèmes de 10 questions), Dévoilement (15 tableaux, de Raphaël à Kandinsky, objectif de 75 % à 90 %) et les 7 différences (7 scènes, 4 faciles et 3 difficiles : cinq tableaux retouchés, annoncés comme tels, et les deux scènes de L'atelier du peintre reprises de `sept-differences`, à garder identiques) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 | `parties-test` | Parties automatiques à 2 joueurs (#456, `bin/parties-test`) : un parcours où Dévoilement (2 manches de 20 s), 7 différences (une scène, course de 90 s) et la Malle à ranger (un entrepôt de 30 s) sont placés en configuration courte, et le quiz deux fois avec un thème différent (#591) ; interactifs partagés, jamais modifiés | dev, test |
 
@@ -231,7 +232,7 @@ licence incertains : ne pas deviner, ne pas utiliser l'image.
 ### Objets détourés des scènes (#605)
 
 Les expositions « Impressionnistes », « Le monde marin », « Œil de lynx au musée », « Villes de 1880 », « Les entrepôts
-du monde », « Monuments du monde », « Cuisine » et « Faune marine » livrent leur scène. Leurs objets sont dans `images/scene/`, déclarés dans
+du monde », « Monuments du monde », « Cuisine », « Faune marine » et « Peintres » livrent leur scène. Leurs objets sont dans `images/scene/`, déclarés dans
 `image` comme les autres (clé `scene-…`), et contrôlés par `tests/Unit/JeuxDeDonnees/ScenesLivreesTest.php` :
 
 - **WebP transparent, 150 Ko au plus**, 600 px de côté suffisent (720 pour un très grand objet) : un objet est montré sur
@@ -243,8 +244,8 @@ du monde », « Monuments du monde », « Cuisine » et « Faune marine » livre
   calme de l'œuvre (l'eau, un mur uni) avec `cadrage` ; un objet du même ton que son sol disparaît.
 - `balance` et `flotte` conviennent à ce qui a un sens (un navire, un animal) ; `traverse` et `tourne` le retournent.
 - Un jeu ne se sert que de ses propres images : le navire de Signac est donc dans deux jeux.
-- **Étapes** : « Impressionnistes », « Le monde marin », « Œil de lynx au musée », WorldTrip, « Cuisine » et « Faune
-  marine » donnent une `scene` à chaque placement, car le même interactif y sert plusieurs fois. Un jeu à un seul thème (Dévoilement, La malle à
+- **Étapes** : « Impressionnistes », « Le monde marin », « Œil de lynx au musée », WorldTrip, « Cuisine », « Faune
+  marine » et « Peintres » donnent une `scene` à chaque placement, car le même interactif y sert plusieurs fois. Un jeu à un seul thème (Dévoilement, La malle à
   ranger, Les Archives oubliées) la porte dans son manifeste (`x-navinum.scene`, `docs/projet/kit-developpeur.md`) : rien à
   écrire ici.
 - Une étape est dessinée plus petite que son exposition : **1 à 3 objets**, et une autre composition que la sienne.
