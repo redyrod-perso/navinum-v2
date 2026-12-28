@@ -541,7 +541,14 @@ test('« La ville » : absente du premier niveau, ouverte dès l\'arrivée au se
     assert.equal(permis.length, plan.lieux.length - 1);
 });
 
-test('mini-carte : port vide et bassins pleins de couleurs bien différentes, comme le chenal et le quai', { skip: absent }, () => {
+// Pillow ne sert qu'à dessiner la carte : absent de la CI, comme numpy (tests/quantifier.test.js)
+let sansPillow = absent;
+try {
+    if (!absent) execFileSync('python3', ['-c', 'import PIL'], { stdio: 'ignore' });
+} catch {
+    sansPillow = 'Pillow absent';
+}
+test('mini-carte : port vide et bassins pleins de couleurs bien différentes, comme le chenal et le quai', { skip: sansPillow }, () => {
     const r = python(`import villes
 villes.choisir('la-rochelle')
 import carte, os, tempfile, terrain
