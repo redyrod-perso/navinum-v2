@@ -3663,3 +3663,33 @@ Partie 4/8, au niveau de détail de la tour Saint-Nicolas. Un script par monumen
 | Détaillé | 4,9 Mo | 5,8 Mo |
 | Allégé | 1,30 Mo | 1,42 Mo |
 | « Basse », 812 × 375, pire vue | 125 appels, 166 k triangles | 126 appels, 177 k triangles |
+
+### L'hôtel de ville, l'hôtel Fleuriau, la Bourse, le temple et la cathédrale (#721)
+
+Partie 5/8. Les trois monuments du carnet au niveau de détail de la tour Saint-Nicolas, le temple et la cathédrale en décor plus simple. Un script par
+monument dans `outils/blender/monuments/`, tous sur `facades.py`, nouveau module des façades classiques (`outils/README.md`).
+
+- **Hôtel de ville** (`hotel_de_ville_renaissance.py`) : mur crénelé, tour et son **petit clocher de 1878**, grande galerie Renaissance sur la cour,
+  perron, aile du sud refaite à partir de 1874. **On entre dans la cour** par la grande porte et on marche sous la galerie. Ni horloge ni drapeaux.
+- **Hôtel Fleuriau** (`hotel_fleuriau.py`) : maison **habitée**, porte close, sans plaque ni enseigne (le musée date de 1982).
+- **Bourse** (`hotel_de_la_bourse.py`) : années 1760, sept arcades sous lesquelles on marche. La cour à colonnade n'est pas faite : aucun plan sûr.
+- **Temple** (`temple_saint_michel.py`), rue Saint-Michel. **Cathédrale** (`cathedrale_classique.py`) : **sans ses deux tours**, jamais bâties ; le
+  clocher de Saint-Barthélemy, à côté, en volume simple.
+- **Dessin plausible** : hauteurs, sculptures simplifiées, couleur du petit clocher, bois brun des portes, nombre de travées de la Bourse, volume du
+  clocher de Saint-Barthélemy ; façade de l'hôtel de ville sur la rue dessinée finie, alors que le chantier dure jusqu'en 1885.
+- **Tests** : `tests/la-rochelle.test.js` (budget, étendue de l'allégé, porte, cour, galerie et arcades libres, voûtes, porte close de Fleuriau).
+  Manifeste **0.120.0**. Socle, librairie et moteur du jeu : rien.
+
+| Triangles | Détaillé (12 000 au plus) | Allégé (1 500 au plus) |
+|---|---|---|
+| Hôtel de ville | 11 973 | 1 492 |
+| Hôtel Fleuriau | 4 231 | 574 |
+| Bourse | 3 421 | 464 |
+| Temple | 2 542 | 202 |
+| Cathédrale | 8 526 | 1 330 |
+
+| `q2` La ville | Avant (#720) | Avec les cinq monuments |
+|---|---|---|
+| Détaillé | 4,8 Mo | 6,7 Mo |
+| Allégé | 1,76 Mo | 1,93 Mo |
+| « Basse », 812 × 375, pire vue de la ville | 126 appels, 177 k triangles | 137 appels, 209 k triangles |

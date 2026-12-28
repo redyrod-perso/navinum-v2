@@ -1777,6 +1777,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   joints à une petite texture répétée, et cachez la répétition par une patine dans la couleur des sommets. 8 300 triangles et 0,65 Mo pour une tour de 37 m.
 - **Un passage sous un bâtiment** (La Rochelle, #720) : des obstacles pour les piles ne suffisent pas. Si le joueur relève la caméra, elle entre dans la
   voûte. Donnez-lui un obstacle suspendu, plus haut qu'une tête, et essayez douze directions et plusieurs inclinaisons au milieu du passage.
+  Sous une galerie (#721), dessinez aussi le dos des murs : la caméra monte plus haut que les chapiteaux.
 - **Reconstituer un état ancien** (Bordeaux en 1880, #552) : gardez les données d'aujourd'hui intactes et écrivez chaque
   écart dans un fichier de règles, avec sa raison et sa source ; ce qui n'est pas trouvé porte `provisoire`, et un test
   l'exige. Un relevé d'altitude mêle l'eau et la terre au bord d'un fleuve : vérifiez que le haut du quai est régulier et

@@ -287,6 +287,13 @@ Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on vo
   depuis le sol) dit où est la pierre au-dessus du passage, en trois à cinq bandes sous un arc. La caméra s'arrête dessous, les personnages passent.
 - **Haut de tour ouvert** : `couronne` ; **petit volume accolé** : `volume` ; **flèche** : `Murs` sur un octogone, avec un `fruit` négatif vers le haut.
 - **Moulure ou sculpture en `couleurs`** sur un mur texturé : ombre de 0,75 à 0,85, sinon elle paraît blanche au soleil.
+- **Façade classique ou Renaissance** (#721, `monuments/facades.py`) : `vers` donne la face tournée vers un point ; `Mur.etage` perce des baies `B(u, demi,
+  bas, haut, arc, fond, creux)` (`fond` vide : on voit au travers), puis `bandeau`, `corniche`, `cadre`, `fronton`, `pilastre`, `lucarne`, `figure`.
+  Trois matières au plus : `calcaire`, `croisee` (fenêtres à petits bois), `ardoise`, et `couleurs`.
+- **Arcade où l'on marche** : une `piece` par pile ou colonne, une `voute` pour le plafond. Dessinez aussi le **dos** du mur, écoinçons compris : dans la
+  galerie, la caméra est plus haut que les chapiteaux et verrait l'intérieur du mur.
+- **Où vont les triangles** : colonnes, balustres et petites statues d'abord. Sept pans et peu d'anneaux suffisent ; une `figure` à plus de 5 m du sol
+  prend le quart d'une statue vue de près.
 - **Avant de dessiner** : une photo de chaque côté (Wikimedia Commons), et l'emprise de l'IGN pour savoir quelle tourelle est laquelle.
 
 **Relever un tracé sur une carte ancienne** : la carte de l'état-major est décalée de 22 m en médiane, 47 m au plus. Relevez des angles de rues et de

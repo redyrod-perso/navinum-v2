@@ -1946,6 +1946,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Budget par monument (12 000 triangles, 0,8 Mo, 2 matières) et méthode dans `interactifs/worldtrip/outils/README.md`. Manifeste 0.118.0. **Socle : rien.**
 - **La Rochelle vers 1880, partie 4/8 (#720) : tours de la Chaîne et de la Lanterne, Grosse Horloge** où l'on passe du port à la ville. Terrains : nouvelle
   sorte d'obstacle « voûte », suspendue, qui arrête la caméra et pas les personnages (`voutes` d'un monument). Manifeste 0.119.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 5/8 (#721) : hôtel de ville** (on entre dans la cour), **hôtel Fleuriau, Bourse** (on marche sous les arcades), temple
+  et cathédrale sans tours. Module de façades `outils/blender/monuments/facades.py`. Manifeste 0.120.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

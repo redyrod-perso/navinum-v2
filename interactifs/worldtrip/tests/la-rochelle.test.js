@@ -284,7 +284,7 @@ test('monuments : faces valides, budget par monument détaillé, version allég�
         assert.deepEqual(r[id].inconnues, [], `${id} : matière absente de TEXTURES`);
         assert.ok(r[id].triangles < (id.endsWith('-allege') ? 1500 : 12000), `${id} : ${r[id].triangles} triangles`);
     }
-    for (const id of ['tour-saint-nicolas', 'tour-de-la-chaine', 'tour-de-la-lanterne', 'grosse-horloge']) {
+    for (const id of ['tour-saint-nicolas', 'tour-de-la-chaine', 'tour-de-la-lanterne', 'grosse-horloge', 'hotel-de-ville', 'hotel-fleuriau', 'hotel-de-la-bourse', 'temple', 'cathedrale']) {
         const loin = r[`${id}-allege`];
         r[id].boite.forEach((bornes, axe) => bornes.forEach((v, k) =>
             assert.ok(Math.abs(v - loin.boite[axe][k]) < 0.6, `${id}, axe ${axe} : ${v.toFixed(2)} puis ${loin.boite[axe][k].toFixed(2)}`)));
@@ -322,6 +322,12 @@ test('tours de la Chaîne et de la Lanterne en 1880 : sans toit ni créneaux, fl
     for (const m of retouches.monuments) for (const s of m.sources) assert.ok(retouches.sources[s], `${m.id} : ${s}`);
 });
 
+/** Voûtes des terrains à moins de 40 m du premier coin des voûtes d'un monument. */
+const voutesDe = (m) => {
+    const [x, z] = m.voutes[0].emprise[0];
+    return terrains.obstacles.filter((o) => o.nom.startsWith('voute') && Math.hypot(o.min[0] - x, o.min[2] - z) < 40);
+};
+
 test('Grosse Horloge : on passe sous l\'arche du port à la ville, la voûte n\'arrête que la caméra (#720)', { skip: absent }, () => {
     const m = retouches.monuments.find((x) => x.id === 'grosse-horloge');
     const [[cx, cz], [ax, az]] = [m.repere.centre, m.repere.axe];
@@ -332,7 +338,7 @@ test('Grosse Horloge : on passe sous l\'arche du port à la ville, la voûte n\'
     const vus = promenade();
     assert.ok(vus.has(port.join()) && vus.has(ville_.join()), 'les deux côtés se rejoignent à pied');
 
-    const voutes = terrains.obstacles.filter((o) => o.nom.startsWith('voute'));
+    const voutes = voutesDe(m);
     assert.equal(voutes.length, m.voutes.length);
     assert.ok(voutes.every((o) => o.min[1] > 2.5), 'plus haut qu\'une tête');
     const sol = (x, z) => hauteurSol(terrains.relief, x, z);
@@ -341,4 +347,55 @@ test('Grosse Horloge : on passe sous l\'arche du port à la ville, la voûte n\'
     const arret = (y, h) => Math.min(...obstaclesPourCamera(voutes, sol).map((o) => distanceObstacle(oeil, { x: h * az, y, z: -h * ax }, o, 30)));
     assert.ok(arret(1, 0) > 4 && arret(1, 0) < 5.2, `à la verticale, la clé de voûte est à ${arret(1, 0)} m`);
     assert.equal(arret(Math.sin(0.24), Math.cos(0.24)), Infinity, 'la vue derrière le joueur reste libre');
+});
+
+const milieu = (pts) => [0, 1].map((i) => pts.reduce((t, p) => t + p[i], 0) / pts.length);
+const trajetLibre = ([x0, z0], [x1, z1], quoi) => {
+    const pas = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.25);
+    for (let k = 0; k <= pas; k++) {
+        const [x, z] = [x0 + (x1 - x0) * k / pas, z0 + (z1 - z0) * k / pas];
+        assert.ok(libre(x, z, RAYON, obstacles), `${quoi} : bouché en ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+};
+
+test('hôtel de ville : on entre par la grande porte, on traverse la cour et on marche sous la galerie (#721)', { skip: absent }, () => {
+    const m = retouches.monuments.find((x) => x.id === 'hotel-de-ville');
+    const [porte, galerie] = m.voutes.map((v) => v.emprise);
+    const [[ax, az], [bx, bz]] = m.repere.mur;
+    const lg = Math.hypot(bx - ax, bz - az);
+    const [nx, nz] = [(bz - az) / lg, -(bx - ax) / lg]; // du mur vers la cour
+    const [px, pz] = milieu(porte);
+    const [rue, cour] = [-6, 5].map((d) => [px + nx * d, pz + nz * d]);
+    trajetLibre(rue, cour, 'porte');
+    for (const d of [-5, 5]) assert.ok(!libre(px + (bx - ax) / lg * d, pz + (bz - az) / lg * d, RAYON, obstacles), 'le mur arrête de part et d\'autre');
+    trajetLibre(milieu([galerie[0], galerie[3]].map((p, k) => p.map((v, i) => v + (galerie[k ? 2 : 1][i] - v) * 0.08))),
+        milieu([galerie[1], galerie[2]].map((p, k) => p.map((v, i) => v + (galerie[k ? 3 : 0][i] - v) * 0.08))), 'galerie');
+    const vus = promenade();
+    for (const p of [rue, cour, milieu(galerie)]) assert.ok(vus.has(p.map(Math.round).join()), `${p} : hors d'atteinte à pied`);
+    const voutes = voutesDe(m);
+    assert.equal(voutes.length, m.voutes.length);
+    assert.ok(voutes.every((o) => o.min[1] > 2.5), 'plus haut qu\'une tête');
+});
+
+test('Bourse : on marche sous les sept arcades (#721)', { skip: absent }, () => {
+    const m = retouches.monuments.find((x) => x.id === 'hotel-de-la-bourse');
+    const v = m.voutes[0].emprise;
+    const bout = (p, q, r, s) => { const [a, b] = [milieu([p, q]), milieu([r, s])]; return a.map((c, i) => c + (b[i] - c) * 0.06); };
+    trajetLibre(bout(v[0], v[3], v[1], v[2]), bout(v[1], v[2], v[0], v[3]), 'arcades');
+    assert.ok(promenade().has(milieu(v).map(Math.round).join()), 'hors d\'atteinte à pied');
+    assert.equal(voutesDe(m).length, 1);
+});
+
+test('monuments de la ville en 1880 : beffroi de 1878, cathédrale sans tours, Fleuriau sans rien qui annonce un musée (#721)', { skip: absent }, () => {
+    const r = python(dessinMonuments);
+    const haut = (id) => r[id].boite[1][1] - r[id].boite[1][0];
+    assert.ok(haut('hotel-de-ville') > 34 && haut('hotel-de-ville') < 42, `beffroi : ${haut('hotel-de-ville')} m`);
+    const lireScript = (nom) => readFileSync(new URL(`../outils/blender/monuments/${nom}.py`, import.meta.url), 'utf8');
+    assert.match(lireScript('hotel_de_ville_renaissance'), /beffroi\(a/);
+    assert.doesNotMatch(lireScript('hotel_de_ville_renaissance'), /(cadran|drapeau)\w*\(/);
+    assert.doesNotMatch(lireScript('hotel_fleuriau'), /(enseigne|drapeau|banniere|ecriteau)\w*\(/);
+    assert.doesNotMatch(lireScript('cathedrale_classique'), /def tours?\b/);
+    // Porte close : on ne va pas dans la cour d'une maison habitée
+    const fleuriau = retouches.monuments.find((x) => x.id === 'hotel-fleuriau');
+    assert.ok(!promenade().has(fleuriau.repere.cour.map(Math.round).join()));
 });
