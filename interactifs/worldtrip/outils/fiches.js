@@ -24,11 +24,11 @@ export const TEXTES = {
     bordeaux: {
         affiche: 'La Garonne dessine un croissant devant la ville : on l\'appelle le port de la Lune. Sur les quais, on roule des barriques, et un tramway tout neuf vient d\'arriver.',
         etapes: [
-            ['Le tramway de Jules', 'Un billet est tombé sur l\'esplanade. Trouve-le : il t\'aidera à répondre à Jules, le cocher. Plus loin sur les quais, Pierrot a perdu un baril.'],
-            ['La Grosse Cloche', 'Baptiste veille sur la cloche et ne peut pas quitter sa tour. Aux Chartrons, un navire va partir, et il manque une barrique à Monsieur Delmas.'],
+            ['Le tramway de Jules', 'Un billet est tombé sur l\'esplanade. Trouve-le : il t\'aidera à répondre à Jules, le cocher. Aux Chartrons, un navire va partir, et il manque une barrique à Monsieur Delmas.'],
+            ['La Grosse Cloche', 'Baptiste veille sur la cloche et ne peut pas quitter sa tour. Sur les quais, Pierrot a perdu un baril.'],
         ],
         du: 'du Grand-Théâtre à la gare d\'Orléans',
-        niveaux: ['Autour de la place de la Bourse, avec un cocher et un batelier.', 'Des Chartrons à la flèche Saint-Michel, et jusqu\'à l\'autre rive.'],
+        niveaux: ['Des Quinconces au Grand-Théâtre, en passant par les Chartrons.', 'De la porte Cailhau à la flèche Saint-Michel, et jusqu\'à l\'autre rive.'],
         images: ['La place de la Bourse et la Garonne', 'Jules et les chevaux du tramway, sur l\'esplanade des Quinconces', 'La Grosse Cloche'],
         sujets: ['bourse', 'tramway', 'grosse-cloche'],
     },
