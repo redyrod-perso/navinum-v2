@@ -190,7 +190,7 @@ Les bonnes zones sont **secrètes** : ni le build ni la configuration envoyée a
   (« pour Brésil », `objetsEntrainement()`), le jeu tire les lots et juge lui-même ; aucune marchandise réelle.
 - **Jeu de données** `data/jeux/rangement-voyage` : 8 zones, 15 marchandises du port de Marseille vers 1880 avec deux
   indices chacune, 8 pages du carnet du contremaître (textes à valider par le musée), exposition et parcours. Second
-  thème : `data/jeux/rangement-epices`, Venise vers 1490 (#362), mêmes tailles.
+  thème : second parcours du même jeu, Venise vers 1490 (#362), mêmes tailles.
 
 ## Savoir : carnets, indices et récompenses (#348 partie 2)
 
@@ -321,7 +321,7 @@ caisse 45 px et personnage 52 × 70 px avant ; caisse 32 px et personnage 26 × 
 | Thème | Lieu et date | Jeu de données |
 |---|---|---|
 | `voyage` (par défaut) | le port de Marseille vers 1880 | `rangement-voyage` |
-| `epices` (#362) | la route des épices, Venise vers 1490 | `rangement-epices` |
+| `epices` (#362) | la route des épices, Venise vers 1490 | `rangement-voyage` (second parcours) |
 
 Le thème se choisit dans la configuration du placement (`theme`). Chaque pack contient :
 

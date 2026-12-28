@@ -26,7 +26,7 @@ const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const { niveaux: declares, defaut } = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes;
 
 /** Missions du jeu de données : [{ scene, missions: [{ id, titre, niveaux }] }]. */
-const villes = lire('../../../data/jeux/worldtrip/jeu.yaml').split(/^ *- scene: /m).slice(1).map((bloc) => ({
+const villes = ['voyages-test', 'worldtrip'].map((j) => lire(`../../../data/jeux/${j}/jeu.yaml`)).join('\n').split(/^ *- scene: /m).slice(1).map((bloc) => ({
     scene: bloc.match(/^[a-z0-9-]+/)[0],
     missions: [...(bloc.split(/^ *missions:\n/m)[1] ?? '').matchAll(/^ {16}- id: ([a-z0-9-]+)\n(?: {18}niveaux: \[([^\]]*)\]\n)?(?: {18}pnj: .*\n)? {18}titre: (.*)/gm)]
         .map(([, id, n, titre]) => ({ id, titre, niveaux: (n ?? '').split(',').map((x) => x.trim()).filter(Boolean) })),

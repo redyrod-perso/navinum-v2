@@ -3767,7 +3767,7 @@ Partie 8/8. La scène n'est plus `enPreparation` : elle est proposée dans l'adm
 
 Durées calculées sur les vrais terrains, mêmes hypothèses que « Recette des niveaux et durées ». Tout le niveau 1 est côté port.
 
-- **Exposition à part** : « Le tour du monde en 3D : la suite » (`tour-du-monde-suite`), car une exposition a cinq parcours au plus (#598).
+- **Exposition** : « Villes de 1880 » (`villes-de-1880`), avec Marseille, Bordeaux et Nantes ; il reste une place (cinq parcours au plus, #598).
 - **Récompenses** : événement `monuments.decouverts.la-rochelle`, une règle et une médaille par niveau (« Premiers pas à La Rochelle », « La Rochelle 1880 »).
 - **Mission sobre** : `ton: sobre` sur une mission (champ « Ton » de l'admin). Lou n'y plaisante pas et ne crie pas de joie (situations `…Sobre` de
   `src/logique/repliques.js`), hoche la tête au lieu de sauter ou de danser. Sans `ton`, rien ne change. Mission d'Adèle seulement pour l'instant.

@@ -7,12 +7,17 @@ use App\Entity\WebhookEnvoi;
 use App\Schedule;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Messenger\RunCommandContext;
 use Symfony\Component\Console\Messenger\RunCommandMessage;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
+use Symfony\Component\Messenger\Stamp\RedispatchStamp;
 use Symfony\Component\Scheduler\Generator\MessageContext;
+use Symfony\Component\Scheduler\Messenger\SchedulerTransport;
 use Symfony\Component\Scheduler\RecurringMessage;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * Tâches planifiées (Symfony Scheduler) : la purge RGPD part chaque nuit à 3 h 15, heure de Paris, et le message
@@ -20,6 +25,8 @@ use Symfony\Component\Scheduler\RecurringMessage;
  */
 final class ScheduleTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
+
     private function purge(): RecurringMessage
     {
         $schedule = static::getContainer()->get(Schedule::class)->getSchedule();
@@ -82,5 +89,59 @@ final class ScheduleTest extends KernelTestCase
         self::assertNull($em->find(WebhookEnvoi::class, $ancienId), 'journal ancien supprimé par la tâche planifiée');
         $em->remove($em->find(Webhook::class, $webhook->getId()));
         $em->flush();
+    }
+
+    /**
+     * #735 : le worker consomme les tâches comme en production (transport `scheduler_default`). Aucune dépréciation
+     * (`scheduler.use_messenger_routing`), et chaque tâche reste exécutée par le planificateur : elle n'est renvoyée
+     * vers aucun autre transport, donc jamais exécutée deux fois.
+     */
+    public function testConsommerLesTachesPlanifieesSansDepreciationNiChangementDeTransport(): void
+    {
+        self::bootKernel();
+        $horloge = static::mockTime('2027-01-10 12:00:00');
+        // Le point de reprise d'un lancement précédent ferait croire que ces tâches sont déjà passées
+        static::getContainer()->get(CacheInterface::class)->delete('scheduler_checkpoint_default');
+
+        $depreciations = [];
+        $precedent = null;
+        $precedent = set_error_handler(static function (int $niveau, string $message, string $fichier, int $ligne) use (&$depreciations, &$precedent) {
+            if (\E_USER_DEPRECATED === $niveau) {
+                $depreciations[] = $message;
+
+                return true;
+            }
+
+            return $precedent ? $precedent($niveau, $message, $fichier, $ligne) : false;
+        });
+
+        try {
+            $transport = static::getContainer()->get('messenger.transport.scheduler_default');
+            self::assertInstanceOf(SchedulerTransport::class, $transport);
+            self::assertSame([], iterator_to_array($transport->get(), false), 'rien à faire au démarrage');
+            $horloge->sleep(86400);
+            $enveloppes = iterator_to_array($transport->get(), false);
+        } finally {
+            restore_error_handler();
+            static::getContainer()->get(CacheInterface::class)->delete('scheduler_checkpoint_default');
+        }
+
+        self::assertSame([], $depreciations);
+
+        $commandes = array_map(static fn (Envelope $e): string => explode(' ', $e->getMessage()->input)[0], $enveloppes);
+        sort($commandes);
+        self::assertSame([
+            'app:badges:remettre-a-zero',
+            'app:parties:abandons',
+            'app:parties:rendez-vous',
+            'app:portail:presence',
+            'app:rgpd:purger',
+        ], $commandes, 'chaque tâche une seule fois');
+
+        $envoyeurs = static::getContainer()->get('messenger.senders_locator');
+        foreach ($enveloppes as $enveloppe) {
+            self::assertNotNull($enveloppe->last(RedispatchStamp::class), 'routage de Messenger activé');
+            self::assertSame([], iterator_to_array($envoyeurs->getSenders($enveloppe)), 'aucun autre transport');
+        }
     }
 }

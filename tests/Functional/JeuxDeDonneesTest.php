@@ -864,7 +864,14 @@ class JeuxDeDonneesTest extends KernelTestCase
         $ecrire('', ['p6', 'p2', 'p3', 'p4', 'p5'], ['p1']);
         $this->jeux->charger($s);
         $e = $expo();
-        $this->assertSame([null, null, null, 5], [$e->getOrdre(), $e->getQuestion(), $e->getReponse(), $e->getParcours()->count()], 'retirés du fichier : vides');
+        $this->assertSame([null, null, 5], [$e->getQuestion(), $e->getReponse(), $e->getParcours()->count()], 'retirés du fichier : vides');
+
+        // L'ordre du fichier n'est qu'une valeur par défaut : celui de l'admin survit à un rechargement
+        $e->setOrdre(7);
+        $this->em->flush();
+        $ecrire(', ordre: 2', ['p6', 'p2', 'p3', 'p4', 'p5'], ['p1']);
+        $this->jeux->charger($s);
+        $this->assertSame(7, $expo()->getOrdre());
 
         foreach ([
             [', question: Pourquoi', 'exposition:e : reponse : Écrivez la réponse'],

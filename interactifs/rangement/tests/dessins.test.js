@@ -6,7 +6,11 @@ import { readFileSync } from 'node:fs';
 import { dessinDocker, dessinMarchandise, dessinZone, MARCHANDISES, ZONES } from '../src/affichage/dessins.js';
 
 const THEMES = ['voyage', 'epices'];
-const jeu = (theme) => readFileSync(new URL(`../../../data/jeux/rangement-${theme}/jeu.yaml`, import.meta.url), 'utf8');
+// Les deux thèmes sont dans le même jeu de données, un parcours chacun : seule la partie du parcours est lue
+const PARCOURS = { voyage: 'entrepots-du-port', epices: 'entrepots-du-rialto' };
+const jeuDeDonnees = readFileSync(new URL('../../../data/jeux/rangement-voyage/jeu.yaml', import.meta.url), 'utf8');
+const jeu = (theme) => jeuDeDonnees.slice(jeuDeDonnees.indexOf('\nparcours:\n')).split(/\n(?= {2}[a-z0-9-]+:\n)/)
+    .find(partie => partie.startsWith(`  ${PARCOURS[theme]}:\n`)) ?? '';
 const zonesDuPack = (theme) => JSON.parse(readFileSync(new URL(`../src/themes/${theme}/zones.json`, import.meta.url), 'utf8')).zones;
 const iconesDuJeu = (theme) => [...jeu(theme).matchAll(/^\s*icone:\s*(\S+)\s*$/gm)].map(m => m[1]);
 const tous = [...Object.values(MARCHANDISES), ...Object.values(ZONES), dessinDocker(false), dessinDocker(true)];

@@ -386,7 +386,7 @@ class PartieEnchainementTest extends WebTestCase
         $manifeste = json_decode((string) file_get_contents("$racine/public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json"), true);
         $schema = $manifeste['configSchema'];
         $this->assertSame(['enchainement' => true], $schema['x-navinum']['partie'], 'déclarée par le manifeste du voyage (#406)');
-        $voyage = Yaml::parseFile("$racine/data/jeux/worldtrip/jeu.yaml")['parcours']['marche-mediterraneen']['interactifs'][0]['config'];
+        $voyage = Yaml::parseFile("$racine/data/jeux/voyages-test/jeu.yaml")['parcours']['marche-mediterraneen']['interactifs'][0]['config'];
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->quiz = (new Interactif())->setLibelle('WorldTrip '.$this->s)->setVariable((string) json_encode($schema))->setConfiguration($voyage);
         $em->persist($this->quiz);

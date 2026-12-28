@@ -321,7 +321,7 @@
   dans les champs `navinum-media` du schéma, et une clé inconnue ou un autre champ est refusé avec son chemin ; une scène du portail (`scene` d'une
   exposition ou d'un placement, #597) a les mêmes contrôles que dans l'admin (`App\Portail\Scenes`), comme `ordre`, `question` et `reponse` d'une exposition ; une exposition du jeu
   ne dépasse pas 5 parcours, ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
-  `rangement-voyage`, `worldtrip`) plus `rangement-epices` (second thème de « La malle à ranger », #362), `demo-musee` (dev, prod), `passion-cuisine` (un thème décliné sur plusieurs jeux, #409) et `test-minimal` (tests : `$this->chargerJeu()` du
+  `rangement-voyage` avec ses deux thèmes, `worldtrip`) plus `demo-musee` (dev, prod), `passion-cuisine`, `passion-faune-marine` et `passion-peintres` (un thème décliné sur plusieurs jeux, #409, #738, #739) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
   **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur
   ne lance un interactif que depuis une étape de parcours (configuration du musée, adresse du portail, QR code, jeton
@@ -344,7 +344,8 @@
   de `ReglagesPortail`). Obligatoire dans le formulaire ; à la création, celui du portail est proposé. Un organisateur le règle
   pour ses expositions. Migration `Version20261225010000` : les expositions existantes ont pris le mode du portail. Effet pour
   le visiteur : `portail.md`, « Mode et textes de présence ».
-- **Exposition dans le portail (#598)** : « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
+- **Exposition dans le portail (#598)** : la liste suit l'ordre du portail (colonne « Ordre », puis la plus récente d'abord).
+  L'`ordre` d'un jeu de données n'est qu'une valeur par défaut : recharger le jeu garde celui choisi ici. « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
   (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
 - **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte
   `App\Validator\ExpositionsNonPleines`), puisque le lien se règle dans son formulaire ; le message nomme l'exposition

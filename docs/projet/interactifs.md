@@ -915,7 +915,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   « Œil de lynx au musée », parcours course et coopératif, médailles). Images générées par IA (FLUX.2 Klein), puis
   composées : image d'origine = médiane des retouches, image modifiée = zones changées collées (zones vérifiées à l'œil).
   Deux scènes de plus (#409), des tableaux du domaine public retouchés par `outils/retouches.py`, sont dans le jeu de données
-  `passion-cuisine` (`JeuPassionCuisineTest` compare leurs pixels hors des zones). Les deux images d'une scène sont des champs
+  `passion-cuisine`, six dans `passion-faune-marine` (#738) et cinq dans `passion-peintres` (#739) (`JeuPassionTestCase`, commun aux jeux « passion », compare leurs
+  pixels hors des zones). Les deux images d'une scène sont des champs
   `navinum-media` (1.12.1, #631) : médiathèque, ou fichier du dossier du jeu.
 - **Éditeur des scènes et des zones dans l'admin (1.7.0, #412)** : onglet « Éditeur du jeu » de la configuration
   (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
@@ -1069,7 +1070,7 @@ la logique par `npm test` (Node, lancés par la CI avant le build).
   - **score façon arcade** (`api.arcade`) : chiffres à largeur fixe et vies du joueur en cœurs, en haut entre les coins
     Navinum en portrait, en haut de la colonne de droite (sous l'avatar si la place manque) en paysage ;
   - **progression sous le plateau**, à sa largeur : jauge commune empilée (une part par joueur) avec la marque de
-    l'objectif, puis « Dévoilé 42 % / 70 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
+    l'objectif, puis « Dévoilé 42 % / 75 % » et « Manche 3/8 · 1:24 » en chiffres à largeur fixe ;
   - **joueurs** : une puce de 36 px par joueur (pastille, nom, %, vies ; deux colonnes à partir de 4 joueurs, la
     pastille seule en paysage ; sur téléphone en paysage, « (toi) » et « robot » ne sont lus que par un lecteur
     d'écran, pour que le nom tienne, #455) ;
@@ -1385,7 +1386,7 @@ ordinateur). Décrits ci-dessous ; détails dans `interactifs/rangement/README.m
   `prefers-reduced-motion`. Décor d'entrepôt en CSS (couleurs tirées des variables du thème), titres ramenés d'un cran
   sur téléphone, plateau sur toute la hauteur à gauche sur grand écran. Choix et crédits : README du jeu.
 - Jeu de données `data/jeux/rangement-voyage` : 8 zones, 15 marchandises avec deux indices chacune, 8 pages de carnet
-  (textes à valider par le musée), exposition et parcours. **Second thème** (#362) : `data/jeux/rangement-epices`, « La route
+  (textes à valider par le musée), exposition « Les entrepôts du monde ». **Second thème** (#362), second parcours du même jeu : « La route
   des épices », Venise vers 1490, mêmes tailles, source de chaque fait en commentaire ; choisi par `theme: epices`, avec un
   emblème neutre pour chaque zone (aucun drapeau). Contrôles de cohérence (entrepôts, zones connues, zones assez nombreuses) dans le test PHP ; le
   serveur refuse aussi de démarrer une partie dont le tirage est impossible (400 `VALIDATION`).

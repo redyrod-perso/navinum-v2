@@ -41,6 +41,7 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         $this->horloge = new MockClock('2026-12-16 10:00:00 UTC');
         static::getContainer()->set('clock', $this->horloge);
         $this->chargerJeu('worldtrip');
+        $this->chargerJeu('voyages-test');
         $this->groupe = 'Voyage '.bin2hex(random_bytes(4));
 
         // Un voyage de deux destinations : le marché (mission de Rosa) puis le village (mission de Marco)
@@ -73,6 +74,7 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
             static::getContainer()->get(EntityManagerInterface::class)->createQuery('DELETE FROM '.LaunchToken::class.' l WHERE l.token IN (:jetons)')
                 ->setParameter('jetons', array_values($this->jetons))->execute();
             static::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->retirerJeu('voyages-test');
             $this->retirerJeu('worldtrip');
         } finally {
             parent::tearDown();

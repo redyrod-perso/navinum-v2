@@ -265,7 +265,7 @@ class GamificationDifficulteTest extends WebTestCase
         $racine = static::getContainer()->getParameter('kernel.project_dir');
         $schema = json_decode((string) file_get_contents("$racine/public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json"), true)['configSchema'];
         $schema['x-navinum']['difficultes'] = ['niveaux' => [['id' => 'decouverte', 'nom' => 'Découverte'], ['id' => 'aventure', 'nom' => 'Aventure']], 'defaut' => 'decouverte'];
-        $voyage = Yaml::parseFile("$racine/data/jeux/worldtrip/jeu.yaml")['parcours']['marche-mediterraneen']['interactifs'][0]['config'];
+        $voyage = Yaml::parseFile("$racine/data/jeux/voyages-test/jeu.yaml")['parcours']['marche-mediterraneen']['interactifs'][0]['config'];
         $this->enregistrerJeu('WorldTrip', $schema, $voyage, [
             'xp' => [['evenement' => 'mission.terminee', 'points' => "total * (difficulte == 'aventure' ? 20 : 15)", 'si' => 'termine']],
             'medailles' => [

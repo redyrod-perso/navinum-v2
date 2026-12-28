@@ -38,6 +38,7 @@ final class ExpositionAdminController extends AbstractCrudController
             'label' => 'Exposition',
             'labelPlural' => 'Expositions',
             'columns' => [
+                'ordre' => 'Ordre',
                 'libelle' => 'Libellé',
                 'organisateurEditeur' => 'Éditeur',
                 'organisateurDiffuseur' => 'Diffuseur',
@@ -48,7 +49,8 @@ final class ExpositionAdminController extends AbstractCrudController
             'search' => ['libelle'],
             // Nombre de parcours : lien vers la liste des parcours de cette exposition
             'liens' => ['parcours' => ['route' => 'admin_parcours_index', 'parametre' => 'exposition']],
-            'sort' => ['createdAt' => \SortDirection::Descending],
+            // Comme dans le portail : par ordre, puis celles qui n'en ont pas, la plus récente d'abord
+            'sort' => ['ordre' => \SortDirection::Ascending, 'createdAt' => \SortDirection::Descending],
             'templates' => 'exposition',
         ];
     }

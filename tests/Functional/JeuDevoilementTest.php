@@ -51,12 +51,12 @@ class JeuDevoilementTest extends WebTestCase
         $niveaux = $schema['default'];
         $this->assertCount(8, $niveaux);
         // Progression du ticket (§ 3)
-        $this->assertSame([70, 72, 75, 75, 78, 80, 82, 85], array_column($niveaux, 'objectif'));
+        $this->assertSame([75, 77, 79, 81, 83, 85, 87, 90], array_column($niveaux, 'objectif'));
         $this->assertSame([1, 2, 2, 3, 3, 3, 3, 4], array_column($niveaux, 'rodeurs'));
         $this->assertSame([0, 1, 2, 2, 2, 2, 3, 3], array_column($niveaux, 'gardiens'));
         $this->assertSame([false, false, false, false, false, true, true, true], array_column($niveaux, 'traqueur'));
         $this->assertSame([false, false, false, false, true, true, true, true], array_column($niveaux, 'pieges'));
-        $this->assertSame([0, 0, 0, 180, 180, 150, 150, 120], array_column($niveaux, 'duree'));
+        $this->assertSame([0, 0, 0, 180, 180, 180, 180, 150], array_column($niveaux, 'duree'));
         $this->assertSame('La tour Eiffel', $niveaux[0]['titre']);
         $this->assertCount(8, array_unique(array_column($niveaux, 'titre')), 'un monument par niveau');
 
