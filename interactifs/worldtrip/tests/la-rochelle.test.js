@@ -20,6 +20,8 @@ import { PORTEE } from '../src/logique/proximite.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
 import { chemin } from '../src/logique/trajet.js';
+import { FORMES_CIRCUIT, FOULE, OBJETS_POSTE, POSTE, habitants, lireVie, positionCircuit, positionPassant } from '../src/logique/vie.js';
+import { APPARENCES } from '../src/logique/voyage.js';
 
 const lire = (chemin_) => JSON.parse(readFileSync(new URL(chemin_, import.meta.url), 'utf8'));
 const plan = lire('../src/scenes/la-rochelle/plan.json');
@@ -120,12 +122,15 @@ test('aucun mur invisible : à terre, seuls arrêtent un bâtiment, le bord d\'u
         const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
         return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
     };
-    const troncs = lire('../outils/ign/la-rochelle/marche.json').filter((o) => /^(arbre|plaque)-/.test(o.nom)).map((o) => o.cercle);
+    const mobilier = lire('../outils/ign/la-rochelle/marche.json');
+    const troncs = mobilier.filter((o) => o.cercle).map((o) => o.cercle);
+    const objets = mobilier.filter((o) => o.polygone).map((o) => o.polygone.map((a, k) => [a, o.polygone[(k + 1) % o.polygone.length]]));
     for (let x = -300; x < 380; x += 5) for (let z = 0; z < 400; z += 5) {
         if (!dansPolygone(x, z, decoupage.contour) || dansLaMer(x, z) || dansUneNappe(x, z)) continue;
         if (libre(x, z, RAYON, obstacles)) continue;
         assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1)
-            || troncs.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + RAYON), `arrêté par rien en ${x}, ${z}`);
+            || troncs.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + RAYON)
+            || objets.some((o) => dansPolygone(x, z, o.map(([a]) => a)) || o.some((cote) => distance(x, z, cote) < RAYON + 0.05)), `arrêté par rien en ${x}, ${z}`);
     }
 });
 
@@ -574,4 +579,120 @@ import carte, terrain
 d, _ = terrain.charger()
 print(json.dumps(carte.hors_des_rails(carte.visibles(carte.carrefours(d['rues']), d), d['rails'])))`);
     assert.deepEqual(refaites, plaques, 'plaques.json à refaire : python3 outils/ign/carte.py la-rochelle');
+});
+
+// ---------- vie du port (#723) ----------
+
+const vie = lireVie(plan);
+const bateaux = lire('../outils/ign/la-rochelle/bateaux.json');
+/** Points du bord et de l'axe d'un rectangle [x, z, cap, longueur, largeur], tous les mètres environ. */
+function coque([x, z, cap, longueur, largeur]) {
+    const pts = [];
+    for (let u = -longueur / 2; u <= longueur / 2 + 0.01; u += longueur / Math.ceil(longueur)) for (const v of [-largeur / 2, 0, largeur / 2]) {
+        pts.push([x + Math.sin(cap) * u + Math.cos(cap) * v, z + Math.cos(cap) * u - Math.sin(cap) * v]);
+    }
+    return pts;
+}
+const dansLaCoque = ([px, pz], [x, z, cap, longueur, largeur]) => {
+    const [dx, dz] = [px - x, pz - z];
+    return Math.abs(dx * Math.sin(cap) + dz * Math.cos(cap)) < longueur / 2 && Math.abs(dx * Math.cos(cap) - dz * Math.sin(cap)) < largeur / 2;
+};
+const VAPEURS = vie.vapeurs.map((v) => [v.x, v.z, v.angle, 38, 7]);
+
+test('port à marée basse : beaucoup de bateaux couchés sur la vase, hors du chenal ; trois-mâts à flot dans les deux bassins ; personne ne se touche (#723)', { skip: absent }, () => {
+    const echoues = [...bateaux.echoues, ...VAPEURS];
+    assert.ok(bateaux.echoues.length >= 50, `${bateaux.echoues.length} bateaux : port triste`);
+    const { chenal, largeur } = retouches.vases.find((v) => v.id === 'havre');
+    const auChenal = ([x, z]) => Math.min(...chenal.slice(1).map((b, k) => {
+        const a = chenal[k];
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)));
+        return Math.hypot(x - a[0] - t * (b[0] - a[0]), z - a[1] - t * (b[1] - a[1]));
+    }));
+    for (const b of echoues) for (const p of coque(b)) {
+        assert.ok(dansLaMer(...p), `bateau à terre en ${p.map(Math.round)}`);
+        assert.ok(auChenal(p) > largeur / 2, `bateau échoué dans le chenal en ${p.map(Math.round)}`);
+    }
+    for (const n of ['bassin-interieur', 'bassin-exterieur']) {
+        const { contour } = retouches.nappes.find((x) => x.id === n);
+        assert.ok(bateaux['trois-mats'].filter((b) => coque(b).every((p) => dansPolygone(...p, contour))).length >= 2, `${n} : pas de trois-mâts à flot`);
+    }
+    const tous = [...echoues, ...bateaux['trois-mats']];
+    tous.forEach((a, i) => tous.forEach((b, j) => assert.ok(i === j || coque(a).every((p) => !dansLaCoque(p, b)), `bateaux ${i} et ${j} l'un dans l'autre`)));
+    for (const v of vie.vapeurs) assert.ok(v.echoue && v.hauteur > 0, 'le vapeur flotterait sur la vase');
+    const lanceur = readFileSync(new URL('../outils/blender/la-rochelle.py', import.meta.url), 'utf8');
+    for (const a of vie.amarres) assert.ok(lanceur.includes(`lots.poser('${a.nom}'`), `aucun navire « ${a.nom} »`);
+});
+
+test('vie de la ville : tout est lu, en costume de 1880, dans chaque quartier ; le port est animé dès le départ, sur téléphone aussi (#723)', () => {
+    for (const cle of ['trajets', 'circuits', 'amarres', 'vapeurs', 'mouettes', 'postes']) assert.equal(vie[cle].length, plan.vie[cle].length, cle);
+    vie.postes.forEach((p, i) => assert.deepEqual([p.gens.length, p.objets.length], [plan.vie.postes[i].gens.length, plan.vie.postes[i].objets?.length ?? 0], p.id));
+    for (const g of vie.postes.flatMap((p) => p.gens)) assert.match(APPARENCES[g.apparence].libelle, /^1880/);
+    for (const q of plan.quartiers) assert.ok(vie.trajets.some((t) => quartierDe(plan.quartiers, t.points[0]) === q.id), `personne dans ${q.nom}`);
+    const gens = habitants(vie.trajets, vie.ecart);
+    for (const s of [0, 60, 600]) {
+        const pres = gens.map((p) => positionPassant(p, vie.trajets[p.trajet], s)).filter((p) => Math.hypot(p.x - depart.x, p.z - depart.z) < 130);
+        assert.ok(pres.length >= FOULE.basse.passants, `${pres.length} passants à moins de 130 m du départ`);
+    }
+});
+
+test('passants, charrettes et groupes : sur un sol libre, hors des rails et des places utiles, sans se gêner (#723)', { skip: absent }, () => {
+    const occupes = [...plan.lieux, ...plan.emplacements, plan.depart, plan.sortie];
+    const auRail = ({ x, z }) => Math.min(...retouches.rails.map(({ trace: [a, b] }) => {
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)));
+        return Math.hypot(x - a[0] - t * (b[0] - a[0]), z - a[1] - t * (b[1] - a[1]));
+    }));
+    const roues = vie.circuits.flatMap((c) => {
+        const { emprise } = FORMES_CIRCUIT[c.forme];
+        const pts = [];
+        for (let s = 0; s < c.boucle.longueur; s += 0.7) {
+            const p = positionCircuit({ depart: s }, c, 0);
+            for (let u = emprise.arriere; u <= emprise.avant; u += 0.75) for (const v of [-emprise.demiLargeur, 0, emprise.demiLargeur]) {
+                pts.push({ id: c.id, x: p.x + Math.sin(p.angle) * u + Math.cos(p.angle) * v, z: p.z + Math.cos(p.angle) * u - Math.sin(p.angle) * v });
+            }
+        }
+        return pts;
+    });
+    for (const p of roues) assert.ok(libre(p.x, p.z, 0.1, obstacles) && auRail(p) > 1, `${p.id} gêné en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+    const surLaRoute = (p, marge) => roues.find((r) => Math.hypot(r.x - p.x, r.z - p.z) < marge)?.id;
+    const objets = vie.postes.flatMap((p) => [...p.gens.map((g) => ({ ...g, rayon: POSTE.rayon })), ...p.objets.map((o) => ({ ...o, rayon: OBJETS_POSTE[o.forme] }))]);
+    for (const o of objets) {
+        assert.ok(libre(o.x, o.z, o.rayon, obstacles), `groupe sur un obstacle en ${o.x}, ${o.z}`);
+        assert.equal(surLaRoute(o, o.rayon + 0.5), undefined, `une charrette passe sur le groupe en ${o.x}, ${o.z}`);
+        assert.ok(occupes.every((e) => Math.hypot(e.x - o.x, e.z - o.z) > 3), `groupe sur une place utile en ${o.x}, ${o.z}`);
+        assert.ok(objets.every((a) => a === o || Math.hypot(a.x - o.x, a.z - o.z) > 0.7), `deux au même endroit en ${o.x}, ${o.z}`);
+    }
+    for (const e of occupes) assert.equal(surLaRoute(e, 1.2), undefined, `une charrette passe sur ${e.id ?? 'le départ'}`);
+    for (const t of vie.trajets) for (let s = 0; s <= t.longueur; s += 0.5) {
+        const p = positionPassant({ depart: s, vitesse: 1 }, t, 0);
+        const ou = `${t.id} en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`;
+        assert.ok(libre(p.x, p.z, 0.3, obstacles), `${ou} : obstacle`);
+        assert.ok(auRail(p) > 2, `${ou} : sur les rails`);
+        assert.equal(surLaRoute(p, 0.8), undefined, `${ou} : sur le tour d'une charrette`);
+        assert.ok(objets.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > o.rayon + 0.5), `${ou} : bouscule un groupe`);
+    }
+});
+
+test('matin rasant, réglé pour la ville : les façades du cours Richard, l\'est et le nord des tours au soleil ; un soleil qui existe à cette latitude (#723)', () => {
+    assert.equal(plan.ambiance, 'matin-rasant');
+    const [x, y, z] = plan.ambiances['matin-rasant'].soleil.direction;
+    const n = Math.hypot(x, y, z);
+    const eclaire = (nx, nz) => -(x * nx + z * nz) / n / Math.hypot(nx, nz);
+    assert.ok(eclaire(100, 53) > 0.6, 'façades du cours Richard à l\'ombre');
+    assert.ok(eclaire(1, 0) > 0.6 && eclaire(0, -1) > 0.1, 'tours à contre-jour depuis le quai Duperré');
+    // Déclinaison du soleil pour cette hauteur et cette direction (x : est, z : sud), à 46,16° nord : au plus 23,44°
+    const rad = Math.PI / 180;
+    const declinaison = Math.asin(Math.sin(46.16 * rad) * (-y / n) + Math.cos(46.16 * rad) * (z / n)) / rad;
+    assert.ok(Math.abs(declinaison) <= 23.44, `soleil impossible : ${declinaison.toFixed(1)}°`);
+    assert.ok(x < 0, 'soleil du soir');
+});
+
+test('deux feux d\'alignement, à leur place du plan de 1873 : tours blanches, l\'une à pans, l\'autre ronde et plus basse (#723)', { skip: absent }, () => {
+    const feux = ['feu-du-quai-valin', 'feu-du-gabut'].map((id) => retouches.monuments.find((m) => m.id === id));
+    assert.ok(feux.every((f) => f.sources.includes('plan-1873')));
+    assert.ok(feux[0].pieces[0].hauteur > feux[1].pieces[0].hauteur);
+    for (const f of feux) {
+        const e = f.pieces[0].emprise;
+        const [x, z] = [0, 1].map((k) => e.reduce((s, p) => s + p[k], 0) / e.length);
+        assert.ok(!libre(x, z, RAYON, obstacles) && !dansLaMer(x, z), `${f.id} : on le traverse`);
+    }
 });

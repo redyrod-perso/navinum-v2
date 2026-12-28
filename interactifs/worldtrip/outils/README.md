@@ -9,7 +9,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
-  `marseille.py`, `bordeaux.py` et `nantes.py` → `ressources/` (hors Git, ci-dessous) : trois lanceurs de `ville.py`, le
+  `marseille.py`, `bordeaux.py`, `nantes.py` et `la-rochelle.py` → `ressources/` (hors Git, ci-dessous) : quatre lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -296,6 +296,11 @@ Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on vo
   zone?, profondeur, travee, creux? }, sans `retirer` ni `pieces` : maisons, piliers et voûtes sont calculés sur l'extrait de l'IGN. `creux: true` : décor
   seulement (0,7 m). Un monument à arcades au milieu de la rue ouvre ses bouts (`bouts: false` du `repere` de la Bourse), sinon ses murs coupent la galerie.
 - **Port à sec sur la mini-carte** (#722) : `carte.py` peint les `vases` en brun et le chenal en eau ; rien à écrire de plus.
+- **Port à sec habité** (#723, `blender/port.py`) : `echouer(lots, places, fond, detail)` couche des voiliers de pêche sur un fond (`fond_de_vase`), fondus dans
+  les lots ; `ecrire_bateaux()` écrit leurs emprises dans `bateaux.json` pour les tests ; `pile_de_bois`, `filet`. Navire à flot dans une nappe :
+  `lots.poser(nom, …, x, hauteur de la nappe, z, cap)`, puis `amarres` du plan. Une ville avec `vases` a une matière `vase` ; plus lisse que 0,6, elle passe
+  pour de l'eau.
+- **Soleil d'une ville** : vérifiez que sa direction existe à cette latitude (déclinaison de 23,44° au plus, test « matin rasant »).
 - **Où vont les triangles** : colonnes, balustres et petites statues d'abord. Sept pans et peu d'anneaux suffisent ; une `figure` à plus de 5 m du sol
   prend le quart d'une statue vue de près.
 - **Avant de dessiner** : une photo de chaque côté (Wikimedia Commons), et l'emprise de l'IGN pour savoir quelle tourelle est laquelle.

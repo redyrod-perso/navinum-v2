@@ -815,7 +815,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 ## Lot 7, partie 8/8 : vie de la ville (#494)
 
 - **Section `vie` du plan** (`src/logique/vie.js`, sans Babylon.js, testé ; affichage dans `src/scene/vie.js`) :
-  `trajets` des passants (polylignes `[[x, z], …]`), `vapeurs` amarrés `{ x, z, angle }`, cercles des `mouettes`
+  `trajets` des passants (polylignes `[[x, z], …]`), `vapeurs` amarrés `{ x, z, angle, hauteur?, echoue? }` (#723 : posé sur la vase), cercles des `mouettes`
   `{ x, z, rayon, hauteur }` ; teintes dans `couleurs` (`vapeur`, `superstructure`, `cheminee`, `fumee`, `mouette`,
   `pavillon`). Une scène sans `vie` (marché, village) n'a rien de tout cela. Tout est fonction du temps : rien n'est
   mémorisé d'une image à l'autre, ni envoyé aux autres joueurs (chacun voit sa propre foule).
@@ -3715,3 +3715,33 @@ Partie 6/8.
 | Détaillé | 6,7 Mo | 8,0 Mo |
 | Allégé | 1,93 Mo | 1,95 Mo |
 | « Basse », 812 × 375, pire vue de la rue du Palais et des rues à arcades | non mesuré | 121 appels, 215 k triangles |
+
+### Le port vivant : bateaux couchés, vie des quais, soleil du matin (#723)
+
+Partie 7/8.
+
+- **Bateaux de pêche couchés sur la vase** : 73 voiliers, tous différents (longueur, teintes, voile serrée ou qui sèche), serrés aux trois quais puis épars au
+  milieu, hors du chenal. Ils sont fondus dans le décor : aucun appel de rendu de plus.
+- **Cinq trois-mâts à flot** dans les deux bassins, 4,8 m plus haut que la mer. **Vapeur de l'île de Ré** au quai Duperré : celui de Nantes, posé
+  sur la vase. Nouvelles clés facultatives d'un vapeur de `vie` : `hauteur` (m) et `echoue` (ni tangage ni fumée).
+- **Deux feux d'alignement** (`feu_d_alignement.py`), à leur place du plan de 1873 : tour blanche à huit pans du quai Valin, tour ronde du Gabut.
+- **Quais** : piles de bois du Nord au bassin extérieur, filets qui sèchent, charrettes, marchandises, bornes d'amarrage ; passants dans les deux
+  quartiers, charrettes attelées, cinq groupes au travail, mouettes. Costumes du jeu ; la coiffe de 16FI 234 n'est pas faite (il faudrait un modèle).
+- **Matin rasant propre à la ville** : soleil à l'est, un peu au nord (24° de haut, un matin de juin). Il éclaire les façades du cours Richard, l'est et le nord
+  des tours. Les façades du quai Duperré, tournées vers le sud, sont à l'ombre : on ne peut pas avoir les deux.
+- **Vase mouillée** : matière `vase` à elle, un peu plus lisse, qui luit face au soleil.
+- **Portée** (`portee`, clé facultative de `vie`) : passants et groupes à plus de 130 m sont éteints ; sans elle, ils étaient dessinés derrière les maisons.
+- **Mouvements réduits** : bateaux, passants, charrettes, pavillons arrêtés ; pas de mouettes.
+- **Dessin plausible** : place, nombre et couleurs des bateaux et des marchandises, hauteur des feux, marée basse à cette heure-là.
+- **Tests** : `tests/la-rochelle.test.js` (bateaux sur la vase, hors du chenal et sans se toucher, trajets libres, soleil possible à cette latitude), `tests/vie.test.js`.
+  Manifeste **0.122.0**. Socle et librairie : rien.
+
+| Pire vue | Avant (#722) | Avec le port vivant |
+|---|---|---|
+| `q1` Le port, détaillé / allégé | 5,8 Mo / 1,42 Mo | 6,4 Mo / 1,68 Mo |
+| « Basse », 812 × 375, douze directions | 137 appels, 215 k triangles | 160 appels, 239 k triangles, 30 images par seconde (plafond) |
+| « Haute », 1920 × 1080, en marchant et en courant | non remesuré | 347 appels, 513 k triangles, 60 images par seconde |
+| « Haute », super course sur les quais | 60 images par seconde | 56 images par seconde (60 le long des bassins) |
+
+Carte graphique intégrée (Intel) d'un ordinateur portable. En super course, la foule fait perdre 4 images par seconde ; Nantes est à 51 à 56 dans la même mesure.
+Essai sur un vrai téléphone à faire.

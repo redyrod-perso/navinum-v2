@@ -2,8 +2,8 @@
   "id": "la-rochelle",
   "titre": "La Rochelle vers 1880",
   "enPreparation": true,
-  "description": "Grande scène « La Rochelle vers 1880 » (#716 à #722) : la ville de 1880 d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), le port à marée basse d'après le plan de mai 1873, ses deux bassins à flot plus hauts que la mer et la baie au loin (outils/ign/la-rochelle/1880.json). Tour Saint-Nicolas dans son état de 1880, sans créneaux (#719) ; tours de la Chaîne et de la Lanterne, Grosse Horloge où l'on passe (#720) ; hôtel de ville où l'on entre dans la cour, hôtel Fleuriau, Bourse, temple, cathédrale sans tours (#721). Encore à venir : rues, bateaux, vie, missions. Même forme que nantes/plan.json.",
-  "texte": "La Rochelle vers 1880, à marée basse : le vieux port est vide, la vase se voit entre les quais. Ton personnage est quai Duperré ; au bout du port, deux grosses tours gardent l'entrée, et à gauche un bassin est resté plein d'eau.",
+  "description": "Grande scène « La Rochelle vers 1880 » (#716 à #723) : la ville de 1880 d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), le port à marée basse d'après le plan de mai 1873, ses deux bassins à flot plus hauts que la mer et la baie au loin (outils/ign/la-rochelle/1880.json). Tour Saint-Nicolas dans son état de 1880, sans créneaux (#719) ; tours de la Chaîne et de la Lanterne, Grosse Horloge où l'on passe (#720) ; hôtel de ville où l'on entre dans la cour, hôtel Fleuriau, Bourse, temple, cathédrale sans tours (#721) ; rues à arcades (#722) ; bateaux couchés sur la vase, trois-mâts à flot, vie du port, soleil du matin (#723). Encore à venir : missions. Même forme que nantes/plan.json.",
+  "texte": "La Rochelle vers 1880, à marée basse : le vieux port s’est vidé, les bateaux sont couchés sur la vase entre les quais. Ton personnage est quai Duperré ; au bout du port, deux grosses tours gardent l'entrée, et à gauche un bassin est resté plein d'eau.",
   "quartiers": [
     {"id": "q1", "nom": "Le port", "modele": "modeles/la-rochelle-q1.glb", "allege": "modeles/la-rochelle-q1-allege.glb", "terrain": "terrains/la-rochelle-q1.bin", "polygone": [[-900, -20], [900, -20], [900, 1000], [-900, 1000]]},
     {"id": "q2", "nom": "La ville", "modele": "modeles/la-rochelle-q2.glb", "allege": "modeles/la-rochelle-q2-allege.glb", "terrain": "terrains/la-rochelle-q2.bin", "niveaux": ["explorateur"], "polygone": [[-900, -900], [900, -900], [900, -20], [-900, -20]]}
@@ -12,7 +12,7 @@
   "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
   "couleurs": {"ciel": [158, 204, 237], "eau": [112, 120, 108], "eauPropre": true, "refletEau": [222, 220, 206], "barriere": [178, 74, 58]},
   "ambiance": "matin-rasant",
-  "ambiances": {"apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}}, "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}}, "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}, "matin-rasant": {"titre": "Matin rasant", "soleil": {"direction": [-0.26, -0.47, -0.84], "couleur": [1, 0.85, 0.66], "intensite": 3.4}, "hemisphere": 0.65, "environnement": 1.3, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.45}, "brume": 1, "ombres": {"obscurite": 0.12}, "tons": {"exposition": 1.45, "contraste": 1.12, "saturation": 24}}},
+  "ambiances": {"apres-midi": {"titre": "Fin d'après-midi chaude", "soleil": {"direction": [0.8, -0.44, -0.32], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}}, "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}}, "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}, "matin-rasant": {"titre": "Matin rasant", "soleil": {"direction": [-0.9, -0.41, 0.14], "couleur": [1, 0.85, 0.66], "intensite": 3.4}, "hemisphere": 0.65, "environnement": 1.3, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.45}, "brume": 1, "ombres": {"obscurite": 0.12}, "tons": {"exposition": 1.45, "contraste": 1.12, "saturation": 24}}},
   "limites": {"minX": -310, "maxX": 385, "minZ": -440, "maxZ": 440},
   "depart": {"x": 20, "z": 36, "angle": 0.1},
   "sortie": {"libelle": "Prendre le bateau", "x": 52, "z": 28, "angle": -2.4},
@@ -44,5 +44,72 @@
     {"id": "cours-richard-milieu", "libelle": "au milieu du cours Richard", "x": -30, "z": 130, "angle": 1.0, "pour": ["pnj", "objet"]},
     {"id": "cours-richard", "libelle": "cours Richard, vers les tours", "x": -45, "z": 170, "angle": 1.0, "pour": ["pnj", "objet"]}
   ],
+  "vie": {
+    "ecart": 26,
+    "portee": 130,
+    "trajets": [
+      {"id": "bassin-sud", "points": [[170, 243], [280, 243]]},
+      {"id": "rue-du-palais-sud", "points": [[-14, -62], [-4, -118]]},
+      {"id": "rue-chef-de-ville-ouest", "points": [[-175, -42], [-125, -32]]},
+      {"id": "rue-chef-de-ville-ouest-2", "points": [[-110, -28], [-75, -24]]},
+      {"id": "temple", "points": [[262, -157], [237, -164]]},
+      {"id": "cathedrale", "points": [[52, -425], [53, -402]]},
+      {"id": "cathedrale-2", "points": [[52, -425], [20, -425]]},
+      {"id": "place-d-armes", "points": [[-60, -420], [-10, -425]]},
+      {"id": "place-d-armes-2", "points": [[-20, -430], [10, -430]]},
+      {"id": "rue-fleuriau", "points": [[206, -365], [190, -365]]},
+      {"id": "rue-saint-jean", "points": [[-60, -24], [-110, -30]]},
+      {"id": "quai-duperre-ouest", "points": [[52, 8], [108, -10]]},
+      {"id": "quai-duperre-est", "points": [[112, 4], [165, 4]]},
+      {"id": "quai-duperre-maisons", "points": [[110, -10], [205, -10]]},
+      {"id": "grosse-horloge", "points": [[12, 20], [40, 14]]},
+      {"id": "cours-richard-quai", "points": [[58, 30], [16, 108]]},
+      {"id": "cours-richard-quai-bas", "points": [[14, 116], [-22, 186]]},
+      {"id": "cours-richard-maisons", "points": [[6, 64], [-32, 122]]},
+      {"id": "cours-richard-allee", "points": [[14, 66], [-28, 144]]},
+      {"id": "cours-richard-tours", "points": [[-40, 190], [-60, 222]]},
+      {"id": "quai-valin", "points": [[222, 42], [180, 104]]},
+      {"id": "quai-valin-bas", "points": [[172, 116], [146, 158]]},
+      {"id": "jardin-valin", "points": [[232, 40], [264, 96]]},
+      {"id": "bassin-nord", "points": [[227, 114], [285, 114]]},
+      {"id": "bassin-est", "points": [[302, 132], [320, 215]]},
+      {"id": "ecluse", "points": [[146, 170], [148, 225]]},
+      {"id": "saint-nicolas", "points": [[50, 256], [110, 232]]},
+      {"id": "bassin-exterieur", "points": [[130, 343], [240, 338]]},
+      {"id": "bassin-exterieur-est", "points": [[312, 270], [312, 380]]},
+      {"id": "gabut", "points": [[150, 300], [270, 320]]},
+      {"id": "lanterne", "points": [[-230, 252], [-100, 257]]},
+      {"id": "chantier", "points": [[-190, 310], [-90, 310]]},
+      {"id": "sur-les-murs", "points": [[-250, 204], [-170, 212]]},
+      {"id": "rue-du-palais-nord", "points": [[-4, -125], [8, -185]]},
+      {"id": "rue-chef-de-ville", "points": [[-75, -26], [-20, -34]]},
+      {"id": "quai-maubec-sud", "points": [[261, -4], [320, -45]]},
+      {"id": "place-hotel-de-ville", "points": [[150, -187], [158, -170]]},
+      {"id": "saint-sauveur", "points": [[180, -75], [230, -68]]}
+    ],
+    "circuits": [
+      {"id": "cours-richard", "forme": "charrette", "points": [[33, 64], [8, 110]], "largeur": 5, "nombre": 1},
+      {"id": "bassin-nord", "forme": "charrette", "points": [[198, 109], [278, 108]], "largeur": 5, "nombre": 2},
+      {"id": "bassin-exterieur", "forme": "charrette", "points": [[150, 334], [270, 330]], "largeur": 6, "nombre": 2}
+    ],
+    "amarres": [
+      {"nom": "trois-mats", "ampleur": 0.25, "mat": 28.1}
+    ],
+    "vapeurs": [
+      {"x": 118, "z": 12.8, "angle": 1.553, "hauteur": 2.0, "echoue": true}
+    ],
+    "mouettes": [
+      {"x": 100, "z": 70, "rayon": 24, "hauteur": 19},
+      {"x": 35, "z": 170, "rayon": 22, "hauteur": 18},
+      {"x": 225, "z": 178, "rayon": 26, "hauteur": 20}
+    ],
+    "postes": [
+      {"id": "poisson-du-matin", "gens": [{"x": 66, "z": -6.5, "angle": 0.3, "apparence": "poissonniere", "pose": "ouvrage"}, {"x": 68.2, "z": -7.2, "angle": -0.4, "apparence": "poissonniere", "pose": "ouvrage"}, {"x": 65.6, "z": -9.2, "angle": 2.6, "apparence": "officier", "pose": "debout"}], "objets": [{"x": 67, "z": -8.2, "angle": 0, "forme": "paniers", "contenu": "poisson"}]},
+      {"id": "filet-du-cours", "gens": [{"x": 41.4, "z": 43.4, "angle": -2.05, "apparence": "cordier", "pose": "ouvrage"}, {"x": 40.4, "z": 45.35, "angle": -2.05, "apparence": "cordier", "pose": "ouvrage"}]},
+      {"id": "filet-de-valin", "gens": [{"x": 184.6, "z": 104.4, "angle": 0.98, "apparence": "cordier", "pose": "ouvrage"}, {"x": 188.4, "z": 105.6, "angle": -2.16, "apparence": "portefaix", "pose": "debout"}], "objets": [{"x": 185.5, "z": 102.6, "angle": 0, "forme": "paniers", "contenu": "poisson"}]},
+      {"id": "dockers-du-bassin", "gens": [{"x": 217.6, "z": 115.6, "angle": -1.4, "apparence": "portefaix", "pose": "debout"}, {"x": 219.2, "z": 117.4, "angle": -2.2, "apparence": "portefaix", "pose": "ouvrage"}, {"x": 221, "z": 115.2, "angle": -1.7, "apparence": "cordier", "pose": "debout"}], "objets": [{"x": 219.8, "z": 119.4, "angle": 0, "forme": "sacs"}]},
+      {"id": "bois-du-nord", "gens": [{"x": 222, "z": 341, "angle": -0.8, "apparence": "portefaix", "pose": "debout"}, {"x": 220.6, "z": 342.6, "angle": 2.2, "apparence": "portefaix", "pose": "debout"}, {"x": 224, "z": 342.4, "angle": -1.4, "apparence": "officier", "pose": "debout"}]}
+    ]
+  },
   "obstacles": []
 }

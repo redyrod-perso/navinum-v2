@@ -51,6 +51,8 @@ Hôtel de ville, hôtel Fleuriau, Bourse, temple et cathédrale (#721, `hotel_de
 aucune copiée ni distribuée. Titre, auteur, lien et licence de chacune : `sources` de `outils/ign/la-rochelle/1880.json`.
 Arcades des rues (#722, `galerie_arcades.py`) : dessinées par script d'après Couneau (*La Rochelle disparue*, 1904) et des photographies de Wikimedia
 Commons, regardées seulement. Noms des rues : ouvrages du domaine public cités dans le même fichier.
+Bateaux échoués, feux d'alignement, piles de bois et filets (#723, `port.py`, `feu_d_alignement.py`) : dessinés par script (CC0 ci-dessus), d'après les images
+d'archives déjà citées, regardées seulement.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

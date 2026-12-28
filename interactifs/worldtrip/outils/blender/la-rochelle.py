@@ -9,6 +9,8 @@
 - Ici, ce qui se dessine : les portes des deux bassins et les vannes du canal (dessin plausible), les palissades qui ferment le bout
   des quais, les plaques tournantes des rails (plan de 1873), et hors de la zone où l'on marche : les deux gares et les maisons de
   la ville close, sans détail.
+- Vie du port (#723) : bateaux de pêche couchés sur la vase, trois-mâts à flot dans les bassins, piles de bois du Nord, filets,
+  charrettes et bornes. Places, nombre et couleurs : dessin plausible.
 - Non trouvé dans les sources, donc dessin plausible : hauteur et toit des gares (emprises : plan de 1873), chaque maison au loin
   (les îlots de la carte de l'état-major sont remplis de rangs de maisons).
 """
@@ -23,8 +25,11 @@ import villes  # noqa: E402
 
 villes.choisir('la-rochelle')
 import terrain  # noqa: E402
-from port import Fondue  # noqa: E402
-from ville import FACADES, Pieces, dessus_du_sol, lancer, lot, plaques_de_rue, quartier, rgb, sol  # noqa: E402
+from port import Fondue, Rive, ecrire_bateaux, echouer, filet, pile_de_bois, trois_mats  # noqa: E402
+from ville import (  # noqa: E402
+    D, FACADES, PLAN, Pieces, borne, cercle_obstacle, charrette, dans_bassin, degage, dessus_du_sol, fond_de_vase, lancer, lot,
+    pile, plaques_de_rue, polygone_obstacle, quartier, rectangle, rgb, se_coupent, sol,
+)
 
 BOIS, SOMBRE = '#6b5a45', '#4c4034'
 # (de, a, bas, haut) : face de chaque porte, à 15 cm du mur, côté mer puis côté bassin
@@ -106,6 +111,97 @@ def plaque_tournante(lots, x, z):
             pc.boite(c * math.sin(angle), 0.02, c * math.cos(angle), 4.8, 0.05, 0.09, rgb('#4b4641'), angle)
 
 
+# ---------- vie du port (#723) ----------
+
+HAVRE = next(v for v in D['vases'] if v['id'] == 'havre')
+COURS_RICHARD = Rive((75, 8), (-34, 216))
+QUAI_DUPERRE = Rive((75, 8), (189, 6))
+QUAI_VALIN = Rive((222, 30), (131, 167))
+VAPEUR = (37, 7)  # m : coque du vapeur du jeu (`vapeurs` du plan, src/scene/vie.js)
+# Trois-mâts à flot (x, z, cap) : quais nord, est et sud du bassin intérieur, quai nord du bassin extérieur
+TROIS_MATS = [(243, 131, 1.57), (289.5, 196, 0.02), (225, 226, -1.58), (146, 378, 1.627), (238, 373, -1.515)]
+# Quais du bassin extérieur : piles de bois du Nord (x, z), le long des rails, des deux côtés
+BOIS_DU_NORD = [(x, 367.2 - (x - 102) * 0.056) for x in (125, 134, 143, 176, 185, 194, 251, 260, 269)] \
+    + [(x, 348 - (x - 102) * 0.036) for x in (150, 159, 168, 205, 214, 246, 255, 280)]
+FILETS = [(40, 44, 1.09), (-9, 137, 1.09), (-21, 171, 1.09), (165, 137, 0.98), (185, 107, 0.98)]
+# (x, z, angle, charge) : charrettes dételées ; (x, z, angle, sorte) : marchandises
+CHARRETTES = [(66, -2, 1.3, 'tonneaux'), (168, -4, -1.7, 'caisses'), (-28, 184, 0.5, 'sacs'), (212, 62, 2.6, 'tonneaux'), (228, 118, 1.6, 'sacs'), (290, 345, 1.2, 'caisses')]
+PILES = [(85, 1.5, 0.1, 'tonneaux'), (124, 0.5, 0.0, 'sacs'), (152, 0, 0.2, 'caisses'), (4, 122, 0.48, 'tonneaux'), (-14, 154, 0.5, 'caisses'),
+         (200, 87, 0.98, 'tonneaux'), (155, 152, 0.9, 'caisses'), (215, 119, 1.5, 'sacs'), (262, 117.5, 1.6, 'tonneaux'), (299, 215, 0, 'sacs'), (225, 238, 1.5, 'tonneaux')]
+
+
+def places_echouees():
+    """Bateaux de pêche posés sur la vase [(x, z, cap, longueur, largeur, au large ?)] : serrés au quai, l'avant vers lui, puis quelques-uns au milieu
+    du port, hors du chenal et de la place du vapeur."""
+    tirage = random.Random('bateaux-echoues')
+    prises = [rectangle(v['x'], v['z'], v['angle'], VAPEUR[0] + 4, VAPEUR[1] + 3) for v in PLAN.get('vie', {}).get('vapeurs', [])]
+    places = []
+
+    def essayer(x, z, cap, long, large, au_large=False):
+        coins = rectangle(x, z, cap, long + 1.2, large + 0.9)
+        loin = all(terrain.distance_ligne(c, HAVRE['chenal'])[0] > HAVRE['largeur'] / 2 + 3 for c in coins)
+        if loin and all(dans_bassin(*c) for c in coins) and not any(se_coupent(coins, p) for p in prises):
+            prises.append(coins)
+            places.append((x, z, cap, long, large, au_large))
+
+    def taille():
+        long = tirage.uniform(8.5, 13.5)
+        return long, long * tirage.uniform(0.29, 0.33)
+    for rive, debut, fin, vide in ((COURS_RICHARD, 9, 205, 0.12), (QUAI_DUPERRE, 6, 108, 0.1), (QUAI_VALIN, 8, 150, 0.45)):
+        s = debut
+        while s < fin:
+            long, large = taille()
+            if tirage.random() > vide:
+                x, z, cap = rive.place(s, -(long / 2 + tirage.uniform(1.4, 2.6)))
+                essayer(x, z, cap + math.pi + tirage.uniform(-0.12, 0.12), long, large)
+            s += large + tirage.uniform(1.3, 3.2)
+    for _ in range(140):  # au milieu, l'avant vers la mer ou vers la ville
+        long, large = taille()
+        x, z = tirage.uniform(-25, 200), tirage.uniform(22, 235)
+        if all(math.dist((x, z), p[:2]) > 17 for p in places):
+            essayer(x, z, -0.55 + math.pi * tirage.randrange(2) + tirage.uniform(-0.5, 0.5), long, large, True)
+    return places
+
+
+ECHOUES = places_echouees()
+
+
+def navires(lots, detail):
+    """Voiliers couchés sur la vase et trois-mâts à flot, un peu sous le quai du bassin ; rend leur nombre."""
+    echouer(lots, ECHOUES, lambda x, z: fond_de_vase(HAVRE, x, z), detail)
+    haut = {n['id']: n['hauteur'] for n in D['nappes']}
+    for x, z, cap in TROIS_MATS:
+        lots.poser('trois-mats', trois_mats, x, haut['bassin-interieur' if z < 300 else 'bassin-exterieur'], z, cap)
+    if detail:
+        ecrire_bateaux({'echoues': [e[:5] for e in ECHOUES], 'trois-mats': [(*t, 34, 7.5) for t in TROIS_MATS]})
+    return len(ECHOUES) + len(TROIS_MATS)
+
+
+def marchandises(lots, obstacles):
+    """Piles de bois, filets, charrettes, marchandises et bornes d'amarrage ; une place prise par un point du plan reste vide."""
+    n = 0
+    for k, (x, z) in enumerate(BOIS_DU_NORD):
+        lots.poser(f'bois-du-nord-{k % 2}', lambda g, v=k % 2: pile_de_bois(g, v), x, sol(x, z), z, 0.045)
+        polygone_obstacle(obstacles, f'bois-{k}', x, z, 6.2, 2.6, 1.8, 0.045)
+    for k, (x, z, angle) in enumerate(FILETS):
+        lots.poser('filet', filet, x, sol(x, z), z, angle)
+        polygone_obstacle(obstacles, f'filet-{k}', x, z, 8.2, 0.3, 2.4, angle)
+    for k, (x, z, angle, charge) in enumerate(CHARRETTES):
+        lots.poser(f'charrette-{charge}', lambda g, c=charge: charrette(g, c), x, sol(x, z), z, angle)
+        polygone_obstacle(obstacles, f'charrette-{k}', x + 0.75 * math.sin(angle), z + 0.75 * math.cos(angle), 1.8, 3.9, 1.4, angle)
+    for k, (x, z, angle, sorte) in enumerate(PILES):
+        lots.poser(f'pile-{sorte}', lambda g, s=sorte: pile(g, s), x, sol(x, z), z, angle)
+        polygone_obstacle(obstacles, f'pile-{k}', x, z, 2.0, 2.6, 1.6, angle)
+    for nom, rive, fin in (('richard', COURS_RICHARD, 230), ('duperre', QUAI_DUPERRE, 112), ('valin', QUAI_VALIN, 155)):
+        for k in range(int(fin // 18)):
+            x, z, _ = rive.place(10 + 18 * k, 0.9)
+            if degage(x, z, 0.3):
+                lots.poser('borne', borne, x, sol(x, z), z)
+                cercle_obstacle(obstacles, f'borne-{nom}-{k}', x, z, 0.24, 0.6)
+                n += 1
+    return n + len(BOIS_DU_NORD) + len(FILETS) + len(CHARRETTES) + len(PILES)
+
+
 def habiller(lots, obstacles, detail):
     for de, a, bas, haut in PORTES:
         planches(lots, de, a, bas, haut, 0.9, 0.9)
@@ -118,7 +214,9 @@ def habiller(lots, obstacles, detail):
     if detail:
         for x, z in PLAQUES_TOURNANTES:
             plaque_tournante(lots, x, z)
-    return f'{plaques_de_rue(lots, obstacles) if detail else 0} poteaux de plaques, {len(PORTES)} portes et vannes, {len(GARES)} bâtiments de gare et {maisons} maisons au loin'
+    bateaux = navires(lots, detail)
+    objets = marchandises(lots, obstacles) if detail else 0
+    return f'{bateaux} bateaux, {objets} objets des quais, {plaques_de_rue(lots, obstacles) if detail else 0} poteaux de plaques, {len(PORTES)} portes et vannes, {len(GARES)} bâtiments de gare et {maisons} maisons au loin'
 
 
 lancer(habiller)

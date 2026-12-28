@@ -4,10 +4,12 @@
  * d'une image à l'autre, et `src/scene/monde.js` n'a qu'à poser les copies.
  *
  * Le plan de la scène déclare `vie` :
- *   { trajets: [{ id, points: [[x, z], …] }], vapeurs: [{ x, z, angle }], mouettes: [{ x, z, rayon, hauteur }] },
+ *   { trajets: [{ id, points: [[x, z], …] }], vapeurs: [{ x, z, angle, hauteur, echoue }], mouettes: [{ x, z, rayon, hauteur }] },
+ * un vapeur (#723) flotte à `hauteur` m (0 : la mer) ; `echoue` : posé sur la vase à marée basse, il ne tangue ni ne fume ;
  * et, pour une grande ville (#558), trois sections facultatives :
  * - `ecart` (m) : un passant tous les `ecart` m de chaque trajet ; seuls les plus proches de la caméra se voient. Sans
  *   lui, les passants du cran sont répartis sur tous les trajets, où qu'ils soient ;
+ * - `portee` (m, #723) : au-delà, passants et groupes sont éteints même s'ils sont les plus proches ; sans elle, toute la portée de la vue ;
  * - `circuits` : [{ id, forme, points, largeur (m), vitesse (m/s), nombre }], fiacres, charrettes et bateaux (FORMES)
  *   qui tournent sur une boucle : l'aller à droite de la ligne `points`, un demi-tour, le retour de l'autre côté ;
  * - `amarres` : [{ nom, ampleur, mat (m) }], bateaux du décor posés par le lanceur de la ville, qui tanguent aussi ;
@@ -61,7 +63,7 @@ const nombre = (v) => typeof v === 'number' && Number.isFinite(v);
 const point = (p) => Array.isArray(p) && p.length === 2 && p.every(nombre);
 
 /**
- * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, circuits, amarres, postes } sûrs (éléments abîmés ignorés) ;
+ * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, portee, circuits, amarres, postes } sûrs (éléments abîmés ignorés) ;
  * vide sans `vie`. Un circuit porte sa `boucle` (boucleDe()).
  */
 export function lireVie(plan) {
@@ -73,7 +75,7 @@ export function lireVie(plan) {
         .map((t) => ({ ...t, longueur: longueurDe(t.points) }))
         .filter((t) => t.longueur > 0);
     const vapeurs = liste(vie.vapeurs).filter((v) => nombre(v?.x) && nombre(v?.z))
-        .map((v) => ({ x: v.x, z: v.z, angle: nombre(v.angle) ? v.angle : 0 }));
+        .map((v) => ({ x: v.x, z: v.z, angle: nombre(v.angle) ? v.angle : 0, hauteur: nombre(v.hauteur) ? v.hauteur : 0, echoue: v.echoue === true }));
     const mouettes = liste(vie.mouettes).filter((m) => nombre(m?.x) && nombre(m?.z))
         .map((m) => ({ x: m.x, z: m.z, rayon: nombre(m.rayon) ? m.rayon : 20, hauteur: nombre(m.hauteur) ? m.hauteur : 15 }));
     const circuits = liste(vie.circuits).filter((c) => c && Object.hasOwn(FORMES_CIRCUIT, c.forme)).map((c) => ({
@@ -93,7 +95,7 @@ export function lireVie(plan) {
         const milieu = (axe) => gens.reduce((s, g) => s + g[axe], 0) / gens.length;
         return { id: String(p?.id ?? ''), gens, objets, x: milieu('x'), z: milieu('z') };
     }).filter((p) => p.gens.length);
-    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, circuits, amarres, postes };
+    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, portee: nombre(vie.portee) && vie.portee > 0 ? vie.portee : Infinity, circuits, amarres, postes };
 }
 
 /** Obstacles des gens à leur poste et de leurs objets, au format des obstacles d'une scène : ils ne bougent pas, on les contourne. */
@@ -176,10 +178,10 @@ export function habitants(trajets, ecart) {
     return liste;
 }
 
-/** Indices des `n` `positions` [{ x, z }, …] les plus proches de `centre`, de la plus proche à la plus lointaine. */
-export function lesPlusProches(positions, centre, n) {
+/** Indices des `n` `positions` [{ x, z }, …] les plus proches de `centre`, à moins de `portee` m, de la plus proche à la plus lointaine. */
+export function lesPlusProches(positions, centre, n, portee = Infinity) {
     return positions.map((p, i) => ({ i, d: (p.x - centre.x) ** 2 + (p.z - centre.z) ** 2 }))
-        .sort((a, b) => a.d - b.d || a.i - b.i).slice(0, n).map(({ i }) => i);
+        .filter(({ d }) => d < portee * portee).sort((a, b) => a.d - b.d || a.i - b.i).slice(0, n).map(({ i }) => i);
 }
 
 /** Côtés du demi-tour d'une boucle (un demi-cercle à facettes). */

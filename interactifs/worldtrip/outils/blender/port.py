@@ -3,11 +3,14 @@ Formes communes aux ports des grandes scènes (#552, #584, partagées depuis #66
 tentes et petites constructions des quais. Rien de propre à une ville : chaque lanceur choisit sa ville (villes.choisir())
 avant d'importer ce module, et lui donne ses places.
 """
+import json
 import math
+import random
 
 import retouches
 import terrain
-from ville import BASSIN, D, Pieces, coque, dans_bassin, lot, pile, polygone_obstacle, rgb, sol
+import villes
+from ville import BASSIN, D, VILLE, Pieces, coque, dans_bassin, lot, pile, polygone_obstacle, rgb, sol
 
 
 class Rive:
@@ -153,3 +156,132 @@ def abris(lots, obstacles, formes):
                 px, pz = x + u * math.cos(angle), z - u * math.sin(angle)
                 lots.poser('pile-tonneaux', lambda g: pile(g, 'tonneaux'), px, sol(px, pz), pz, angle)
     return len(D['abris'])
+
+
+# ---------- bateaux échoués à marée basse (#723) ----------
+
+COQUES = ('#2c2b2a', '#26384a', '#4a3527', '#33433a', '#5b2f28', '#3a3a3c')
+LISSES = ('#e6ddc6', '#b9472f', '#3f6d8c', '#d9b25a', '#e6ddc6', '#5f8a63')
+VOILES = ('#a65b34', '#8f4a2e', '#c9b089', '#b98f5e')
+# Sections de la coque, de l'arrière (-1) à l'avant (1) : (place, part de la largeur, relevé de la quille, tonture)
+SECTIONS = ((-1.0, 0.62, 0.3, 0.16), (-0.7, 0.86, 0.06, 0.06), (0.0, 1.0, 0.0, 0.0), (0.45, 0.88, 0.0, 0.06), (0.8, 0.48, 0.06, 0.2), (1.0, 0.03, 0.4, 0.34))
+
+
+class Echoue(Fondue):
+    """Géométrie d'un bateau (avant vers +z) couché sur le côté de `gite` radians, posé sur un fond à `y` m, versée dans le lot de sa
+    case : un port plein de bateaux ne coûte aucun appel de dessin."""
+
+    def __init__(self, lots, x, y, z, cap, gite, long, large, creux):
+        super().__init__(lots, x, y, z, cap)
+        self.cg, self.sg = math.cos(gite), math.sin(gite)
+        # Le point le plus bas de la coque inclinée touche le fond, la quille un peu enfoncée
+        self.y -= min(self.incliner(*p[:2])[1] for s in SECTIONS for p in profil(s, long, large, creux)) + 0.12
+
+    def incliner(self, u, h):
+        return u * self.cg + h * self.sg, h * self.cg - u * self.sg
+
+    def ajouter(self, couleur, sommets, faces, uvs=None):
+        super().ajouter(couleur, [(*self.incliner(u, h), v) for u, h, v in sommets], faces, uvs)
+
+
+def profil(section, long, large, creux):
+    """Points d'une section, de bâbord à tribord : lisse, bas de la lisse, bouchain, quille, puis l'autre bord."""
+    place, part, quille, tonture = section
+    v, demi = place * long / 2, part * large / 2
+    haut, bas = creux * (1 + tonture), creux * quille
+    un = [(demi, haut), (demi * 0.98, haut - 0.22 * creux), (demi * 0.72, bas + 0.26 * creux)]
+    return [(u, h, v) for u, h in un] + [(0.0, bas, v)] + [(-u, h, v) for u, h in un[::-1]]
+
+
+def barque_de_peche(geo, long, large, creux, tirage, detail):
+    """Voilier de pêche ponté à un mât : coque à bouchain, lisse de couleur, mât, bôme et voile serrée ou mise à sécher. `tirage` :
+    choix propres à ce bateau, les mêmes dans la version allégée."""
+    sombre, lisse, toile = rgb(tirage.choice(COQUES)), rgb(tirage.choice(LISSES)), rgb(tirage.choice(VOILES), tirage.uniform(0.9, 1.08))
+    seche, mat = tirage.random() < 0.3, long * tirage.uniform(0.86, 1.02)
+    sections = SECTIONS if detail else SECTIONS[::2] + SECTIONS[-1:]
+    pts = [p for s in sections for p in profil(s, long, large, creux)]
+    pc, n = Volume(geo), 7
+    dedans = (0.0, creux * 0.6, 0.0)
+    for couleur, cotes in ((lisse, (0, 5)), (sombre, (1, 2, 3, 4))):
+        faces = [(k * n + c, k * n + c + 1, (k + 1) * n + c + 1, (k + 1) * n + c) for k in range(len(sections) - 1) for c in cotes]
+        pc.tourner(couleur, pts, faces, dedans)
+    pc.tourner(sombre, pts, [tuple(range(n))], dedans)  # tableau arrière
+    pc.tourner(rgb('#9a7c58'), pts, [(k * n, k * n + 6, (k + 1) * n + 6, (k + 1) * n) for k in range(len(sections) - 1)], dedans)  # pont
+    bois, pied = rgb('#8a6a47'), long * 0.12
+    haut = creux + mat
+    barre(pc, (0, creux, pied), (0, haut, pied - 0.25), 0.2, bois)
+    if seche:  # voile à demi hissée, qui sèche
+        s = [(0, creux + 1.1, pied - 0.3), (0, creux + mat * 0.62, pied - 0.35), (0.25, creux + mat * 0.78, -long * 0.2), (0.1, creux + 1.35, -long * 0.45)]
+        geo.ajouter(toile, s, [(0, 1, 2, 3), (3, 2, 1, 0)])
+    if not detail:
+        return
+    barre(pc, (0, creux * 1.25, long * 0.44), (0, creux * 1.6, long * 0.68), 0.14, bois)  # beaupré
+    bome = ((0, creux + 1.0, pied - 0.15), (0, creux + 1.25, -long * 0.47))
+    barre(pc, *bome, 0.13, bois)
+    pc.boite(0, creux, long * 0.3, large * 0.34, 0.28, long * 0.09, rgb('#6d553b'))
+    pc.boite(0, creux, -long * 0.22, large * 0.4, 0.34, long * 0.12, rgb('#7a6043'))
+    if seche:
+        barre(pc, s[1], s[2], 0.1, bois)
+    else:
+        barre(pc, (0, creux + 1.24, pied - 0.4), (0, creux + 1.45, -long * 0.44), 0.36, toile)
+    noir = rgb('#3a332b')
+    for cote in (-1, 1):  # haubans, étai
+        barre(pc, (cote * large * 0.48, creux, pied - 0.5), (0, haut * 0.86, pied - 0.2), 0.045, noir)
+    barre(pc, (0, creux * 1.6, long * 0.67), (0, haut * 0.9, pied - 0.2), 0.045, noir)
+
+
+def echouer(lots, places, fond, detail):
+    """Voiliers de pêche couchés sur la vase : `places` [(x, z, cap, longueur, largeur, au large ?)], `fond(x, z)` : altitude de la vase. Au
+    large, où l'on ne va pas, la version simple suffit."""
+    for x, z, cap, long, large, au_large in places:
+        tirage = random.Random(f'{x:.2f} {z:.2f}')
+        gite = tirage.choice((-1, 1)) * tirage.uniform(0.16, 0.3)
+        creux = large * 0.46
+        geo = Echoue(lots, x, fond(x, z), z, cap, gite, long, large, creux)
+        barque_de_peche(geo, long, large, creux, tirage, detail and not au_large)
+
+
+def ecrire_bateaux(emprises):
+    """Emprises des bateaux posés par un lanceur, au format de bateaux.json (bateaux() de ville.py) : { sorte : [[x, z, cap, longueur, largeur]] }."""
+    with open(villes.chemin(VILLE, 'bateaux.json'), 'w') as f:
+        f.write('{\n' + ',\n'.join(f'"{cle}": [\n' + ',\n'.join(json.dumps([round(v, 3) for v in e]) for e in liste) + '\n]'
+                                   for cle, liste in emprises.items()) + '\n}\n')
+
+
+# ---------- marchandises et filets d'un quai (#723) ----------
+
+def pile_de_bois(geo, variante=0):
+    """Pile de poutres sciées de 6 m (bois du Nord), en couches ; emprise 6,2 × 2,6 m, 1,8 m de haut."""
+    pc = Volume(geo)
+    tirage = random.Random(f'bois {variante}')
+    couches = (5, 5, 5, 4) if variante else (5, 5, 4, 2)
+    for k, n in enumerate(couches):
+        for i in range(n):
+            pc.boite(tirage.uniform(-0.12, 0.12), k * 0.44, (i - (n - 1) / 2) * 0.5, 5.9, 0.37, 0.43, rgb('#c9a672', tirage.uniform(0.82, 1.06)))
+
+
+def filet(geo):
+    """Filet de pêche qui sèche sur trois perches : 8 m de long, mailles larges, flotteurs de liège en haut."""
+    pc = Pieces(geo)
+    bois, maille, liege = rgb('#7d6445'), rgb('#6b4a35'), rgb('#c79a63')
+    for u in (-4, 0, 4):
+        pc.cylindre(u, -0.3, 0, 0.07, 2.7, bois, cotes=5)
+
+    def haut(u):
+        return 2.25 - 0.35 * math.sin(math.pi * abs(u) / 4)
+
+    def brin(a, b, e):
+        """Ruban de a à b, épais de e dans le plan du filet."""
+        d = (b[0] - a[0], b[1] - a[1])
+        lg = math.hypot(*d)
+        n = (-d[1] / lg * e / 2, d[0] / lg * e / 2)
+        pc.ajouter(maille, [(a[0] + n[0], a[1] + n[1], 0.09), (a[0] - n[0], a[1] - n[1], 0.09), (b[0] - n[0], b[1] - n[1], 0.09), (b[0] + n[0], b[1] + n[1], 0.09)],
+                   [(0, 1, 2, 3)])
+    pas = [-4 + 0.5 * k for k in range(17)]
+    for u in pas:
+        brin((u, 0.25), (u, haut(u)), 0.035)
+    for part in (0, 0.25, 0.5, 0.75, 1):
+        for a, b in zip(pas[::2], pas[2::2]):
+            brin((a, 0.25 + (haut(a) - 0.25) * part), (b, 0.25 + (haut(b) - 0.25) * part), 0.07 if part == 1 else 0.035)
+    for u in pas[1::3]:
+        pc.boule(u, haut(u), 0.09, 0.09, liege)

@@ -41,6 +41,14 @@ test('mouvements réduits : pas de mouette, la foule reste (immobile)', () => {
     assert.deepEqual(foule(CRANS[0], { reduit: true }), { passants: 32, mouettes: 0, circuits: 0, postes: 0 });
 });
 
+test('portée d\'une scène (#723) : au-delà, ni passants ni groupes ; sans elle ou abîmée, rien ne change', () => {
+    const places = [{ x: 200, z: 0 }, { x: 10, z: 0 }, { x: 50, z: 0 }];
+    assert.deepEqual(lesPlusProches(places, { x: 0, z: 0 }, 3), [1, 2, 0]);
+    assert.deepEqual(lesPlusProches(places, { x: 0, z: 0 }, 3, 130), [1, 2]);
+    assert.equal(lireVie({ vie: { portee: 130 } }).portee, 130);
+    for (const portee of [0, -5, 'x', null]) assert.equal(lireVie({ vie: { portee } }).portee, Infinity);
+});
+
 test('passants : répartis sur les trajets et les silhouettes, les mêmes quand le cran change', () => {
     const trajets = [TRAJET, { ...TRAJET, id: 'u' }];
     const p = passants(12, trajets);
@@ -123,14 +131,15 @@ test('fumée : la bouffée monte, grossit puis se dissout ; panache figé en mou
 });
 
 test('lecture de `vie` : éléments abîmés ignorés, rien sans `vie`', () => {
-    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, circuits: [], amarres: [], postes: [] });
+    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, portee: Infinity, circuits: [], amarres: [], postes: [] });
     const v = lireVie({ vie: {
         trajets: [{ id: 'un-point', points: [[0, 0]] }, { id: 'nul', points: [[1, 1], [1, 1]] }, { points: [[0, 'a'], [1, 1]] }, 'x'],
-        vapeurs: [{ x: 1 }, { x: 1, z: 2 }],
+        vapeurs: [{ x: 1 }, { x: 1, z: 2 }, { x: 1, z: 2, angle: 1, hauteur: 2, echoue: true }, { x: 1, z: 2, hauteur: 'a', echoue: 'oui' }],
         mouettes: [{ x: 1, z: 2 }, null],
     } });
     assert.deepEqual(v.trajets, []);
-    assert.deepEqual(v.vapeurs, [{ x: 1, z: 2, angle: 0 }]);
+    const flottant = { x: 1, z: 2, angle: 0, hauteur: 0, echoue: false };
+    assert.deepEqual(v.vapeurs, [flottant, { x: 1, z: 2, angle: 1, hauteur: 2, echoue: true }, flottant]); // échoué (#723)
     assert.deepEqual(v.mouettes, [{ x: 1, z: 2, rayon: 20, hauteur: 15 }]);
 });
 

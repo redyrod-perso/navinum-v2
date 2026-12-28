@@ -278,6 +278,13 @@ def matiere_couleurs(nom, image=None):
     return m
 
 
+def materiau_vase():
+    """Vase découverte, encore mouillée : comme `couleurs`, en plus lisse."""
+    m = matiere_couleurs('vase')
+    m.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value = 0.64
+    return m
+
+
 def materiau_eau():
     m = bpy.data.materials.new('eau')
     m.use_nodes = True
@@ -361,7 +368,7 @@ class Lots:
     def creer(self, matieres):
         for (cle, matiere), geo in self.lots.items():
             obj = bpy.data.objects.new(f'{cle}-{matiere}', geo.maillage(f'{cle}-{matiere}', matieres[matiere],
-                                                                        matiere not in ('couleurs', 'eau')))
+                                                                        matiere not in ('couleurs', 'eau', 'vase')))
             bpy.context.collection.objects.link(obj)
         maillages = {nom: geo.maillage(nom, matieres['couleurs'], False) for nom, geo in self.pieces.items()}
         for n, (nom, x, y, z, angle) in enumerate(self.poses):
@@ -698,7 +705,8 @@ def vases(lots, detail):
                 sec = min(1.0, max(0.0, h / vase['bord']))
                 r, g, b, _ = teinte_du_sol(VASE, xa * 3, za * 3)
                 f = 0.72 + 0.28 * sec
-                lots.ajouter(cle, 'couleurs', (r * f, g * f, b * f, 1.0), pts, [(0, 3, 2, 1)])
+                # Près du quartier, une matière à elle : la vase mouillée luit au soleil (#723)
+                lots.ajouter(cle, 'couleurs' if cle.endswith('-loin') else 'vase', (r * f, g * f, b * f, 1.0), pts, [(0, 3, 2, 1)])
 
 
 def terres(lots):
@@ -1888,6 +1896,8 @@ def construire(detail, habiller, amarres=()):
         with open(villes.chemin(VILLE, 'marche.json'), 'w') as f:
             json.dump(obstacles, f)
     matieres = {'couleurs': matiere_couleurs('couleurs'), 'eau': materiau_eau()}
+    if D.get('vases'):
+        matieres['vase'] = materiau_vase()
     if detail:
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
         matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
