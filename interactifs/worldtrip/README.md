@@ -521,7 +521,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (`reculLibre()`) ne testent que les obstacles des cases voisines, plus la mer (sans emprise, toujours testée). Une
   liste sans grille donne le même résultat, plus lentement (petites scènes, listes filtrées).
 - **Trajets** : `chemin()` cherche dans la boîte qui englobe le départ et la cible, élargie de `DETOUR` (40 m), avec
-  une file de priorité en tas ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
+  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (240 m, #724 : un bassin à contourner) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
 - **Lieux proches** limités à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
   le trajet est calculé par le monde (`cheminVers()`), donc avec les bâtiments et la mer des terrains.
 - **Bornes** : `LIMITES` de `voyage.js` passent à 16 PNJ et 24 objets (grande scène) ; mémoire du pire cas (3
@@ -3490,14 +3490,15 @@ La fiche, le choix du niveau et le tutoriel parlaient des trois villes à la foi
   serveur : on dit seulement qu'il y en a.
 - **« S'ouvre quand le niveau 1 est fini »** sur la fiche : le portail le retire d'après `niveauxFinis` { ville: [niveaux] } de la mémoire du
   joueur, répété depuis `villes[ville].finis` (`src/logique/carnet.js`). Un joueur d'avant #706 le voit disparaître à sa prochaine visite du jeu.
-- **Images** : `public/fiche/<scène>-<sujet>.webp` (1 600 × 1 000), vues provisoires prises dans le jeu. #707 les remplace sous les mêmes noms.
+- **Images** : `public/fiche/<scène>-<sujet>.webp` (1 600 × 1 000), vues prises dans le jeu ; celles de Marseille, Bordeaux et Nantes
+  sont provisoires, #707 les remplace sous les mêmes noms.
 - **Tests** : `tests/fiche-ville.test.js`, chaque ville du jeu de données et une ville fictive. Manifeste **0.114.0**, librairie **0.116.0**.
 
 ### Recette d'une ville : la fiche et le choix du niveau
 
 1. Ajouter la scène à `TEXTES` : affiche, une étape et une phrase par niveau, d'où à où vont les monuments (`du`), textes alternatifs et sujets
-   des trois images. Ne pas y écrire de nombre de monuments ni de nom de médaille.
-2. Poser les trois images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
+   des trois images (une quatrième, facultative, illustre l'arrivée). Ne pas y écrire de nombre de monuments ni de nom de médaille.
+2. Prendre les images dans le jeu (`outils/vues/prendre.mjs`, `outils/README.md`). Poser les images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
 3. `node outils/schema.js`, puis `npm test` : la ville est vérifiée d'office (noms des autres villes, nombres, médailles, personnages présents
    au niveau dit, images livrées). Sans texte, elle garde la fiche commune, qui ne cite aucune ville.
 
@@ -3556,7 +3557,7 @@ lieu de départ ; il augmente en visitant les autres quartiers.
 
 ## La Rochelle vers 1880 : un port vide, un bassin plein (#717)
 
-Quatrième ville de la chaîne (lot #716), partie 1/8. Scène `src/scenes/la-rochelle/plan.json`, `enPreparation` : ouverte par `?scene=la-rochelle` seulement.
+Quatrième ville de la chaîne (lot #716), partie 1/8. Scène `src/scenes/la-rochelle/plan.json`, `enPreparation` jusqu'à #724 : ouverte par `?scene=la-rochelle` seulement.
 Origine : la Grosse Horloge. Deux quartiers. Tours et monuments sont encore de simples volumes de l'IGN.
 
 - **Deux hauteurs d'eau** : la mer est basse (0 m du jeu, -2,8 m NGF, basse mer de vive-eau), les deux bassins à flot sont pleins, 4,8 m plus haut.
@@ -3569,8 +3570,6 @@ Origine : la Grosse Horloge. Deux quartiers. Tours et monuments sont encore de s
   façades. Une seule hauteur d'eau (les trois autres villes) : rien ne change.
 - **Horizon** : eau jusqu'à 3 km, baie, autre rive, restes de la digue de Richelieu, terres (`terres`) tout autour. Test : aucun trou jusqu'au bout
   de la brume (1 800 m), dans toutes les directions, depuis cinq endroits.
-- **Reste à faire** : noms des rues, monuments, bateaux couchés, vie, missions (#716). Emplacements provisoires, tous près du
-  départ : la règle « à moins de 150 m d'un lieu » attend les `lieux` de la carte.
 - **Marseille, Bordeaux et Nantes** reconstruites : 42 fichiers identiques à l'octet près.
 
 | Quartier | Détaillé | Allégé | Terrain |
@@ -3745,3 +3744,28 @@ Partie 7/8.
 
 Carte graphique intégrée (Intel) d'un ordinateur portable. En super course, la foule fait perdre 4 images par seconde ; Nantes est à 51 à 56 dans la même mesure.
 Essai sur un vrai téléphone à faire.
+
+### Missions, deux niveaux, médailles et fiche (#724)
+
+Partie 8/8. La scène n'est plus `enPreparation` : elle est proposée dans l'admin. Textes validés par le porteur, repris mot pour mot.
+
+| Niveau | Missions | Monuments | Durée calculée (rapide à lent) |
+|---|---|---|---|
+| 1 · Premiers pas | « Le port qui se vide » (Mathurin), « Un port pour demain » (Armand) | 3 | 21 min (14 à 34) |
+| 2 · Toute la ville | « Derrière la façade » (Adèle), puis « La ville assiégée » (Samuel) : ordre conseillé, pas imposé | 8 | 27 min (18 à 46) |
+
+Durées calculées sur les vrais terrains, mêmes hypothèses que « Recette des niveaux et durées ». Tout le niveau 1 est côté port.
+
+- **Exposition à part** : « Le tour du monde en 3D : la suite » (`tour-du-monde-suite`), car une exposition a cinq parcours au plus (#598).
+- **Récompenses** : événement `monuments.decouverts.la-rochelle`, une règle et une médaille par niveau (« Premiers pas à La Rochelle », « La Rochelle 1880 »).
+- **Mission sobre** : `ton: sobre` sur une mission (champ « Ton » de l'admin). Lou n'y plaisante pas et ne crie pas de joie (situations `…Sobre` de
+  `src/logique/repliques.js`), hoche la tête au lieu de sauter ou de danser. Sans `ton`, rien ne change. Mission d'Adèle seulement pour l'instant.
+- **Lou contourne les bassins** : du quai Duperré à l'écluse, le chemin s'écarte de 70 m de la ligne directe ; Lou disait « je ne trouve pas le
+  chemin ». Seconde recherche plus large (`GRAND_DETOUR`), seulement quand la première échoue.
+- **Fond de la photo** : `photo.fonds` du plan, `{ "<emplacement>": { "x", "z" } }`, dit ce qu'on doit voir derrière le groupe quand la dernière mission
+  finit là. Au bout du cours Richard : les deux tours, comme Armand l'annonce. Facultatif ; une autre ville garde sa place habituelle.
+- **Lieux** : Mathurin est au bord du quai, devant les bateaux ; la Grosse Horloge est un lieu ; trois arbres du cours Richard, qui cachaient la tour
+  Saint-Nicolas au départ, sont ôtés.
+- **Fiche** : quatre images prises dans le jeu (affiche, un niveau chacun, arrivée), au choix du porteur avant la mise en ligne.
+- **Tests** : `JeuWorldTripLaRochelleMissionsTest`, `JeuWorldTripGamificationTest`, `JeuWorldTripVoyageAPlusieursTest`, et côté jeu `missions`, `monuments`,
+  `lou-sait`, `repliques`, `compagnon`, `photo`, `bord-quai`, `fiche-ville`. Manifeste **0.123.0**. Socle et librairie : rien.

@@ -116,7 +116,8 @@
   {"id": "jardin-du-quai-valin", "raison": "Jardin triangulaire planté d'arbres sur le plan de 1873.", "sources": ["plan-1873"], "zone": [[228, 48], [262, 103], [190, 103]], "couleur": "#8d9a5e"}
  ],
  "arbres": [
-  {"id": "cours-richard", "raison": "Deux rangs d'arbres du cours Richard, points du plan de 1873 ; nombre : dessin plausible.", "sources": ["plan-1873", "photo-1884"], "provisoire": true, "de": [24, 58], "a": [-29, 158], "pas": 10, "rangs": 2, "entre": 11},
+  {"id": "cours-richard-maisons", "raison": "Deux rangs d'arbres du cours Richard, points du plan de 1873 ; nombre : dessin plausible.", "sources": ["plan-1873", "photo-1884"], "provisoire": true, "de": [14.3, 52.9], "a": [-38.7, 152.9], "pas": 10, "rangs": 1, "entre": 1},
+  {"id": "cours-richard", "raison": "Deux rangs d'arbres du cours Richard, points du plan de 1873 ; nombre : dessin plausible. Rang côté port, sans ses trois premiers arbres : ils cachaient la tour Saint-Nicolas depuis le départ (décision du porteur, 28/12/2026).", "sources": ["plan-1873", "photo-1884"], "provisoire": true, "de": [9.9, 84.5], "a": [-29, 158], "pas": 10, "rangs": 1, "entre": 1},
   {"id": "jardin-valin-nord", "raison": "Arbres du bord du jardin, points du plan de 1873 ; nombre : dessin plausible.", "sources": ["plan-1873"], "provisoire": true, "de": [230, 57], "a": [256, 99], "pas": 9, "rangs": 1, "entre": 1},
   {"id": "jardin-valin-ouest", "raison": "Arbres du bord du jardin, points du plan de 1873 ; nombre : dessin plausible.", "sources": ["plan-1873"], "provisoire": true, "de": [222, 62], "a": [197, 99], "pas": 9, "rangs": 1, "entre": 1},
   {"id": "jardin-valin-sud", "raison": "Arbres du bord du jardin, points du plan de 1873 ; nombre : dessin plausible.", "sources": ["plan-1873"], "provisoire": true, "de": [206, 100], "a": [250, 100], "pas": 9, "rangs": 1, "entre": 1}

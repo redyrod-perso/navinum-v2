@@ -1,5 +1,5 @@
-# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et cinq parcours,
-# cinq voyages réglés par la seule configuration de leur placement :
+# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), deux expositions et six parcours,
+# six voyages réglés par la seule configuration de leur placement :
 # - « Le marché méditerranéen » : le voyage du lot 1 (le marché, Rosa, les citrons et l'amphore) et la mission de Rosa,
 #   une étape de chaque type : un quiz devant les citrons, un dialogue avec elle, puis l'amphore à lui rapporter ;
 # - « Le village côtier » : Marco le pêcheur et sa mission (un dialogue, puis son filet à lui rapporter) ;
@@ -7,15 +7,17 @@
 #   voir plus bas), le premier parcours (ordre 1) et le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
 #   configuration ;
 # - « Bordeaux vers 1880 » (#557) : l'autre grande scène, mêmes niveaux, deux missions à chacun ;
-# - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658.
+# - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658 ;
+# - « La Rochelle vers 1880 » (#724) : la quatrième, deux missions à chaque niveau ; textes validés par le porteur, sources dans #716. Seule dans une
+#   deuxième exposition : la première a déjà ses 5 parcours, le maximum (#598). `ton: sobre` : la mission sur l'esclavage.
 # La bonne réponse, les indices et l'explication de chaque étape sont des champs secrets : ils restent sur le serveur
 # (jamais dans le manifeste public ni dans la configuration envoyée au navigateur), le serveur juge chaque réponse. XP et
 # médailles : règles du manifeste (événements `mission.terminee`, et un événement de monuments par ville). Format : data/jeux/README.md.
 #
-# Contrôles (tests JeuWorldTripMissionsTest, JeuWorldTripMarseilleMissionsTest, JeuWorldTripBordeauxMissionsTest, JeuWorldTripNantesMissionsTest) : les missions se jouent de bout en bout, jugées par le serveur ; aucun
+# Contrôles (tests JeuWorldTripMissionsTest, JeuWorldTripMarseilleMissionsTest, JeuWorldTripBordeauxMissionsTest, JeuWorldTripNantesMissionsTest, JeuWorldTripLaRochelleMissionsTest) : les missions se jouent de bout en bout, jugées par le serveur ; aucun
 # secret dans la configuration publique ; XP et médailles attribués par les règles.
 titre: WorldTrip
-description: Voyage éducatif en 3D, Marseille vers 1880 (le voyage par défaut), ses missions et son carnet des monuments, puis le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue, une collecte), le village côtier et celle de Marco, enfin Bordeaux et Nantes vers 1880, et leurs missions ; une exposition et cinq parcours.
+description: Voyage éducatif en 3D, Marseille vers 1880 (le voyage par défaut), ses missions et son carnet des monuments, puis le marché au bord de la mer et la mission de Rosa (un quiz, un dialogue, une collecte), le village côtier et celle de Marco, enfin Bordeaux, Nantes et La Rochelle vers 1880, et leurs missions ; deux expositions et six parcours.
 environnements: [dev, prod, test]
 
 # Images du portail : œuvres du domaine public (Wikimedia Commons), recadrées au carré en 800 px
@@ -133,6 +135,20 @@ exposition:
         - { image: '@image:scene-navire', taille: 1, animation: balance }
         - { image: '@image:scene-marchande', taille: 1.2, animation: aucune }
         - { image: '@image:scene-collioure', taille: 1.3, animation: aucune }
+  tour-du-monde-suite:
+    libelle: "Le tour du monde en 3D : la suite"
+    synopsis: Pars en voyage, parle aux habitants et remplis ton carnet.
+    description: Un voyage éducatif en 3D pour les 12-18 ans, sur ordinateur et sur téléphone. Explore le port de La Rochelle vers 1880, à marée basse, aide ses habitants et remplis ton carnet des monuments.
+    publics: De 12 à 18 ans
+    langues: fr
+    debut: '2026-12-01'
+    fin: '2027-12-31'
+    logo: '@image:carte-du-monde'
+    scene:
+      sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
+      couleur: '#8d9a8f'
+      objets:
+        - { image: '@image:scene-trois-mats', taille: 1.8, animation: balance }
 
 parcours:
   marche-mediterraneen:
@@ -1370,3 +1386,380 @@ parcours:
                         - Cherche là où les bateaux déchargent.
                         - "Descends vers la cale, au bord de l'eau."
                       explication: "Une cale est un quai en pente douce : les bateaux y déchargent, que l'eau soit haute ou basse. La marée remonte la Loire jusqu'à Nantes, à une cinquantaine de kilomètres de la mer."
+
+  la-rochelle-1880:
+    libelle: La Rochelle vers 1880
+    image: '@image:carte-du-monde'
+    ordre: 6
+    expositions: ['@exposition:tour-du-monde-suite']
+    interactifs:
+      - interactif: '@interactif:worldtrip'
+        ordre: 1
+        scene:
+          sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
+          couleur: '#8d9a8f'
+          objets:
+            - { image: '@image:scene-trois-mats', taille: 1.8, animation: balance }
+            - { image: '@image:scene-barrique', taille: 0.7, animation: aucune }
+        config:
+          bandeau: true
+          destinations:
+            - scene: la-rochelle
+              titre: La Rochelle vers 1880
+              accueil: "Bienvenue à La Rochelle, en 1880 ! La mer est basse : dans le vieux port, les bateaux sont posés sur la vase. Juste à côté, un bassin reste plein d'eau. Parle aux habitants : ils ont besoin de toi."
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: la-rochelle/quai-duperre
+                portrait: ''
+                texte: "<p><strong>Bienvenue à La Rochelle, en 1880 !</strong></p><p>Je suis {personnage}, pêcheur de l'île de Groix. Ici, le port se vide et se remplit avec la mer. Toi, tu es un voyageur venu découvrir la ville.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: "En bas : un segment par mission"}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
+              pnj:
+                - emplacement: la-rochelle/quai-duperre
+                  nom: Mathurin
+                  metier: pêcheur de l'île de Groix
+                  apparence: passeur
+                  replique: "Je viens de Groix, en Bretagne. Tu vois mon bateau ? Il est couché dans la vase, et moi, j'attends la mer."
+                  choix: ["Tu es loin de chez toi !", 'Il est cassé, ton bateau ?']
+                  reponses:
+                    - "Je ne suis pas le seul ! Des pêcheurs viennent aussi des Sables et de Noirmoutier. Quand le temps est mauvais, on se serre tous ici."
+                    - "Mais non ! Il se repose. Quand la mer remontera, il flottera tout seul."
+                - emplacement: la-rochelle/ecluse-du-bassin
+                  nom: Célestin
+                  metier: éclusier du bassin à flot
+                  apparence: portefaix
+                  replique: "D'un côté, un port presque vide. De l'autre, un bassin plein. Entre les deux, il y a mes portes !"
+                  choix: ["Quand les ouvres-tu ?", 'Bon courage, Célestin !']
+                  reponses:
+                    - "À marée haute, quand l'eau est au même niveau des deux côtés. Les bateaux passent, puis je referme."
+                    - "Merci ! Et ne te penche pas trop : de ce côté, c'est profond."
+                - emplacement: la-rochelle/hotel-de-ville
+                  niveaux: [explorateur]
+                  nom: Samuel
+                  metier: libraire
+                  apparence: officier
+                  replique: "Je vends des livres sur l'histoire de la ville. Le plus demandé raconte le grand siège."
+                  choix: ["Un siège ? Une chaise ?", 'Que raconte-t-il ?']
+                  reponses:
+                    - "Non : une ville encerclée par une armée. Plus rien n'entre, plus rien ne sort."
+                    - "Plus d'un an de courage et de faim. Ce n'est pas une histoire gaie, mais ici tout le monde la connaît."
+                - emplacement: la-rochelle/hotel-fleuriau
+                  niveaux: [explorateur]
+                  nom: Adèle
+                  metier: institutrice
+                  apparence: marchande1880
+                  replique: "Cette maison est belle, tu ne trouves pas ? Moi, je demande toujours à mes élèves d'où vient l'argent des belles maisons."
+                  choix: ["Et d'où vient-il ?", 'Je vais bien la regarder.']
+                  reponses:
+                    - "Ici, d'une histoire douloureuse. Si tu veux, je te la raconte sans rien cacher."
+                    - "Prends ton temps. Reviens me voir quand tu voudras en parler."
+                - emplacement: la-rochelle/pied-de-la-grosse-horloge
+                  nom: Gustave
+                  metier: employé de la Chambre de commerce
+                  apparence: officier
+                  replique: "Je descends de la Bourse avec mes plans. On ne parle que du nouveau port, en ce moment !"
+                  choix: ["Pourquoi un nouveau port ?", "Je te laisse travailler."]
+                  reponses:
+                    - "Les navires sont de plus en plus grands, et la mer n'est pas toujours assez haute pour eux. Armand, le pilote, t'expliquera."
+                    - "Merci ! Si tu cherches une carte, j'ai posé la mienne juste à côté."
+                - emplacement: la-rochelle/cours-richard
+                  nom: Armand
+                  metier: pilote du port
+                  apparence: passeur
+                  replique: "Je guide les navires dans le chenal. Il est étroit, et la vase revient toujours."
+                  choix: ["C'est difficile ?", 'À quoi servent ces deux tours ?']
+                  reponses:
+                    - "À marée haute, ça va. À marée basse, même le meilleur pilote reste à terre !"
+                    - "Elles gardaient l'entrée du port. Le soir, on tendait une grosse chaîne de l'une à l'autre. Plus personne ne passait."
+              objets:
+                - emplacement: la-rochelle/registre-des-marees
+                  nom: Registre des marées
+                  texte: "Sur ce cahier, l'éclusier note l'heure et la hauteur de l'eau. La mer monte puis descend environ deux fois par jour. Aux plus grandes marées, il y a plus de cinq mètres entre l'eau basse et l'eau haute."
+                  forme: registre
+                - emplacement: la-rochelle/filet-de-peche
+                  nom: Filet de pêche
+                  texte: "Ce filet sèche sur le quai. Le poisson débarqué ici ne reste pas toujours en ville : il part en train, dans toute la France."
+                  forme: filet
+                - emplacement: la-rochelle/recit-du-siege
+                  niveaux: [explorateur]
+                  nom: Récit du siège
+                  texte: "Le siège commence en septembre 1627 et finit le 28 octobre 1628. Une digue barre la mer. Les vivres manquent, les habitants meurent de faim. À la fin, il reste environ 5 000 personnes. Avant, elles étaient trois à cinq fois plus nombreuses."
+                  forme: feuilles
+                - emplacement: la-rochelle/liste-des-navires
+                  niveaux: [explorateur]
+                  nom: Liste de navires
+                  texte: "Au XVIIIe siècle, plus de 400 expéditions de traite partent de La Rochelle. Les navires vont en Afrique, puis dans les colonies d'Amérique. On y déporte des hommes, des femmes et des enfants, réduits en esclavage."
+                  forme: feuilles
+                - emplacement: la-rochelle/carte-des-fonds
+                  nom: Carte des fonds
+                  texte: "En 1876, l'ingénieur Anatole Bouquet de La Grye étudie le fond de la mer autour de la ville. À l'ouest, à environ cinq kilomètres du vieux port, l'eau est profonde tout près de la côte. L'endroit s'appelle La Pallice."
+                  forme: plan
+              missions:
+                - id: port-qui-se-vide
+                  niveaux: [decouverte]
+                  pnj: la-rochelle/quai-duperre
+                  titre: Le port qui se vide
+                  introduction: "Regarde mon port : presque plus d'eau ! Aide-moi à comprendre comment il marche. Tu iras voir Célestin, l'éclusier, près du bassin."
+                  conclusion: "Voilà, tu connais le port aussi bien que moi ! Va voir Armand, le pilote, sur le cours Richard. Il a une grande nouvelle, et elle ne plaît pas à tout le monde."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Mathurin
+                      replique: "Un port sans eau ? Celui-là me plaît bien !"
+                      texte: "À ton avis, pourquoi mon bateau est-il couché sur le côté ?"
+                      choix:
+                        - texte: "Parce que la mer s'est retirée"
+                          reaction: "Hmm… et tu crois qu'elle va revenir ?"
+                        - texte: "Parce qu'il a coulé"
+                          reaction: "Coulé ? Il n'y a même pas assez d'eau pour ça !"
+                        - texte: "Parce que le port est abandonné"
+                          reaction: "Abandonné ? Compte donc les bateaux !"
+                      solution: ['1']
+                      indices:
+                        - Regarde la vase au fond du port.
+                        - Elle était sous l'eau il y a quelques heures.
+                        - La mer monte et descend, chaque jour.
+                      explication: "C'est la marée basse. L'eau est partie et les bateaux se posent sur la vase : on dit qu'ils échouent. Leur coque est faite pour cela. Quand la mer remonte, ils flottent de nouveau."
+                    - type: collecte
+                      consigne: Rapporte à Mathurin le registre des marées
+                      ouChercher: la-rochelle/registre-des-marees
+                      replique: "Là-bas, c'est plein d'eau… Passe devant, je te suis. De loin."
+                      texte: "Alors, tu as trouvé où l'on note la hauteur de l'eau ?"
+                      reaction: "Ça ne me dira pas quand la mer remonte !"
+                      solution: [la-rochelle/registre-des-marees]
+                      indices:
+                        - Célestin garde les portes du bassin, à côté du vieux port.
+                        - C'est un gros cahier.
+                        - Il est posé près des portes du bassin.
+                      explication: "Ici, la mer monte et descend beaucoup : plus de cinq mètres aux plus grandes marées. Un pêcheur doit connaître l'heure de la marée haute pour pouvoir partir."
+                    - type: quiz
+                      consigne: Compare le vieux port et le bassin, puis réponds à Mathurin
+                      aVoir: la-rochelle/bassin-a-flot
+                      replique: "Un port vide, un bassin plein… L'eau ne tient pas toute seule, quand même !"
+                      texte: "Comment le bassin reste-t-il plein quand la mer descend ?"
+                      choix:
+                        - texte: "Une rivière le remplit tout le temps"
+                          reaction: "Tu vois une rivière, toi ?"
+                        - texte: "On ferme des portes à marée haute"
+                          reaction: "Hmm… tu as bien écouté Célestin ?"
+                        - texte: "Il n'est pas relié à la mer"
+                          reaction: "Et par où entreraient les navires ?"
+                      solution: ['2']
+                      indices:
+                        - Demande-toi à quoi sert un éclusier.
+                        - Célestin ouvre et ferme quelque chose.
+                        - L'eau entre à marée haute, et on la garde.
+                      explication: "C'est un bassin à flot : l'eau entre à marée haute, puis on ferme les portes. Les navires restent à flot. Le premier bassin sert depuis 1808. Un second, plus près de la mer, est fini en 1862."
+                    - type: dialogue
+                      consigne: Aide Mathurin à résoudre le problème de la vase
+                      replique: "J'ai marché dedans. Je ne recommande pas."
+                      texte: "La vase revient sans cesse et le port se bouche. Comment fait-on pour la chasser ?"
+                      choix:
+                        - texte: "On attend la pluie"
+                          reaction: "Il en faudrait, de la pluie !"
+                        - texte: "On la couvre de sable"
+                          reaction: "Du sable en plus ? Le port se boucherait encore plus vite !"
+                        - texte: "On lâche beaucoup d'eau d'un seul coup"
+                          reaction: "Hmm… et cette eau, d'où viendrait-elle ?"
+                      solution: ['3']
+                      indices:
+                        - Il faut quelque chose qui pousse fort.
+                        - Un canal arrive juste à côté du port.
+                        - On garde de l'eau, puis on ouvre une écluse.
+                      explication: "On retient l'eau dans les canaux. À marée basse, on ouvre l'écluse : le courant emporte la vase vers la mer. Cela s'appelle une chasse. Mais la vase revient toujours."
+                - id: nouveau-port
+                  niveaux: [decouverte]
+                  pnj: la-rochelle/cours-richard
+                  titre: Un port pour demain
+                  introduction: "Grande nouvelle : la loi est votée, La Rochelle aura un nouveau port ! Mais toute la ville n'est pas d'accord. Fais ton enquête : où faut-il le bâtir ?"
+                  conclusion: "Belle enquête ! Le vieux port gardera ses tours et ses pêcheurs, et les grands navires iront là-bas. Ne bouge plus : avec les tours derrière toi, le photographe va être content."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question d'Armand
+                      replique: "Il a l'air très bien, ce port. Surtout quand il est vide."
+                      texte: "Nous avons déjà un vieux port et deux bassins. Pourquoi cela ne suffit-il plus ?"
+                      choix:
+                        - texte: "Les navires sont de plus en plus grands"
+                          reaction: "Hmm… et que faut-il à un grand navire ?"
+                        - texte: "Les tours sont trop hautes"
+                          reaction: "On passe entre les tours, pas dessous !"
+                        - texte: "Il n'y a plus de pêcheurs"
+                          reaction: "Va dire ça à Mathurin !"
+                      solution: ['1']
+                      indices:
+                        - Regarde la largeur du passage entre les deux tours.
+                        - Un gros navire s'enfonce plus dans l'eau.
+                        - Il lui faut de la place et de la profondeur.
+                      explication: "Les navires grandissent, et le chenal du vieux port est étroit et plein de vase. Depuis dix ans, la Chambre de commerce demande un nouveau bassin."
+                    - type: collecte
+                      consigne: Rapporte à Armand la carte des fonds
+                      ouChercher: la-rochelle/carte-des-fonds
+                      replique: "Une carte du fond de la mer ? Brrr. Je préfère le papier à l'eau."
+                      texte: "Tu as la carte de l'ingénieur ?"
+                      reaction: "Avec ça, je ne saurai pas où l'eau est profonde."
+                      solution: [la-rochelle/carte-des-fonds]
+                      indices:
+                        - La Chambre de commerce étudie le projet.
+                        - Gustave y travaille. Il est descendu au port avec ses plans.
+                        - Cherche un plan au pied de la Grosse Horloge.
+                      explication: "Avant de bâtir, il faut mesurer. En 1876, Anatole Bouquet de La Grye étudie les fonds autour de la ville. Son travail aide à choisir le lieu du nouveau port."
+                    - type: quiz
+                      consigne: Lis la carte des fonds, puis choisis le lieu
+                      replique: "À toi de choisir. Moi, je dirais : loin de l'eau."
+                      texte: "Où bâtirais-tu le port des grands navires ?"
+                      choix:
+                        - texte: "Dans le vieux port, entre les tours"
+                          reaction: "Avec toute cette vase ? Ils n'entreraient pas."
+                        - texte: "Près des gares, au Marais perdu"
+                          reaction: "Certains l'ont proposé ! Mais le chenal resterait étroit et envasé."
+                        - texte: "À La Pallice, à l'ouest de la ville"
+                          reaction: "Hmm… c'est loin. Qu'est-ce que la carte y montre ?"
+                      solution: ['3']
+                      indices:
+                        - Un grand navire a besoin d'eau profonde.
+                        - Relis la fiche de la carte des fonds.
+                        - L'endroit est à environ cinq kilomètres d'ici.
+                      explication: "C'est le choix qui a été fait : à La Pallice, l'eau est profonde près de la côte. La loi est votée le 2 avril 1880 et les travaux commencent peu après."
+                    - type: dialogue
+                      consigne: Écoute les habitants inquiets, puis réponds à Armand
+                      replique: "Tout le monde n'a pas l'air content…"
+                      texte: "Des commerçants du vieux port ne veulent pas de ce projet. Que craignent-ils ?"
+                      choix:
+                        - texte: "Que la mer disparaisse"
+                          reaction: "La mer s'en va, mais elle revient toujours !"
+                        - texte: "De perdre leurs clients"
+                          reaction: "Hmm… si les navires vont ailleurs, qui vient dans leurs boutiques ?"
+                        - texte: "Que les tours tombent"
+                          reaction: "Elles tiennent depuis cinq cents ans !"
+                      solution: ['2']
+                      indices:
+                        - Pense aux boutiques près du quai.
+                        - Les marins achètent là où ils débarquent.
+                        - Le nouveau port sera à cinq kilomètres.
+                      explication: "Un grand projet ne plaît jamais à tout le monde. Le port de La Pallice est inauguré en août 1890, dix ans plus tard. Il sert encore aujourd'hui aux grands navires. Le vieux port, lui, est resté au cœur de la ville."
+                - id: derriere-la-facade
+                  niveaux: [explorateur]
+                  ton: sobre
+                  pnj: la-rochelle/hotel-fleuriau
+                  titre: Derrière la façade
+                  introduction: "Ce que je vais te raconter est vrai, et c'est grave. Des hommes, des femmes et des enfants en ont souffert. Regarde cette maison, puis réponds-moi."
+                  conclusion: "Merci d'avoir écouté jusqu'au bout. Quand tu regardes une belle façade, demande-toi qui l'a payée, et comment. Samuel, le libraire, est devant l'hôtel de ville. Lui aussi garde la mémoire de la ville."
+                  etapes:
+                    - type: dialogue
+                      consigne: Lis la page de l'hôtel Fleuriau, puis réponds à Adèle
+                      aVoir: la-rochelle/hotel-fleuriau
+                      replique: "Je t'écoute, Adèle."
+                      texte: "En 1772, Aimé-Benjamin Fleuriau achète cette maison. D'où vient sa fortune ?"
+                      choix:
+                        - texte: "De la pêche"
+                          reaction: "Non. Cette fortune vient de bien plus loin."
+                        - texte: "D'une sucrerie où travaillaient des esclaves"
+                          reaction: "Que dit la page de ton carnet ?"
+                        - texte: "D'un trésor trouvé en mer"
+                          reaction: "Non. Des gens ont travaillé de force pour cette fortune."
+                      solution: ['2']
+                      indices:
+                        - Approche-toi de la maison et lis sa page.
+                        - Il a vécu à Saint-Domingue, dans les Antilles.
+                        - Là-bas, on cultivait la canne à sucre.
+                      explication: "Il possédait une sucrerie à Saint-Domingue, l'actuelle Haïti. Des hommes et des femmes réduits en esclavage y travaillaient, sans être libres et sans être payés. Le sucre partait ensuite vers l'Europe."
+                    - type: collecte
+                      consigne: Rapporte à Adèle la liste de navires
+                      ouChercher: la-rochelle/liste-des-navires
+                      replique: "Allons-y. Je reste près de toi."
+                      texte: "As-tu trouvé la liste ?"
+                      reaction: "Ce n'est pas cette page. Cherche la liste de navires."
+                      solution: [la-rochelle/liste-des-navires]
+                      indices:
+                        - Les négociants de la ville avaient un lieu de réunion.
+                        - Va rue du Palais, vers l'hôtel de la Bourse.
+                        - Ce sont des feuilles, posées près de l'entrée.
+                      explication: "La traite, c'est l'achat et la vente d'êtres humains. Au XVIIIe siècle, La Rochelle est l'un des premiers ports de traite de France, derrière Nantes. Beaucoup de captifs sont morts pendant le voyage."
+                    - type: quiz
+                      consigne: Réponds à la dernière question d'Adèle
+                      replique: "Est-ce que c'est fini, maintenant ?"
+                      texte: "Nous sommes en 1880. Depuis quand l'esclavage est-il aboli pour de bon dans les colonies françaises ?"
+                      choix:
+                        - texte: "Depuis 1789"
+                          reaction: "Non. La Révolution a commencé, mais l'esclavage a continué."
+                        - texte: "Il est encore permis"
+                          reaction: "Non. Mais il a duré très longtemps."
+                        - texte: "Depuis 1848"
+                          reaction: "Tu en es sûr ? Compte les années jusqu'à aujourd'hui."
+                      solution: ['3']
+                      indices:
+                        - Des gens encore en vie en 1880 l'ont connu.
+                        - C'est au milieu du XIXe siècle.
+                        - Il y a trente-deux ans.
+                      explication: "L'esclavage est aboli une première fois en 1794, puis rétabli sous Napoléon Bonaparte. L'abolition définitive date du 27 avril 1848. Aujourd'hui, l'hôtel Fleuriau est un musée qui raconte cette histoire."
+                - id: ville-assiegee
+                  niveaux: [explorateur]
+                  pnj: la-rochelle/hotel-de-ville
+                  titre: La ville assiégée
+                  introduction: "En 1627, La Rochelle est une ville protestante, riche et presque indépendante. Le roi Louis XIII veut qu'elle lui obéisse. Son armée l'encercle. Essaie de comprendre ce qui s'est passé."
+                  conclusion: "Merci. Tu sais maintenant séparer ce que l'on sait et ce que l'on raconte. C'est le début du métier d'historien !"
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Samuel
+                      replique: "Une digue en pleine mer ? Quel travail…"
+                      texte: "Le cardinal de Richelieu fait bâtir une digue d'environ 1 500 mètres, en pleine mer. Pourquoi ?"
+                      choix:
+                        - texte: "Pour protéger la ville des vagues"
+                          reaction: "Protéger la ville ? Richelieu voulait la faire céder."
+                        - texte: "Pour empêcher les bateaux d'aider la ville"
+                          reaction: "Hmm… qui aurait pu venir par la mer ?"
+                        - texte: "Pour agrandir le port"
+                          reaction: "Pas pendant une guerre !"
+                      solution: ['2']
+                      indices:
+                        - Une ville encerclée peut encore recevoir à manger par la mer.
+                        - Les Anglais, protestants eux aussi, envoient des navires.
+                        - La digue ferme la dernière route.
+                      explication: "Par la terre, l'armée du roi bloque les routes. Par la mer, la digue arrête les secours venus d'Angleterre. Au milieu, un passage laisse circuler la marée. Les navires anglais essaient de passer, mais ils échouent."
+                    - type: collecte
+                      consigne: Rapporte à Samuel le récit du siège
+                      ouChercher: la-rochelle/recit-du-siege
+                      replique: "Je crois que ce livre-là va me serrer le cœur."
+                      texte: "Tu as trouvé le récit ?"
+                      reaction: "Non, ces pages ne parlent pas du siège."
+                      solution: [la-rochelle/recit-du-siege]
+                      indices:
+                        - Il est près du lieu où les protestants se réunissent.
+                        - Cherche devant le temple.
+                        - Ce sont quelques feuilles, rue Saint-Michel.
+                      explication: "La ville résiste plus d'un an. C'est la faim qui la fait céder, le 28 octobre 1628. Il reste environ 5 000 habitants. Les historiens ne sont pas d'accord sur le nombre d'avant : de 18 000 à 28 000."
+                    - type: quiz
+                      consigne: Relis le récit, puis réponds à Samuel
+                      replique: "Et après ? Que sont-ils devenus ?"
+                      texte: "Le roi a gagné. Que perd La Rochelle en 1628 ?"
+                      choix:
+                        - texte: "Presque toutes ses murailles et sa liberté"
+                          reaction: "Hmm… crois-tu que le roi voulait la revoir se défendre ?"
+                        - texte: "Son port, qui est détruit"
+                          reaction: "Le port est toujours là : tu en viens !"
+                        - texte: "Son nom"
+                          reaction: "Son nom n'a pas changé."
+                      solution: ['1']
+                      indices:
+                        - Le roi ne veut plus jamais avoir à l'assiéger.
+                        - Pense à ce qui protège une ville.
+                        - Les tours du port, elles, sont restées.
+                      explication: "Les murailles sont rasées, sauf du côté de la mer. La ville perd ses droits. Les protestants peuvent encore pratiquer leur religion. Mais en 1685, Louis XIV l'interdit, et beaucoup s'enfuient à l'étranger."
+                    - type: dialogue
+                      consigne: Sépare la preuve et la légende
+                      replique: "On me l'a raconté dix fois. Est-ce que c'est vrai pour autant ?"
+                      texte: "On montre ici la table du maire Jean Guiton. Il y aurait planté son poignard, en jurant de ne jamais se rendre. Comment savoir si c'est vrai ?"
+                      choix:
+                        - texte: "Tout le monde le dit, donc c'est vrai"
+                          reaction: "Une histoire souvent répétée peut quand même être fausse."
+                        - texte: "La table est abîmée, donc c'est vrai"
+                          reaction: "Une marque, oui. Mais qui l'a faite, et quand ?"
+                        - texte: "Il faut chercher l'âge de la table"
+                          reaction: "Hmm… et si elle était plus jeune que le siège ?"
+                      solution: ['3']
+                      indices:
+                        - Une preuve, c'est quelque chose que l'on peut vérifier.
+                        - La table existait-elle en 1628 ?
+                        - Un spécialiste peut dater un meuble.
+                      explication: "Aujourd'hui, on le sait : une étude de 2014 date la table de la seconde moitié du XVIIe siècle, donc d'après le siège. Jean Guiton a bien été maire. Le coup de poignard dans cette table est une légende."

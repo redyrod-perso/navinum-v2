@@ -1703,16 +1703,17 @@ const compagnonSeTait = () => enGroupe() && Boolean(jeu.voix?.micro || jeu.voix?
 /**
  * Phrase de `situation` si le compagnon est là et peut parler, sinon null. `spontanee` : coupée par le réglage du menu
  * (« Le compagnon parle de lui-même ») ; `cadence` faux : sans la limite d'une parole spontanée toutes les 20 s
- * (réactions dans un panneau de mission, à une action du joueur) ; `avant` : { situation, valeurs } dite juste avant, ou rien.
+ * (réactions dans un panneau de mission, à une action du joueur) ; `avant` : { situation, valeurs } dite juste avant, ou rien ;
+ * `sobre` : ton de la mission en cours (#724).
  */
-function phraseCompagnon(situation, valeurs = {}, { spontanee = false, cadence = true, avant = null } = {}) {
+function phraseCompagnon(situation, valeurs = {}, { spontanee = false, cadence = true, avant = null, sobre = missionEnCours()?.sobre } = {}) {
     const c = jeu.compagnon;
     if (!jeu.monde?.compagnon || (spontanee && compagnonSeTait())) return null;
     const parleSeul = jeu.options.parleSeul !== false;
     const maintenant = performance.now();
     if (cadence ? !c.cadence.peutDire(maintenant, { spontanee, parleSeul }) : spontanee && !parleSeul) return null;
-    const debut = avant?.situation ? c.phrases.dire(avant.situation, avant.valeurs) : null;
-    const phrase = [debut, c.phrases.dire(situation, { nom: c.reglage.nom, ...valeurs })].filter(Boolean).join(' ');
+    const debut = avant?.situation ? c.phrases.dire(avant.situation, avant.valeurs, { sobre }) : null;
+    const phrase = [debut, c.phrases.dire(situation, { nom: c.reglage.nom, ...valeurs }, { sobre })].filter(Boolean).join(' ');
     if (phrase) c.cadence.dite(maintenant, { spontanee });
     return phrase;
 }
@@ -2138,7 +2139,7 @@ function dejaFaitDeLOffre(mission) {
     const faites = dejaFaitPour(ici(), mission, { ramasses: ramassesDe(jeu.carnet, ici()), decouverts: decouvertsDe(jeu.carnet, ici()) });
     const fait = faites.find(Boolean);
     const phrase = fait && !enGroupe() ? phraseCompagnon('suiteMission', {}, {
-        cadence: false, avant: { situation: fait.type === 'objet' ? 'faitObjet' : 'faitLieu', valeurs: { quoi: fait.quoi, avoir: 'tu as' } },
+        cadence: false, sobre: mission.sobre, avant: { situation: fait.type === 'objet' ? 'faitObjet' : 'faitLieu', valeurs: { quoi: fait.quoi, avoir: 'tu as' } },
     }) : null;
     return { faites, compagnon: phrase ? { nom: jeu.compagnon.reglage.nom, phrase } : null };
 }
@@ -2228,10 +2229,11 @@ function jouerEtape(point, mission, rang, dans = null) {
             reagir: (juste) => {
                 const { geste, situation } = reactionAuVerdict({
                     juste, erreurs: jeu.missions.enCours?.essais.length ?? 0, resteIndices: aPlusieurs ? indicesDeLEquipe()?.reste ?? null : resteIndices(rang),
+                    sobre: mission.sobre,
                 });
                 jeu.monde?.compagnon?.geste(geste);
                 if (aPlusieurs && situation !== 'proposeIndice') return null;
-                return phraseCompagnon(situation, { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false });
+                return phraseCompagnon(situation, { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false, sobre: mission.sobre });
             },
         } : null,
     });
@@ -2319,9 +2321,9 @@ async function finirMission(mission, {
     jeu.missions = refaite ? missionRefaite(jeu.missions) : missionReussie(jeu.missions);
     majBandeau();
     // Compagnon (#484) : il danse (un signe de tête avec les mouvements réduits) et le dit ; à plusieurs, il danse seulement
-    jeu.monde?.compagnon?.geste('danse');
+    jeu.monde?.compagnon?.geste(mission.sobre ? 'oui' : 'danse');
     const lou = !enGroupe() ? jeu.monde?.compagnon : null;
-    const bravo = lou ? phraseCompagnon('missionReussie', { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false }) : null;
+    const bravo = lou ? phraseCompagnon('missionReussie', { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false, sobre: mission.sobre }) : null;
     annoncer([`Mission réussie : ${mission.titre}.`, bravo ? `${jeu.compagnon.reglage.nom} : ${bravo}` : ''].filter(Boolean).join(' '));
     let reussite = null;
     let lue = null; // panneau de réussite refermé
@@ -2421,7 +2423,7 @@ function prendreLaPhoto(mission) {
             ? modelesDeLaPhoto().map((m) => ({ ...(m.moi ? personne(tenue, mesReglages()) : personne(lireTenue(m.tenue), m.avatar)), moi: m.moi, nom: m.nom }))
             : [{ ...personne(tenue, mesReglages()), moi: true }];
         const personnes = avecCompagnon(joueurs, monde.compagnon ? { ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom } : null);
-        const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence });
+        const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence, fond: reglage.fonds?.[point.id] });
         const textes = texteDuCarton(reglage, lireLieux(plan), seance.position);
         let rangee = false;
         const ranger = () => {

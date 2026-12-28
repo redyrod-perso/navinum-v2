@@ -5,7 +5,8 @@
  * La place est découpée en cases de PAS m ; une case est libre si le personnage (cercle de RAYON m, avec une petite
  * marge) y tient. Recherche A* en 8 directions, sans couper les coins, jusqu'à une case d'où le point est à portée ;
  * puis le chemin est raccourci (on saute les étapes visibles en ligne droite). Sur une grande scène (#488), la recherche
- * reste dans la boîte qui englobe le départ et la cible, élargie de DETOUR m : pas de détour plus long.
+ * reste dans la boîte qui englobe le départ et la cible, élargie de DETOUR m. Sans chemin dans cette boîte (un bassin à contourner,
+ * #724), une seconde recherche s'éloigne jusqu'à GRAND_DETOUR m.
  */
 import { RAYON, libre as cercleLibre } from './deplacement.js';
 import { distance } from './proximite.js';
@@ -14,6 +15,8 @@ export const PAS = 0.5;
 const MARGE = 0.35;
 /** Écart (m) au-delà duquel la recherche ne cherche plus de détour autour de la boîte départ-cible. */
 export const DETOUR = 40;
+/** Écart (m) de la seconde recherche, quand la première ne trouve rien. */
+export const GRAND_DETOUR = 240;
 
 function libre(x, z, obstacles, limites, marge = MARGE) {
     const r = RAYON + marge;
@@ -35,8 +38,18 @@ export function ligneLibre(a, b, obstacles, limites, marge = MARGE) {
  * Chemin de `depart` { x, z } jusqu'à un endroit d'où `cible` { x, z } est à moins de `portee` m.
  * Rend la liste des étapes { x, z } (sans le départ), [] si l'on y est déjà, null si c'est impossible.
  */
-export function chemin(depart, cible, { obstacles, limites, portee }) {
-    if (Math.hypot(cible.x - depart.x, cible.z - depart.z) <= portee) return [];
+export function chemin(depart, cible, contexte) {
+    if (Math.hypot(cible.x - depart.x, cible.z - depart.z) <= contexte.portee) return [];
+    return rechercher(depart, cible, contexte, DETOUR) ?? (depasse(depart, cible, contexte.limites) ? rechercher(depart, cible, contexte, GRAND_DETOUR) : null);
+}
+
+/** La place continue-t-elle au-delà de la première boîte de recherche ? Sinon, tout a déjà été exploré. */
+function depasse(a, b, { minX, maxX, minZ, maxZ }) {
+    return Math.min(a.x, b.x) - DETOUR > minX || Math.max(a.x, b.x) + DETOUR < maxX || Math.min(a.z, b.z) - DETOUR > minZ || Math.max(a.z, b.z) + DETOUR < maxZ;
+}
+
+/** Recherche dans la boîte départ-cible élargie de `detour` m. */
+function rechercher(depart, cible, { obstacles, limites, portee }, detour) {
     const colonnes = Math.floor((limites.maxX - limites.minX) / PAS);
     const lignes = Math.floor((limites.maxZ - limites.minZ) / PAS);
     const centre = (i, j) => ({ x: limites.minX + (i + 0.5) * PAS, z: limites.minZ + (j + 0.5) * PAS });
@@ -45,9 +58,9 @@ export function chemin(depart, cible, { obstacles, limites, portee }) {
         Math.max(0, Math.min(lignes - 1, Math.floor((p.z - limites.minZ) / PAS))),
     ];
     const cle = (i, j) => j * colonnes + i;
-    // Fenêtre de recherche : la boîte départ-cible élargie de DETOUR m (toute la place sur une petite scène)
-    const [iMin, jMin] = caseDe({ x: Math.min(depart.x, cible.x) - DETOUR, z: Math.min(depart.z, cible.z) - DETOUR });
-    const [iMax, jMax] = caseDe({ x: Math.max(depart.x, cible.x) + DETOUR, z: Math.max(depart.z, cible.z) + DETOUR });
+    // Fenêtre de recherche : la boîte départ-cible élargie de `detour` m (toute la place sur une petite scène)
+    const [iMin, jMin] = caseDe({ x: Math.min(depart.x, cible.x) - detour, z: Math.min(depart.z, cible.z) - detour });
+    const [iMax, jMax] = caseDe({ x: Math.max(depart.x, cible.x) + detour, z: Math.max(depart.z, cible.z) + detour });
     const praticable = new Map();
     const estLibre = (i, j) => {
         const k = cle(i, j);

@@ -148,10 +148,10 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
         /**
          * Photo de `personnes` [{ tenue, apparence, reglages }] près de `centre` { x, z } : promesse d'une séance
          * { image (canvas 2D), position, refaire(bouges) → canvas (flous, les rangs de `bouges`), equipee (promesse : la séquence
-         * est possible), filmer({ temps, fixe, surImage, surSon, surFin }) → arreter(), duree (s, de la séquence), ranger() }. `sequence` faux : sans photographe. Rejette si
+         * est possible), filmer({ temps, fixe, surImage, surSon, surFin }) → arreter(), duree (s, de la séquence), ranger() }. `sequence` faux : sans photographe ; `fond` { x, z } : à montrer derrière le groupe. Rejette si
          * aucune place n'est dégagée, si un modèle manque ou si le monde s'arrête.
          */
-        async photographier(personnes, centre, { sequence = false } = {}) {
+        async photographier(personnes, centre, { sequence = false, fond = null } = {}) {
             const modelesPrets = sequence ? materiel ?? demanderMateriel() : null;
             materiel = null;
             modelesPrets?.catch(() => {}); // relue plus bas
@@ -178,7 +178,7 @@ export function creerPhoto({ scene, engine, canvas, rendu, lineaire, mobile, cha
                 else jeter(modelesPrets);
             };
             try {
-                const place = choisirPlace({ centre, n: personnes.length, photographe: PHOTOGRAPHE, ...lieu() });
+                const place = choisirPlace({ centre, n: personnes.length, photographe: PHOTOGRAPHE, fond, ...lieu() });
                 if (!place) throw new Error('aucune place dégagée pour la photo');
                 // Un à la fois : le pic de mémoire reste celui d'un seul modèle
                 for (const [i, ou] of placesDuGroupe(personnes.length).entries()) {

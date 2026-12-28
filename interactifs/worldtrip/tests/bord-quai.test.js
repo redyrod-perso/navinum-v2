@@ -198,3 +198,13 @@ test('bord du quai (terrains générés) : le joueur debout près du bord a les 
     assert.ok(essais > 500, `${essais} points au bord du quai`);
     assert.deepEqual(enfonces, [], `${enfonces.length} points sous le sol affiché : ${enfonces.slice(0, 8).join(' ; ')}`);
 });
+
+test('chemin : un bassin à contourner loin de la ligne directe (#724), et rien quand il n’y en a pas', () => {
+    // Un mur de x = -200 à x = 70 : on ne passe qu'au bout, à plus de 40 m (DETOUR) de la boîte départ-cible
+    const mur = (minX, maxX) => indexer([{ nom: 'mur', min: [minX, 0, -1], max: [maxX, 5, 1] }]);
+    const limites = { minX: -100, maxX: 100, minZ: -60, maxZ: 60 };
+    const [a, b] = [{ x: 0, z: -10 }, { x: 0, z: 10 }];
+    const etapes = chemin(a, b, { obstacles: mur(-200, 70), limites, portee: 3 });
+    assert.ok(etapes?.some((e) => e.x > 70), 'passe au bout du mur');
+    assert.equal(chemin(a, b, { obstacles: mur(-200, 200), limites, portee: 3 }), null);
+});

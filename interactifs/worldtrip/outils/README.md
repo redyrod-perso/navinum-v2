@@ -180,6 +180,13 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 `src/scenes/index.js`. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
 
+## Images de la fiche d'une ville (#724)
+
+`NAVINUM_URL=http://localhost:8002 node outils/vues/prendre.mjs <scène> [--vue <nom>] [--sortie <dossier>]` ouvre le vrai jeu, cache les boutons et
+prend chaque vue de `outils/vues/<scène>.json`, couchée (1 600 × 1 000) et debout (1 000 × 1 600). Le jeu de données et les ressources de la ville doivent être
+chargés, et les paquets de `tests/parties` installés. Le format du fichier est en tête du script. Regarder chaque image avant de la convertir : personne coupé, tour entière ;
+`attente` (s) laisse un passant s'éloigner.
+
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
 Mêmes fichiers et mêmes commandes que Bordeaux, avec `nantes` (dossier `ign/nantes/`, lanceur `blender/nantes.py`).

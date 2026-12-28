@@ -7,7 +7,7 @@
  * plan de la scène (nombre de monuments, médaille) y est pris, jamais recopié. Une scène sans texte ici n'a pas de version : elle montre
  * la fiche commune, sans rien d'une autre ville.
  *
- * Images : public/fiche/<scène>-<sujet>.webp, vues provisoires en attendant celles de #707. `sujets` : [affiche, étape 1, étape 2] ; celles
+ * Images : public/fiche/<scène>-<sujet>.webp, prises dans le jeu (outils/vues) ; provisoires pour Marseille, Bordeaux et Nantes en attendant #707. `sujets` : [affiche, étape 1, étape 2, arrivée (facultative)] ; celles
  * des étapes servent aussi aux niveaux 1 et 2.
  */
 import { lireMonuments, medailleDuPlan } from '../src/logique/monuments.js';
@@ -54,6 +54,18 @@ export const TEXTES = {
         images: ['L\'île Feydeau entourée par la Loire', 'Le tramway, place du Commerce', 'La cathédrale en travaux'],
         sujets: ['ile-feydeau', 'tramway', 'cathedrale'],
     },
+    'la-rochelle': {
+        affiche: 'La mer est partie, et les bateaux dorment sur la vase, entre deux grosses tours. Juste à côté, un bassin reste plein d\'eau. Comment est-ce possible ?',
+        etapes: [
+            ['Le bateau de Mathurin', 'Mathurin, le pêcheur, attend le retour de la mer : aide-le à comprendre son port. Armand, le pilote, cherche où bâtir celui de demain.'],
+            ['L\'hôtel de ville', 'Samuel te raconte un siège de plus d\'un an, et une légende à vérifier. Devant une belle maison, Adèle t\'explique d\'où venait l\'argent de ses murs.'],
+        ],
+        du: 'des tours du port à l\'hôtel Fleuriau',
+        niveaux: ['Autour du vieux port, avec un pêcheur et un pilote.', 'Des trois tours aux rues à arcades, jusqu\'à l\'hôtel Fleuriau.'],
+        images: ['Les deux tours et les bateaux couchés sur la vase, vus du quai Duperré', 'Mathurin devant son bateau couché', 'L\'hôtel de ville et son mur crénelé',
+            'Les deux tours du port, vues du cours Richard'],
+        sujets: ['vieux-port', 'mathurin', 'hotel-de-ville', 'arrivee'],
+    },
     marche: {
         affiche: 'Le marché va bientôt ouvrir, au bord de la mer. Rosa a besoin d\'un coup de main derrière son étal.',
         images: ['Le marché, au bord de la mer'],
@@ -80,6 +92,7 @@ export function ficheDeLaScene(plan, textes, niveaux) {
             titre: 'Ton carnet complet',
             texte: `${compterMonuments(lireMonuments(complet).length)}, ${textes.du}, et la médaille « ${medailleDuPlan(complet)} ».`,
             niveau: niveaux.at(-1),
+            ...(textes.sujets[3] ? { image: image(3) } : {}),
         },
         niveaux: Object.fromEntries(textes.niveaux.map((texte, i) => [niveaux[i], { texte, image: image(i + 1) }])),
     };

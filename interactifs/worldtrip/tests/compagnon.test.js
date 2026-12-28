@@ -225,6 +225,7 @@ test('bulle : au-dessus de la tête à l’écran, collée au bord avec une flè
 
 test('verdicts : saut si juste, hochement sinon, indice proposé à la 2e erreur de l’étape s’il en reste peut-être', () => {
     assert.deepEqual(reactionAuVerdict({ juste: true, erreurs: 3 }), { geste: 'saut', situation: 'etapeJuste' });
+    assert.deepEqual(reactionAuVerdict({ juste: true, sobre: true }), { geste: 'oui', situation: 'etapeJuste' }, 'sujet grave : il ne saute pas (#724)');
     assert.deepEqual(reactionAuVerdict({ juste: false, erreurs: 1 }), { geste: 'non', situation: 'erreur' });
     assert.equal(ERREURS_AVANT_INDICE, 2);
     assert.equal(reactionAuVerdict({ juste: false, erreurs: 2 }).situation, 'proposeIndice');

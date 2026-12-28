@@ -532,11 +532,11 @@ export function placerBulle(projection, { largeur, hauteur, marge = 24 }) {
 /**
  * Réaction du compagnon au verdict d'une étape (il ne connaît pas la solution : seulement le verdict du serveur).
  * `erreurs` : réponses fausses à cette étape, celle-ci comprise ; `resteIndices` : indices encore à demander (null :
- * inconnu, rien n'a encore été demandé). Rend { geste, situation } (src/logique/repliques.js) : étape juste → saut ;
+ * inconnu, rien n'a encore été demandé) ; `sobre` : mission au ton sobre (#724), il fait oui de la tête au lieu de sauter. Rend { geste, situation } (src/logique/repliques.js) : étape juste → saut ;
  * erreur → hochement (non), et à la ERREURS_AVANT_INDICE-ième s'il reste peut-être un indice, il en propose un.
  */
-export function reactionAuVerdict({ juste, erreurs = 0, resteIndices = null }) {
-    if (juste) return { geste: 'saut', situation: 'etapeJuste' };
+export function reactionAuVerdict({ juste, erreurs = 0, resteIndices = null, sobre = false }) {
+    if (juste) return { geste: sobre ? 'oui' : 'saut', situation: 'etapeJuste' };
     const proposer = erreurs === ERREURS_AVANT_INDICE && resteIndices !== 0;
     return { geste: 'non', situation: proposer ? 'proposeIndice' : 'erreur' };
 }

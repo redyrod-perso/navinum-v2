@@ -100,7 +100,7 @@ test('toutes les étapes de toutes les villes, à tous les niveaux : déjà fait
             }
         }
     }
-    assert.deepEqual([...vues].sort(), ['bordeaux', 'marche', 'marseille', 'nantes', 'village']);
+    assert.deepEqual([...vues].sort(), ['bordeaux', 'la-rochelle', 'marche', 'marseille', 'nantes', 'village']);
 });
 
 /** Ville qui n'existe pas : une étape de chaque sorte. */

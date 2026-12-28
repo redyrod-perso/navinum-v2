@@ -106,6 +106,20 @@ test('place : aucune dans un réduit ou au bord du vide, sans erreur', () => {
     assert.equal(choisirPlace({ centre: { x: 0, z: 0 }, n: 2, obstacles: indexer([]), vue: indexer([]), ...pente }), null);
 });
 
+test('fond demandé (#724) : le groupe se place devant, sinon la place habituelle', () => {
+    const fond = { x: 0, z: 60 };
+    const vide = indexer([]);
+    const p = choisirPlace({ centre: { x: 0, z: 0 }, n: 2, obstacles: vide, vue: vide, ...plat, fond });
+    const l = Math.hypot(fond.x - p.oeil.x, fond.z - p.oeil.z);
+    assert.ok((-Math.sin(p.angle) * (fond.x - p.oeil.x) - Math.cos(p.angle) * (fond.z - p.oeil.z)) / l > Math.cos(0.2));
+    for (const plan of plansAvecPhoto) {
+        for (const [id, f] of Object.entries(plan.photo.fonds ?? {})) {
+            assert.ok(plan.emplacements.some((e) => e.id === id) && Number.isFinite(f.x) && Number.isFinite(f.z), `${plan.id}, ${id}`);
+            assert.deepEqual(lirePhoto(null, plan).fonds[id], f);
+        }
+    }
+});
+
 // L'après-midi aussi (#680) : le soleil choisit la place, et cette lumière reste disponible dans le plan
 for (const [plan, ambiance] of plansAvecPhoto.flatMap((p) => [...new Set([p.ambiance, 'apres-midi'])].map((a) => [p, a]))) {
     const scene = lieuDePhoto(plan, ambiance);

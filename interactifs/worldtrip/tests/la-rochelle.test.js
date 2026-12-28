@@ -77,14 +77,14 @@ function promenade() {
     return atteints;
 }
 
-test('La Rochelle : le plan a les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; en préparation', () => {
+test('La Rochelle : le plan a les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; proposée dans l\'admin (#724)', () => {
     assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
         decoupage.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })));
     for (const q of plan.quartiers) {
         for (const r of [q.modele, q.allege, q.terrain]) assert.ok(ressources[r], `${r} non déclarée`);
         assert.ok(ressources[q.modele].taille <= 11.67e6, `${q.nom} : ${ressources[q.modele].taille} octets`);
     }
-    assert.equal(plan.enPreparation, true);
+    assert.equal(plan.enPreparation, undefined);
 });
 
 test('deux hauteurs d\'eau : les bassins sont pleins, 1 à 3 m sous leur quai, bien au-dessus de la vase', { skip: absent }, () => {
@@ -137,7 +137,20 @@ test('aucun mur invisible : à terre, seuls arrêtent un bâtiment, le bord d\'u
 test('chaque emplacement est à terre, atteint à pied depuis le départ', { skip: absent }, () => {
     for (const p of [...plan.emplacements, plan.sortie]) {
         assert.ok(libre(p.x, p.z, RAYON, obstacles), `${p.id ?? 'sortie'} : gêné`);
-        assert.ok(chemin(depart, p, { obstacles, limites, portee: PORTEE }), `${p.id ?? 'sortie'} : aucun chemin`);
+        // Le bassin est de l'autre côté du port : le tour à pied, plus long que le détour permis à chemin()
+        assert.ok(promenade().has(`${p.x},${p.z}`), `${p.id ?? 'sortie'} : on n'y arrive pas à pied`);
+    }
+});
+
+test('depuis le départ, aucun arbre du cours Richard devant la tour Saint-Nicolas (#724)', { skip: absent }, () => {
+    const [xt, zt] = [27, 260];
+    const arbres = lire('../outils/ign/la-rochelle/marche.json').filter((o) => /^arbre-cours-richard/.test(o.nom)).map((o) => o.cercle);
+    assert.ok(arbres.length > 15, `${arbres.length} arbres`);
+    const lg = Math.hypot(xt - depart.x, zt - depart.z);
+    for (const { x, z } of arbres) {
+        const long = ((x - depart.x) * (xt - depart.x) + (z - depart.z) * (zt - depart.z)) / lg;
+        const ecart = Math.abs((x - depart.x) * (zt - depart.z) - (z - depart.z) * (xt - depart.x)) / lg;
+        assert.ok(long < 0 || ecart > 3 + 12 * (long / lg), `arbre en ${x}, ${z}`);
     }
 });
 
@@ -507,7 +520,7 @@ test('carte : aux limites de la scène, publiée, source citée ; au moins un li
     assert.ok(lieux.length <= MAX_LIEUX);
     assert.equal(lieuxDeLaCarte(plan).length, plan.lieux.length + plan.reperes.length, 'aucun identifiant en double');
     assert.deepEqual([...new Set(lieux.map((l) => quartierDe(quartiers, l)))].sort(), ['q1', 'q2']);
-    assert.deepEqual(lieuxDecouverts(lieux, depart), ['quai-duperre']);
+    assert.deepEqual(lieuxDecouverts(lieux, depart), ['quai-duperre'], 'la Grosse Horloge, monument, reste à découvrir');
     for (const [i, a] of lieux.entries()) for (const b of lieux.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2 * RAYON_DECOUVERTE, `${a.nom} et ${b.nom}`);
 });
 

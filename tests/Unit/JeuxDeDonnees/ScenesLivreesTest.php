@@ -74,7 +74,7 @@ class ScenesLivreesTest extends TestCase
     /** Les six expositions de la maquette (#605), la passion « Cuisine » (#409) et la route des épices (#362) ont leur scène. */
     public function testExpositionsAvecScene(): void
     {
-        foreach (['demo-musee' => ['impressionnistes', 'monde-marin'], 'sept-differences' => ['curiosites'], 'worldtrip' => ['tour-du-monde'], 'rangement-voyage' => ['port-de-marseille'], 'rangement-epices' => ['route-des-epices'], 'devoilement' => ['monuments'], 'passion-cuisine' => ['cuisine']] as $jeu => $expositions) {
+        foreach (['demo-musee' => ['impressionnistes', 'monde-marin'], 'sept-differences' => ['curiosites'], 'worldtrip' => ['tour-du-monde', 'tour-du-monde-suite'], 'rangement-voyage' => ['port-de-marseille'], 'rangement-epices' => ['route-des-epices'], 'devoilement' => ['monuments'], 'passion-cuisine' => ['cuisine']] as $jeu => $expositions) {
             $def = Yaml::parseFile(self::DOSSIER."/$jeu/jeu.yaml");
             foreach ($expositions as $cle) {
                 $this->assertNotEmpty($def['exposition'][$cle]['scene']['objets'] ?? null, "$jeu, $cle");
@@ -109,7 +109,7 @@ class ScenesLivreesTest extends TestCase
                 }
             }
         }
-        $this->assertSame(18, $etapes);
+        $this->assertSame(19, $etapes);
     }
 
     private function assertObjetDetoure(string $fichier): void

@@ -4,7 +4,7 @@ import { RAYON, avancer, libre, obstaclesAuSol, touche } from '../src/logique/de
 import { CASE, avecObstacle, indexer, obstaclesPres } from '../src/logique/grille.js';
 import { reculLibre } from '../src/logique/camera.js';
 import { RAYON_AUTOUR, autourDeMoi } from '../src/logique/proximite.js';
-import { DETOUR, chemin } from '../src/logique/trajet.js';
+import { DETOUR, GRAND_DETOUR, chemin } from '../src/logique/trajet.js';
 
 /** Générateur pseudo-aléatoire reproductible (les essais sont les mêmes à chaque lancement). */
 function hasard(graine) {
@@ -107,10 +107,10 @@ test('lieux proches : seuls les points à moins de RAYON_AUTOUR m, du plus proch
     assert.ok(RAYON_AUTOUR > Math.hypot(30, 30), 'une petite scène (30 m de côté) tient entière dans le rayon');
 });
 
-test('chemin : sur une grande place, la recherche reste près du départ et de la cible (pas de détour de plus de DETOUR m)', () => {
+test('chemin : sur une grande place, la recherche reste près du départ et de la cible (jamais au-delà de GRAND_DETOUR m)', () => {
     const limites = { minX: -1000, maxX: 1000, minZ: -1000, maxZ: 1000 };
-    // Un mur de 2 × (DETOUR + 20) m entre le départ et la cible : le contourner sort de la fenêtre de recherche
-    const long = indexer([{ nom: 'mur', min: [-0.5, 0, -DETOUR - 20], max: [0.5, 3, DETOUR + 20] }]);
+    // Un mur de 2 × (GRAND_DETOUR + 20) m entre le départ et la cible : le contourner sort de la fenêtre de recherche
+    const long = indexer([{ nom: 'mur', min: [-0.5, 0, -GRAND_DETOUR - 20], max: [0.5, 3, GRAND_DETOUR + 20] }]);
     const debut = performance.now();
     assert.equal(chemin({ x: -10, z: 0 }, { x: 10, z: 0 }, { obstacles: long, limites, portee: 3 }), null);
     assert.ok(performance.now() - debut < 2000, 'abandon rapide');

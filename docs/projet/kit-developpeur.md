@@ -1765,6 +1765,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   déterministe). Un fleuve à quais hauts, un pont praticable et une ville trop grande pour être montrée entière ont
   demandé trois ajouts, décrits dans `interactifs/worldtrip/outils/README.md`. Une scène inachevée porte
   `"enPreparation": true` dans son plan : elle s'ouvre par `?scene=<id>` et n'est pas proposée dans l'admin.
+- **Un sujet grave dans un jeu gai** (La Rochelle, #724 : la traite) : prévoyez un ton par contenu (`ton: sobre`), lu par tout ce qui réagit seul
+  (compagnon, gestes, fin), et relisez la mission jouée en entier : une phrase générique y arrive souvent par un chemin oublié.
 - **Une rivière qui n'existe plus** (Nantes, #659) : les données d'aujourd'hui ne l'ont pas, une carte ancienne la montre avec des
   dizaines de mètres de décalage. Calez-la sur des angles de façades encore debout, annoncez l'écart mesuré, et gardez une île comme une
   règle du fichier de retouches. Méthode : `interactifs/worldtrip/outils/README.md`.

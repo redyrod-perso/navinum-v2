@@ -30,3 +30,16 @@ test('3 à 5 phrases par situation (sauf « On a tout vu ici ! »), sans accolad
         for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|cote\}|joueur\}|a\}|avoir\})/.test(phrase), phrase);
     }
 });
+
+test('ton sobre (#724) : la version sobre quand elle existe, sans « ! », sinon la phrase habituelle', () => {
+    const sobres = Object.keys(REPLIQUES).filter((s) => s.endsWith('Sobre'));
+    for (const s of ['etapeJuste', 'erreur', 'missionReussie', 'objet', 'faitObjet', 'faitLieu', 'suiteMission']) assert.ok(sobres.includes(`${s}Sobre`), s);
+    for (const s of sobres) {
+        assert.ok(REPLIQUES[s.replace(/Sobre$/, '')], `${s} : pas de version habituelle`);
+        for (const phrase of REPLIQUES[s]) assert.doesNotMatch(phrase, /!/, phrase);
+    }
+    const t = tireur(() => 0);
+    assert.equal(t.dire('missionReussie', { pnj: 'Rosa' }, { sobre: true }), 'Merci d’avoir écouté Rosa.');
+    assert.equal(t.dire('missionReussie', { pnj: 'Rosa' }), REPLIQUES.missionReussie[0]);
+    assert.equal(t.dire('attente', {}, { sobre: true }), REPLIQUES.attente[0]);
+});
