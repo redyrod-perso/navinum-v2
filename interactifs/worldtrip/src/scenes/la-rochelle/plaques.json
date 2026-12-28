@@ -1,4 +1,476 @@
 {
  "description": "Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues de 1880 (outils/ign/la-rochelle/1880.json) : { x, z, noms }. Noms provisoires (à valider par le musée).",
- "plaques": []
+ "plaques": [
+  {
+   "x": -280.0,
+   "z": 200.0,
+   "noms": [
+    "Rue de la Monnaie",
+    "Rue des Fagots"
+   ]
+  },
+  {
+   "x": -278.9,
+   "z": 247.6,
+   "noms": [
+    "Rue Sur-les-Murs",
+    "Rue des Fagots"
+   ]
+  },
+  {
+   "x": -261.1,
+   "z": 130.7,
+   "noms": [
+    "Place de la Préfecture",
+    "Rue Réaumur",
+    "Rue des Fagots"
+   ]
+  },
+  {
+   "x": -252.6,
+   "z": 98.2,
+   "noms": [
+    "Place de la Préfecture",
+    "Rue Réaumur"
+   ]
+  },
+  {
+   "x": -235.1,
+   "z": 33.7,
+   "noms": [
+    "Rue Réaumur",
+    "Rue de la Cloche"
+   ]
+  },
+  {
+   "x": -210.1,
+   "z": -55.0,
+   "noms": [
+    "Rue Chef-de-Ville",
+    "Rue Réaumur"
+   ]
+  },
+  {
+   "x": -178.9,
+   "z": -46.0,
+   "noms": [
+    "Rue Chef-de-Ville",
+    "Rue Saint-Léonard"
+   ]
+  },
+  {
+   "x": -158.2,
+   "z": -255.8,
+   "noms": [
+    "Rue Réaumur",
+    "Rue de l’Abreuvoir"
+   ]
+  },
+  {
+   "x": -146.8,
+   "z": 163.1,
+   "noms": [
+    "Place de la Préfecture",
+    "Rue Verdière"
+   ]
+  },
+  {
+   "x": -143.2,
+   "z": 130.1,
+   "noms": [
+    "Place de la Préfecture",
+    "Rue Verdière"
+   ]
+  },
+  {
+   "x": -127.2,
+   "z": -324.9,
+   "noms": [
+    "Rue Aufredy",
+    "Rue Saint-Côme"
+   ]
+  },
+  {
+   "x": -126.8,
+   "z": -30.9,
+   "noms": [
+    "Rue Chef-de-Ville",
+    "Rue de l’Escale"
+   ]
+  },
+  {
+   "x": -122.6,
+   "z": 90.5,
+   "noms": [
+    "Rue Verdière",
+    "Rue des Carmes"
+   ]
+  },
+  {
+   "x": -117.4,
+   "z": -244.9,
+   "noms": [
+    "Rue Saint-Léonard",
+    "Rue de l’Abreuvoir"
+   ]
+  },
+  {
+   "x": -113.4,
+   "z": 74.2,
+   "noms": [
+    "Rue Verdière",
+    "Rue de la Cloche"
+   ]
+  },
+  {
+   "x": -85.4,
+   "z": -235.4,
+   "noms": [
+    "Rue de l’Abreuvoir",
+    "Rue de l’Escale"
+   ]
+  },
+  {
+   "x": -83.4,
+   "z": -23.7,
+   "noms": [
+    "Rue Chef-de-Ville",
+    "Rue Verdière"
+   ]
+  },
+  {
+   "x": -83.0,
+   "z": -439.5,
+   "noms": [
+    "Place d’Armes",
+    "Rue Saint-Côme"
+   ]
+  },
+  {
+   "x": -58.7,
+   "z": 160.4,
+   "noms": [
+    "Cours Richard",
+    "Rue des Carmes"
+   ]
+  },
+  {
+   "x": -50.2,
+   "z": 254.5,
+   "noms": [
+    "Cours Richard",
+    "Rue Sur-les-Murs"
+   ]
+  },
+  {
+   "x": -16.1,
+   "z": -34.0,
+   "noms": [
+    "Rue Chef-de-Ville",
+    "Rue de la Grosse-Horloge",
+    "Rue du Palais",
+    "Rue du Temple"
+   ]
+  },
+  {
+   "x": 4.1,
+   "z": 9.8,
+   "noms": [
+    "Cours Richard",
+    "Quai Duperré",
+    "Rue de la Grosse-Horloge"
+   ]
+  },
+  {
+   "x": 18.5,
+   "z": -233.8,
+   "noms": [
+    "Rue Chaudrier",
+    "Rue Dupaty",
+    "Rue du Palais"
+   ]
+  },
+  {
+   "x": 25.4,
+   "z": 6.4,
+   "noms": [
+    "Cours Richard",
+    "Quai Duperré"
+   ]
+  },
+  {
+   "x": 31.9,
+   "z": -290.6,
+   "noms": [
+    "Rue Aufredy",
+    "Rue Chaudrier",
+    "Rue des Augustins"
+   ]
+  },
+  {
+   "x": 44.5,
+   "z": 26.2,
+   "noms": [
+    "Cours Richard",
+    "Quai Duperré"
+   ]
+  },
+  {
+   "x": 46.9,
+   "z": -341.9,
+   "noms": [
+    "Rue Bazoges",
+    "Rue Chaudrier"
+   ]
+  },
+  {
+   "x": 49.5,
+   "z": -91.3,
+   "noms": [
+    "Cour de la Commanderie",
+    "Cour du Temple"
+   ]
+  },
+  {
+   "x": 60.1,
+   "z": -387.9,
+   "noms": [
+    "Rue Chaudrier",
+    "Rue Fleuriau"
+   ]
+  },
+  {
+   "x": 65.9,
+   "z": -403.6,
+   "noms": [
+    "Place d’Armes",
+    "Rue Chaudrier"
+   ]
+  },
+  {
+   "x": 77.5,
+   "z": -435.7,
+   "noms": [
+    "Rue Chaudrier",
+    "Rue Gargoulleau"
+   ]
+  },
+  {
+   "x": 141.5,
+   "z": -98.8,
+   "noms": [
+    "Rue Saint-Sauveur",
+    "Rue de l’Hôtel-de-Ville",
+    "Rue des Gentilshommes",
+    "Rue du Temple"
+   ]
+  },
+  {
+   "x": 148.0,
+   "z": -4.1,
+   "noms": [
+    "Petite rue du Port",
+    "Quai Duperré",
+    "Rue du Port"
+   ]
+  },
+  {
+   "x": 156.6,
+   "z": -93.6,
+   "noms": [
+    "Petite rue du Port",
+    "Rue Saint-Sauveur"
+   ]
+  },
+  {
+   "x": 174.9,
+   "z": -196.9,
+   "noms": [
+    "Rue Dupaty",
+    "Rue Saint-Yon",
+    "Rue de la Grille"
+   ]
+  },
+  {
+   "x": 176.7,
+   "z": -77.8,
+   "noms": [
+    "Rue Bletterie",
+    "Rue Saint-Sauveur",
+    "Rue du Port"
+   ]
+  },
+  {
+   "x": 182.6,
+   "z": -211.0,
+   "noms": [
+    "Impasse des Gémeaux",
+    "Rue Saint-Yon"
+   ]
+  },
+  {
+   "x": 196.7,
+   "z": -243.8,
+   "noms": [
+    "Rue Saint-Yon",
+    "Rue des Augustins",
+    "Rue des Mariettes"
+   ]
+  },
+  {
+   "x": 214.9,
+   "z": -6.1,
+   "noms": [
+    "Quai Duperré",
+    "Quai Maubec"
+   ]
+  },
+  {
+   "x": 221.6,
+   "z": -293.0,
+   "noms": [
+    "Rue Bazoges",
+    "Rue Saint-Yon"
+   ]
+  },
+  {
+   "x": 228.2,
+   "z": -176.0,
+   "noms": [
+    "Rue de la Ferté",
+    "Rue de la Grille",
+    "Rue des Gentilshommes",
+    "Rue des Merciers"
+   ]
+  },
+  {
+   "x": 236.3,
+   "z": 10.5,
+   "noms": [
+    "Quai Duperré",
+    "Quai Valin"
+   ]
+  },
+  {
+   "x": 250.8,
+   "z": -219.8,
+   "noms": [
+    "Rue Saint-Michel",
+    "Rue des Mariettes",
+    "Rue des Merciers"
+   ]
+  },
+  {
+   "x": 251.8,
+   "z": -158.5,
+   "noms": [
+    "Rue Bletterie",
+    "Rue de la Ferté"
+   ]
+  },
+  {
+   "x": 252.3,
+   "z": -348.6,
+   "noms": [
+    "Rue Fleuriau",
+    "Rue Saint-Yon"
+   ]
+  },
+  {
+   "x": 254.3,
+   "z": -46.7,
+   "noms": [
+    "Quai Maubec",
+    "Rue Saint-Sauveur"
+   ]
+  },
+  {
+   "x": 257.5,
+   "z": 57.5,
+   "noms": [
+    "Quai Valin",
+    "Rue des Canards"
+   ]
+  },
+  {
+   "x": 268.0,
+   "z": -275.3,
+   "noms": [
+    "Petite rue de La Rochelle",
+    "Rue des Merciers"
+   ]
+  },
+  {
+   "x": 270.6,
+   "z": -143.0,
+   "noms": [
+    "Rue Saint-Michel",
+    "Rue de la Ferté"
+   ]
+  },
+  {
+   "x": 277.7,
+   "z": -301.2,
+   "noms": [
+    "Rue Amelot",
+    "Rue des Merciers"
+   ]
+  },
+  {
+   "x": 286.2,
+   "z": -405.0,
+   "noms": [
+    "Rue Gargoulleau",
+    "Rue Saint-Yon"
+   ]
+  },
+  {
+   "x": 293.8,
+   "z": -79.4,
+   "noms": [
+    "Quai Maubec",
+    "Rue de la Ferté"
+   ]
+  },
+  {
+   "x": 315.8,
+   "z": 31.3,
+   "noms": [
+    "Rue Saint-Nicolas",
+    "Rue des Canards"
+   ]
+  },
+  {
+   "x": 325.8,
+   "z": 238.5,
+   "noms": [
+    "Quai Valin",
+    "Rue de la Fabrique"
+   ]
+  },
+  {
+   "x": 338.1,
+   "z": -251.5,
+   "noms": [
+    "Petite rue de La Rochelle",
+    "Rue des Dames"
+   ]
+  },
+  {
+   "x": 343.0,
+   "z": -284.9,
+   "noms": [
+    "Rue Amelot",
+    "Rue des Dames"
+   ]
+  },
+  {
+   "x": 354.9,
+   "z": 156.9,
+   "noms": [
+    "Rue Saint-Nicolas",
+    "Rue Sardinerie"
+   ]
+  }
+ ]
 }

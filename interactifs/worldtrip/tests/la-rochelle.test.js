@@ -11,9 +11,13 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { distanceObstacle, obstaclesPourCamera } from '../src/logique/camera.js';
+import { MAX_LIEUX } from '../src/logique/carnet.js';
+import { RAYON_DECOUVERTE, destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, voyageRapidePermis } from '../src/logique/carte.js';
 import { RAYON, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
+import { quartiersHorsNiveau } from '../src/logique/niveaux.js';
 import { PORTEE } from '../src/logique/proximite.js';
+import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { dansPolygone, fusionnerReliefs, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
 import { chemin } from '../src/logique/trajet.js';
 
@@ -42,7 +46,7 @@ import retouches, terrain
 d, q = terrain.charger()
 terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})
 b = max(d['bassin'], key=len)
-print(json.dumps({'bassin': b, 'rives': retouches.aretes(b), 'batiments': d['batiments']}))`);
+print(json.dumps({'bassin': b, 'rives': retouches.aretes(b), 'batiments': d['batiments'], 'monuments': d['monuments']}))`);
     const lus = plan.quartiers.map((q) => lireTerrain(readFileSync(path.join(dossier, path.basename(q.terrain)))));
     terrains = { relief: fusionnerReliefs(lus.map((t) => t.relief)), obstacles: lus.flatMap((t) => t.obstacles) };
 }
@@ -116,7 +120,7 @@ test('aucun mur invisible : à terre, seuls arrêtent un bâtiment, le bord d\'u
         const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
         return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
     };
-    const troncs = lire('../outils/ign/la-rochelle/marche.json').filter((o) => o.nom.startsWith('arbre-')).map((o) => o.cercle);
+    const troncs = lire('../outils/ign/la-rochelle/marche.json').filter((o) => /^(arbre|plaque)-/.test(o.nom)).map((o) => o.cercle);
     for (let x = -300; x < 380; x += 5) for (let z = 0; z < 400; z += 5) {
         if (!dansPolygone(x, z, decoupage.contour) || dansLaMer(x, z) || dansUneNappe(x, z)) continue;
         if (libre(x, z, RAYON, obstacles)) continue;
@@ -274,17 +278,33 @@ for m in d['monuments']:
         res[m['id'] + ('' if detail else '-allege')] = dict(triangles=a.triangles, fautes=a.fautes, boite=b, sol=a.sol(24, 262),
             inconnues=sorted(a.matieres - set(script.TEXTURES) - {'couleurs'}), hors=[p for p in a.pts if a.monument['id'] == 'tour-saint-nicolas' and a.sol(24, 262) < p[1] < a.sol(24, 262) + 1.5
                 and not any(terrain.dans(x, z, b['emprise']) for b in d['batiments'] if b.get('monument') == m['id'] for x in (p[0] - .3, p[0] + .3) for z in (p[2] - .3, p[2] + .3))][:3])
+b = next(m for m in d['monuments'] if m['id'] == 'hotel-de-la-bourse')
+class Mince(Atelier):
+    def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
+        s.pts += [[sommets[i] for i in f] for f in faces]
+v = b['voutes'][0]['emprise']
+bouts = [((v[i][0] + v[j][0]) / 2, (v[i][1] + v[j][1]) / 2) for i, j in ((0, 3), (1, 2))]
+def coupe(face, x, z, y):
+    xs, ys, zs = zip(*face)
+    return min(xs) < x < max(xs) and min(ys) < y < max(ys) and min(zs) - .3 < z < max(zs) + .3 and max(zs) - min(zs) < 2 and max(ys) - min(ys) > 1
+res['murs'] = []
+for detail in (True, False):
+    a = Mince(b, detail)
+    importlib.import_module(b['script']).construire(a)
+    res['murs'] += [[detail, x, z] for x, z in bouts for f in a.pts if coupe(f, x, z, a.sol(x, z) + 1.4)]
 res['rangs'] = rangs
 print(json.dumps(res))`;
+let dessines = null;
+const monumentsDessines = () => (dessines ??= python(dessinMonuments));
 
 test('monuments : faces valides, budget par monument détaillé, version allégée de même étendue (#719)', { skip: absent }, () => {
-    const r = python(dessinMonuments);
+    const r = monumentsDessines();
     for (const m of retouches.monuments) for (const id of [m.id, `${m.id}-allege`]) {
         assert.equal(r[id].fautes, 0, `${id} : faces ou couleurs invalides`);
         assert.deepEqual(r[id].inconnues, [], `${id} : matière absente de TEXTURES`);
         assert.ok(r[id].triangles < (id.endsWith('-allege') ? 1500 : 12000), `${id} : ${r[id].triangles} triangles`);
     }
-    for (const id of ['tour-saint-nicolas', 'tour-de-la-chaine', 'tour-de-la-lanterne', 'grosse-horloge', 'hotel-de-ville', 'hotel-fleuriau', 'hotel-de-la-bourse', 'temple', 'cathedrale']) {
+    for (const id of ['tour-saint-nicolas', 'tour-de-la-chaine', 'tour-de-la-lanterne', 'grosse-horloge', 'hotel-de-ville', 'hotel-fleuriau', 'hotel-de-la-bourse', 'temple', 'cathedrale']) { // les arcades, posées au pied des maisons, n'ont pas d'étendue à elles
         const loin = r[`${id}-allege`];
         r[id].boite.forEach((bornes, axe) => bornes.forEach((v, k) =>
             assert.ok(Math.abs(v - loin.boite[axe][k]) < 0.6, `${id}, axe ${axe} : ${v.toFixed(2)} puis ${loin.boite[axe][k].toFixed(2)}`)));
@@ -293,7 +313,7 @@ test('monuments : faces valides, budget par monument détaillé, version allég�
 });
 
 test('tour Saint-Nicolas en 1880 : 37 m, sans créneaux, corbeaux en partie tombés, penchée vers l\'est, sans échafaudage (#719)', { skip: absent }, () => {
-    const r = python(dessinMonuments);
+    const r = monumentsDessines();
     const [pied, sommet] = r['tour-saint-nicolas'].boite[1];
     assert.ok(sommet - 4.2 > 36 && sommet - 4.2 < 39, `${sommet} m au-dessus de la basse mer, mât compris`);
     assert.ok(pied < r['tour-saint-nicolas'].sol);
@@ -309,7 +329,7 @@ test('tour Saint-Nicolas en 1880 : 37 m, sans créneaux, corbeaux en partie tomb
 });
 
 test('tours de la Chaîne et de la Lanterne en 1880 : sans toit ni créneaux, flèche haute et pointue, pas d\'arche entre les tours (#720)', { skip: absent }, () => {
-    const r = python(dessinMonuments);
+    const r = monumentsDessines();
     const haut = (id) => r[id].boite[1][1] - r[id].sol;
     assert.ok(haut('tour-de-la-chaine') > 31 && haut('tour-de-la-chaine') < 34, `21 m et un mât de 11,5 m : ${haut('tour-de-la-chaine')}`);
     assert.ok(haut('tour-de-la-lanterne') > 54 && haut('tour-de-la-lanterne') < 57, `${haut('tour-de-la-lanterne')} m`);
@@ -322,11 +342,9 @@ test('tours de la Chaîne et de la Lanterne en 1880 : sans toit ni créneaux, fl
     for (const m of retouches.monuments) for (const s of m.sources) assert.ok(retouches.sources[s], `${m.id} : ${s}`);
 });
 
-/** Voûtes des terrains à moins de 40 m du premier coin des voûtes d'un monument. */
-const voutesDe = (m) => {
-    const [x, z] = m.voutes[0].emprise[0];
-    return terrains.obstacles.filter((o) => o.nom.startsWith('voute') && Math.hypot(o.min[0] - x, o.min[2] - z) < 40);
-};
+/** Voûtes des terrains posées sur celles d'un monument : même premier coin, au décimètre. */
+const voutesDe = (m) => terrains.obstacles.filter((o) => o.nom.startsWith('voute')
+    && m.voutes.some(({ emprise: [[x, z]] }) => Math.hypot(o.polygone[0][0] - x, o.polygone[0][1] - z) < 0.1));
 
 test('Grosse Horloge : on passe sous l\'arche du port à la ville, la voûte n\'arrête que la caméra (#720)', { skip: absent }, () => {
     const m = retouches.monuments.find((x) => x.id === 'grosse-horloge');
@@ -387,7 +405,7 @@ test('Bourse : on marche sous les sept arcades (#721)', { skip: absent }, () => 
 });
 
 test('monuments de la ville en 1880 : beffroi de 1878, cathédrale sans tours, Fleuriau sans rien qui annonce un musée (#721)', { skip: absent }, () => {
-    const r = python(dessinMonuments);
+    const r = monumentsDessines();
     const haut = (id) => r[id].boite[1][1] - r[id].boite[1][0];
     assert.ok(haut('hotel-de-ville') > 34 && haut('hotel-de-ville') < 42, `beffroi : ${haut('hotel-de-ville')} m`);
     const lireScript = (nom) => readFileSync(new URL(`../outils/blender/monuments/${nom}.py`, import.meta.url), 'utf8');
@@ -398,4 +416,162 @@ test('monuments de la ville en 1880 : beffroi de 1878, cathédrale sans tours, F
     // Porte close : on ne va pas dans la cour d'une maison habitée
     const fleuriau = retouches.monuments.find((x) => x.id === 'hotel-fleuriau');
     assert.ok(!promenade().has(fleuriau.repere.cour.map(Math.round).join()));
+});
+
+// ---------- arcades, carte, plaques et voyage rapide (#722) ----------
+
+const galerie = (id) => ville.monuments.find((m) => m.id === id);
+
+test('rue du Palais : on marche sous les arcades, sans sortir, de la rue Chef-de-Ville à la Bourse, sous elle, et au-delà', { skip: absent }, () => {
+    const { maisons } = galerie('arcades-rue-du-palais');
+    const bourse = retouches.monuments.find((m) => m.id === 'hotel-de-la-bourse').voutes[0].emprise;
+    const vers = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+    // Milieu du passage, entre les piliers (70 cm) et le mur du fond
+    const axe = maisons.flatMap(({ face, fond }) => face.map((p, k) => vers(p, fond[k], 0.6)));
+    axe.push(vers(bourse[0], bourse[3], 0.62), vers(bourse[1], bourse[2], 0.62));
+    axe.sort((a, b) => b[1] - a[1]);
+    assert.ok(axe[0][1] > -40 && axe.at(-1)[1] < -230, 'du carrefour du port à la rue Dupaty');
+    axe.slice(1).forEach((p, k) => trajetLibre(axe[k], p, 'galerie'));
+    const vus = promenade();
+    assert.ok(axe.every(([x, z]) => vus.has(`${Math.round(x)},${Math.round(z)}`)), 'hors d\'atteinte à pied');
+});
+
+test('Bourse : aucun mur dessiné en travers de la galerie, à ses deux bouts', { skip: absent }, () => {
+    assert.deepEqual(monumentsDessines().murs, []);
+});
+
+test('arcades : on entre par chaque arc, les piliers arrêtent, l\'étage est une voûte plus haute qu\'une tête', { skip: absent }, () => {
+    const m = galerie('arcades-rue-du-palais');
+    assert.ok(m.pieces.length > 50);
+    for (const { emprise } of m.pieces) assert.ok(!libre(...milieu(emprise), RAYON, obstacles), `pilier en ${emprise[0]}`);
+    let arcs = 0;
+    for (const { face, fond } of m.maisons) for (let k = 0; k + 1 < face.length; k++) {
+        const [p, q] = [face[k], face[k + 1]];
+        const lg = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        const n = Math.max(1, Math.round(lg / m.galerie.travee));
+        const [nx, nz] = [-(q[1] - p[1]) / lg, (q[0] - p[0]) / lg];
+        for (let i = 0; i < n; i++, arcs++) {
+            const [x, z] = p.map((v, j) => v + (q[j] - v) * (i + 0.5) / n);
+            trajetLibre([x + nx, z + nz], [x - nx * 1.7, z - nz * 1.7], 'arc');
+        }
+        const dedans = [0, 1].map((j) => (p[j] + q[j] + fond[k][j] + fond[k + 1][j]) / 4);
+        const voute = voutesDe(m).find((o) => dansPolygone(...dedans, o.polygone));
+        assert.ok(voute && voute.min[1] > 3 && voute.max[1] >= 8, `sans plafond en ${dedans}`);
+    }
+    assert.ok(arcs >= 45, `${arcs} arcs`);
+});
+
+test('autres rues à arcades : décor en creux, on n\'y entre pas, les maisons gardent leur emprise', { skip: absent }, () => {
+    const creux = ville.monuments.filter((m) => m.galerie?.creux);
+    assert.deepEqual(creux.map((m) => m.id), ['arcades-rue-du-palais-est', 'arcades-rue-chef-de-ville', 'arcades-rue-des-merciers']);
+    for (const m of creux) {
+        assert.ok(m.maisons.length > 10, m.id);
+        assert.deepEqual([m.pieces, m.voutes], [[], []]);
+        for (const { face, fond } of m.maisons) assert.ok(!libre(...milieu([face[0], face[1], fond[0], fond[1]]), RAYON, obstacles), `${m.id} en ${face[0]}`);
+    }
+});
+
+test('galeries : une maison sans façade sur la rue, trop basse ou de l\'autre côté reste telle quelle ; rue inconnue refusée', { skip: absent }, () => {
+    const r = python(`import galeries as g
+voies = [{'nom': 'Rue A', 'lignes': [[[0, 0], [0, 40]]]}]
+def maison(x, z, h=11, l=10):
+    return {'emprise': [[x, z], [x + l, z], [x + l, z + 8], [x, z + 8]], 'hauteur': h}
+regle = {'id': 'a', 'galerie': {'rue': 'Rue A', 'cotes': ['ouest'], 'profondeur': 3, 'travee': 3.5}}
+cas = [maison(-15, 2), maison(5, 2), maison(-15, 12, 6), maison(-40, 22), maison(-7, 22, 11, 2)]
+b, m = g.poser(cas, voies, regle)
+try:
+    g.poser(cas, voies, {'id': 'b', 'galerie': dict(regle['galerie'], rue='Rue B')}); refus = False
+except ValueError:
+    refus = True
+print(json.dumps({'poses': [bool(x.get('galerie')) for x in b], 'm': m, 'sol': b[0]['galerie']['sol'], 'intactes': b[1:] == cas[1:], 'refus': refus}))`);
+    assert.deepEqual(r.poses, [true, false, false, false, false]);
+    assert.ok(r.intactes && r.refus);
+    assert.equal(r.m.pieces.length, 3, 'deux arcs, trois piliers');
+    assert.equal(Math.max(...r.sol.map(([x]) => x)), -8, 'rez-de-chaussée reculé de 3 m');
+});
+
+const quartiers = lireQuartiers(plan);
+
+test('carte : aux limites de la scène, publiée, source citée ; au moins un lieu par quartier, le départ découvert', () => {
+    const carte = lireCarte(plan);
+    for (const k of ['minX', 'maxX', 'minZ', 'maxZ']) assert.equal(carte[k], limites[k]);
+    assert.match(carte.source, /IGN.*Etalab/);
+    assert.ok(ressources[carte.image], 'image déclarée dans le manifeste');
+    const lieux = lireLieux(plan);
+    assert.equal(lieux.length, plan.lieux.length);
+    assert.ok(lieux.length <= MAX_LIEUX);
+    assert.equal(lieuxDeLaCarte(plan).length, plan.lieux.length + plan.reperes.length, 'aucun identifiant en double');
+    assert.deepEqual([...new Set(lieux.map((l) => quartierDe(quartiers, l)))].sort(), ['q1', 'q2']);
+    assert.deepEqual(lieuxDecouverts(lieux, depart), ['quai-duperre']);
+    for (const [i, a] of lieux.entries()) for (const b of lieux.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2 * RAYON_DECOUVERTE, `${a.nom} et ${b.nom}`);
+});
+
+test('voyage rapide : chaque lieu est libre, à terre, et on y va à pied depuis le départ', { skip: absent }, () => {
+    for (const l of plan.lieux) {
+        assert.ok(libre(l.x, l.z, 1, obstacles), `${l.nom} encombré`);
+        assert.ok(dansPolygone(l.x, l.z, decoupage.contour) && !dansLaMer(l.x, l.z) && !dansUneNappe(l.x, l.z), l.nom);
+        assert.ok(promenade().has(`${l.x},${l.z}`), `${l.nom} : on n'y arrive pas à pied`);
+    }
+});
+
+test('« La ville » : absente du premier niveau, ouverte dès l\'arrivée au second, sans mission à faire', () => {
+    const niveaux = [{ id: 'decouverte' }, { id: 'explorateur' }];
+    assert.deepEqual(quartiersHorsNiveau(plan, 'decouverte', niveaux).map((q) => q.id), ['q2']);
+    assert.deepEqual(quartiersHorsNiveau(plan, 'explorateur', niveaux), []);
+    assert.deepEqual(quartiersFermes(quartiers, { missions: [{ id: 'm1' }, { id: 'm2' }], reussies: [], depart }), []);
+    const permis = destinationsRapides({ lieux: lireLieux(plan), quartiers, fermes: [], decouverts: plan.lieux.map((l) => l.id), position: depart }).filter(voyageRapidePermis);
+    assert.equal(permis.length, plan.lieux.length - 1);
+});
+
+test('mini-carte : port vide et bassins pleins de couleurs bien différentes, comme le chenal et le quai', { skip: absent }, () => {
+    const r = python(`import villes
+villes.choisir('la-rochelle')
+import carte, os, tempfile, terrain
+from PIL import Image
+d, _ = terrain.charger()
+with tempfile.TemporaryDirectory() as t:
+    f = os.path.join(t, 'c.png')
+    carte.dessiner(d, ${JSON.stringify(limites)}, f, 'PNG', 1, [])
+    im = Image.open(f).convert('RGB')
+    print(json.dumps([im.getpixel((x + 310, z + 440)) for x, z in [(60, 60), (230, 190), (200, 390), (330, -68), (80, 176), (10, 45)]]))`);
+    const [vase, bassin, exterieur, canal, chenal, quai] = r;
+    for (const eau of [exterieur, canal, chenal]) assert.deepEqual(eau, bassin);
+    const ecart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+    assert.ok(ecart(vase, bassin) > 60, `vase et eau : ${ecart(vase, bassin)}`);
+    assert.ok(ecart(vase, quai) > 60, `vase et quai : ${ecart(vase, quai)}`);
+});
+
+test('rues de 1880 : chaque nom a ses sources, chaque voie d\'aujourd\'hui est classée une seule fois, aucun nom d\'après 1880', () => {
+    const { noms, absentes, provisoire } = retouches.rues;
+    assert.equal(provisoire, true, 'à valider par le musée');
+    const liste = (r) => [r.aujourdhui].flat();
+    const simple = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+    for (const r of [...noms, ...absentes]) {
+        assert.ok(r.sources.length && r.sources.every((s) => retouches.sources[s]), `${liste(r)[0]} : source`);
+        if (r.nom && simple(r.nom) !== simple(liste(r)[0].replace(/^IMP /, 'Impasse '))) assert.ok(r.raison, `${r.nom} : sans raison`);
+        if (!r.nom) assert.ok(r.raison, `${liste(r)[0]} : sans raison`);
+    }
+    const vues = [...noms, ...absentes].flatMap(liste);
+    assert.equal(new Set(vues).size, vues.length, 'voie classée deux fois');
+    assert.deepEqual(vues.sort(), lire('../outils/ign/la-rochelle/voies.json').voies.map((v) => v.nom).sort());
+    assert.equal(noms.find((r) => r.aujourdhui === 'Cours des Dames').nom, 'Cours Richard');
+    const { plaques } = lire('../src/scenes/la-rochelle/plaques.json');
+    const poses = new Set(plaques.flatMap((p) => p.noms));
+    assert.ok(plaques.length > 40 && poses.has('Cours Richard') && poses.has('Rue du Palais') && poses.has('Quai Duperré'));
+    for (const nom of poses) assert.doesNotMatch(nom, /Dames$(?<!Rue des Dames)|Verdun|Foch|Vieljeux|Guiton|Simenon|Gabut|Thiers|Fromentin/, nom);
+});
+
+test('plaques : aucun poteau dans l\'eau, dans un mur ni sur un lieu du plan', { skip: absent }, () => {
+    const { plaques } = lire('../src/scenes/la-rochelle/plaques.json');
+    for (const p of plaques) {
+        assert.ok(!dansLaMer(p.x, p.z) && !dansUneNappe(p.x, p.z), `${p.noms} dans l'eau`);
+        assert.ok(!ville.batiments.some((b) => dansPolygone(p.x, p.z, b.emprise)), `${p.noms} dans un mur`);
+        for (const l of [depart, plan.sortie, ...plan.lieux, ...plan.emplacements]) assert.ok(Math.hypot(l.x - p.x, l.z - p.z) > 1, `${p.noms} sur ${l.id ?? 'le départ'}`);
+    }
+    const refaites = python(`import villes
+villes.choisir('la-rochelle')
+import carte, terrain
+d, _ = terrain.charger()
+print(json.dumps(carte.hors_des_rails(carte.visibles(carte.carrefours(d['rues']), d), d['rails'])))`);
+    assert.deepEqual(refaites, plaques, 'plaques.json à refaire : python3 outils/ign/carte.py la-rochelle');
 });

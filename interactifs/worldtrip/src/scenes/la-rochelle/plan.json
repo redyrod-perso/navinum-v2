@@ -2,11 +2,11 @@
   "id": "la-rochelle",
   "titre": "La Rochelle vers 1880",
   "enPreparation": true,
-  "description": "Grande scène « La Rochelle vers 1880 » (#716 à #721) : la ville de 1880 d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), le port à marée basse d'après le plan de mai 1873, ses deux bassins à flot plus hauts que la mer et la baie au loin (outils/ign/la-rochelle/1880.json). Tour Saint-Nicolas dans son état de 1880, sans créneaux (#719) ; tours de la Chaîne et de la Lanterne, Grosse Horloge où l'on passe (#720) ; hôtel de ville où l'on entre dans la cour, hôtel Fleuriau, Bourse, temple, cathédrale sans tours (#721). Encore à venir : rues, bateaux, vie, missions. Même forme que nantes/plan.json.",
+  "description": "Grande scène « La Rochelle vers 1880 » (#716 à #722) : la ville de 1880 d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), le port à marée basse d'après le plan de mai 1873, ses deux bassins à flot plus hauts que la mer et la baie au loin (outils/ign/la-rochelle/1880.json). Tour Saint-Nicolas dans son état de 1880, sans créneaux (#719) ; tours de la Chaîne et de la Lanterne, Grosse Horloge où l'on passe (#720) ; hôtel de ville où l'on entre dans la cour, hôtel Fleuriau, Bourse, temple, cathédrale sans tours (#721). Encore à venir : rues, bateaux, vie, missions. Même forme que nantes/plan.json.",
   "texte": "La Rochelle vers 1880, à marée basse : le vieux port est vide, la vase se voit entre les quais. Ton personnage est quai Duperré ; au bout du port, deux grosses tours gardent l'entrée, et à gauche un bassin est resté plein d'eau.",
   "quartiers": [
     {"id": "q1", "nom": "Le port", "modele": "modeles/la-rochelle-q1.glb", "allege": "modeles/la-rochelle-q1-allege.glb", "terrain": "terrains/la-rochelle-q1.bin", "polygone": [[-900, -20], [900, -20], [900, 1000], [-900, 1000]]},
-    {"id": "q2", "nom": "La ville", "modele": "modeles/la-rochelle-q2.glb", "allege": "modeles/la-rochelle-q2-allege.glb", "terrain": "terrains/la-rochelle-q2.bin", "polygone": [[-900, -900], [900, -900], [900, -20], [-900, -20]]}
+    {"id": "q2", "nom": "La ville", "modele": "modeles/la-rochelle-q2.glb", "allege": "modeles/la-rochelle-q2-allege.glb", "terrain": "terrains/la-rochelle-q2.bin", "niveaux": ["explorateur"], "polygone": [[-900, -900], [900, -900], [900, -20], [-900, -20]]}
   ],
   "vue": 7,
   "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
@@ -16,6 +16,26 @@
   "limites": {"minX": -310, "maxX": 385, "minZ": -440, "maxZ": 440},
   "depart": {"x": 20, "z": 36, "angle": 0.1},
   "sortie": {"libelle": "Prendre le bateau", "x": 52, "z": 28, "angle": -2.4},
+  "carte": {"image": "images/la-rochelle-carte.webp", "minX": -310, "maxX": 385, "minZ": -440, "maxZ": 440, "source": "Plan d’après l’IGN (BD TOPO, Licence Ouverte Etalab 2.0) et le plan du port de mai 1873, retouché pour 1880 (tracés et noms provisoires)."},
+  "lieux": [
+    {"id": "quai-duperre", "nom": "Quai Duperré", "x": 30, "z": 28, "angle": -0.16},
+    {"id": "cours-richard", "nom": "Cours Richard", "x": -35, "z": 140, "angle": 0.39},
+    {"id": "tour-de-la-chaine", "nom": "Tour de la Chaîne", "x": -60, "z": 226, "angle": 0.57},
+    {"id": "tour-de-la-lanterne", "nom": "Tour de la Lanterne", "x": -232, "z": 252, "angle": -1.43},
+    {"id": "tour-saint-nicolas", "nom": "Tour Saint-Nicolas", "x": 38, "z": 248, "angle": -0.79},
+    {"id": "bassin-a-flot", "nom": "Bassin à flot", "x": 300, "z": 150, "angle": -1.25},
+    {"id": "bourse", "nom": "Hôtel de la Bourse", "x": 9, "z": -190, "angle": -1.79},
+    {"id": "hotel-de-ville", "nom": "Hôtel de ville", "x": 158, "z": -187, "angle": 1.27},
+    {"id": "temple", "nom": "Temple", "x": 270, "z": -157, "angle": 1.86},
+    {"id": "hotel-fleuriau", "nom": "Hôtel Fleuriau", "x": 206, "z": -365, "angle": -2.16},
+    {"id": "cathedrale", "nom": "Cathédrale", "x": 52, "z": -425, "angle": -0.56}
+  ],
+  "reperes": [
+    {"id": "repere-grosse-horloge", "nom": "Grosse Horloge", "x": 0, "z": 0},
+    {"id": "repere-canal-maubec", "nom": "Canal Maubec", "x": 330, "z": -68},
+    {"id": "repere-chantier", "nom": "Chantier de construction", "x": -170, "z": 325},
+    {"id": "repere-place-d-armes", "nom": "Place d’Armes", "x": -40, "z": -420}
+  ],
   "emplacements": [
     {"id": "quai-duperre", "libelle": "quai Duperré", "x": 28, "z": 26, "angle": -0.6, "pour": ["pnj", "objet"]},
     {"id": "grosse-horloge", "libelle": "au pied de la Grosse Horloge", "x": 2, "z": 14, "angle": 0.6, "pour": ["pnj", "objet"]},

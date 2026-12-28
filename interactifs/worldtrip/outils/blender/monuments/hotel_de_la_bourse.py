@@ -57,8 +57,16 @@ def construire(a):
     arriere = f.orienter(dos)
     for i, p in enumerate(arriere):
         cote = o.Face(a, p, arriere[(i + 1) % 4])
-        if cote.nx * face.nx + cote.nz * face.nz < 0.9:
-            fa.Mur(cote, patine).etage(bas, y)
+        devant = cote.nx * face.nx + cote.nz * face.nz
+        if devant < 0.9:
+            mur_cote = fa.Mur(cote, patine)
+            if abs(devant) < 0.5 and not a.monument['repere'].get('bouts', True):   # la galerie continue sous les maisons voisines
+                rue = [abs(u) for u in (math.dist(cote.p, dos[k]) for k in (0, 1))]
+                u0, u1 = (RETRAIT, cote.lg) if min(rue) < 0.1 else (0.0, cote.lg - RETRAIT)
+                mur_cote.etage(bas, g + ETAGE - 0.6, u0=u0, u1=u1)
+                mur_cote.etage(g + ETAGE - 0.6, y)
+            else:
+                mur_cote.etage(bas, y)
     fa.toit(a, 'ardoise', a.rgb(ARDOISE), dos, y, 2.6, 0.9, 0.9)
     for nom, piece in pieces.items():
         if nom.startswith('arriere'):
@@ -77,7 +85,7 @@ def galerie(a, face, g, bas, patine, axes):
     fa.Mur(fond, patine).etage(bas, g + ETAGE - 0.6, baies)
     sombre = patine.unie(*face.pt(lg / 2, g + ETAGE), 0.72)
     a.ajouter('couleurs', sombre, [face.pt(u, g + ETAGE - 0.6, e) for u, e in ((0, -PILE), (lg, -PILE), (lg, -RETRAIT), (0, -RETRAIT))], [(0, 1, 2, 3)], None)
-    for u, s in ((0.0, 1), (lg, -1)):                      # bouts de la galerie, contre les maisons voisines
+    for u, s in ((0.0, 1), (lg, -1)) if a.monument['repere'].get('bouts', True) else ():   # murs des bouts, sauf si les maisons voisines ont leurs arcades
         q = [face.pt(u, bas, -PILE), face.pt(u, bas, -RETRAIT), face.pt(u, g + ETAGE - 0.6, -RETRAIT), face.pt(u, g + ETAGE - 0.6, -PILE)]
         a.ajouter('couleurs', sombre, q, [(0, 1, 2, 3)[::s], (3, 2, 1, 0)[::s]], None)
     if not a.detail:

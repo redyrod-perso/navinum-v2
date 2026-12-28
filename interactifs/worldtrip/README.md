@@ -3693,3 +3693,25 @@ monument dans `outils/blender/monuments/`, tous sur `facades.py`, nouveau module
 | Détaillé | 4,8 Mo | 6,7 Mo |
 | Allégé | 1,76 Mo | 1,93 Mo |
 | « Basse », 812 × 375, pire vue de la ville | 126 appels, 177 k triangles | 137 appels, 209 k triangles |
+
+### Les arcades de la rue du Palais, la carte, les plaques et le voyage rapide (#722)
+
+Partie 6/8.
+
+- **Rue du Palais, côté ouest : on marche sous les arcades**, du carrefour de la rue Chef-de-Ville à la Bourse, sous elle, puis jusqu'à la rue Dupaty.
+  Le rez-de-chaussée des maisons de l'IGN recule de 3,3 m sous l'étage ; un pilier arrête, l'étage est une voûte qui n'arrête que la caméra. La règle
+  `galerie` et son dessin (`outils/ign/galeries.py`, `outils/blender/monuments/galerie_arcades.py`) ne nomment aucune ville (`outils/README.md`).
+- **Décor en creux** (70 cm, on n'y entre pas) : côté est de la rue du Palais, côté nord de la rue Chef-de-Ville, rue des Merciers.
+- **Mini-carte** : vase brune, chenal et bassins pleins bleus (`vases` lues par `carte.py`).
+- **Plaques** : 51 noms, chacun avec l'ouvrage où il se lit (plan de 1873, Jourdan 1861, Delayant 1870, Musset 1890, Couneau 1904). Le cours des Dames
+  porte « Cours Richard ». 41 voies sans nom ni plaque, faute de source : Rue Admyrauld, Rue Eugène Fromentin, Rue Thiers, Rue Léonce Vieljeux, Rue Saint Jean du Pérot (noms changés à une date inconnue), et
+  36 dont aucun ouvrage consulté ne parle (`rues` de `1880.json`).
+- **Voyage rapide** : six lieux au port, cinq en ville. **« La ville »** n'existe qu'au niveau `explorateur`, ouverte dès l'arrivée.
+- **Dessin plausible** : nombre et forme des arcades (une par travée régulière), maisons de la rue des Merciers et de la rue Chef-de-Ville qui en avaient.
+- **Tests** : `tests/la-rochelle.test.js`. Manifeste **0.121.0**. Socle, librairie et moteur du jeu : rien.
+
+| `q2` La ville | Avant (#721) | Avec les arcades |
+|---|---|---|
+| Détaillé | 6,7 Mo | 8,0 Mo |
+| Allégé | 1,93 Mo | 1,95 Mo |
+| « Basse », 812 × 375, pire vue de la rue du Palais et des rues à arcades | non mesuré | 121 appels, 215 k triangles |

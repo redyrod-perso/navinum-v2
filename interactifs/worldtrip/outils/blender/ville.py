@@ -61,6 +61,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'ign'))
 sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
+import galeries  # noqa: E402
 import retouches  # noqa: E402
 import terrain  # noqa: E402
 import villes  # noqa: E402
@@ -1041,27 +1042,6 @@ def largeur_min(poly):
     return best
 
 
-def simplifier(poly):
-    """Sans points doublés ni quasi alignés (moins de faces, toits plus nets)."""
-    pts = []
-    for p in poly:
-        if not pts or math.hypot(p[0] - pts[-1][0], p[1] - pts[-1][1]) > 0.3:
-            pts.append(tuple(p))
-    if len(pts) > 2 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= 0.3:
-        pts.pop()
-    change = True
-    while change and len(pts) > 3:
-        change = False
-        for i in range(len(pts)):
-            (xa, za), (xb, zb), (xc, zc) = pts[i - 1], pts[i], pts[(i + 1) % len(pts)]
-            cr = abs((xb - xa) * (zc - za) - (zb - za) * (xc - xa))
-            if cr < 0.15 * math.hypot(xc - xa, zc - za):
-                pts.pop(i)
-                change = True
-                break
-    return pts
-
-
 def murs(lots, cle, poly, y0, y1, matiere, couleur, pas_v, largeur_motif=1):
     """Murs de y0 à y1, travées de TRAVEE m (nombre entier par arête), v en étages entiers."""
     k = len(poly)
@@ -1080,7 +1060,7 @@ def murs(lots, cle, poly, y0, y1, matiere, couleur, pas_v, largeur_motif=1):
 
 
 def batiment(lots, b, centres, tuiles, stats, detail):
-    poly = simplifier(b['emprise'])
+    poly = galeries.simplifier(b['emprise'])
     if len(poly) < 3:
         return
     aire = sum(x0 * z1 - x1 * z0 for (x0, z0), (x1, z1) in zip(poly, poly[1:] + poly[:1])) / 2
@@ -1101,6 +1081,10 @@ def batiment(lots, b, centres, tuiles, stats, detail):
     # Murs : rez-de-chaussée, puis étages (sauf construction basse) ; murs unis en allégé
     if not detail:
         murs(lots, cle, poly, bas, haut, 'couleurs', facade, None)
+    elif b.get('galerie'):  # rez-de-chaussée en retrait sous l'étage ; le mur des arcades est dessiné par son monument (#722)
+        plafond = max(sol(x, z) for x, z in b['galerie']['face']) + galeries.PLAFOND
+        murs(lots, cle, b['galerie']['sol'], bas, plafond, 'rdc', facade, None, 2)
+        murs(lots, cle, poly, plafond, haut, 'etages', facade, ETAGE)
     elif haut - bas > RDC + 2:
         murs(lots, cle, poly, bas, bas + RDC, 'rdc', facade, None, 2)
         murs(lots, cle, poly, bas + RDC, haut, 'etages', facade, ETAGE)

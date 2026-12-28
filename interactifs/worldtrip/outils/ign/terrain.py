@@ -424,7 +424,9 @@ def obstacles_batiments(donnees):
     relief = donnees['relief']
     res = []
     for k, b in enumerate(donnees['batiments']):
-        e = [[round(x, 1), round(z, 1)] for x, z in b['emprise']]
+        # Maison à galerie où l'on marche (#722) : ses murs du rez-de-chaussée ; l'étage est une voûte
+        ouverte = b.get('galerie', {}).get('ouverte')
+        e = [[round(x, 1), round(z, 1)] for x, z in (b['galerie']['sol'] if ouverte else b['emprise'])]
         if len(e) < 3:
             continue
         sol = min(altitude(relief, x, z) for x, z in e)

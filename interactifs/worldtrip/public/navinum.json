@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.120.0",
+  "version": "0.121.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -456,9 +456,9 @@
           "sha256": "2c29ba7ea1e0a771fbc72c680255300eb9c82611dd2692382ec67018653f319c"
         },
         "images/la-rochelle-carte.webp": {
-          "fichier": "la-rochelle-carte-4edd3275.webp",
-          "taille": 217390,
-          "sha256": "4edd3275605ffd318e955d6d563ec0c79d2c5595187d60eb85ec057482975c13"
+          "fichier": "la-rochelle-carte-8f557309.webp",
+          "taille": 237046,
+          "sha256": "8f55730940769ba09003dd5cb0d16a1fd2a9253d3aa17db27fe9724ff46382d5"
         },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-216ee97a.webp",
@@ -571,19 +571,19 @@
           "sha256": "597ede0772adf2f4f52709ec05c7b3f580b95e1687e6bc0f0ec8503c7d447ab2"
         },
         "modeles/la-rochelle-q1.glb": {
-          "fichier": "la-rochelle-q1-fb848ef6.glb",
-          "taille": 5780036,
-          "sha256": "fb848ef6f2ddaadf70d41965f8bb3e246357cc8c6ccb667fa4a948f938df5a6c"
+          "fichier": "la-rochelle-q1-452a8d8b.glb",
+          "taille": 5792780,
+          "sha256": "452a8d8ba3b1dbde6c5f528b63a1f6f929af9610e00201d505ef1a3fee23c893"
         },
         "modeles/la-rochelle-q2-allege.glb": {
-          "fichier": "la-rochelle-q2-allege-d6af5804.glb",
-          "taille": 1926684,
-          "sha256": "d6af5804ddb16a48c11816dbe0948a64fde3a686a690ad47aac91462a9d3d840"
+          "fichier": "la-rochelle-q2-allege-cd174f4f.glb",
+          "taille": 1952524,
+          "sha256": "cd174f4f7b8e6e186a3e89b2964b7b0f741122883a66c8cf81912dbe5dbf4b1c"
         },
         "modeles/la-rochelle-q2.glb": {
-          "fichier": "la-rochelle-q2-ac67d9d4.glb",
-          "taille": 6738772,
-          "sha256": "ac67d9d42878c680c5854463515db5459b4172ed76557a67de18a653c1c62a39"
+          "fichier": "la-rochelle-q2-a5e47bde.glb",
+          "taille": 7979388,
+          "sha256": "a5e47bdef520ec8ca555a752f3f62f4858573d52389bcf3ff89f7a8a2fbbe111"
         },
         "modeles/marseille-lointain.glb": {
           "fichier": "marseille-lointain-b924e31d.glb",
@@ -701,14 +701,14 @@
           "sha256": "177003f87059c749e05e81e537e62262e700753af948ae6e02490b8a04195366"
         },
         "terrains/la-rochelle-q1.bin": {
-          "fichier": "la-rochelle-q1-189443a0.bin",
-          "taille": 34543,
-          "sha256": "189443a062419c7bbab10d9ecd2ca47f871eeb03c146f2f8cc4f3fb2d9672cec"
+          "fichier": "la-rochelle-q1-4e1f69ed.bin",
+          "taille": 36076,
+          "sha256": "4e1f69edd538cb66b09a53d18b13edd8a729ab1a962cce16aa07f3d3d4dc588f"
         },
         "terrains/la-rochelle-q2.bin": {
-          "fichier": "la-rochelle-q2-8fa3eb4e.bin",
-          "taille": 47373,
-          "sha256": "8fa3eb4eb428b189616b48916201a8806ca313a6f70f303b1c8169b29f74da2f"
+          "fichier": "la-rochelle-q2-fa1c46c3.bin",
+          "taille": 51477,
+          "sha256": "fa1c46c36ef56392d3e955f7a371348b8c8c6bbbe394141e855dc0bb474ca1c9"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",

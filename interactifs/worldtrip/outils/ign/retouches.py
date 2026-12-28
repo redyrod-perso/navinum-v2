@@ -70,6 +70,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   Monument lointain (hors de la zone, ex. Notre-Dame-de-la-Garde) : ni `retirer` ni `pieces`, mais `lointain` :
   { x, z, sol } (position et altitude du sol) ; ville.py le dessine dans son propre modèle
   (ressources/modeles/<ville>-lointain.glb), que le jeu montre au-delà de la distance d'affichage.
+  Arcades au pied des maisons d'une rue (#722) : `galerie` à la place de `retirer` et `pieces`, avec `reparti: true` ; format et calcul
+  dans galeries.py. Les maisons de l'IGN restent, leur rez-de-chaussée recule sous l'étage.
   Facultatifs (#553) : `retirer` absent quand l'IGN n'a pas de bâtiment à cet endroit ; `reparti: true` pour un monument
   étendu, dont la géométrie est rangée case par case et non dans celle de son centre (il s'affiche et se décharge par
   morceaux) ; `pont` : id du pont de `ponts` que le script dessine à la place du dessin simple (le pont nomme le monument
@@ -108,6 +110,9 @@ import random
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+import galeries  # noqa: E402
+
 CHEMIN = os.path.join(ICI, '1880.json')
 PAS_RUE = 4.0          # m : longueur des morceaux de rue testés (sous une maison ajoutée, dans une zone)
 MARGE = 0.5            # m : écart minimal entre une parcelle et un bâtiment gardé ou une autre parcelle
@@ -553,7 +558,13 @@ def appliquer(donnees, retouches):
             occupe.ajouter([tuple(p) for p in b['emprise']])
     nouvelles = Grille()
     ajoutes = []
-    for m in retouches.get('monuments', []):  # avant les tissus : leurs parcelles s'écartent des monuments
+    liste_monuments = []
+    for m in retouches.get('monuments', []):  # arcades au pied des maisons (#722)
+        if 'galerie' in m:
+            gardes, m = galeries.poser(gardes, donnees.get('voies', []), m)
+            bilan[f"{m['id']} (maisons)"] = len(m['maisons'])
+        liste_monuments.append(m)
+    for m in liste_monuments:  # avant les tissus : leurs parcelles s'écartent des monuments
         pieces = pieces_monument(m)
         for p in pieces:
             occupe.ajouter([tuple(q) for q in p['emprise']])
@@ -591,8 +602,8 @@ def appliquer(donnees, retouches):
     if retouches.get('relief'):
         res['relief'], bilan_relief = relief_1880(donnees['relief'], retouches['relief'], bassin)
         bilan.update(bilan_relief)
-    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'voutes', 'lointain', 'pont', 'repere', 'reparti', 'silhouette') if k in m}
-                        for m in retouches.get('monuments', [])]
+    res['monuments'] = [{k: m[k] for k in ('id', 'nom', 'script', 'pieces', 'murs', 'voutes', 'lointain', 'pont', 'repere', 'reparti', 'silhouette', 'galerie', 'maisons') if k in m}
+                        for m in liste_monuments]
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])

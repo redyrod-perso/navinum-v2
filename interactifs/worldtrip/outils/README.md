@@ -292,6 +292,10 @@ Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on vo
   Trois matières au plus : `calcaire`, `croisee` (fenêtres à petits bois), `ardoise`, et `couleurs`.
 - **Arcade où l'on marche** : une `piece` par pile ou colonne, une `voute` pour le plafond. Dessinez aussi le **dos** du mur, écoinçons compris : dans la
   galerie, la caméra est plus haut que les chapiteaux et verrait l'intérieur du mur.
+- **Rue à arcades** (#722, `ign/galeries.py`) : dans `monuments`, `script: galerie_arcades`, `reparti: true` et `galerie` { rue (nom d'aujourd'hui), cotes,
+  zone?, profondeur, travee, creux? }, sans `retirer` ni `pieces` : maisons, piliers et voûtes sont calculés sur l'extrait de l'IGN. `creux: true` : décor
+  seulement (0,7 m). Un monument à arcades au milieu de la rue ouvre ses bouts (`bouts: false` du `repere` de la Bourse), sinon ses murs coupent la galerie.
+- **Port à sec sur la mini-carte** (#722) : `carte.py` peint les `vases` en brun et le chenal en eau ; rien à écrire de plus.
 - **Où vont les triangles** : colonnes, balustres et petites statues d'abord. Sept pans et peu d'anneaux suffisent ; une `figure` à plus de 5 m du sol
   prend le quart d'une statue vue de près.
 - **Avant de dessiner** : une photo de chaque côté (Wikimedia Commons), et l'emprise de l'IGN pour savoir quelle tourelle est laquelle.

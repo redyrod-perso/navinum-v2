@@ -1948,6 +1948,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   sorte d'obstacle « voûte », suspendue, qui arrête la caméra et pas les personnages (`voutes` d'un monument). Manifeste 0.119.0. **Socle : rien.**
 - **La Rochelle vers 1880, partie 5/8 (#721) : hôtel de ville** (on entre dans la cour), **hôtel Fleuriau, Bourse** (on marche sous les arcades), temple
   et cathédrale sans tours. Module de façades `outils/blender/monuments/facades.py`. Manifeste 0.120.0. **Socle : rien.**
+- **La Rochelle vers 1880, partie 6/8 (#722) : arcades de la rue du Palais** où l'on marche jusqu'à la Bourse (règle `galerie`, `outils/ign/galeries.py`),
+  autres rues en creux, mini-carte (vase, chenal, bassins pleins), plaques aux noms de 1880, voyage rapide ; « La ville » au niveau 2 seulement.
+  Manifeste 0.121.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
