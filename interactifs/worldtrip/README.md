@@ -734,8 +734,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Passeur** : un PNJ à chaque quai (en gilet brun, marin de 1880 depuis #493) (point d'intérêt « ferry », obstacle comme un PNJ, repère, « Autour de
   moi »), bouton **« Monter à bord · Le passeur du ferry-boat »**. Son panneau dit où va le bateau, combien de temps, son
   histoire, puis « Monter à bord ». **Retour** : le passeur d'en face ramène.
-- **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (boîtes : coque, pont, tendelet à l'avant sur
-  quatre montants) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
+- **Traversée** (`src/logique/ferry.js`, `monde.traverser()`) : le bateau (redessiné depuis #729, tendelet à l'avant) vient au quai de départ, part et accoste **en douceur** (vitesse nulle aux deux bouts, constante
   entre deux), le personnage à l'arrière et Lou à côté ; la caméra reste celle du joueur (il peut la tourner). Bandeau
   « Vers … · 26 s » et bouton **« Passer »** (44 px, focus dessus au départ ; accéléré depuis #676) ; **E ou Entrée**
   passent aussi. Pendant la traversée : pas de marche, ni carte agrandie ni voyage rapide. À l'arrivée, le personnage
@@ -1542,6 +1541,7 @@ src/scene/monde.js        Babylon.js : moteur, lumières, modèles, personnage, 
                           projection des repères, boucle de rendu, qualité
 src/scene/vie.js          Babylon.js : vie de la ville (#494) : passants (instances de silhouettes animées), bateaux du décor
                           qui tanguent, pavillons, vapeurs et fumée, mouettes
+src/scene/bateau.js       formes du ferry-boat et carte du bois, calculées sans moteur 3D (#729)
 src/scene/vehicule.js     Babylon.js : ferry-boat (#492), voiture à chevaux (#555) et automotrice (#662)
 src/scene/circulation.js  Babylon.js : fiacres, charrettes, gabares et voiliers en circuit (#558), des instances
 src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un chantier, étals, paniers, sacs (#666)
@@ -3802,3 +3802,37 @@ froncée jusqu'aux chevilles, col montant. Le marché et le village, d'aujourd'h
 | « Basse », 812 × 375, étal de Nantes | 171 appels, 215 k triangles | 172 appels, 215 k triangles |
 
 Carte graphique intégrée d'un ordinateur portable. Essai sur un vrai téléphone à faire. Formes et couleurs plausibles, sans source.
+
+## Ferry-boat d'après les photographies (#729)
+
+Le bateau de Marseille était fait de quelques boîtes. C'est maintenant un petit vapeur de traversée, avec ce que montrent les photographies anciennes.
+
+| Élément | Source |
+|---|---|
+| Ligne ouverte en 1880 (le 3 juin selon [3]), deux vapeurs, *Mouche IV* et *Mouche VII* | [1], [2], [3] concordent ; aucun document de 1880 n'a été vu |
+| Coque sombre à liston clair, bouts relevés, garde-corps à balustres clairs, mince cheminée noire qui traverse la toile, grands bancs au milieu du pont, roue à un bout | photographie du bateau de profil, sans date ni légende [2] |
+| Toile à deux pans sur des montants fins, bouts larges et ouverts où l'on monte, défenses en cordage | carte postale « La Traversée du Bâteau Mouche » [3], après 1880, sans date |
+| 13 m sur 4,70 m environ, 45 passagers | bateau **actuel** [1] ; les cotes de 1880 ne sont pas connues. Le nôtre garde 13,4 × 4 m |
+
+Sources : [1] https://fr.wikipedia.org/wiki/Ferry_Boat_(Marseille) ; [2] page « Bref historique » de l'ancien exploitant,
+https://web.archive.org/web/20160215062723/http://ferryboat-marseille-info.com/page-d-exemple/ ; [3]
+https://provenceetmoi.canalblog.com/pages/notre-ferry-boat/39899612.html (cite aussi l'*Indicateur marseillais* : « Compagnie des Bateaux-mouches
+de Marseille »). Aucune de ces images n'est dans le dépôt. Les archives municipales n'ont pas été consultées : rien trouvé en ligne.
+
+**Supposé** : les couleurs (photographies en noir et blanc), la forme de la barre et de la chaufferie. **Écart voulu** : sur les photographies la toile
+couvre tout le pont ; ici sa partie arrière est roulée, sinon elle cacherait les joueurs à la caméra. Aucun texte du jeu ne décrit ces détails.
+
+- **Formes** (`src/scene/bateau.js`, calculées, aucune ressource à publier) : coque bordée de virures, pont de seize planches, bancs, toile creusée
+  entre ses arceaux. Deux maillages (bois et toile, fer) au lieu de trois ; couleurs par sommet, tirées de `couleurs` du plan (`ferry`, `tendelet`,
+  `voitureBois`, `voitureFer`).
+- **Matières** : une carte du bois de 64 × 64 calculée au chargement (veines, joints entre les planches) et son relief.
+- **Inchangés** : places des joueurs et de Lou, obstacle de la caméra, route, embarquement, traversée à plusieurs (`tests/ferry*.test.js` tels quels).
+- **Tests** (`tests/vehicule-scene.test.js`) : coque dans la route dégagée, aucune pièce dans la place d'un joueur ou de Lou, pont sous chacun, faces
+  du bon côté, 5 500 triangles au plus. Manifeste **0.125.0**. Socle et librairie : rien.
+
+| Pendant la traversée | Avant | Après |
+|---|---|---|
+| « Haute », 1920 × 1080, sans plafond d'écran (deux passages) | 78 et 78 images par seconde, 431 appels, 323 k triangles | 77 et 76, 427 et 428 appels, 337 k |
+| « Basse », 812 × 375 | 31,8 images par seconde (plafond), 135 appels, 116 k triangles | 31,8, 134 appels, 121 k |
+
+`outils/mesure/parcours.mjs --etapes ferry`, carte graphique intégrée d'un ordinateur portable. Essai sur un vrai téléphone à faire.

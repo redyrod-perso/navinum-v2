@@ -1,6 +1,7 @@
 /*
  * Véhicules d'une grande scène en 3D : le ferry-boat (#492) et la voiture d'une ligne, tirée par des chevaux (#555)
  * ou automotrice (#662).
+ * Les formes du ferry-boat sont dans src/scene/bateau.js (#729).
  * Leurs cotes (plancher, places, caisse, emprise) sont dans src/logique/ferry.js GABARITS, où les tests et la caméra les
  * lisent ; ici, seulement l'affichage. L'avant est vers +z, comme le personnage.
  *
@@ -9,7 +10,8 @@
  *
  * Classes du moteur données par monde.js (`babylon`), comme src/scene/vie.js : ce module n'importe rien de @babylonjs.
  */
-import { CAISSE, GABARITS, TENDELET } from '../logique/ferry.js';
+import { CAISSE, GABARITS } from '../logique/ferry.js';
+import { TAILLE_BOIS, cartesBois, formesBateau } from './bateau.js';
 
 /** Distance (m) parcourue pendant un cycle des jambes d'un cheval au trot, et amplitude du balancement (rad). */
 const FOULEE = 3.4;
@@ -61,7 +63,7 @@ export function construireVehicule(scene, forme, couleurs, babylon) {
 }
 
 /** Outils de dessin d'un véhicule, communs avec ceux de la vie de la ville (src/scene/circulation.js, #558). */
-export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
+export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial, RawTexture }) {
     const matiere = (nom, couleur, rugosite = 0.8) => {
         const m = new PBRMaterial(nom, scene);
         m.albedoColor = couleur;
@@ -132,27 +134,43 @@ export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial }) {
         }
         return facettes(nom, faces, endroit);
     };
-    return { noeud: (nom) => new Mesh(nom, scene), matiere, boite, fusion, fuseau, facettes };
+    /** Texture carrée répétée, lissée de loin, d'après une carte RGBA calculée (`RawTexture` n'est donnée que pour le ferry-boat). */
+    const carte = (nom, pixels, cote) => {
+        const t = RawTexture.CreateRGBATexture(pixels, cote, cote, scene, true, false, 3); // 3 : TRILINEAR_SAMPLINGMODE
+        t.name = nom;
+        t.wrapU = 1; // WRAP_ADDRESSMODE : une RawTexture est bornée par défaut
+        t.wrapV = 1;
+        t.anisotropicFilteringLevel = 4;
+        return t;
+    };
+    return { noeud: (nom) => new Mesh(nom, scene), matiere, boite, fusion, fuseau, facettes, carte };
 }
 
 /**
- * Ferry-boat (#492) : coque et montants (un maillage fusionné), pont et tendelet (toile), sous un même nœud ; 4 m de
- * large, 13,4 m de long ; le tendelet couvre l'avant, le passager se tient à l'arrière (la caméra, derrière lui, reste
- * au-dessus de l'eau et voit le port).
+ * Ferry-boat (#492, d'après les photographies anciennes depuis #729) : formes de src/scene/bateau.js, en deux maillages, bois
+ * et toile d'un côté (couleurs par sommet, veines et joints des planches), fer de l'autre. Le tendelet couvre l'avant ; les
+ * passagers se tiennent à l'arrière, à ciel ouvert : la caméra, derrière eux, voit le port.
  */
-function construireBateau({ noeud: creer, matiere, boite, fusion }, { coque, toile }) {
+function construireBateau({ noeud: creer, matiere, carte }, { coque, toile, bois, fer }) {
     const noeud = creer('ferry');
-    const bois = matiere('ferry-coque', coque);
-    fusion([
-        boite('ferry-coque', [4, 0.9, 11], [0, 0.05, 0]),
-        boite('ferry-proue', [2.6, 0.9, 1.2], [0, 0.05, 6]),
-        boite('ferry-poupe', [2.6, 0.9, 1.2], [0, 0.05, -6]),
-        ...[[-1.8, 1], [1.8, 1], [-1.8, 5], [1.8, 5]].map(([x, z], i) => boite(`ferry-montant-${i}`, [0.12, 2, 0.12], [x, 1.5, z])),
-    ], bois, noeud);
-    // Mêmes cotes que l'obstacle de la caméra (src/logique/ferry.js TENDELET, #521)
-    const { demiLargeur, arriere, avant } = TENDELET;
-    fusion([boite('ferry-tendelet', [2 * demiLargeur, 0.08, avant - arriere], [0, 2.5, (avant + arriere) / 2])], matiere('ferry-toile', toile), noeud);
-    fusion([boite('ferry-pont', [3.6, 0.06, 10.6], [0, GABARITS.bateau.plancher - 0.03, 0])], bois, noeud);
+    const formes = formesBateau(Object.fromEntries(Object.entries({ coque, toile, bois, fer }).map(([n, c]) => [n, [c.r, c.g, c.b]])));
+    const poser = (nom, { positions, normales, uvs, couleurs, indices }, m) => {
+        const maillage = creer(nom);
+        for (const [genre, valeurs] of Object.entries({ position: positions, normal: normales, uv: uvs, color: couleurs })) {
+            maillage.setVerticesData(genre, new Float32Array(valeurs));
+        }
+        maillage.setIndices(indices);
+        maillage.material = m;
+        maillage.parent = noeud;
+        maillage.isPickable = false;
+    };
+    const blanc = coque.clone().set(1, 1, 1); // la couleur vient des sommets
+    const planches = matiere('ferry-bois', blanc, 0.85);
+    const { couleur, relief } = cartesBois();
+    planches.albedoTexture = carte('ferry-bois', couleur, TAILLE_BOIS);
+    planches.bumpTexture = carte('ferry-bois-relief', relief, TAILLE_BOIS);
+    poser('ferry-coque', formes.bois, planches);
+    poser('ferry-fer', formes.fer, matiere('ferry-fer', blanc, 0.45));
     return { noeud, animer() {} };
 }
 

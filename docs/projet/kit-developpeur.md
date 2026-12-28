@@ -1790,6 +1790,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   chargée d'un fichier se répète. Hors du premier motif, elle étire ses pixels du bord : surface lisse et traits droits, sans aucune
   erreur. Réglez toujours `wrapU` et `wrapV`. Le montage d'une scène se teste dans Node avec `NullEngine` (modèle :
   `interactifs/worldtrip/tests/eau-scene.test.js`).
+- **Petit objet détaillé sans ressource à télécharger** (ferry-boat, #729) : calculez ses formes dans un module sans moteur 3D, qui rend positions,
+  normales et couleurs par sommet. Tout tient en un ou deux maillages, donc un ou deux appels de dessin, et Node vérifie l'encombrement, les places
+  libres et le sens des faces. Une seule carte de bois calculée, un joint au bord de chaque planche, suffit pour la coque, le pont et les bancs.
 - **Monuments faits à la main** (#490, #553, #554) : un script Python par monument, sans dépendance à Blender pour les formes ; un
   atelier factice suffit alors à tester sans Blender faces, hauteurs, nombre de colonnes et budget de triangles
   (`interactifs/worldtrip/tests/bordeaux.test.js`). Fenêtres, balcons et balustrades en texture, saillies seulement en

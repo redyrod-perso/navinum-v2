@@ -38,6 +38,11 @@ gallica.bnf.fr
 identificationpatrimoine.bordeaux-metropole.fr
 fr.geneawiki.com
 
+# Histoire et photographies du ferry-boat de Marseille (WorldTrip #729) : page de l'ancien exploitant (archivée), blog d'histoire locale
+web.archive.org
+ferryboat-marseille-info.com
+provenceetmoi.canalblog.com
+
 # Code, images Docker
 github.com
 docker.n8n.io

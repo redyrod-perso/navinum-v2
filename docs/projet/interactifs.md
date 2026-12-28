@@ -1759,6 +1759,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   approché à 30 i/s. Tests : `tests/personnages.test.js`. Manifeste 0.30.0. **Socle : rien.**
 - **Robes de 1880 (#728)** : habitantes et passantes ont leur modèle, `femme1880` (jupe à ses propres os, que les jambes ne traversent pas).
   Manifeste 0.124.0. **Socle : rien.**
+- **Ferry-boat de Marseille (#729)** : petit vapeur dessiné d'après des photographies anciennes (sources dans le README du jeu), formes et bois calculés
+  (`src/scene/bateau.js`), places et traversée inchangées. Manifeste 0.125.0. **Socle : rien.**
 - **Personnages réalistes, partie 3/3 (#519)** : la tête de l'avatar du joueur (#404) sur son personnage 3D
   (`src/logique/avatar3d.js`) : couleurs de peau et de cheveux, coupe (huit coiffures MakeHuman CC0), accessoire
   (lunettes, lunettes de soleil, chapeau, foulard, casquette), tenue (seul ; à plusieurs, la couleur du rang) ; chaque
