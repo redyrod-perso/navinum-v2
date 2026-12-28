@@ -10,7 +10,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
   `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
-  `marseille.py`, `bordeaux.py`, `nantes.py` et `la-rochelle.py` → `ressources/` (hors Git, ci-dessous) : quatre lanceurs de `ville.py`, le
+  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py` et `paris.py` → `ressources/` (hors Git, ci-dessous) : cinq lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -117,7 +117,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
     (Bordeaux) : édition du **15 septembre 2026**, vérifiée le 24/12 (tous leurs bâtiments s'y retrouvent à l'identique) ;
   - BD ORTHO : `date_vol` de la couche `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho`. Marseille : 24 juin 2023 et
     16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ; Nantes (extrait du 26/12/2026) : 15 mai 2025 ;
-    La Rochelle (extrait du 27/12/2026) : 25 juillet 2024 ;
+    La Rochelle (extrait du 27/12/2026) : 25 juillet 2024 ; Paris (extrait du 28/12/2026) : 22 et 27 août 2024 ;
   - RGE ALTI : le service ne donne **aucune date** pour ces zones ; le crédit porte le mois de l'extraction.
 
 ## Bordeaux vers 1880, et une ville de plus (#551)
@@ -317,3 +317,26 @@ Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on vo
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant
 tour à tour chaque point du calage : 12 m en médiane, 20 m pour neuf points sur dix. Contrôlez sur la photographie de 1950-1965
 (couche `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965`) : un bras comblé s'y lit encore (rangées d'arbres, terrains vagues).
+
+## Paris, juillet 1880 : un fleuve, deux hauteurs de quai, un quartier à 4 km (#750)
+
+Mêmes fichiers et mêmes commandes, avec `paris`. Ce que les scripts communs savent faire de plus (les quatre autres villes sont identiques à l'octet
+près) :
+
+- **`ports`** (`1880.json`) : quai bas au bord du fleuve, qui descend depuis la rue le long du mur (format en tête de `ign/retouches.py`). Le script
+  ouvre le bord du quai sur les 7 premiers mètres, borde l'eau et dessine la rampe. Deux choses à faire à la main : une règle `rives` qui ramène l'eau
+  au pied du mur, et la même rampe dans `rampes` de `plan.json` (un test compare les deux).
+- **`decor`** (`quartiers.json`) : zones hors du `contour` dont les bâtiments sont dessinés sans détail ni obstacle. Pour une rive qu'on voit sans y aller.
+- **`photo`** (`ign/villes.py`) : largeur de la photo aérienne qui donne la couleur des toits ; à baisser pour une ville très large.
+- **Îles du fleuve** : `extraire.py` lit l'altitude des îles (trous de la surface d'eau). Avant, une île était à 0 m, comme l'eau.
+- **`quartier`** d'une règle `terres` : le quartier dont le modèle la porte.
+- **Terrain en version 2** : un polygone à plus de 3 276 m de l'origine ne tenait pas dans le format. Le script passe seul en version 2 (points comptés
+  depuis le milieu du quartier) ; plus près, il écrit toujours la version 1.
+
+**Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
+est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
+partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.
+
+**Trajets d'une ville** : `node outils/ign/trajets.mjs <ville>` lit `ign/<ville>/niveaux.json` (départ de chaque niveau, puis les emplacements dans l'ordre
+conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
+modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.

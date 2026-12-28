@@ -3924,3 +3924,43 @@ Carte graphique intégrée d'un ordinateur portable : l'écart d'un passage à l
 - **Image** : inchangée. **Tests** : `tests/chemin-lou.test.js`. Manifeste **0.127.0**. Ressources, socle et librairie : rien. Essai sur un vrai téléphone à faire.
 - **Avec le guidage à l'écran** (0.128.0, `montrerLeCote()`) : tant que son chemin se calcule, Lou ne montre aucun côté (vers la cible à vol d'oiseau, ce serait
   parfois le mauvais), et la recherche avance même si la cible est hors de l'écran. Deux tests dans `tests/chemin-lou.test.js`.
+
+## Paris, juillet 1880 : la Seine, l'île et trois niveaux (#750)
+
+Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` : ouverte par `?scene=paris` seulement.
+Origine : le parvis de Notre-Dame. Bâtiments et ponts sont encore de simples volumes ; monuments, rues, bateau, vie et missions viennent ensuite.
+
+- **Quatre quartiers** : `q1` L'île de la Cité, `q2` La rive droite, `q3` Les Tuileries, `q4` Le Champ-de-Mars, à 4 km. La brume (900 à 1 800 m) le cache
+  entièrement depuis l'île. On passera des uns aux autres en bateau : aucun chemin à pied n'est prévu.
+- **La Seine et ses deux bras** : rives et île de l'IGN, les mêmes que sur le plan de 1880. Eau à 26,7 m NGF, quais hauts 7 à 11 m au-dessus.
+- **Quais bas** (`ports`) : quatre pontons (Cité, Hôtel de Ville, Tuileries, Champ-de-Mars), 1,80 m au-dessus de l'eau, au bout d'une rampe. **Leur place
+  exacte et leur hauteur n'ont pas été trouvées : dessin plausible.** Partout ailleurs, le mur tombe à l'eau.
+- **On ne marche jamais sur l'eau**, et aucun mur invisible : test de proche en proche depuis l'île, les Tuileries et le Champ-de-Mars.
+- **Rive gauche, quais du Louvre, île Saint-Louis** : décor léger, sans y aller.
+- **Lumière** : fin d'après-midi, soleil plein ouest à 30° de haut (vers 16 h 45 au soleil, possible un 13 juillet). Elle éclaire la façade de Notre-Dame, vue en
+  arrivant du parvis. Trois autres ambiances dans le plan.
+- **Marseille, Bordeaux, Nantes et La Rochelle** reconstruites : fichiers identiques à l'octet près.
+
+**Trois niveaux prévus**, calculés sur le vrai terrain (`node outils/ign/trajets.mjs paris`, emplacements et ordre dans `outils/ign/paris/niveaux.json`). Le jeu ne
+connaît encore que deux niveaux et un départ par ville (#760) : le plan garde le départ du niveau 1, et les trois autres quartiers sont au niveau 2 en attendant.
+
+| Niveau | Départ | À pied | Durée estimée | Déjà parcouru dans le niveau | Aux niveaux d'avant | Plus long retour |
+|---|---|---|---|---|---|---|
+| 1. L'île de la Cité | Pont Neuf | 1 088 m | 15 min | 4 % | 0 % | 28 m |
+| 2. La ville qui se refait | place de l'Hôtel-de-Ville | 528 m | 12 min | 13 % | 0 % | 38 m |
+| 3. Au fil de la Seine | ponton de l'Hôtel de Ville | 354 m | 13 min | 31 % | 0 % | 100 m |
+
+La durée compte la marche, la lecture, les étapes et le bateau (70 et 90 s, hypothèse).
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` L'île de la Cité | 2,89 Mo | 0,86 Mo | 38 Ko |
+| `q2` La rive droite | 1,97 Mo | 0,62 Mo | 59 Ko |
+| `q3` Les Tuileries | 1,28 Mo | 0,42 Mo | 74 Ko |
+| `q4` Le Champ-de-Mars | 1,55 Mo | 0,74 Mo | 73 Ko |
+
+Mesures du 28/12, sur un ordinateur (carte graphique intégrée) : « haute » 1920 × 1080, 60 images par seconde sur huit étapes, 199 appels et 144 k triangles au
+pire ; « basse » 812 × 375, pire vue de chaque lieu dans 12 directions : 108 appels, 86 k triangles, 35 Mo de textures, 30 images par seconde (plafond).
+Essai sur un vrai téléphone à faire.
+
+- **Tests** : `tests/paris.test.js`, et les tests communs aux scènes. Manifeste **0.130.0**. Socle et librairie : rien.

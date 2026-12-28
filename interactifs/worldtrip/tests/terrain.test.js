@@ -120,7 +120,7 @@ test('terrain binaire : sol minimal de la terre (#522), jamais plus bas au-dessu
 
 test('terrain binaire : un fichier illisible lève une erreur claire', () => {
     assert.throws(() => lireTerrain(terrainBinaire({ signature: 'GLTF' })), /signature/);
-    assert.throws(() => lireTerrain(terrainBinaire({ version: 2 })), /version 2/);
+    assert.throws(() => lireTerrain(terrainBinaire({ version: 3 })), /version 3/);
     assert.throws(() => lireTerrain(terrainBinaire({ nx: 1, altitudes: [0, 0] })), /vide/);
     assert.throws(() => lireTerrain(terrainBinaire().subarray(0, 30)), /tronqué/);
     assert.throws(() => lireTerrain(terrainBinaire({ obstacles: [[9]] })), /sorte 9/);

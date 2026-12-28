@@ -1968,6 +1968,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   niveau 1 ; proposée dans l'admin. Dans une exposition à part (cinq parcours au plus par exposition). Nouveautés pour toutes les villes : mission au ton
   sobre (`ton`), fond voulu de la photo (`photo.fonds`), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
   `JeuWorldTripLaRochelleMissionsTest`. Manifeste 0.123.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 1/10 (#750) : terrain, Seine, quais et quatre quartiers** : cinquième ville de la chaîne, l'île de la Cité entre deux bras, quais
+  hauts et quais bas des pontons, Tuileries et Champ-de-Mars à 4 km. Nouveau dans la chaîne : `ports`, `decor`, îles, terrain en version 2, calcul des trajets
+  d'une ville (`outils/ign/trajets.mjs`). Trois niveaux prévus (`outils/ign/paris/niveaux.json`), pas encore joués (#760). Scène **en préparation**, ouverte par
+  `?scene=paris`. Manifeste 0.130.0. Détail : `interactifs/worldtrip/README.md`, « Paris, juillet 1880 ». **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

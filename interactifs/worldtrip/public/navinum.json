@@ -8,14 +8,14 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.129.0",
+  "version": "0.130.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
     {
-      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux, de Nantes et de La Rochelle : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
+      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux, de Nantes, de La Rochelle et de Paris : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
       "auteur": "IGN",
       "source": "https://geoservices.ign.fr/",
       "licence": "Licence Ouverte Etalab 2.0",
@@ -750,6 +750,46 @@
           "taille": 4553420,
           "sha256": "a6eaec2da17f9da4284fef61afe43289617c775afcdd138bfbf926e90f168022"
         },
+        "modeles/paris-q1-allege.glb": {
+          "fichier": "paris-q1-allege-201ea7ba.glb",
+          "taille": 855968,
+          "sha256": "201ea7baad39f3b2e51310a7a8758ee4069484234568bc4b1ae9795ecb769742"
+        },
+        "modeles/paris-q1.glb": {
+          "fichier": "paris-q1-02a42d9d.glb",
+          "taille": 2887548,
+          "sha256": "02a42d9d8313576ef87a3fe6b400e17323f56a0f7465dc86365f944645c7b584"
+        },
+        "modeles/paris-q2-allege.glb": {
+          "fichier": "paris-q2-allege-18cea9b2.glb",
+          "taille": 621532,
+          "sha256": "18cea9b2832906a45103f5718fb3f2955fac4a315be0dc1b0c988d088175ee32"
+        },
+        "modeles/paris-q2.glb": {
+          "fichier": "paris-q2-796fc584.glb",
+          "taille": 1971772,
+          "sha256": "796fc5842901984642f7a281aa74aecbab76b17f2893a7f43334dd486baeaf4c"
+        },
+        "modeles/paris-q3-allege.glb": {
+          "fichier": "paris-q3-allege-f3fcbe8c.glb",
+          "taille": 421976,
+          "sha256": "f3fcbe8c42041ec13e53e4779e45b9e2ff34c2341392b488c7d6f79d34d3fceb"
+        },
+        "modeles/paris-q3.glb": {
+          "fichier": "paris-q3-7093761b.glb",
+          "taille": 1280952,
+          "sha256": "7093761bbfce19edd2afa50cde4740930a27d60fbe2e87fd115c7ee5bb1bf791"
+        },
+        "modeles/paris-q4-allege.glb": {
+          "fichier": "paris-q4-allege-a627ec7b.glb",
+          "taille": 741028,
+          "sha256": "a627ec7b227f8cddcabfd08b1707a347cb960ebaf94c1ea918f0d5d99428f1e8"
+        },
+        "modeles/paris-q4.glb": {
+          "fichier": "paris-q4-dea3dabf.glb",
+          "taille": 1545872,
+          "sha256": "dea3dabfdefc336574518782bd07c479a32d466c0ffab807bd52cce9350de736"
+        },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",
           "taille": 2268856,
@@ -829,6 +869,26 @@
           "fichier": "nantes-q4-20602916.bin",
           "taille": 33145,
           "sha256": "20602916d23b149450e9e84fe90c8a3fef7a470bcaa07c59a082b2f9446f2c59"
+        },
+        "terrains/paris-q1.bin": {
+          "fichier": "paris-q1-343b2663.bin",
+          "taille": 38405,
+          "sha256": "343b26632780ca1f74af0a5ba6023063af5d8ced04c99b7d714c832657b57205"
+        },
+        "terrains/paris-q2.bin": {
+          "fichier": "paris-q2-bd2fdde6.bin",
+          "taille": 59115,
+          "sha256": "bd2fdde6d271141c52a4ed842c4238c8b5b621ada734241f161ceb8e8676c1c2"
+        },
+        "terrains/paris-q3.bin": {
+          "fichier": "paris-q3-42592f20.bin",
+          "taille": 74089,
+          "sha256": "42592f20f2edeec9dfd9bf37bb1dff15bf6ecbcebe093bf4c3af02a92c906a52"
+        },
+        "terrains/paris-q4.bin": {
+          "fichier": "paris-q4-b4cb559a.bin",
+          "taille": 73163,
+          "sha256": "b4cb559a2710fd4dac460ca5b3c548ff2206a2100d16aed50ff0c938426268b3"
         }
       }
     },

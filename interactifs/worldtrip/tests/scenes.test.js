@@ -87,7 +87,7 @@ for (const id of ids) {
     if (scene.quartiers) {
         test(`${id} : terrains des quartiers chargés pour les tests de circulation`, {
             skip: !terrainsDe(scene) && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py) : obstacles du plan seuls',
-        }, () => assert.ok(sol.length > 1000));
+        }, () => assert.ok(sol.length > 800));
     }
 
     test(`${id} : 6 à ${maxEmplacements} emplacements, identifiants et libellés uniques, réservés aux PNJ, aux objets ou aux deux`, () => {

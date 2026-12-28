@@ -2,7 +2,7 @@
  * Catalogue des scènes livrées avec le jeu (#387). Une scène est choisie par son identifiant, jamais par un chemin :
  * `src/scenes/<id>/plan.json` (limites, départ, obstacles, emplacements nommés, couleurs, texte décrivant la scène)
  * et son modèle `public/<plan.modele>`, construit par `outils/blender/<id>.py` à partir du même plan. Une grande scène
- * (`marseille`, #487, #488 ; `bordeaux`, #551 ; `nantes`, #659 ; `la-rochelle`, #717) a à la place des `quartiers` : modèles et terrains hors Git (ressources,
+ * (`marseille`, #487, #488 ; `bordeaux`, #551 ; `nantes`, #659 ; `la-rochelle`, #717 ; `paris`, #750) a à la place des `quartiers` : modèles et terrains hors Git (ressources,
  * #485), et une
  * `carte`, des `lieux` et des `plaques` de rue (#492, src/logique/carte.js). `enPreparation` (#551) : scène pas encore
  * proposée dans l'admin (outils/schema.js), ouverte seulement par `?scene=<id>` (essais, recette).
@@ -17,6 +17,8 @@ import planMarseille from './marseille/plan.json';
 import plaquesMarseille from './marseille/plaques.json';
 import planNantes from './nantes/plan.json';
 import plaquesNantes from './nantes/plaques.json';
+import planParis from './paris/plan.json';
+import plaquesParis from './paris/plaques.json';
 import village from './village/plan.json';
 
 /** Grandes scènes (#492, #556, #663) : plaques de rue des carrefours, écrites par outils/ign/carte.py à côté du plan. */
@@ -25,8 +27,9 @@ const marseille = { ...planMarseille, ambiances: { ...ambiances, ...planMarseill
 const bordeaux = { ...planBordeaux, plaques: lirePlaques(plaquesBordeaux) };
 const nantes = { ...planNantes, ambiances: { ...ambiances, ...planNantes.ambiances }, plaques: lirePlaques(plaquesNantes) };
 const laRochelle = { ...planLaRochelle, ambiances: { ...ambiances, ...planLaRochelle.ambiances }, plaques: lirePlaques(plaquesLaRochelle) };
+const paris = { ...planParis, ambiances: { ...ambiances, ...planParis.ambiances }, plaques: lirePlaques(plaquesParis) };
 
-export const SCENES = { marche, village, marseille, bordeaux, nantes, 'la-rochelle': laRochelle };
+export const SCENES = { marche, village, marseille, bordeaux, nantes, 'la-rochelle': laRochelle, paris };
 export const SCENE_PAR_DEFAUT = 'marche';
 
 /** Scène d'identifiant `id`, ou null si le catalogue ne la connaît pas. */

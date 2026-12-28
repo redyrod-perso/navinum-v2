@@ -142,6 +142,12 @@ def contour():
         return json.load(f).get('contour')
 
 
+def decor():
+    """Zones du décor léger (`decor` de quartiers.json, #750) : leurs bâtiments sont gardés aussi."""
+    with open(villes.chemin(VILLE, 'quartiers.json')) as f:
+        return json.load(f).get('decor', [])
+
+
 def anneaux(geometrie):
     """Anneaux extérieurs d'un (Multi)Polygon, en coordonnées (lon, lat)."""
     if geometrie['type'] == 'Polygon':
@@ -149,9 +155,15 @@ def anneaux(geometrie):
     return [p[0] for p in geometrie['coordinates']]
 
 
-def relief(eau):
+def iles(geometrie):
+    """Anneaux intérieurs d'un (Multi)Polygon d'eau : ses îles (#750), en coordonnées du jeu."""
+    polygones = [geometrie['coordinates']] if geometrie['type'] == 'Polygon' else geometrie['coordinates']
+    return [[jeu(lon, lat) for lon, lat, *_ in a] for p in polygones for a in p[1:]]
+
+
+def relief(eau, terres=()):
     """Grille d'altitudes de la zone. Ville à contour : seuls les points à terre, dans le contour ou à MARGE_RELIEF m,
-    sont demandés à l'IGN ; les autres (l'eau, le reste de la ville, jamais montrés) sont à 0."""
+    sont demandés à l'IGN ; les autres (l'eau, le reste de la ville, jamais montrés) sont à 0. `terres` : îles de `eau`."""
     print('Relief (RGE ALTI)…')
     x0, z0 = jeu(OUEST, NORD)
     x1, z1 = jeu(EST, SUD)
@@ -166,7 +178,7 @@ def relief(eau):
     voulus = range(len(points))
     if bord:
         voulus = [k for k in voulus for q in [(x0 + k % nx * PAS_RELIEF, z0 + k // nx * PAS_RELIEF)]
-                  if (dans(*q, bord) or distance_bord(q, bord) < MARGE_RELIEF) and not any(dans(*q, e) for e in eau)]
+                  if (dans(*q, bord) or distance_bord(q, bord) < MARGE_RELIEF) and (not any(dans(*q, e) for e in eau) or any(dans(*q, t) for t in terres))]
     alt = []
     for n in range(0, len(voulus), 200):
         lot = [points[k] for k in voulus[n:n + 200]]
@@ -186,7 +198,7 @@ def relief(eau):
 
 def ortho():
     print('Photo aérienne (BD ORTHO)…')
-    largeur = 2400
+    largeur = VILLE.get('photo', 2400)
     hauteur = int(largeur * (NORD - SUD) * KZ / ((EST - OUEST) * KX))
     q = urllib.parse.urlencode({
         'SERVICE': 'WMS', 'VERSION': '1.3.0', 'REQUEST': 'GetMap', 'LAYERS': 'ORTHOIMAGERY.ORTHOPHOTOS', 'STYLES': '',
@@ -257,13 +269,13 @@ def main():
     print('Bâtiments (BD TOPO)…')
     image = ortho()
     batiments = []
-    bord = contour()
+    bord, loin = contour(), decor()
     for f in wfs('batiment'):
         p = f['properties']
         for anneau in anneaux(f['geometry']):
             if bord:
                 c = centre([jeu(lon, lat) for lon, lat, *_ in anneau[:-1]])
-                if not dans(*c, bord) and distance_bord(c, bord) > MARGE_CONTOUR:
+                if not dans(*c, bord) and distance_bord(c, bord) > MARGE_CONTOUR and not any(dans(*c, z) for z in loin):
                     continue
             annee = (p.get('date_d_apparition') or '')[:4]
             batiments.append({
@@ -274,15 +286,16 @@ def main():
                 'toit': couleur_toit(image, [(c[0], c[1]) for c in anneau]),
                 **({'annee': int(annee)} if bord and annee.isdigit() else {}),
             })
-    eau = [[jeu(lon, lat) for lon, lat, *_ in a] for f in wfs('surface_hydrographique')
-           if VILLE['eau'] in (f['properties'].get('nature') or '') for a in anneaux(f['geometry'])]
+    surfaces = [f['geometry'] for f in wfs('surface_hydrographique') if VILLE['eau'] in (f['properties'].get('nature') or '')]
+    eau = [[jeu(lon, lat) for lon, lat, *_ in a] for g in surfaces for a in anneaux(g)]
+    terres = [i for g in surfaces for i in iles(g)]
     quais = [[jeu(lon, lat) for lon, lat, *_ in f['geometry']['coordinates']] for f in wfs('construction_lineaire')
              if f['properties'].get('nature') == 'Quai']
     eau = plan_d_eau(eau)
     donnees = {
         'source': 'IGN, BD TOPO, RGE ALTI, BD ORTHO (Licence Ouverte Etalab 2.0)',
         'zone': {'sud': SUD, 'ouest': OUEST, 'nord': NORD, 'est': EST, 'origine': [LAT0, LON0]},
-        'relief': relief(eau), 'batiments': [alleger(b) for b in batiments] if bord else batiments, 'bassin': eau, 'quais': quais,
+        'relief': relief(eau, terres), 'batiments': [alleger(b) for b in batiments] if bord else batiments, 'bassin': eau, 'quais': quais,
     }
     with open(SORTIE, 'w') as f:
         json.dump(donnees, f, separators=(',', ':'))
