@@ -19,7 +19,8 @@ const boutonAller = document.querySelector('[data-aller]');
 if (palette && boutonAller) brancherAller(palette, boutonAller);
 
 const musee = document.querySelector('[data-musee]');
-if (musee) monterMusee(musee);
+// Glisser-déposer (#777) : sans lui, les boutons et les listes du panneau suffisent
+if (musee) import('sortablejs').then((m) => m.default, () => null).then((Sortable) => monterMusee(musee, { Sortable }));
 
 const theme = document.querySelector('[data-theme]');
 if (theme) {

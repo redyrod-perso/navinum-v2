@@ -146,6 +146,11 @@ h1, h2, h3, .h3, .h5 { font-weight: 720; letter-spacing: -.01em; text-wrap: bala
 }
 .btn-outline-secondary, .btn-outline-warning { --adm-ton: var(--adm-encre); }
 .btn-outline-danger { --adm-ton: var(--adm-danger); --bs-btn-hover-bg: var(--adm-danger-pale); }
+.btn-danger {
+    --bs-btn-bg: var(--adm-danger); --bs-btn-border-color: var(--adm-danger); --bs-btn-color: var(--adm-surface);
+    --bs-btn-hover-bg: var(--adm-danger); --bs-btn-hover-border-color: var(--adm-encre); --bs-btn-hover-color: var(--adm-surface);
+    --bs-btn-active-bg: var(--adm-danger); --bs-btn-active-border-color: var(--adm-encre); --bs-btn-active-color: var(--adm-surface);
+}
 .btn-link { --bs-btn-color: var(--adm-action); --bs-btn-hover-color: var(--adm-action-survol); }
 .btn-warning { --bs-btn-bg: var(--adm-attente); --bs-btn-border-color: var(--adm-attente); }
 
@@ -232,7 +237,7 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-palette p { margin: 0; padding: 0 1.1rem; color: var(--adm-doux); }
 .adm-palette p:not(:empty) { padding-block: .4rem 1rem; }
 
-/* ---------------------------------------------------------------- Page « Le musée » (#776, assets/admin/musee.js) */
+/* ---------------------------------------------------------------- Page « Le musée » (#776, #777, assets/admin/musee.js) */
 .adm-contenu:has(> .adm-musee) { max-width: none; padding-inline-end: 0; padding-bottom: 0; }
 .adm-contenu:has(> .adm-musee) > .alert { margin-inline-end: clamp(1rem, 2.2vw, 2.25rem); }
 .adm-musee { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
@@ -257,14 +262,30 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-pli::before { content: ""; width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
 .adm-pli[aria-expanded="false"]::before { transform: rotate(-45deg); }
 .adm-liste { margin-inline-start: 4.05rem; }
-.adm-rangee { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: .25rem .5rem; align-items: start; padding: .5rem 0; border-top: 1px solid var(--adm-trait); }
-.adm-rangee > .adm-nom { font-weight: 640; }
-.adm-rangee > .adm-nom, .adm-jeu > .adm-nom { flex-wrap: nowrap; }
-.adm-rangee > .adm-nom:has(.adm-erreur), .adm-jeu > .adm-nom:has(.adm-erreur) { flex-wrap: wrap; }
+.adm-rangee { display: grid; grid-template: "tete jeux corbeille" / 18.5rem minmax(0, 1fr) auto; gap: .25rem .5rem; align-items: start; padding: .5rem 0; border-top: 1px solid var(--adm-trait); }
+.adm-rangee > .adm-jeux { grid-area: jeux; }
+.adm-rangee > .adm-corbeille { grid-area: corbeille; margin-inline-end: 2.9rem; }
+.adm-rangee-tete { grid-area: tete; display: flex; align-items: start; min-width: 0; }
+.adm-rangee-tete > .adm-nom { flex: 1; min-width: 0; font-weight: 640; }
+.adm-rangee-tete > .adm-nom, .adm-jeu > .adm-nom { flex-wrap: nowrap; }
+.adm-rangee-tete > .adm-edition, .adm-jeu > .adm-edition { flex: 1; min-width: 0; }
+.adm-rangee-tete > .adm-nom:has(.adm-erreur), .adm-jeu > .adm-nom:has(.adm-erreur) { flex-wrap: wrap; }
 .adm-jeux { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
-.adm-jeu { max-width: 100%; border: 1px solid var(--adm-trait); border-radius: 3px; background: var(--adm-surface); }
+.adm-jeu { display: flex; align-items: start; max-width: 100%; border: 1px solid var(--adm-trait); border-radius: 3px; background: var(--adm-surface); }
 .adm-jeu:hover { border-color: var(--adm-action); }
-.adm-jeu:not(.adm-choisi) .adm-crayon { display: none; }
+.adm-jeu:not(.adm-choisi) :is(.adm-crayon, .adm-corbeille) { display: none; }
+.adm-corbeille:hover { background: var(--adm-danger-pale); color: var(--adm-danger); }
+/* Glisser : la poignée seule se prend ; au doigt, un appui court d'abord, sinon la page défile */
+.adm-poignee { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.adm-jeu .adm-poignee { width: 2rem; }
+.adm-glisse, .adm-glisse * { cursor: grabbing; }
+.adm-fantome { opacity: .45; outline: 2px dashed var(--adm-action); outline-offset: -2px; }
+.adm-volant { opacity: .95 !important; background: var(--adm-surface); box-shadow: 0 .6rem 1.9rem var(--adm-ombre); }
+.adm-volant :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
+.adm-volant.adm-expo .adm-liste, .adm-volant .adm-plus, .adm-resserre .adm-liste { display: none; }
+.adm-resserre .adm-musee-page { padding-bottom: 100vh; }
+.adm-refusee { background: var(--adm-danger-pale); }
+.adm-refusee .adm-pied { color: var(--adm-danger); font-weight: 640; }
 .adm-rang { margin-inline-end: .15rem; }
 .adm-expo.adm-choisi > .adm-expo-tete, .adm-rangee.adm-choisi, .adm-jeu.adm-choisi { background: var(--adm-action-pale); box-shadow: inset 4px 0 0 var(--adm-ici); }
 .adm-jeu.adm-choisi { border-color: var(--adm-ici); }
@@ -284,19 +305,39 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-champ .form-label { margin-bottom: .25rem; }
 .adm-suite { display: grid; gap: .5rem; padding-top: .9rem; border-top: 1px solid var(--adm-trait); }
 .adm-suite .form-text { margin: 0; }
+.adm-suite + .adm-suite { margin-top: .9rem; }
+.adm-ranger { padding-bottom: .9rem; }
+.adm-paire { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.adm-paire [aria-disabled="true"] { opacity: .55; cursor: default; }
+.adm-bilan { display: grid; gap: .6rem; }
+.adm-bilan p { margin: 0; }
+.adm-bilan ul { display: grid; gap: .5rem; margin-bottom: .4rem; }
+.adm-bilan li { overflow-wrap: anywhere; }
 .adm-catalogue { display: grid; gap: .4rem; }
 .adm-catalogue button { display: flex; justify-content: space-between; align-items: center; gap: .6rem; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--adm-trait); border-radius: 3px; background: var(--adm-surface); color: var(--adm-encre); font-weight: 640; text-align: start; }
 .adm-catalogue button:hover { border-color: var(--adm-action); background: var(--adm-action-pale); }
 .adm-catalogue small { flex: none; color: var(--adm-doux); font-weight: 400; }
 .adm-voile { position: fixed; inset: 0; z-index: 1040; background: var(--adm-voile); }
-.adm-message { position: fixed; z-index: 1060; left: 50%; bottom: 1.4rem; transform: translateX(-50%); width: max-content; max-width: min(34rem, calc(100vw - 1.5rem)); padding: .7rem 1.1rem; border-radius: 4px; background: var(--adm-barre); color: var(--adm-sur-barre); box-shadow: 0 .6rem 1.9rem var(--adm-ombre); }
+/* Dans la barre du haut, entre ses boutons : le message ne cache ni une ligne de l'arbre, ni le panneau */
+.adm-message { position: fixed; z-index: 1060; left: clamp(1rem, 2.2vw, 2.25rem); top: .3rem; display: flex; align-items: center; gap: .5rem; max-width: calc(100vw - 25rem); min-height: 2.75rem; padding: .15rem .3rem .15rem 1rem; border-radius: 4px; background: var(--adm-barre); color: var(--adm-sur-barre); line-height: 1.2; box-shadow: 0 .2rem .8rem var(--adm-ombre); }
+.adm-message span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-inline-end: .7rem; overflow-wrap: anywhere; }
+.adm-message button { flex: none; min-height: 2.4rem; padding: 0 .9rem; border: 0; border-radius: 3px; background: var(--adm-barre-action); color: var(--adm-sur-barre-action); font-weight: 640; }
+.adm-message button:hover { background: var(--adm-barre-action-survol); }
+.adm-message button:focus-visible { outline-color: var(--adm-sur-barre); outline-offset: -4px; }
+@media (min-width: 992px) { .adm-message { left: calc(16.5rem + clamp(1rem, 2.2vw, 2.25rem)); max-width: calc(100vw - 16.5rem - 25rem); } }
+@media (max-width: 991.98px) { .adm-message { left: 7.5rem; max-width: calc(100vw - 30rem); } }
+@media (max-width: 767.98px) { .adm-message { max-width: calc(100vw - 15rem); } }
+@media (max-width: 991.98px) { .adm-musee:has(> .adm-panneau:not([hidden])) .adm-message { left: .5rem; max-width: calc(100vw - 22.5rem); } }
+@media (max-width: 767.98px) { .adm-musee:has(> .adm-panneau:not([hidden])) .adm-message { max-width: calc(100vw - 1rem); } }
+@media (max-width: 575.98px) { .adm-musee .adm-message, .adm-musee:has(> .adm-panneau:not([hidden])) .adm-message { top: 3.9rem; left: .75rem; right: .75rem; max-width: none; justify-content: space-between; } }
+.adm-musee.adm-glisse .adm-message { visibility: hidden; }
 .adm-message:empty { visibility: hidden; }
 @media (max-width: 1199.98px) {
     .adm-panneau { position: fixed; z-index: 1050; inset: 0 0 0 auto; width: min(21.5rem, 100vw); height: auto; margin: 0; box-shadow: 0 0 2.5rem var(--adm-ombre); }
 }
 @media (max-width: 991.98px) {
     .adm-liste { margin-inline-start: 2rem; }
-    .adm-rangee { grid-template-columns: 13rem minmax(0, 1fr); }
+    .adm-rangee { grid-template-columns: 15.5rem minmax(0, 1fr) auto; }
 }
 
 /* ---------------------------------------------------------------- Écran étroit, doigt */
@@ -311,23 +352,24 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
     .adm-expo-textes { flex-direction: column; align-items: start; }
     .adm-infos { padding-inline-start: .5rem; }
     .adm-liste { margin-inline-start: 0; }
-    .adm-rangee { grid-template-columns: minmax(0, 1fr); }
-    .adm-rangee > .adm-nom { display: flex; }
+    .adm-rangee { grid-template: "tete corbeille" "jeux jeux" / minmax(0, 1fr) auto; }
+    .adm-rangee > .adm-corbeille { margin-inline-end: 0; }
+    .adm-expo-tete { gap: .1rem; }
+    .adm-vignette { display: none; }
     .adm-nom-bouton { flex: 1; }
     .adm-jeux { flex-direction: column; align-items: stretch; padding-inline-start: 1.25rem; }
-    .adm-jeu > .adm-nom { display: flex; }
+    .adm-jeu > .adm-nom { display: flex; flex: 1; min-width: 0; }
     .adm-pied .adm-plus, .adm-jeux .adm-plus { width: 100%; }
     .adm-panneau { inset: auto 0 0; width: 100%; max-height: 82%; border-inline-start: 0; border-radius: 12px 12px 0 0; padding-bottom: 1.5rem; }
-    .adm-message { top: 4rem; bottom: auto; }
 }
 @media (pointer: coarse) {
     .btn:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
     .btn, .form-control, .form-select, .nav-tabs .nav-link, .adm-nom-bouton, .adm-plus, .adm-icone { min-height: 44px; }
     .adm-lien, .adm-groupe > summary { display: flex; align-items: center; min-height: 44px; }
     .adm-aller, .btn-close { min-height: 44px; }
-    .adm-icone, .btn-close, .adm-haut > .btn, .adm-aller { min-width: 44px; }
+    .adm-jeu .adm-poignee, .adm-icone, .btn-close, .adm-haut > .btn, .adm-aller { min-width: 44px; }
     .adm-aller { justify-content: center; }
 }
-@media (max-height: 420px) { .adm-haut { position: static; } }
+@media (max-height: 420px) { .adm-haut:not(:has(~ .adm-contenu .adm-message:not(:empty))) { position: static; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media print { .adm-colonne, .adm-haut { display: none; } }

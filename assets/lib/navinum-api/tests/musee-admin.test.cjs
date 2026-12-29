@@ -23,9 +23,10 @@ const ARBRE = () => ({
 });
 
 /** La page, avec un serveur simulé : `repondre(adresse, donnees, arbre)` renvoie la réponse. */
-async function page(repondre = (adresse, donnees, arbre) => ({ ok: true, arbre }), arbre = ARBRE(), hash = '') {
+async function page(repondre = (adresse, donnees, arbre) => ({ ok: true, arbre }), arbre = ARBRE(), hash = '', options = {}) {
     const { window } = new JSDOM(`<!DOCTYPE html><body><div data-musee><div data-page><span data-compte></span><button data-replier></button><button data-nouvelle></button><div data-arbre></div></div>
         <div data-voile></div><aside data-panneau tabindex="-1" hidden></aside><div data-message></div></div></body>`, { url: `https://exemple.test/admin${hash}` });
+    window.scrollBy = () => {}; // absent de jsdom
     Object.assign(globalThis, { window, document: window.document });
     const racine = document.querySelector('[data-musee]');
     const M = '/x/00000000-0000-0000-0000-00000000000a';
@@ -35,11 +36,11 @@ async function page(repondre = (adresse, donnees, arbre) => ({ ok: true, arbre }
     } });
     const envois = [];
     const { monterMusee } = await module_('musee.js');
-    await monterMusee(racine, async (adresse, donnees) => {
-        if (!donnees) return { ok: true, arbre };
+    await monterMusee(racine, { ...options, envoyer: async (adresse, donnees) => {
+        if (!donnees) return adresse.includes('/bilan') ? options.bilan(adresse) : { ok: true, arbre };
         envois.push([adresse, donnees]);
         return repondre(adresse, donnees, structuredClone(arbre));
-    });
+    } });
     const $ = (s) => document.querySelector(s);
     const cle = (c) => [...document.querySelectorAll('[data-cle]')].find((e) => e.dataset.cle === c);
     const touche = (e, key) => e.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
@@ -228,6 +229,282 @@ test('adresse : ouvre l’élément désigné, ignore une adresse inconnue', asy
     assert.ok($('[data-chemin="e1/p1/s2"]').classList.contains('adm-choisi'));
     const { $: $2 } = await page(undefined, ARBRE(), '#e1/zz');
     assert.equal($2('[data-panneau]').hidden, true);
+});
+
+// --- Déplacer, supprimer, annuler (#777) ---
+
+const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const bouton = (texte) => [...document.querySelectorAll('.adm-panneau button, [data-panneau] button, [data-message] button')].find((b) => b.textContent === texte);
+const clair = (e) => e.textContent.replaceAll('\u00a0', ' ');
+const dit = () => clair(document.querySelector('[data-message]'));
+const BILAN = { jeux: [], rendez_vous: [], ecrans: [], ecrans_masques: 0, etat: 'etat-bilan' };
+
+/** Un vrai petit serveur pour les déplacements : range comme ArbreDuMusee, l'élément déplacé non compté. */
+function serveur(arbre = ARBRE()) {
+    const parcoursDe = (id) => [...arbre.expositions.flatMap((e) => e.parcours), ...arbre.sans_exposition].find((p) => p.id === id);
+    const passer = (de, vers, id, position) => { const [x] = de.splice(de.findIndex((y) => y.id === id), 1); vers.splice(position, 0, x); };
+    return (adresse, d) => {
+        const [, , type, id, action] = adresse.split('/');
+        if ('deplacer' === action) {
+            const expo = (x) => x ? arbre.expositions.find((e) => e.id === x).parcours : arbre.sans_exposition;
+            if ('exposition' === type) passer(arbre.expositions, arbre.expositions, id, d.position);
+            if ('parcours' === type) passer(expo(d.depuis), expo(d.vers), id, d.position);
+            if ('etape' === type) passer([...arbre.expositions.flatMap((e) => e.parcours), ...arbre.sans_exposition].find((p) => p.etapes.some((s) => s.id === id)).etapes, parcoursDe(d.vers).etapes, id, d.position);
+        }
+        return { ok: true, element: { id }, arbre: structuredClone(arbre) };
+    };
+}
+const chemins = (sel) => [...document.querySelectorAll(sel)].map((e) => e.dataset.chemin);
+
+test('déplacer au clavier : place annoncée, le clavier suit, les bouts sont dits, « Annuler » remet à la place d’avant', async () => {
+    const { cle, touche, envois } = await page(serveur());
+    cle('poignee:e2').focus();
+    touche(cle('poignee:e2'), 'ArrowUp');
+    await tour();
+    assert.deepEqual(envois[0], ['/arbre/exposition/e2/deplacer', { position: 0, etat: 'etat-e2', place: 'place', _token: 'J' }]);
+    assert.deepEqual(chemins('.adm-expo[data-chemin]'), ['e2', 'e1', 'e3']);
+    assert.match(dit(), /« Expo e2 » : place 1 sur 3/);
+    assert.equal(document.activeElement, cle('poignee:e2'));
+    touche(cle('poignee:e2'), 'ArrowUp');
+    await tour();
+    assert.equal(envois.length, 1, 'rien à envoyer');
+    assert.equal(dit(), 'Déjà en premier.');
+
+    touche(cle('poignee:e1/p1/s1'), 'ArrowRight');
+    await tour();
+    assert.deepEqual(envois[1], ['/arbre/etape/s1/deplacer', { position: 1, etat: 'etat-s1', place_depart: 'place-p1', place_arrivee: 'place-p1', vers: 'p1', _token: 'J' }]);
+    assert.deepEqual(chemins('[data-chemin="e1/p1"] .adm-jeu'), ['e1/p1/s2', 'e1/p1/s1']);
+    bouton('Annuler').click();
+    await tour();
+    assert.deepEqual(chemins('[data-chemin="e1/p1"] .adm-jeu'), ['e1/p1/s1', 'e1/p1/s2']);
+    assert.equal(bouton('Annuler'), undefined, 'une annulation ne s’annule pas');
+});
+
+test('deux flèches de suite : la seconde part de la place laissée par la première', async () => {
+    const { cle, touche, envois } = await page(serveur());
+    touche(cle('poignee:e1'), 'ArrowDown');
+    touche(cle('poignee:e1'), 'ArrowDown');
+    await tour();
+    assert.deepEqual(envois.map(([, d]) => d.position), [1, 2]);
+    assert.deepEqual(chemins('.adm-expo[data-chemin]'), ['e2', 'e3', 'e1']);
+});
+
+test('panneau : monter, descendre, changer d’exposition ; le panneau suit, puis tout s’annule', async () => {
+    const { $, cle, envois, window, champ } = await page(serveur());
+    cle('nom:e1/p2').click();
+    assert.equal(bouton('Descendre').getAttribute('aria-disabled'), 'true');
+    bouton('Monter').click();
+    await tour();
+    assert.deepEqual(chemins('[data-chemin="e1"] .adm-rangee'), ['e1/p2', 'e1/p1']);
+    const lieu = champ('Dans l’exposition');
+    assert.deepEqual([...lieu.options].map((o) => [o.textContent, o.disabled]), [['Expo e1', false], ['Expo e2', false], ['Expo e3 (pleine)', true]]);
+    lieu.value = 'e2';
+    lieu.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await tour();
+    assert.deepEqual(envois[1], ['/arbre/parcours/p2/deplacer', { position: 0, etat: 'etat-p2', place_depart: 'place-e1', place_arrivee: 'place-e2', depuis: 'e1', vers: 'e2', _token: 'J' }]);
+    assert.equal(window.location.hash, '#e2/p2');
+    assert.equal($('[data-panneau]').hidden, false);
+    assert.equal(champ('Dans l’exposition').value, 'e2');
+    bouton('Annuler').click();
+    await tour();
+    assert.deepEqual(chemins('[data-chemin="e1"] .adm-rangee'), ['e1/p2', 'e1/p1']);
+    assert.equal(window.location.hash, '#e1/p2');
+
+    cle('nom:e1/p1/s1').click();
+    assert.ok(bouton('Avancer') && bouton('Reculer'));
+    const parcours_ = champ('Dans le parcours');
+    parcours_.value = 'e3/a';
+    parcours_.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await tour();
+    assert.ok($('[data-chemin="e3/a/s1"]'));
+    assert.match(dit(), /place 1 sur 1, dans « Parcours a »/);
+});
+
+test('liste changée aux flèches : un seul envoi, quand on la quitte', async () => {
+    const { cle, envois, window, touche, champ } = await page(serveur());
+    cle('nom:-/libre').click();
+    const lieu = champ('Dans l’exposition');
+    assert.equal(lieu.options[0].textContent, 'Aucune');
+    lieu.focus();
+    for (const v of ['e1', 'e2']) { touche(lieu, 'ArrowDown'); lieu.value = v; lieu.dispatchEvent(new window.Event('change', { bubbles: true })); }
+    await tour();
+    assert.equal(envois.length, 0);
+    lieu.dispatchEvent(new window.Event('blur'));
+    await tour();
+    assert.deepEqual(envois.map(([, d]) => [d.depuis, d.vers]), [['', 'e2']]);
+    bouton('Annuler').click();
+    await tour();
+    assert.deepEqual([envois[1][1].depuis, envois[1][1].vers], ['e2', ''], 'revenu dans aucune exposition');
+});
+
+test('déplacement refusé ou en conflit : l’arbre du serveur, et la raison', async () => {
+    const { cle, touche } = await page((a, d, arbre) => ({ ok: false, error: 'L’arbre a changé.', arbre: { ...arbre, expositions: arbre.expositions.toReversed() } }));
+    touche(cle('poignee:e1'), 'ArrowDown');
+    await tour();
+    assert.deepEqual(chemins('.adm-expo[data-chemin]'), ['e3', 'e2', 'e1']);
+    assert.equal(dit(), 'L’arbre a changé.');
+});
+
+test('glisser : place d’après le voisin, exposition pleine refusée avec une phrase, rien sans exposition', async () => {
+    const poses = [];
+    const Sortable = { create: (element, reglages) => { poses.push({ element, ...reglages }); return { destroy() {} }; } };
+    const { $, cle, envois } = await page(serveur(), ARBRE(), '', { Sortable });
+    const de = (dans) => poses.findLast((p) => p.element.dataset.dans === dans);
+    const sur = (dans) => ({ el: de(dans).element, options: de(dans) });
+    const p1 = $('[data-chemin="e1/p1"]');
+    assert.equal(de('e2').group.put(sur('e2'), sur('e1'), p1), true);
+    assert.equal(de('e3').group.put(sur('e3'), sur('e1'), p1), false, 'pleine');
+    assert.equal(de('-').group.put(sur('-'), sur('e1'), p1), false);
+    assert.equal(de('e2').group.put(sur('e2'), sur('e1/p1'), $('[data-chemin="e1/p1/s1"]')), false, 'un jeu ne va pas à la place d’un parcours');
+
+    // Déposé sur l'exposition pleine : rien ne part
+    de('e1').onStart({ item: p1 });
+    assert.ok($('[data-chemin="e3"]').classList.contains('adm-refusee'));
+    document.elementFromPoint = () => $('[data-chemin="e3"] h2');
+    de('e1').onEnd({ item: p1, to: de('e1').element, originalEvent: { clientX: 1, clientY: 1 } });
+    await tour();
+    assert.equal(envois.length, 0);
+    assert.match(dit(), /« Expo e3 » est pleine : 5 parcours au maximum/);
+    assert.equal($('.adm-refusee'), null);
+
+    // Déposé devant p1
+    const p2 = $('[data-chemin="e1/p2"]');
+    document.elementFromPoint = () => null;
+    de('e1').onStart({ item: p2 });
+    de('e1').element.prepend(p2);
+    de('e1').onEnd({ item: p2, to: de('e1').element, originalEvent: {} });
+    await tour();
+    assert.equal(envois[0][1].position, 0);
+    assert.deepEqual(chemins('[data-chemin="e1"] .adm-rangee'), ['e1/p2', 'e1/p1']);
+    assert.ok(cle('poignee:e1/p2'));
+});
+
+test('annuler un nouveau nom : l’ancien revient, vide pour un jeu qui avait celui du catalogue', async () => {
+    const arbre = ARBRE();
+    arbre.expositions[0].parcours[0].etapes[0].titre_saisi = null;
+    const { cle, touche, envois, window } = await page(undefined, arbre);
+    for (const [quoi, ancien] of [['e1/p1', 'Parcours p1'], ['e1/p1/s1', '']]) {
+        cle(`crayon:${quoi}`).click();
+        document.activeElement.value = 'Neuf';
+        touche(document.activeElement, 'Enter');
+        await tour();
+        document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }));
+        await tour();
+        assert.equal(envois.at(-1)[1].nom, ancien);
+        assert.equal(dit(), 'Ancien nom remis');
+    }
+    assert.equal(envois.length, 4);
+});
+
+test('annuler une création : supprimée d’après son bilan ; gardée si quelqu’un s’en sert déjà', async () => {
+    let jeux = [];
+    const { cle, touche, envois } = await page((a, d, arbre) => {
+        if (a.endsWith('/supprimer')) return { ok: true, arbre };
+        arbre.expositions[1].parcours.push(parcours('neuf'));
+        return { ok: true, element: { id: 'neuf' }, arbre };
+    }, ARBRE(), '', { bilan: () => ({ ok: true, bilan: { ...BILAN, jeux, expositions: [] } }) });
+    const creer = async () => {
+        cle('plus:e2').click();
+        document.activeElement.value = 'Neuf';
+        touche(document.activeElement, 'Enter');
+        await tour();
+        bouton('Annuler').click();
+        await tour();
+    };
+    await creer();
+    assert.deepEqual(envois[1], ['/arbre/parcours/neuf/supprimer', { etat: 'etat-bilan', exposition: 'e2', portee: '', confirme: '', _token: 'J' }]);
+    assert.equal(cle('nom:e2/neuf'), undefined);
+    jeux = [{ id: 'x', titre: 'X' }];
+    await creer();
+    assert.equal(envois.length, 3, 'pas de suppression');
+    assert.ok(cle('nom:e2/neuf'));
+    assert.match(dit(), /quelqu’un d’autre/);
+});
+
+test('supprimer : la corbeille ouvre le bilan ; caché aussitôt, envoyé à la fin du délai, sauf « Annuler »', async () => {
+    const bilans = [];
+    const bilan = (a) => { bilans.push(a); return { ok: true, bilan: { ...BILAN, type: 'exposition', parcours_supprimes: [{ id: 'p1', libelle: 'Parcours p1' }],
+        parcours_gardes: [{ id: 'p2', libelle: 'Parcours p2', expositions: [{ id: 'e2', libelle: 'Expo e2' }], expositions_masquees: 1 }],
+        jeux: [{ id: 's1', titre: 'Le quiz' }], ecrans: [{ id: 'o', nom: 'Hall', effet: 'supprime' }] } }; };
+    const { $, cle, envois } = await page((a, d, arbre) => ({ ok: true, arbre: { ...arbre, expositions: arbre.expositions.slice(1) } }), ARBRE(), '', { bilan, delai: 60 });
+    const ouvrir = async () => { cle('corbeille:e1').click(); await tour(); };
+    await ouvrir();
+    assert.deepEqual(bilans, ['/arbre/exposition/e1/bilan']);
+    for (const phrase of [/1 parcours supprimé : « Parcours p1 »/, /1 jeu retiré.*« Le quiz »/, /« Parcours p2 » est gardé : il est aussi dans « Expo e2 » et 1 exposition d’un autre organisateur/, /1 écran du musée supprimé : « Hall »/]) assert.match(clair($('.adm-bilan')), phrase);
+    assert.equal(envois.length, 0);
+    bouton('Supprimer l’exposition').click();
+    await tour();
+    assert.equal($('[data-chemin="e1"]'), null);
+    assert.equal($('[data-panneau]').hidden, true);
+    assert.equal(document.activeElement, cle('nom:e2'));
+    bouton('Annuler').click();
+    await attendre(90);
+    assert.equal(envois.length, 0, 'rien n’est parti');
+    assert.equal(document.activeElement, cle('nom:e1'));
+
+    await ouvrir();
+    bouton('Supprimer l’exposition').click();
+    await attendre(90);
+    assert.deepEqual(envois, [['/arbre/exposition/e1/supprimer', { etat: 'etat-bilan', _token: 'J' }]]);
+    assert.equal(dit(), '');
+    assert.equal($('[data-chemin="e1"]'), null);
+});
+
+test('parcours partagé : retiré d’ici seulement, ou supprimé partout si c’est permis', async () => {
+    const arbre = () => { const a = ARBRE(); a.expositions[1].parcours.push(parcours('p1', [etape('s1', 'Le quiz')], { partage: true })); return a; };
+    let partout_permis = true;
+    const bilan = () => ({ ok: true, bilan: { ...BILAN, type: 'parcours', partage: true, partout_permis, expositions: [{ id: 'e2', libelle: 'Expo e2' }], expositions_masquees: 0 } });
+    for (const [texte, portee, confirme, reste] of [['Retirer de cette exposition seulement', 'exposition', '', true], ['Supprimer partout', 'partout', '1', false]]) {
+        const { $, cle, envois, window } = await page(undefined, arbre(), '', { bilan });
+        cle('corbeille:e1/p1').click();
+        await tour();
+        assert.match(clair($('.adm-bilan')), /aussi dans « Expo e2 »/);
+        bouton(texte).click();
+        await tour();
+        assert.equal($('[data-chemin="e1/p1"]'), null);
+        assert.equal(Boolean($('[data-chemin="e2/p1"]')), reste);
+        window.dispatchEvent(new window.Event('pagehide'));
+        assert.deepEqual(envois, [['/arbre/parcours/p1/supprimer', { etat: 'etat-bilan', exposition: 'e1', portee, confirme, _token: 'J' }]], 'page quittée : envoyé aussitôt');
+    }
+    partout_permis = false;
+    const { cle } = await page(undefined, arbre(), '', { bilan });
+    cle('corbeille:e1/p1').click();
+    await tour();
+    assert.equal(bouton('Supprimer partout'), undefined);
+});
+
+test('une nouvelle action envoie d’abord la suppression en attente ; un refus la fait revenir', async () => {
+    const { $, cle, touche, envois, window } = await page((a, d, arbre) => a.endsWith('/supprimer') ? { ok: false, error: 'L’arbre a changé.', arbre } : { ok: true, element: { id: 'e2' }, arbre }, ARBRE(), '', { bilan: () => ({ ok: true, bilan: { ...BILAN, type: 'etape', parcours: { libelle: 'P', expositions: [], expositions_masquees: 0 } } }) });
+    cle('nom:e1/p1/s1').click();
+    bouton('Supprimer…').click();
+    await tour();
+    bouton('Retirer le jeu').click();
+    await tour();
+    assert.equal($('[data-chemin="e1/p1/s1"]'), null);
+    cle('crayon:e2').click();
+    const champ = document.activeElement;
+    champ.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }));
+    assert.equal($('[data-chemin="e1/p1/s1"]'), null, 'Ctrl+Z dans un champ : celui du navigateur');
+    champ.value = 'Neuf';
+    touche(champ, 'Enter');
+    await tour();
+    assert.deepEqual(envois.map(([a]) => a), ['/arbre/etape/s1/supprimer', '/arbre/exposition/e2/renommer']);
+    assert.ok($('[data-chemin="e1/p1/s1"]'));
+});
+
+test('bilan périmé : relu avant de confirmer', async () => {
+    let lus = 0;
+    const { cle, touche, envois } = await page((a, d, arbre) => ({ ok: true, element: { id: 'e1' }, arbre }), ARBRE(), '', { bilan: () => { lus += 1; return { ok: true, bilan: { ...BILAN, type: 'exposition', parcours_supprimes: [], parcours_gardes: [] } }; } });
+    cle('corbeille:e2').click();
+    await tour();
+    cle('crayon:e1').click();
+    document.activeElement.value = 'Neuf';
+    touche(document.activeElement, 'Enter');
+    await tour();
+    assert.equal(lus, 2);
+    bouton('Supprimer l’exposition').click();
+    await tour();
+    assert.equal(envois.length, 1, 'le renommage seulement : la suppression attend');
 });
 
 test('recherche rapide : tous les mots, sans accents, les titres les plus proches d’abord', async () => {

@@ -97,6 +97,8 @@ final class AdminMuseeTest extends WebTestCase
         $donnees = json_decode((string) $page->filter('[data-musee]')->attr('data-musee'), true, flags: \JSON_THROW_ON_ERROR);
         $this->assertContains('Jeu '.$this->s, array_column($donnees['catalogue'], 'libelle'));
         $this->assertNotSame('', $donnees['jeton']);
+        // Glisser-déposer (#777) : servi par Navinum, sans CDN
+        $this->assertMatchesRegularExpression('#"sortablejs": "/assets/vendor/#', $page->filter('script[type=importmap]')->text(normalizeWhitespace: false));
         // Les adresses modèles mènent à de vraies pages, une fois remplies
         $a = '00000000-0000-0000-0000-00000000000a';
         $b = '00000000-0000-0000-0000-00000000000b';

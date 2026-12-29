@@ -358,6 +358,20 @@ dernières sessions, qui étaient à l'accueil, sont dans Visiteurs › Activit�
 - Adresse d'un élément : `/admin#<exposition>[/<parcours>[/<étape>]]` (`-` : dans aucune exposition) ; elle le déplie et l'ouvre.
 - Écran étroit (moins de 1200 px) : le panneau passe par-dessus, en bas sur un téléphone debout. Au téléphone, seule la première
   exposition est dépliée.
+- **Déplacer (#777)** : par la poignée, à la souris ou au doigt (SortableJS, MIT, par `importmap.php`, chargé sur cette page seulement ; sans lui,
+  le reste marche) ; aux flèches sur la poignée ; dans le panneau, « Monter » / « Descendre » (« Avancer » / « Reculer » pour un jeu) et
+  « Dans l'exposition » / « Dans le parcours » (à la fin de la liste choisie). Au doigt, il faut un appui court sur la poignée : un
+  balayage fait défiler la page. Pendant le geste, une exposition pleine ou qui a déjà le parcours est en rouge (dépôt refusé, avec la raison),
+  une exposition repliée s'ouvre quand on reste dessus, et les expositions qu'on range sont montrées sans leurs parcours. Un parcours dans
+  aucune exposition n'a pas de rang : on peut seulement le ranger dans une exposition.
+- **Supprimer (#777)** : la corbeille (toujours visible sur une exposition et un parcours, sur un jeu quand il est choisi) ouvre le bilan
+  du serveur et la confirmation dans le panneau. Bilan relu si l'arbre a changé entre-temps. Pas de corbeille pour un diffuseur (`supprimable`).
+- **Annuler (#777)** : bouton du message pendant 8 secondes, ou Ctrl+Z hors d'un champ ; la dernière action seulement. Déplacement, nom et
+  création : déjà enregistrés, l'action inverse part au serveur (une création où quelqu'un a déjà ajouté quelque chose est gardée).
+  **Suppression : l'élément est seulement caché**, et envoyée à la fin du délai, à l'action suivante (ouvrir un autre bilan compte), ou en
+  quittant la page (`pagehide`, requête `keepalive`). Refusée ou perdue : l'élément est encore là. Les champs du panneau (dates, présentation,
+  mode) ne s'annulent pas.
+- Messages dans la barre du haut (juste dessous au téléphone), cachés pendant un geste ; ils annoncent la nouvelle place aux lecteurs d'écran.
 - Tests : `AdminMuseeTest`, `musee-admin.test.cjs` (tests de la librairie).
 
 | Route | Paramètres (formulaire, plus `_token` : jeton CSRF `arbre`) |
