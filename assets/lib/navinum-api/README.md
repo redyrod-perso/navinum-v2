@@ -1179,6 +1179,10 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   si votre jeu n'a pas de retour. Refusée entre-temps (partie complète, lancée…), elle rend null et
   `partie.refusEntree()` donne l'erreur, une fois. Étape qui n'est pas accessible : `ETAPE_INACCESSIBLE`, sans changer de
   page.
+- **Partie en réserve** (0.117.0, #786) : `partie.mettreEnReserve()` met de côté la partie en cours (une mission jouée seul, par exemple)
+  pendant que le joueur en choisit une autre. Les écrans communs montrent le choix, `etat.enReserve` est vrai, et la partie continue sur le
+  serveur (page rechargée : `reprendre()` y revient). Elle n'est quittée qu'une fois le joueur entré ailleurs : création refusée, code faux ou
+  groupe complet ne la font pas perdre. `partie.mettreEnReserve(false)` : le joueur y revient. Sans effet hors d'une partie.
 - `rejoindre(nom, joueur)` reste le chemin des groupes **publics** désignés par leur nom (borne, classe au musée).
 - **Un seul onglet par jeu et par joueur** (0.76.0, #506) : la page qui entre dans une partie prend un verrou du
   navigateur (Web Locks, `navigator.locks`, nom `navinum:partie:<interactif>:<visiteur>`) et le garde jusqu'à sa

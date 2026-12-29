@@ -220,6 +220,25 @@ en silence. Le bouton « Nouvelle partie » de la présentation du jeu sur le po
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
 
+**Quitter une partie en cours pour une autre** (#786, librairie 0.117.0) : `creer()` et `rejoindreParCode()` quittent d'abord la partie en cours, même si
+l'entrée échoue ensuite. Pour proposer « Jouer à plusieurs » à un joueur au milieu d'une mission jouée seul sans la lui faire perdre, le jeu la met en
+réserve, puis affiche l'entrée commune, qui montre le choix comme sans partie :
+
+```js
+partie.mettreEnReserve();
+const entree = api.multijoueur.entree(partie, {
+    seulChoisi: () => {
+        partie.mettreEnReserve(false);
+        if (partie.etat().etape === 'en_cours') reprendreLaMission();   // rien n'a été quitté
+        else commencer();                                              // entré ailleurs, puis ressorti
+    },
+});
+entree.afficher(element);
+```
+
+La partie n'est quittée qu'une fois le joueur entré dans une autre ; page rechargée avant cela, `partie.reprendre()` y revient. `etat.enReserve` le dit.
+Exemple : WorldTrip (`src/groupe.js`, `afficherEntree()`).
+
 **Le même jeu dans plusieurs étapes** (#591, librairie 0.86.0) : une partie se joue avec la configuration de **son** étape,
 celle de l'hôte. Un joueur qui arrive d'une autre étape (code, lien, invitation, retour) est conduit par la
 librairie dans l'étape de la partie : la page change **une fois**, puis l'entrée se termine seule. Pour le jeu :

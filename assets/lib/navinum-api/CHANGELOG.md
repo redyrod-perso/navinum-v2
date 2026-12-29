@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.117.0] - 2026-12-29
+
+### Added
+- `partie.mettreEnReserve(oui = true)` et `etat.enReserve` (#786) : la partie en cours est mise de côté pendant que le joueur en choisit une autre
+  sur les écrans communs, qui montrent le choix comme sans partie. Elle continue sur le serveur, page rechargée comprise, et n'est quittée qu'une
+  fois le joueur entré dans une autre : création refusée, code faux ou groupe complet ne la font pas perdre.
+- `entree.versPortail()` ne quitte pas une partie en réserve.
+
 ## [0.116.2] - 2026-12-29
 
 ### Changed

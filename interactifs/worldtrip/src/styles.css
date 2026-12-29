@@ -57,6 +57,11 @@
 .wt-chargement__nouvelle { min-height: 44px; }
 .wt-chargement__pied > :disabled:not([aria-busy="true"]) { opacity: 0.5; cursor: default; }
 
+/* « Nouvelle partie » (#786) : un grand bouton par choix, avec ce qu'il fait */
+.wt-nouvelle__choix { width: 100%; box-sizing: border-box; padding: var(--nv-esp-3); flex-direction: column; align-items: flex-start; gap: var(--nv-esp-1); text-align: start; }
+.wt-nouvelle__choix + .wt-nouvelle__choix { margin-top: var(--nv-esp-2); }
+.wt-nouvelle__choix > span { font-weight: normal; line-height: 1.4; }
+
 /* Niveau de difficulté (#574) : une carte par niveau, ou une ligne quand il n'y a rien à choisir */
 .wt-niveaux { margin-top: var(--nv-esp-3); display: grid; gap: var(--nv-esp-2); }
 .wt-niveaux[hidden] { display: none; }
@@ -1300,6 +1305,10 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-panneau__titre { font-size: 1.0625rem; }
     .wt-panneau__corps { padding: var(--nv-esp-2) var(--nv-esp-3) max(var(--nv-esp-3), env(safe-area-inset-bottom)); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
+    .wt-panneau.wt-panneau--nouvelle { width: min(30rem, 76vw); }
+    .wt-nouvelle__choix { padding-block: var(--nv-esp-2); }
+    .wt-nouvelle__choix > span { line-height: 1.3; }
+    .wt-panneau--nouvelle .wt-panneau__actions { margin-top: var(--nv-esp-2); }
     /* Étape : volet plus large sur deux colonnes, les textes à gauche, les réponses à droite, visibles sans défiler ; chacune défile */
     .wt-panneau.wt-panneau--etape:not(.wt-panneau--grand) { width: min(40rem, 76vw); }
     .wt-panneau--etape > .wt-panneau__corps { flex: 1; display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr; gap: var(--nv-esp-3); overflow: hidden; }

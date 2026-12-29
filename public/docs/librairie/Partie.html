@@ -6196,6 +6196,197 @@ qui vaut, et <code>etat.score</code> peut redescendre.</p>
     
 
     
+    <h4 class="name" id="mettreEnReserve"><span class="type-signature"></span>mettreEnReserve<span class="signature">(oui<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Met de côté la partie en cours pendant que le joueur en choisit une autre (0.117.0), par exemple une mission jouée seul
+quand il demande à jouer à plusieurs. Elle continue sur le serveur, page rechargée comprise (<a href="Partie.html#reprendre"><code>Partie#reprendre</code></a>) ;
+les écrans communs (<code>Entree</code>) montrent le choix comme sans partie. Elle n'est quittée qu'une fois le joueur entré
+dans une autre : une création refusée, un code faux ou un groupe complet ne la font pas perdre.
+Sans effet hors d'une partie. <code>etat.enReserve</code> le dit.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>oui</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    true
+                
+                </td>
+            
+
+            <td class="description last"><p>false : le joueur y revient</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Une partie est-elle en réserve ?</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">boolean</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>partie.mettreEnReserve();
+const entree = api.multijoueur.entree(partie, {
+    seulChoisi: () => {
+        partie.mettreEnReserve(false);
+        if (partie.etat().etape === 'en_cours') reprendreLaMission();
+        else commencer(); // entré dans une autre partie, puis ressorti : la mission est perdue
+    },
+});
+entree.afficher(element);</code></pre>
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="nouvelleDemandee"><span class="type-signature"></span>nouvelleDemandee<span class="signature">()</span><span class="type-signature"></span></h4>
     
 

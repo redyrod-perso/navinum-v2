@@ -3257,7 +3257,7 @@ portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché d
 - **Écrite** avec chaque sauvegarde, toutes les 15 s au plus si le joueur a bougé d'un mètre, et quand la page est cachée ou quittée
   (`api.memoire.ecrire(etat, { keepalive: true })`, librairie 0.110.0). Sans joueur : dans l'attente de l'onglet.
 - **À l'entrée** (0.116.0) : « Continuer », puis « Nouvelle partie », dès qu'il reste quelque chose de la ville (`villeCommencee()` : visite, objet,
-  monument, mission ou position) ; sinon « Entrer ». « Nouvelle partie » demande confirmation, efface la ville comme « Recommencer cette ville »
+  monument, mission ou position) ; sinon « Entrer ». « Nouvelle partie » propose seul ou à plusieurs (#786, plus bas) ; seul, elle demande confirmation, efface la ville comme « Recommencer cette ville »
   (XP et médailles gardées), puis y entre. L'ancien « Repartir du début » ne remettait que la position : les objets restaient au carnet. Au retour d'une connexion demandée par le jeu, rien n'est demandé
   (`connexion: true` dans l'attente de l'onglet, ou dans la mémoire d'un invité).
 - **Replacé** : ni tour de drone, ni titre, ni présentation ; « Te revoilà : Porte Cailhau » (lieu nommé le plus proche), puis Lou redit l'objectif.
@@ -4167,3 +4167,24 @@ Le calcul seul, avec 42 mobiles serrés autour du joueur : 0,02 ms par image, 0,
 1. Aucun trajet (`vie.trajets`, `vie.circuits`) ne bouche un passage étroit : à côté de chaque passant ou attelage, il reste 70 cm libres, d'un côté au moins.
 2. Aucun ne passe sur le départ, la sortie, un emplacement, un personnage, un objet ou un arrêt.
 3. `npm test` le vérifie pour toute ville nouvelle, sans rien régler, avec ses missions jouées à pied dans la foule, en mouvement et immobile.
+
+## « Nouvelle partie », seul ou à plusieurs (#786)
+
+Sur l'écran d'entrée d'une ville commencée, « Nouvelle partie » ouvre un choix (`src/ecrans/nouvelle-partie.js`), dans toutes les villes :
+
+| Choix | Effet |
+|---|---|
+| **Jouer seul** | Comme avant : confirmation, ville effacée, on recommence |
+| **Jouer à plusieurs** | Écrans communs (créer, rejoindre avec un code, salle d'attente) ; rien n'est effacé |
+| **Annuler**, croix, Échap | Retour à l'écran d'entrée |
+
+- **Sans joueur, sur une borne ou un appareil partagé** (`plusieursPossible()`) : pas de choix, directement la confirmation.
+- **Mission en cours** : son titre est dans le choix. Sa partie attend, en réserve (`partie.mettreEnReserve()`, librairie 0.117.0), tant que le joueur n'est
+  pas entré dans une autre. « Jouer seul », page rechargée, code faux, partie complète ou réseau coupé : il retrouve la même étape.
+- **Une fois la partie créée ou rejointe**, celle de la mission est quittée : ressorti de la salle d'attente, le joueur reprend la mission au début. Missions
+  réussies, objets et monuments restent.
+- **Niveau** : l'hôte le choisit de nouveau, comme dans toute partie à plusieurs.
+- **Décor préparé derrière l'écran de chargement** (`quitterLeChargement()`) : arrêté et libéré, qu'il soit prêt ou non ; la ville suivante attend que ce soit fait.
+- Un lien d'invitation (`?nvgroupe=`) qui avait ouvert la page n'est pas relu depuis ce choix.
+
+Tests : `tests/nouvelle-partie.test.js`, et `tests/ouvertes.test.cjs` de la librairie. Manifeste **0.138.0**. Jeu de données et ressources : rien.

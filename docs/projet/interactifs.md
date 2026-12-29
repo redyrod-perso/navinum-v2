@@ -1924,6 +1924,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Retours de La Rochelle (#783)** : « Mission réussie » sur deux colonnes dès que l'écran est couché, seule la suite défile ; la bulle de Lou se ferme quand le
   joueur marche ; un but en vue devant lui est « devant nous » ; à une collecte, la consigne renvoie au carnet si l'objet y est peut-être déjà ; dans une
   étape, le personnage parle dans une bulle claire avec son visage. Tests : `tests/bulle-claire.test.js`. Manifeste 0.136.0. **Socle : rien.**
+- **« Nouvelle partie », seul ou à plusieurs (#786)** : à l'entrée d'une ville commencée, « Jouer à plusieurs » ouvre les écrans communs sans rien effacer.
+  Une mission en cours attend tant qu'aucune partie n'est créée ou rejointe. Pas de choix sans joueur, sur une borne ou un appareil partagé. Tests :
+  `tests/nouvelle-partie.test.js`. Manifeste 0.138.0. **Librairie 0.117.0** : `partie.mettreEnReserve()` (kit, « Quitter une partie en cours pour une autre »).
 - **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
   mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
   ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**

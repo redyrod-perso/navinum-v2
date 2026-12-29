@@ -807,7 +807,10 @@ export async function creerMonde(canvas, {
     await dessinerParLots();
 
     // Ce qui dépend du niveau de difficulté est posé une fois le niveau choisi (#574)
-    const { points, ramasses, fermes: fermesDeDepart, vehicule: ferry } = await choisi;
+    const { points, ramasses, fermes: fermesDeDepart, vehicule: ferry } = await choisi.catch((e) => {
+        engine.dispose(); // écran de chargement quitté (#786), ou niveau en erreur : personne ne recevra ce monde
+        throw e;
+    });
     const pnjs = pnjsDe(points);
     const voyageurs = voyageursDe(ferry);
     // Objets à ramasser : une copie de la forme (un nœud de outils/blender/objets.py, avec un maillage enfant par

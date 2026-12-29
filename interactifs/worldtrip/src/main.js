@@ -56,6 +56,7 @@ import { ouvrirFin, texteNiveau } from './ecrans/fin.js';
 import { ouvrirPhoto } from './ecrans/photo.js';
 import { ouvrirSequence } from './ecrans/sequence.js';
 import { ouvrirMenu } from './ecrans/menu.js';
+import { ouvrirNouvellePartie } from './ecrans/nouvelle-partie.js';
 import { ouvrirRecommencer } from './ecrans/recommencer.js';
 import { chargerImage } from './affichage/images.js';
 import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
@@ -122,7 +123,7 @@ import {
     allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, remplacerVoyage, retrouverJoueur, voyageEnAttente,
 } from './joueur.js';
 import {
-    commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin, signalerTrouvaille,
+    commencerMission, demanderIndice, epreuveFinie, partieEnCours, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin, signalerTrouvaille,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
@@ -551,7 +552,14 @@ const branchements = {
     tenue: () => maTenueDePhoto(),
     /** Apparence 3D de l'avatar d'un coéquipier (#519), ou null. */
     apparence: (reglages) => apparenceDe(reglages),
-    seul: () => chargerDestination(),
+    seul: () => {
+        // Entré dans une partie à plusieurs, puis ressorti (#786) : celle de la mission n'existe plus
+        if (jeu.missions.enCours && !partieEnCours()) {
+            interrompreMission();
+            sauver();
+        }
+        chargerDestination();
+    },
     niveau: () => majNiveau(),
     niveaux: () => [...jeu.niveaux.voyages.keys()],
     // Un voyage que le niveau ne change pas n'a rien à ouvrir : rien à écrire
@@ -567,8 +575,7 @@ const branchements = {
         // de l'équipe qui compte. Reprise en pleine mission : l'état de la partie, reçu pendant l'entrée, a déjà mis
         // la mission de l'équipe en cours, elle n'est pas interrompue
         if (jeu.missions.enCours && jeu.missions.enCours.id !== missionDeLEquipe()?.mission.id) {
-            jeu.interrompue = missionsDuVoyage(jeu.complet).find((m) => m.id === jeu.missions.enCours.id)?.titre ?? null;
-            jeu.missions = { ...jeu.missions, enCours: null };
+            interrompreMission();
         }
         jeu.destination = rang;
         chargerDestination();
@@ -686,6 +693,15 @@ const branchements = {
         ouvrirMessage('Voyage à plusieurs', message, { surFermer: apresPanneau });
     },
 };
+
+/** Titre de la mission en cours, à n'importe quel niveau, ou null. */
+const titreEnCours = () => missionsDuVoyage(jeu.complet).find((m) => m.id === jeu.missions.enCours?.id)?.titre ?? null;
+
+/** La mission en cours n'a plus de partie : à reprendre au début, dit à l'arrivée dans la ville. */
+function interrompreMission() {
+    jeu.interrompue = titreEnCours();
+    jeu.missions = { ...jeu.missions, enCours: null };
+}
 
 /** Un joueur du groupe est parti vers la destination `rang` : tout le monde le suit (panneau ouvert refermé). */
 function suivreLeGroupe(rang) {
@@ -874,11 +890,14 @@ async function contenuAuNiveau(choix, exploration) {
  */
 async function chargerDestination() {
     let chargement = null;
+    let choix = null;
     try {
         const destination = ici();
         chargement = ecranChargement(destination, { choisir: choisirNiveau, entrer: entrerAuNiveau, nouvellePartie, revoir: () => montrerTutoriel(jeu.choix, destination) });
-        const choix = { ecran: chargement, fige: false, entre: false, annonce: null, fixer: null, ouvrir: null, destination: null };
-        choix.attente = new Promise((fixer) => { choix.fixer = fixer; });
+        choix = { ecran: chargement, fige: false, entre: false, annonce: null, fixer: null, ouvrir: null, destination: null, monde: null, quitte: false };
+        choix.attente = new Promise((fixer, quitter) => Object.assign(choix, { fixer, quitter }));
+        choix.attente.catch(() => {});
+        choix.fini = new Promise((finir) => { choix.finir = finir; });
         jeu.choix = choix;
         majNiveau();
         app.replaceChildren(chargement.racine);
@@ -928,7 +947,7 @@ async function chargerDestination() {
             points: jeu.complet[jeu.destination].points,
             vehicules: [...jeu.niveaux.voyages].map(([niveau, voyage]) => lireVehicule(voyage[jeu.destination].plan, { niveau })).filter(Boolean),
             contenu: () => contenuAuNiveau(choix, exploration),
-            presse: () => choix.entre,
+            presse: () => choix.entre || choix.quitte,
             // Ressources lourdes hors du build (#485) : modèles et terrains des grandes scènes (#487)
             ressource: (chemin) => api.ressources.url(chemin),
             compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
@@ -942,6 +961,12 @@ async function chargerDestination() {
             onIps: (ips, cran) => { if (exploration.ips) exploration.ips.textContent = `${ips.toFixed(0)} i/s · ${cran.nom}${cran.lointain ? ' · détail au loin' : ''}`; },
             onImage: miseAJourInterface,
         });
+        if (choix.quitte) {
+            monde.arreter();
+            monde.liberer();
+            return;
+        }
+        choix.monde = monde;
         // Déjà « Entrer » (niveau choisi) : on entre ; sinon au clic
         if (choix.entre) await ouvrirLaVille(exploration, monde);
         else {
@@ -949,11 +974,25 @@ async function chargerDestination() {
             chargement.pret();
         }
     } catch (e) {
+        if (choix?.quitte) return;
         const message = e?.code ? erreurs.decrire(e).message : 'La destination n’a pas pu être chargée. Recharge la page.';
         console.error(e);
         if (chargement) chargement.erreur(message);
         else app.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur', role: 'alert' }, message));
+    } finally {
+        choix?.finir();
     }
+}
+
+/** Écran de chargement quitté sans entrer (#786) : la ville préparée derrière s'arrête ; la suivante attend que sa mémoire soit rendue. */
+function quitterLeChargement() {
+    const { choix } = jeu;
+    const { monde } = choix;
+    choix.quitte = true;
+    choix.quitter(new Error('Écran de chargement quitté'));
+    monde?.arreter();
+    jeu.arret = monde ? api.boutons.image().then(() => monde.liberer()) : choix.fini;
+    jeu.choix = null;
 }
 
 /** Où en sont les coéquipiers, sur l'écran de chargement (à plusieurs, #581) ; rien une fois entré. */
@@ -2970,15 +3009,17 @@ function changerDeNiveau(id) {
 }
 
 /**
- * Entré dans une salle d'attente depuis le panneau de fin (#503) : la scène s'arrête, les écrans communs prennent la page.
- * Le niveau est à choisir de nouveau (par l'hôte) ; « Jouer seul » y ramène dans le voyage.
+ * Entré dans une salle d'attente depuis le panneau de fin (#503), ou « Jouer à plusieurs » de l'écran d'entrée (#786) : la scène s'arrête, les
+ * écrans communs prennent la page. Le niveau est à choisir de nouveau (par l'hôte) ; « Jouer seul » y ramène dans le voyage.
  */
 function entrerEnSalle() {
+    const depuisLeJeu = !jeu.monde;
     fermerPanneau();
-    quitterLaScene();
+    if (depuisLeJeu) quitterLeChargement();
+    else quitterLaScene();
     jeu.repriseSeul = jeu.destination;
     Object.assign(jeu, { choix: null, choixHote: null, niveauFixe: false });
-    afficherEntree();
+    afficherEntree({ depuisLeJeu });
 }
 
 /** Ce qui empêche d'accepter une mission, ou null. */
@@ -3402,8 +3443,26 @@ function recommencerVille() {
     });
 }
 
-/** « Nouvelle partie » de l'écran d'entrée : la ville est effacée comme depuis le menu, puis on y entre aussitôt. */
+/** Le joueur peut-il jouer à plusieurs ? Connecté, et pas sur une borne ni un appareil partagé. */
+const plusieursPossible = () => jeu.garde && !etatLocal.config.modeBorne && !appareilPartage();
+
+/** « Nouvelle partie » de l'écran d'entrée : seul ou à plusieurs (#786), si le joueur a le choix. */
 function nouvellePartie() {
+    if (!plusieursPossible()) {
+        recommencerSeul();
+        return;
+    }
+    const { choix } = jeu;
+    const encore = (action) => () => { if (jeu.choix === choix) action(); };
+    ouvrirNouvellePartie({
+        mission: titreEnCours(),
+        seul: encore(recommencerSeul),
+        plusieurs: encore(() => { if (plusieursPossible()) entrerEnSalle(); }),
+    });
+}
+
+/** Seul : la ville est effacée comme depuis le menu, puis on y entre aussitôt. */
+function recommencerSeul() {
     const { choix } = jeu;
     demanderARecommencer((fait) => {
         if (!fait || jeu.choix !== choix) return;
