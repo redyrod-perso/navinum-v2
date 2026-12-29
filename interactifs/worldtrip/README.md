@@ -423,7 +423,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   n'est pas dit : « l'objet reste à trouver »), sinon le lieu de l'étape en cours (repère de mission), sinon le PNJ de
   la prochaine mission conseillée, sinon le plus proche des objets pas encore trouvés et des points d'intérêt pas encore
   vus (venus à portée, le temps de la visite de la destination). Lou marche devant, attend le joueur resté à plus de
-  6 m (« Par ici ! », signe), ne repart que quand il est revenu à 4 m et ne redit pas une parole d'attente avant 20 s (#673 : son geste suffit), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
+  6 m (« Par ici ! », signe), ne repart que quand il est revenu à 4 m et ne redit pas une parole d'attente avant 45 s (`CADENCE_GUIDE`, #673 : son geste suffit), fait signe à l'arrivée ; le guide finit quand le joueur arrive à portée. Le joueur garde
   toujours la main (il n'est jamais déplacé). Plus rien : « On a tout vu ici ! ». La distance est dans
   la ligne « À faire ». Sans joueur connecté (pas de mission), il guide l'exploration.
 - **Commandes** : bouton « Lou » (sa tête et son nom) en tête des boutons du HUD ; au clavier, **C**. Un
@@ -4188,3 +4188,18 @@ Sur l'écran d'entrée d'une ville commencée, « Nouvelle partie » ouvre un ch
 - Un lien d'invitation (`?nvgroupe=`) qui avait ouvert la page n'est pas relu depuis ce choix.
 
 Tests : `tests/nouvelle-partie.test.js`, et `tests/ouvertes.test.cjs` de la librairie. Manifeste **0.138.0**. Jeu de données et ressources : rien.
+
+## Trajets témoins : changer Lou ou le guidage sans régression (#792)
+
+`tests/temoins-<ville>.test.js` rejoue les trajets de chaque ville, aux deux niveaux, seul et à plusieurs (40 s par trajet), avec Lou qui guide et des
+écarts volontaires du joueur : mauvais sens, par le travers, arrêt, caméra tournée, demi-tour, but qui change, marche. Chaque seconde : prochain point, mètres,
+angle de la flèche, côté, chevron, mode et place de Lou, phrases. Le relevé doit rester identique à `tests/fixtures/temoins-<ville>.json`.
+
+- **Un test échoue** : le chemin, un côté ou une phrase a changé. Changement non voulu : le corriger. Voulu : `TEMOINS=ecrire node --test tests/temoins*.test.js`,
+  puis relire la différence du fichier et la montrer dans la PR.
+- **Une ville nouvelle** : ajouter son fichier `tests/temoins-<ville>.test.js` (trois lignes, comme les autres) et écrire son relevé. Un terrain régénéré : l'écrire de nouveau.
+- **Ignorés sans les terrains** (hors Git), donc en CI : à lancer sur un poste qui les a, à jour. `tests/cotes-limites.test.js` (45°, 110°, 135°, tout près du but, sans
+  chemin, en véhicule) tourne partout.
+- **Limites** : ce qui relie les décisions dans `src/main.js` et la caméra sont refaits en plus simple dans `tests/aide-temoins.js`, sans passants ni panneaux.
+- ⚠️ Le relevé décrit le jeu tel qu'il est, défaut compris : à côté du joueur, Lou peut montrer une étape de son ancien chemin, déjà passée (`montrerLeCote()`), pendant
+  que la flèche montre la suite. Correction à décider dans #792.
