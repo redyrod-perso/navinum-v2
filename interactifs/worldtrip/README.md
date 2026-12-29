@@ -3171,18 +3171,18 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 6. Chaque endroit d'une mission et chaque monument s'atteint **à pied** depuis le précédent, à moins de `GRAND_DETOUR` (360 m) de la ligne droite :
    boussole, chevrons et Lou suivent ce chemin (#779). `tests/guidage-villes.test.js` marche tous les trajets de la ville, à tous les niveaux, et nomme
    celui qui n'a pas de chemin.
-6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
+7. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
-7. Un personnage ne dit pas « mon », « ma » ou « mes » pour un lieu qui n'est pas à lui : « Regarde le port », pas « mon port » (#783).
-8. Étape de collecte : la réplique et la question du personnage conviennent aussi quand l'objet est déjà dans le carnet (« Tu as trouvé le récit ? »).
+8. Un personnage ne dit pas « mon », « ma » ou « mes » pour un lieu qui n'est pas à lui : « Regarde le port », pas « mon port » (#783).
+9. Étape de collecte : la réplique et la question du personnage conviennent aussi quand l'objet est déjà dans le carnet (« Tu as trouvé le récit ? »).
    La consigne, elle, change toute seule (`consigneDeLEtape()`).
-7. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
+10. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
    (#712). Ne pas écrire « reviens me voir » si la suite se passe ici. `npm test` vérifie qu'aucune mission ne fait toucher deux fois de suite
    le même personnage ou objet sans avoir à bouger.
-8. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
+11. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
    personnage lisibles à la suite (« Va voir Armand, pilote du port »), et `sobre` pour une mission grave.
-9. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
+12. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
 ### Lou sait ce qui est fait (#708)
