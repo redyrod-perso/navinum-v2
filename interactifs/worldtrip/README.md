@@ -4107,4 +4107,4 @@ partagé (`suivre: true`) ; les autres n'ont rien à régler. Ni choix des group
   proposer une mission, répondre à une étape, prendre un objet, le véhicule, le départ, le voyage rapide, « Aller près de », les lieux de la bulle de Lou.
 - **Jamais bloqué** : lead parti, ou sans position reçue depuis 10 s (téléphone en veille), le joueur retrouve le joystick et tout le jeu normal. Le nouveau
   leader de la partie prend la suite ; le lead revenu, on le suit de nouveau. Lead à bord sans lui, ou pas encore dans la ville : il marche librement.
-- **Tests** : `tests/suite.test.js`. Manifeste **0.135.0**. Jeu de données, ressources, socle et librairie : rien.
+- **Tests** : `tests/suite.test.js`. Manifeste **0.135.1**. Jeu de données, ressources, socle et librairie : rien.

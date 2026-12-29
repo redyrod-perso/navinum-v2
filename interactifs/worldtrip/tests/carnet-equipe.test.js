@@ -102,6 +102,8 @@ test('bonus : dans les XP du voyage et la mémoire ; sans lui, le suivi ne chang
     const s = bonusGagne(bonusGagne({ reussies: [{ id: 'm', i: 0, e: [], x: 60 }], enCours: null }, 5), 5);
     assert.equal(xpDuVoyage(s), 70);
     assert.equal(xpDuVoyage(lireSuivi(suiviAEcrire(s), voyage)), 70);
-    assert.equal(reunirSuivis(s, { reussies: [], bonus: 5 }).bonus, 15);
+    // Même voyage des deux côtés (invité revenu de sa connexion) : le bonus n'est pas compté deux fois
+    assert.equal(reunirSuivis(s, structuredClone(s)).bonus, 10);
+    assert.equal(reunirSuivis({ reussies: [] }, { reussies: [], bonus: 5 }).bonus, 5);
     for (const bonus of [undefined, 0, -5, 'x', 1e9]) assert.equal('bonus' in lireSuivi({ reussies: [], bonus }, voyage), false);
 });

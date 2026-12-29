@@ -468,7 +468,8 @@ export function reunirSuivis(joueur, visite) {
     const [a, b] = [objet(joueur), objet(visite)];
     const siennes = liste(a.reussies);
     const connues = new Set([...siennes, a.enCours].map((m) => objet(m).id));
-    const bonus = [a.bonus, b.bonus].reduce((n, v) => n + (Number.isInteger(v) ? v : 0), 0);
+    // Souvent le même voyage des deux côtés (invité revenu de sa connexion) : le plus grand, jamais la somme
+    const bonus = Math.max(...[a.bonus, b.bonus].map((v) => (Number.isInteger(v) ? v : 0)));
     return { reussies: [...siennes, ...liste(b.reussies).filter((r) => !connues.has(objet(r).id))], enCours: a.enCours ?? null, ...avecBonus(bonus) };
 }
 
