@@ -176,6 +176,12 @@ class Parcours
         return $this;
     }
 
+    /** Sans jeu, il n'est pas proposé aux visiteurs (#775). */
+    public function aDesJeux(): bool
+    {
+        return !$this->parcoursInteractifs->isEmpty();
+    }
+
     /**
      * Interactifs du parcours, triés par ordre, avec leur configuration.
      *

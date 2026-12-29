@@ -29,7 +29,8 @@ use Symfony\Component\Uid\Uuid;
  * - `liste` : liste filtrée sur l'organisateur (rien d'un autre) ;
  * - `creation` : formulaire de création, qui ne rattache rien à un autre organisateur ;
  * - `commun` : ouvert à tout compte de l'admin, sans ressource propre à un organisateur (tableau de bord, médiathèque
- *   commune, voir docs/projet/admin.md).
+ *   commune, voir docs/projet/admin.md) ;
+ * - `arbre` : actions de l'arbre du musée (#774), en JSON avec l'état connu : vérifiées par ArbreDuMuseeTest.
  *
  * Une route admin ajoutée sans règle fait échouer testChaqueRouteAdminASaRegle(). Les requêtes POST portent un jeton
  * CSRF valide : c'est le périmètre qui refuse, pas le jeton.
@@ -40,6 +41,17 @@ final class AdminCloisonnementTest extends WebTestCase
 
     private const REGLES = [
         'admin_dashboard' => 'commun',
+        'admin_activite' => 'admin',
+        'admin_aller' => 'commun',
+        'admin_arbre_lire' => 'arbre',
+        'admin_arbre_creer_exposition' => 'arbre',
+        'admin_arbre_creer_parcours' => 'arbre',
+        'admin_arbre_creer_etape' => 'arbre',
+        'admin_arbre_modifier' => 'arbre',
+        'admin_arbre_renommer' => 'arbre',
+        'admin_arbre_deplacer' => 'arbre',
+        'admin_arbre_bilan' => 'arbre',
+        'admin_arbre_supprimer' => 'arbre',
         'admin_exposition_index' => 'liste',
         'admin_exposition_new' => 'creation',
         'admin_exposition_edit' => 'ressource',
@@ -196,11 +208,11 @@ final class AdminCloisonnementTest extends WebTestCase
         $routes = self::routesAdmin();
         $sansRegle = array_diff(array_keys($routes), array_keys(self::REGLES));
         $this->assertSame([], array_values($sansRegle), 'Route(s) de l\'admin sans règle de cloisonnement : l\'ajouter à '
-            .'AdminCloisonnementTest::REGLES (admin, ressource, liste, creation ou commun), avec son jeton CSRF dans JETONS '
+            .'AdminCloisonnementTest::REGLES (admin, ressource, liste, creation, commun ou arbre), avec son jeton CSRF dans JETONS '
             .'si elle accepte POST, puis vérifier que le test la couvre.');
         $this->assertSame([], array_values(array_diff(array_keys(self::REGLES), array_keys($routes))), 'Règle d\'une route qui n\'existe plus : la retirer de REGLES.');
         foreach ($routes as $nom => $route) {
-            if (['POST'] === $route->getMethods() && 'ressource' !== self::REGLES[$nom] && !isset(self::JETONS[$nom]) && !str_ends_with($nom, '_delete')) {
+            if (['POST'] === $route->getMethods() && !\in_array(self::REGLES[$nom], ['ressource', 'arbre'], true) && !isset(self::JETONS[$nom]) && !str_ends_with($nom, '_delete')) {
                 $this->fail("$nom n'accepte que POST : déclarer son jeton CSRF dans AdminCloisonnementTest::JETONS.");
             }
         }
@@ -379,14 +391,14 @@ final class AdminCloisonnementTest extends WebTestCase
         $this->assertResponseIsSuccessful('identifiant invalide : filtre ignoré');
     }
 
-    /** Tableau de bord : ouvert à l'organisateur, sans les chiffres réservés à l'admin (visiteurs, visites). */
+    /** Accueil : ouvert à l'organisateur, sans les sections réservées à l'admin. */
     public function testTableauDeBordDeLOrganisateur(): void
     {
         $this->login($this->client, User::ROLE_ORGANISATEUR, $this->organisateur('Org'));
         $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
         $page = (string) $this->client->getResponse()->getContent();
-        foreach (['/admin/visiteurs', '/admin/interactifs', '/admin/comptes', '/admin/sante', '/admin/organisateurs', '/admin/rfid'] as $lien) {
+        foreach (['/admin/visiteurs', '/admin/interactifs', '/admin/comptes', '/admin/sante', '/admin/organisateurs', '/admin/rfid', '/admin/activite'] as $lien) {
             $this->assertStringNotContainsString('href="'.$lien.'"', $page, "lien vers $lien réservé à l'admin");
         }
         $this->assertStringContainsString('href="/admin/expositions"', $page);

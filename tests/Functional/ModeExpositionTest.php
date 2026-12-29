@@ -3,6 +3,8 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
+use App\Entity\Interactif;
+use App\Entity\Parcours;
 use App\Entity\ReglagesPortail;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\DBAL\Schema\Schema;
@@ -31,7 +33,12 @@ final class ModeExpositionTest extends WebTestCase
     protected function tearDown(): void
     {
         $this->em()->clear();
-        $this->em()->createQuery('DELETE FROM '.Exposition::class.' e WHERE e.libelle LIKE :s')->execute(['s' => '%'.$this->s]);
+        foreach ([Parcours::class, Exposition::class, Interactif::class] as $classe) {
+            foreach ($this->em()->getRepository($classe)->createQueryBuilder('x')->where('x.libelle LIKE :s')->setParameter('s', '%'.$this->s)->getQuery()->getResult() as $entite) {
+                $this->em()->remove($entite);
+            }
+            $this->em()->flush();
+        }
         $this->em()->createQuery('DELETE FROM '.ReglagesPortail::class)->execute();
         parent::tearDown();
     }
@@ -52,6 +59,11 @@ final class ModeExpositionTest extends WebTestCase
     {
         $e = (new Exposition())->setLibelle("$nom {$this->s}")->setMode($mode);
         $this->em()->persist($e);
+        $jeu = (new Interactif())->setLibelle("$nom jeu {$this->s}");
+        $parcours = (new Parcours())->setLibelle("$nom parcours {$this->s}")->addExposition($e);
+        $parcours->addInteractif($jeu); // sans jeu, elle n'aurait pas de page (#775)
+        $this->em()->persist($jeu);
+        $this->em()->persist($parcours);
         $this->em()->flush();
 
         return $e;

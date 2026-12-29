@@ -1,0 +1,45 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Le musée{% endblock %}
+{# Expositions, parcours et jeux dans un seul arbre (#776), dessiné par assets/admin/musee.js d'après GET /admin/arbre.
+   Variables : catalogue, alertes. Sans script : les listes et les pages complètes. #}
+{% set A = '00000000-0000-0000-0000-00000000000a' %}
+{% set B = '00000000-0000-0000-0000-00000000000b' %}
+{# Adresses modèles : A est remplacé par l'exposition ou le parcours, B par le jeu placé (portail : leurs adresses lisibles) #}
+{% set adresses = {
+    arbre: path('admin_arbre_lire'),
+    exposition: path('admin_exposition_edit', {id: A}),
+    expositionScene: path('admin_exposition_scene', {id: A}),
+    parcours: path('admin_parcours_show', {id: A}),
+    parcoursFiche: path('admin_parcours_edit', {id: A}),
+    planche: path('admin_parcours_qr_planche', {id: A}),
+    reglages: path('admin_parcours_config', {id: A, placement: B}),
+    scene: path('admin_parcours_scene', {id: A, placement: B}),
+    qr: path('admin_parcours_qr', {id: A, placement: B}),
+    portail: path('portail_exposition', {exposition: A}),
+} %}
+{% block body %}
+{% if alertes is not empty %}
+<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+    <div class="me-auto">{% for a in alertes %}<div>{{ a }}</div>{% endfor %}</div>
+    <a class="btn btn-sm btn-outline-danger" href="{{ path('admin_sante_index') }}">Voir la santé</a>
+</div>
+{% endif %}
+<div class="adm-musee" data-musee="{{ {adresses: adresses, catalogue: catalogue, jeton: csrf_token('arbre')}|json_encode }}">
+    <div class="adm-musee-page" data-page>
+        <div class="adm-titre">
+            <div class="adm-titre-texte">
+                <h1 class="h3 mb-1">Le musée</h1>
+                <p class="mb-0"><span data-compte></span> Voir en liste : <a href="{{ path('admin_exposition_index') }}">expositions</a>, <a href="{{ path('admin_parcours_index') }}">parcours</a>.</p>
+            </div>
+            <button class="btn btn-outline-secondary" type="button" data-replier hidden></button>
+            <button class="btn btn-primary" type="button" data-nouvelle hidden>Nouvelle exposition</button>
+        </div>
+        <div data-arbre></div>
+        <noscript><p class="adm-vide">Cette page a besoin de JavaScript. Les listes ci-dessus permettent de tout faire sans lui.</p></noscript>
+    </div>
+    <div class="adm-voile" data-voile hidden></div>
+    <aside class="adm-panneau" data-panneau tabindex="-1" hidden></aside>
+    <div class="adm-message" role="status" data-message></div>
+</div>
+{% endblock %}

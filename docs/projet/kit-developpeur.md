@@ -41,7 +41,7 @@ vérifiées par le serveur, les événements et l'XP ou les médailles attendus.
 `PartieArchivesEnigmesTest.php` (partie complète jouée par l'API).
 
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
-exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Parcours.
+exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Le musée, « Ajouter un jeu ».
 
 Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à chaud) ; la librairie, le thème et
 `/config.js` viennent du Navinum local. Pour tester avec un vrai lancement, ajouter à l'adresse de Vite le paramètre
@@ -1202,7 +1202,7 @@ api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() }); // en jeu 
 - **Rien à dire** pour un jeu en parties (`api.multijoueur`) : l'en-tête sait si la partie est en cours, et le retour des écrans d'entrée est
   fait. `ecran()` sert à un jeu qui a un écran avant le jeu (niveau, scène) ou qui se joue sans partie. Exemple : WorldTrip 0.109.0. Une
   fonction `retour` qui rend `false` laisse l'en-tête ouvrir la page du jeu.
-- **Nom** : celui de l'étape (Admin › Parcours), coupé par « … » s'il est long. Ne répétez pas un autre titre juste dessous.
+- **Nom** : celui de l'étape (Admin › Le musée), coupé par « … » s'il est long. Ne répétez pas un autre titre juste dessous.
 - **Accueil et retour** : pendant une partie, appui maintenu 1,5 s ; ailleurs, un appui.
   Au retour (`api.bandeau.retour()`, `api.bandeau.retourPortail()` ou Précédent), le portail montre lui-même les XP et médailles de la
   partie sur la scène du jeu (#602) : rien à faire dans le jeu, sinon envoyer ses événements **avant** de quitter la page.
@@ -2210,7 +2210,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - `logo` : **l'image du jeu dans le portail** (présentation d'une étape sans image à elle, #650, si le jeu n'a pas d'images 1 à 3).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
   `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
-  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Interactifs).
+  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Catalogue des jeux).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
 - **Fiche du portail** (`x-navinum.fiche`, #705, facultatif) : à la racine du `configSchema`, ce que le visiteur lit avant de jouer, une affiche

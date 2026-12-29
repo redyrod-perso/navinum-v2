@@ -367,8 +367,9 @@ final class RendezVousTest extends WebTestCase
         $em = $this->em();
         $s = bin2hex(random_bytes(4));
         $autre = (new Exposition())->setLibelle("Autre $s");
-        $vide = (new Parcours())->setLibelle("Vide $s")->addExposition($autre);
-        array_map($em->persist(...), [$autre, $vide]);
+        $chemin = (new Parcours())->setLibelle("Chemin $s")->addExposition($autre);
+        $chemin->addInteractif($em->find(Interactif::class, $this->jeu)); // sans jeu, pas de page (#775)
+        array_map($em->persist(...), [$autre, $chemin]);
         $em->flush();
         $page = '/expositions/'.$em->find(Exposition::class, $this->expo)->getSlug();
         $slugAutre = $autre->getSlug();

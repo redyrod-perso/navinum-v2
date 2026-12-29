@@ -14,6 +14,7 @@ use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Portail\Scenes;
 use App\Portail\Slugs;
+use App\Repository\AncienneAdresseRepository;
 use App\Entity\Typologie;
 use App\Gamification\GamificationService;
 use App\Service\ConfigSchema;
@@ -40,6 +41,8 @@ use Symfony\Component\Yaml\Yaml;
  *   utilisé tel quel et n'est jamais retiré ; s'il n'existe pas, le jeu le crée (et le retirera).
  * - **Conflits refusés** : une médaille ou un organisateur du même nom qui n'appartient pas au jeu bloque le
  *   chargement (aucune prise de contrôle de données existantes).
+ * - **Le rangement de l'admin est gardé** (#778) : place, ordre, nom et adresse changés dans l'admin, élément supprimé. Le
+ *   suivi retient ce que le fichier donnait ; une valeur différente en base vient de l'admin. `remettre` revient au fichier.
  * - Tout se fait dans une transaction ; `simuler` calcule le rapport sans rien écrire.
  *
  * Références entre éléments : `@type:cle` (ex. `@exposition:impressionnistes`, `@image:nympheas`). Dans une configuration,
@@ -63,7 +66,13 @@ final class JeuxDeDonnees
     private array $entites = [];
     /** @var array<string, mixed> définition (YAML) du jeu en cours */
     private array $definition = [];
-    /** @var array{crees: list<string>, misAJour: list<string>, partages: list<string>} */
+    /** Revenir au fichier, sans garder le rangement de l'admin (#778). */
+    private bool $remettre = false;
+    /** @var array<string, true> expositions et parcours supprimés dans l'admin, par `type:cle` : pas recréés */
+    private array $absents = [];
+    /** @var array<string, true> parcours chargés avant le suivi de leurs étapes, par `type:cle` */
+    private array $sansSuivi = [];
+    /** @var array{crees: list<string>, misAJour: list<string>, partages: list<string>, retires: list<string>, gardes: list<string>, avertissements: list<string>} */
     private array $rapport;
     private string $dossierJeu;
 
@@ -74,6 +83,7 @@ final class JeuxDeDonnees
         private readonly MediasConfiguration $medias,
         private readonly Scenes $scenes,
         private readonly Fiches $fiches,
+        private readonly AncienneAdresseRepository $adresses,
         private readonly ValidatorInterface $validateur,
         #[Autowire('%kernel.project_dir%')] private readonly string $racine,
         #[Autowire('%kernel.environment%')] private readonly string $environnement,
@@ -106,11 +116,15 @@ final class JeuxDeDonnees
     /**
      * Charge (ou recharge) un jeu.
      *
-     * @return array{crees: list<string>, misAJour: list<string>, partages: list<string>, avertissements: list<string>}
+     * Dans le rapport, `retires` : étapes que le fichier n'a plus ; `gardes` : phrases, ce qui reste comme dans l'admin.
+     *
+     * @param bool $remettre place, ordre, noms et adresses du fichier, éléments supprimés recréés (#778)
+     *
+     * @return array{crees: list<string>, misAJour: list<string>, partages: list<string>, retires: list<string>, gardes: list<string>, avertissements: list<string>}
      *
      * @throws JeuInvalide jeu introuvable, interdit dans cet environnement, contenu invalide ou conflit
      */
-    public function charger(string $nom, bool $simuler = false): array
+    public function charger(string $nom, bool $simuler = false, bool $remettre = false): array
     {
         $def = $this->lire($nom);
         $environnements = (array) ($def['environnements'] ?? []);
@@ -120,7 +134,10 @@ final class JeuxDeDonnees
 
         $this->entites = [];
         $this->definition = $def;
-        $this->rapport = ['crees' => [], 'misAJour' => [], 'partages' => [], 'avertissements' => []];
+        $this->remettre = $remettre;
+        $this->absents = [];
+        $this->sansSuivi = [];
+        $this->rapport = ['crees' => [], 'misAJour' => [], 'partages' => [], 'retires' => [], 'gardes' => [], 'avertissements' => []];
         $fichiersCrees = [];
         $parcoursAvant = $this->em->getRepository(Exposition::class)->nombresDeParcours(Exposition::PARCOURS_MAX);
 
@@ -138,6 +155,9 @@ final class JeuxDeDonnees
                         $this->entites[$type.':'.$cle] = $entite;
                     }
                 }
+            }
+            foreach ((array) ($def['parcours'] ?? []) as $cle => $valeurs) {
+                $this->etapes($nom, (string) $cle, (array) ($valeurs['interactifs'] ?? []));
             }
             $this->em->flush();
             $this->refuserExpositionsPleines($parcoursAvant);
@@ -177,7 +197,7 @@ final class JeuxDeDonnees
         $medias = [];
         $this->em->beginTransaction();
         try {
-            foreach (array_reverse(self::TYPES) as $type) {
+            foreach (['etape', ...array_reverse(self::TYPES)] as $type) {
                 foreach ($parType[$type] ?? [] as $suivi) {
                     $entite = $this->em->find($suivi->getClasse(), $suivi->getEntiteId());
                     if ($entite instanceof Medaille && null !== $autre = $this->autreInteractif($entite, $parType['interactif'] ?? [])) {
@@ -195,7 +215,9 @@ final class JeuxDeDonnees
                         $this->em->remove($entite);
                     }
                     $this->em->remove($suivi);
-                    $retires[] = $suivi->getCle();
+                    if (null !== $entite) { // sinon supprimé dans l'admin
+                        $retires[] = $suivi->getCle();
+                    }
                 }
                 $this->em->flush();
             }
@@ -249,6 +271,12 @@ final class JeuxDeDonnees
         $suivi = $this->em->getRepository(JeuDonneesElement::class)->findOneBy(['jeu' => $jeu, 'cle' => $id]);
         $existante = null !== $suivi ? $this->em->find($suivi->getClasse(), $suivi->getEntiteId()) : null;
         if (null !== $suivi && null === $existante) {
+            if (!$this->remettre && \in_array($type, ['exposition', 'parcours'], true)) {
+                $this->absents[$id] = true;
+                $this->rapport['gardes'][] = "$id : supprimé dans l'admin, pas recréé";
+
+                return null; // le suivi reste, pour ne pas le recréer au chargement suivant
+            }
             $this->em->remove($suivi); // supprimée à la main depuis : recréée
             $suivi = null;
         }
@@ -323,6 +351,16 @@ final class JeuxDeDonnees
             return $existante;
         }
 
+        if (null === $existante && 'parcours' === $type && $this->sansExposition((array) ($v['expositions'] ?? []))) {
+            $this->absents[$id] = true;
+            $this->rapport['gardes'][] = "$id : pas créé, ses expositions ont été supprimées dans l'admin";
+
+            return null;
+        }
+        if (null !== $suivi && 'parcours' === $type && null === $suivi->getRangement()) {
+            $this->sansSuivi[$id] = true;
+        }
+
         $entite = $existante ?? match ($type) {
             'image' => $this->image($v, $id, $fichiersCrees),
             'typologie' => new Typologie(),
@@ -331,13 +369,14 @@ final class JeuxDeDonnees
             'parcours' => new Parcours(),
             'medaille' => new Medaille(),
         };
-        $this->remplir($type, $entite, $v, $id);
+        $rangement = $this->remplir($type, $entite, $v, $id, null === $existante, $suivi?->getRangement());
         $this->em->persist($entite);
         if (null === $existante) {
             $this->em->flush();
 
-            return $this->suivre($jeu, $id, $entite, false);
+            return $this->suivre($jeu, $id, $entite, false, $rangement);
         }
+        $suivi->setRangement($rangement);
         $this->rapport['misAJour'][] = $id;
 
         return $entite;
@@ -370,9 +409,10 @@ final class JeuxDeDonnees
         $this->em->persist(new JeuDonneesElement($jeu, $id, $entite::class, $entite->getId()));
     }
 
-    private function suivre(string $jeu, string $id, object $entite, bool $flush): object
+    /** @param array<string, mixed>|null $rangement */
+    private function suivre(string $jeu, string $id, object $entite, bool $flush, ?array $rangement = null): object
     {
-        $this->em->persist(new JeuDonneesElement($jeu, $id, $entite::class, $entite->getId()));
+        $this->em->persist((new JeuDonneesElement($jeu, $id, $entite::class, $entite->getId()))->setRangement($rangement));
         if ($flush) {
             $this->em->flush();
         }
@@ -381,9 +421,16 @@ final class JeuxDeDonnees
         return $entite;
     }
 
-    /** @param array<string, mixed> $v */
-    private function remplir(string $type, object $e, array $v, string $id): void
+    /**
+     * @param array<string, mixed>      $v
+     * @param array<string, mixed>|null $avant rangement donné par le fichier au chargement précédent
+     *
+     * @return array<string, mixed>|null rangement que donne le fichier
+     */
+    private function remplir(string $type, object $e, array $v, string $id, bool $nouveau, ?array $avant): ?array
     {
+        $rangement = null;
+        $choisir = fn (string $champ, mixed $actuel, mixed $fichier): mixed => $this->choisir($id, $champ, $actuel, $fichier, $nouveau, $avant);
         switch ($type) {
             case 'image':
                 \assert($e instanceof Media);
@@ -402,8 +449,9 @@ final class JeuxDeDonnees
                 if (!\is_int($v['ordre'] ?? 0)) {
                     throw new JeuInvalide("$id : ordre : un nombre entier est attendu.");
                 }
+                $rangement = ['libelle' => $this->texte($v, 'libelle', $id), 'ordre' => $v['ordre'] ?? null, 'slug' => $this->slug($e, $v, $id)];
                 $ordreActuel = $e->getOrdre();
-                $e->setLibelle($this->texte($v, 'libelle', $id))
+                $e->setLibelle($choisir('libelle', $nouveau ? null : $e->getLibelle(), $rangement['libelle']))
                     ->setOrdre($v['ordre'] ?? null)
                     ->setQuestion($v['question'] ?? null)
                     ->setReponse($v['reponse'] ?? null)
@@ -418,27 +466,32 @@ final class JeuxDeDonnees
                     ->setEndAt(isset($v['fin']) ? new \DateTime((string) $v['fin']) : null)
                     ->setOrganisateurEditeur($this->reference($v['editeur'] ?? null, 'organisateur'))
                     ->setOrganisateurDiffuseur($this->reference($v['diffuseur'] ?? null, 'organisateur'));
-                $this->slug($e, $v, $id);
+                if (null !== $rangement['slug']) {
+                    $e->setSlug($choisir('slug', $e->getSlug(), $rangement['slug']));
+                }
                 foreach (['ordre', 'question', 'reponse'] as $champ) { // #598 : mêmes contrôles que dans l'admin
                     foreach ($this->validateur->validateProperty($e, $champ) as $violation) {
                         throw new JeuInvalide("$id : $champ : ".$violation->getMessage());
                     }
                 }
-                // L'ordre du jeu, une fois contrôlé, n'est qu'une valeur par défaut : celui de l'admin est gardé au rechargement
-                $e->setOrdre($ordreActuel ?? $e->getOrdre());
+                $e->setOrdre($choisir('ordre', $ordreActuel, $rangement['ordre'])); // une fois celui du fichier contrôlé
                 break;
             case 'parcours':
                 \assert($e instanceof Parcours);
-                $e->setLibelle($this->texte($v, 'libelle', $id))->setOrdre(isset($v['ordre']) ? (int) $v['ordre'] : null)
+                $expositions = array_values(array_filter(array_map(fn (mixed $ref): ?object => $this->reference($ref, 'exposition'), (array) ($v['expositions'] ?? []))));
+                $rangement = [
+                    'libelle' => $this->texte($v, 'libelle', $id),
+                    'ordre' => isset($v['ordre']) ? (int) $v['ordre'] : null,
+                    'slug' => $this->slug($e, $v, $id),
+                    'expositions' => self::identifiants($expositions),
+                ];
+                $e->setLibelle($choisir('libelle', $nouveau ? null : $e->getLibelle(), $rangement['libelle']))
+                    ->setOrdre($choisir('ordre', $e->getOrdre(), $rangement['ordre']))
                     ->setImage($this->adresseImage($v['image'] ?? null));
-                $this->slug($e, $v, $id);
-                foreach ($e->getExpositions()->toArray() as $exposition) {
-                    $e->removeExposition($exposition);
+                if (null !== $rangement['slug']) {
+                    $e->setSlug($choisir('slug', $e->getSlug(), $rangement['slug']));
                 }
-                foreach ((array) ($v['expositions'] ?? []) as $ref) {
-                    $e->addExposition($this->reference($ref, 'exposition'));
-                }
-                $this->placements($e, (array) ($v['interactifs'] ?? []), $id);
+                $this->placer($e, $expositions, $id, $nouveau, $avant);
                 break;
             case 'medaille':
                 \assert($e instanceof Medaille);
@@ -451,6 +504,72 @@ final class JeuxDeDonnees
                     ->setInteractif($this->reference($v['interactif'] ?? null, 'interactif'));
                 break;
         }
+
+        return $rangement;
+    }
+
+    /**
+     * Valeur d'un champ de rangement (#778) : celle du fichier, sauf si l'admin l'a changée depuis le dernier chargement.
+     * Sans suivi (`$avant` null), une valeur différente du fichier est gardée : on ne sait pas qui l'a changée.
+     *
+     * @param array<string, mixed>|null $avant
+     */
+    private function choisir(string $id, string $champ, mixed $actuel, mixed $fichier, bool $nouveau, ?array $avant): mixed
+    {
+        if ($nouveau || $this->remettre || $actuel === $fichier || (null !== $avant && \array_key_exists($champ, $avant) && $avant[$champ] === $actuel)) {
+            return $fichier;
+        }
+        $noms = ['libelle' => 'nom', 'titre' => 'titre', 'ordre' => 'ordre', 'slug' => 'adresse'];
+        $this->rapport['gardes'][] = \sprintf('%s : %s gardé%s (%s)', $id, $noms[$champ], 'slug' === $champ ? 'e' : '', null === $actuel ? 'vide' : '« '.$actuel.' »');
+
+        return $actuel;
+    }
+
+    /**
+     * Expositions d'un parcours : celles du fichier, sauf s'il a été déplacé dans l'admin. Une exposition supprimée depuis ne
+     * compte pas comme un déplacement.
+     *
+     * @param list<Exposition>          $expositions
+     * @param array<string, mixed>|null $avant
+     */
+    private function placer(Parcours $parcours, array $expositions, string $id, bool $nouveau, ?array $avant): void
+    {
+        $actuelles = $parcours->getExpositions()->toArray();
+        $ids = self::identifiants($actuelles);
+        $connues = array_values(array_filter($avant['expositions'] ?? [], fn (string $e): bool => null !== $this->em->find(Exposition::class, $e)));
+        if (!$nouveau && !$this->remettre && $ids !== self::identifiants($expositions) && (null === $avant || $ids !== $connues)) {
+            $noms = array_map(static fn (Exposition $e): string => '« '.$e->getLibelle().' »', array_values($actuelles));
+            $this->rapport['gardes'][] = "$id : ".([] === $noms ? 'gardé hors de toute exposition' : 'gardé dans '.implode(', ', $noms));
+
+            return;
+        }
+        foreach ($actuelles as $exposition) {
+            if (!\in_array($exposition, $expositions, true)) {
+                $parcours->removeExposition($exposition);
+            }
+        }
+        foreach ($expositions as $exposition) {
+            $parcours->addExposition($exposition);
+        }
+    }
+
+    /** Vrai si le fichier donne des expositions, toutes supprimées dans l'admin. */
+    private function sansExposition(array $references): bool
+    {
+        return [] !== $references && [] === array_filter($references, fn (mixed $ref): bool => null !== $this->reference($ref, 'exposition'));
+    }
+
+    /**
+     * @param array<Exposition> $expositions
+     *
+     * @return list<string>
+     */
+    private static function identifiants(array $expositions): array
+    {
+        $ids = array_map(static fn (Exposition $e): string => $e->getId()->toRfc4122(), array_values($expositions));
+        sort($ids);
+
+        return $ids;
     }
 
     /**
@@ -576,15 +695,113 @@ final class JeuxDeDonnees
         }
     }
 
-    /** Placements des interactifs dans un parcours : remplacés à chaque chargement, configuration validée. */
-    private function placements(Parcours $parcours, array $placements, string $id): void
+    /**
+     * Étapes d'un parcours (#778) : mises à jour sans changer d'identifiant, où qu'elles soient rangées. Supprimée dans
+     * l'admin : pas recréée. Ajoutée dans l'admin : jamais touchée. Retirée du fichier : supprimée.
+     *
+     * @param array<mixed> $placements
+     */
+    private function etapes(string $jeu, string $cleParcours, array $placements): void
     {
-        foreach ($parcours->getParcoursInteractifs()->toArray() as $placement) {
-            $parcours->removeParcoursInteractif($placement);
+        $id = 'parcours:'.$cleParcours;
+        $prefixe = 'etape:'.$cleParcours.'/';
+        $parcours = $this->entites[$id] ?? null;
+        \assert(null === $parcours || $parcours instanceof Parcours);
+        $lues = $this->lireEtapes(array_values($placements), $id);
+
+        $suivis = [];
+        foreach ($this->em->getRepository(JeuDonneesElement::class)->findBy(['jeu' => $jeu]) as $suivi) {
+            if (str_starts_with($suivi->getCle(), $prefixe)) {
+                $suivis[substr($suivi->getCle(), \strlen($prefixe))] = $suivi;
+            }
         }
+        $existantes = [];
+        foreach ($suivis as $cle => $suivi) {
+            $etape = $this->em->find(ParcoursInteractif::class, $suivi->getEntiteId());
+            // Un autre interactif sous la même clé : une étape ne change pas de jeu, elle est remplacée
+            $remplacee = null !== $etape && isset($lues[$cle]) && $lues[$cle]['interactif'] !== $etape->getInteractif();
+            if (!isset($lues[$cle]) || $remplacee) {
+                if (null !== $etape) {
+                    $etape->getParcours()->removeParcoursInteractif($etape);
+                    $this->rapport['retires'][] = $prefixe.$cle;
+                }
+            } elseif (null !== $etape) {
+                $existantes[$cle] = $etape;
+                continue;
+            } elseif (!$this->remettre) {
+                $this->rapport['gardes'][] = $prefixe.$cle.' : supprimée dans l\'admin, pas recréée';
+                unset($lues[$cle]);
+                continue;
+            }
+            $this->em->remove($suivi);
+            unset($suivis[$cle]);
+        }
+        $this->em->flush(); // adresses et clés libérées
+        if (null !== $parcours && isset($this->sansSuivi[$id]) && [] === $suivis) {
+            $existantes = $this->reconnaitre($parcours, $lues);
+        }
+
+        $avant = [];
+        foreach ($lues as $cle => $lue) {
+            if (null === $etape = $existantes[$cle] ?? null) {
+                continue;
+            }
+            $suivi = $suivis[$cle] ?? null;
+            $rangement = $suivi?->getRangement();
+            if (null !== $parcours && $etape->getParcours() !== $parcours) {
+                if ($this->remettre) {
+                    $etape->deplacerVers($parcours);
+                } else {
+                    $this->rapport['gardes'][] = \sprintf('%s%s : gardée dans le parcours « %s »', $prefixe, $cle, $etape->getParcours()->getLibelle());
+                }
+            }
+            $avant[$cle] = $rangement['ordre'] ?? $lue['ordre'];
+            $etape->setTitre($this->choisir($prefixe.$cle, 'titre', $etape->getTitre(), $lue['titre'], false, $rangement));
+            $adresse = $lue['slug'];
+            if (null !== $adresse) {
+                $choisie = $this->choisir($prefixe.$cle, 'slug', $etape->getSlug(), $adresse, false, $rangement);
+                $etape->setSlug($this->adresseLibre($etape, $choisie));
+                $adresse = $choisie === $adresse ? $etape->getSlug() : $adresse;
+            }
+            self::regler($etape, $lue);
+            $this->em->flush(); // une par une : une étape peut prendre l'adresse qu'une autre vient de quitter
+            $rangement = ['titre' => $lue['titre'], 'ordre' => $lue['ordre'], 'slug' => $adresse];
+            if (null === $suivi) {
+                $this->em->persist((new JeuDonneesElement($jeu, $prefixe.$cle, ParcoursInteractif::class, $etape->getId()))->setRangement($rangement));
+            } else {
+                $suivi->setRangement($rangement);
+            }
+            $this->rapport['misAJour'][] = $prefixe.$cle;
+        }
+
+        if (null === $parcours) {
+            return; // supprimé dans l'admin : ses nouvelles étapes n'ont pas de place
+        }
+        $nouvelles = [];
+        foreach (array_diff_key($lues, $existantes) as $cle => $lue) {
+            $etape = $parcours->addInteractif($lue['interactif'])->setTitre($lue['titre']);
+            $etape->setSlug(null === $lue['slug'] ? null : $this->adresseLibre($etape, $lue['slug']));
+            self::regler($etape, $lue);
+            $nouvelles[$cle] = $etape;
+            $this->suivre($jeu, $prefixe.$cle, $etape, false, ['titre' => $lue['titre'], 'ordre' => $lue['ordre'], 'slug' => null === $lue['slug'] ? null : $etape->getSlug()]);
+        }
+        $this->ordonner($parcours, $lues, $existantes, $nouvelles, $avant, $id);
         $this->em->flush();
-        foreach (array_values($placements) as $i => $p) {
+    }
+
+    /**
+     * Placements du fichier, contrôlés, par clé : `cle`, sinon `slug`, sinon la clé de l'interactif (suivie de `-2`, `-3`… s'il revient).
+     *
+     * @param list<mixed> $placements
+     *
+     * @return array<string, array{interactif: Interactif, config: ?array<string, mixed>, titre: ?string, ordre: int, slug: ?string, image: ?string, scene: ?array<string, mixed>, fiche: ?array<string, mixed>}>
+     */
+    private function lireEtapes(array $placements, string $id): array
+    {
+        $lues = [];
+        foreach ($placements as $i => $p) {
             $interactif = $this->reference($p['interactif'] ?? null, 'interactif') ?? throw new JeuInvalide("$id : interactif manquant dans un placement.");
+            \assert($interactif instanceof Interactif);
             $config = isset($p['config']) ? (array) $p['config'] : null;
             $schema = json_decode((string) $interactif->getVariable(), true);
             // Titre de l'étape (#464) : au niveau du placement ; l'ancienne `config.titre` est encore acceptée et déplacée
@@ -593,7 +810,7 @@ final class JeuxDeDonnees
                 $this->rapport['avertissements'][] = \sprintf('%s : « titre » de l\'étape « %s » est à placer à côté de « config », plus dedans (déplacé).', $id, $interactif->getLibelle());
                 $config = $sansTitre;
             }
-            $titre = isset($p['titre']) ? (string) $p['titre'] : $ancienTitre;
+            $titre = trim(isset($p['titre']) ? (string) $p['titre'] : (string) $ancienTitre);
             $config = null === $config ? null : $this->imagesDeConfiguration($schema, $config, $id, $interactif);
             if (null !== $config && \is_array($schema) && ConfigSchema::isSchema($schema)) {
                 $erreurs = $this->erreursDeConfiguration($schema, $config, $interactif->getConfigurationEffective(), $id, $interactif);
@@ -602,12 +819,164 @@ final class JeuxDeDonnees
                 }
             }
             $ici = \sprintf('%s, étape %d', $id, $i + 1);
-            $etape = $parcours->addInteractif($interactif, $config)->setOrdre((int) ($p['ordre'] ?? $i + 1))->setTitre($titre)
-                ->setImage($this->adresseImage($p['image'] ?? null))
-                ->setScene($this->scene($p['scene'] ?? null, $ici));
-            $this->fiche($etape, $p['fiche'] ?? null, $ici);
-            $this->slug($etape, $p, $id);
+            $modele = (new ParcoursInteractif(new Parcours(), $interactif))->setConfig($config); // jamais enregistré : sert aux contrôles
+            $lue = [
+                'interactif' => $interactif,
+                'config' => $config,
+                'titre' => '' === $titre ? null : $titre,
+                'ordre' => (int) ($p['ordre'] ?? $i + 1),
+                'slug' => $this->slug($modele, $p, $id),
+                'image' => $this->adresseImage($p['image'] ?? null),
+                'scene' => $this->scene($p['scene'] ?? null, $ici),
+                'fiche' => $this->fiche($modele, $p['fiche'] ?? null, $ici),
+            ];
+            if (isset($p['cle'])) {
+                $cle = (string) $p['cle'];
+                if (!preg_match('/^[a-z0-9-]{1,80}$/', $cle) || isset($lues[$cle])) {
+                    throw new JeuInvalide(\sprintf('%s : clé « %s » invalide ou déjà prise (minuscules, chiffres, tirets, 80 au plus).', $ici, $cle));
+                }
+            } else {
+                $cle = Slugs::unique($lue['slug'] ?? substr((string) $p['interactif'], \strlen('@interactif:')), array_map(strval(...), array_keys($lues)));
+            }
+            $lues[$cle] = $lue;
         }
+
+        return $lues;
+    }
+
+    /**
+     * Contenu et réglages : toujours ceux du fichier.
+     *
+     * @param array<string, mixed> $lue
+     */
+    private static function regler(ParcoursInteractif $etape, array $lue): void
+    {
+        $etape->setConfig($lue['config'])->setImage($lue['image'])->setScene($lue['scene'])->setFiche($lue['fiche']);
+    }
+
+    /** Une étape ajoutée dans l'admin peut déjà porter cette adresse dans le même parcours : `-2`, `-3`… */
+    private function adresseLibre(ParcoursInteractif $etape, ?string $slug): ?string
+    {
+        $pris = [];
+        foreach ($etape->getParcours()->getParcoursInteractifs() as $autre) {
+            if ($autre !== $etape) {
+                $pris[] = (string) $autre->getSlug();
+            }
+        }
+
+        return null === $slug ? null : Slugs::unique($slug, $pris);
+    }
+
+    /**
+     * Étapes d'un parcours chargé avant leur suivi (#778), par clé. De la preuve la plus sûre à la plus faible : même
+     * adresse ; même titre ; adresse quittée, pour une étape rangée dans un autre parcours ; même interactif, créée en même
+     * temps que les autres du jeu (ajoutée dans l'admin, elle est plus récente). Celles qui restent sont à l'admin.
+     *
+     * @param array<string, array<string, mixed>> $lues
+     *
+     * @return array<string, ParcoursInteractif>
+     */
+    private function reconnaitre(Parcours $parcours, array $lues): array
+    {
+        $libres = self::triees($parcours);
+        $adresses = [];
+        foreach ($lues as $cle => $lue) {
+            $modele = (new ParcoursInteractif(new Parcours(), $lue['interactif']))->setConfig($lue['config'])->setTitre($lue['titre']);
+            $adresses[$cle] = Slugs::unique($lue['slug'] ?? Slugs::depuis(Portail::titre($modele)), array_values($adresses));
+        }
+        $reconnues = [];
+        $chercher = static function (callable $candidates) use ($lues, &$libres, &$reconnues): void {
+            foreach (array_diff_key($lues, $reconnues) as $cle => $lue) {
+                foreach ($candidates($cle, $lue) as $etape) {
+                    if ($etape->getInteractif() === $lue['interactif'] && !\in_array($etape, $reconnues, true)) {
+                        $reconnues[$cle] = $etape;
+                        $libres = array_values(array_filter($libres, static fn (ParcoursInteractif $e): bool => $e !== $etape));
+                        break;
+                    }
+                }
+            }
+        };
+        $chercher(static function (string $cle) use (&$libres, $adresses): array {
+            return array_filter($libres, static fn (ParcoursInteractif $e): bool => $e->getSlug() === $adresses[$cle]);
+        });
+        $chercher(static function (string $cle, array $lue) use (&$libres): array {
+            return null === $lue['titre'] ? [] : array_filter($libres, static fn (ParcoursInteractif $e): bool => $e->getTitre() === $lue['titre']);
+        });
+        $chercher(fn (string $cle): array => array_filter(array_map(
+            fn (string $e): ?ParcoursInteractif => $this->em->find(ParcoursInteractif::class, $e),
+            $this->adresses->etapesParties((string) $parcours->getSlug(), $adresses[$cle]),
+        )));
+        $creations = array_map(static fn (ParcoursInteractif $e): int => $e->getCreatedAt()->getTimestamp(), [] === $reconnues ? $libres : array_values($reconnues));
+        $chargement = [] === $creations ? 0 : min($creations);
+        $chercher(static function () use (&$libres, $chargement): array {
+            return array_filter($libres, static fn (ParcoursInteractif $e): bool => abs($e->getCreatedAt()->getTimestamp() - $chargement) <= 60);
+        });
+
+        return $reconnues;
+    }
+
+    /**
+     * Ordre des étapes : celui du fichier, sauf si l'admin a rangé autrement celles du jeu. Une étape ajoutée dans l'admin
+     * reste derrière celle qu'elle suivait ; une nouvelle étape du jeu va derrière celle qui la précède dans le fichier.
+     *
+     * @param array<string, array<string, mixed>> $lues
+     * @param array<string, ParcoursInteractif>   $existantes
+     * @param array<string, ParcoursInteractif>   $nouvelles
+     * @param array<string, int>                  $avant      ordre donné par le fichier au chargement précédent
+     */
+    private function ordonner(Parcours $parcours, array $lues, array $existantes, array $nouvelles, array $avant, string $id): void
+    {
+        $ici = array_filter($existantes, static fn (ParcoursInteractif $e): bool => $e->getParcours() === $parcours);
+        $actuelles = array_values(array_filter(self::triees($parcours), static fn (ParcoursInteractif $e): bool => !\in_array($e, $nouvelles, true)));
+        $fichier = array_map(static fn (array $lue): int => $lue['ordre'], $lues);
+        asort($fichier);
+        // Du rang au dernier chargement, puis du fichier : seul l'ordre des étapes du jeu entre elles compte
+        $precedent = array_intersect_key($avant, $ici);
+        asort($precedent);
+        $rangees = !$this->remettre && array_values(array_map(static fn (string|int $cle) => $ici[$cle], array_keys($precedent)))
+            !== array_values(array_filter($actuelles, static fn (ParcoursInteractif $e): bool => \in_array($e, $ici, true)));
+        if ($rangees) {
+            $this->rapport['gardes'][] = "$id : ordre des étapes gardé";
+            if ([] === $nouvelles) {
+                return;
+            }
+        }
+
+        $suite = $rangees ? $actuelles : array_values(array_intersect_key(array_replace($fichier, $ici), $ici));
+        $ajoutees = \count($actuelles) > \count($ici);
+        foreach ($rangees ? [] : $actuelles as $rang => $etape) {
+            if (!\in_array($etape, $ici, true)) {
+                array_splice($suite, 0 === $rang ? 0 : array_search($actuelles[$rang - 1], $suite, true) + 1, 0, [$etape]);
+            }
+        }
+        $precedente = null;
+        foreach (array_keys($fichier) as $cle) {
+            if (isset($nouvelles[$cle])) {
+                array_splice($suite, null === $precedente ? 0 : array_search($precedente, $suite, true) + 1, 0, [$nouvelles[$cle]]);
+            }
+            $precedente = $nouvelles[$cle] ?? $ici[$cle] ?? $precedente;
+        }
+
+        $dernier = null;
+        foreach ($suite as $etape) {
+            $cle = array_search($etape, $nouvelles, true);
+            if (false === $cle && !$rangees) {
+                $cle = array_search($etape, $ici, true);
+            }
+            $ordre = false === $cle ? $etape->getOrdre() : $fichier[$cle];
+            // Que des étapes du jeu, dans l'ordre du fichier : ses numéros tels quels
+            $dernier = ($rangees || $ajoutees) && null !== $dernier ? max($ordre, $dernier + 1) : $ordre;
+            $etape->setOrdre($dernier);
+        }
+    }
+
+    /** @return list<ParcoursInteractif> dans l'ordre de l'arbre du musée */
+    private static function triees(Parcours $parcours): array
+    {
+        $etapes = $parcours->getParcoursInteractifs()->toArray();
+        usort($etapes, static fn (ParcoursInteractif $a, ParcoursInteractif $b): int => [$a->getOrdre(), $a->getId()->toRfc4122()] <=> [$b->getOrdre(), $b->getId()->toRfc4122()]);
+
+        return $etapes;
     }
 
     /**
@@ -629,19 +998,20 @@ final class JeuxDeDonnees
     }
 
     /**
-     * Adresse dans le portail (#399) donnée par le jeu (`slug`), sinon calculée à la création (`App\Portail\Slugs`)
+     * Adresse dans le portail (#399) donnée par le jeu (`slug`), contrôlée ; null : calculée à la création (`App\Portail\Slugs`)
      * et gardée aux chargements suivants.
      */
-    private function slug(Exposition|Parcours|ParcoursInteractif $e, array $v, string $id): void
+    private function slug(Exposition|Parcours|ParcoursInteractif $e, array $v, string $id): ?string
     {
         if (!isset($v['slug'])) {
-            return;
+            return null;
         }
         $slug = (string) $v['slug'];
         if (1 !== preg_match('/^'.Slugs::FORMAT.'$/', $slug) || \strlen($slug) > Slugs::LONGUEUR || ($e instanceof Parcours && \in_array($slug, Slugs::RESERVES_PARCOURS, true))) {
             throw new JeuInvalide(\sprintf('%s : slug « %s » invalide (minuscules sans accent, chiffres et tirets ; « parcours » réservé).', $id, $slug));
         }
-        $e->setSlug($slug);
+
+        return $slug;
     }
 
     /**
@@ -674,7 +1044,7 @@ final class JeuxDeDonnees
         }
     }
 
-    /** `@type:cle` → entité du jeu (chargée plus tôt) ; null si vide. */
+    /** `@type:cle` → entité du jeu (chargée plus tôt) ; null si vide, ou supprimée dans l'admin (#778). */
     private function reference(mixed $ref, string $typeAttendu): ?object
     {
         if (null === $ref || '' === $ref) {
@@ -682,6 +1052,10 @@ final class JeuxDeDonnees
         }
         if (!\is_string($ref) || !preg_match('/^@([a-z]+):([a-z0-9-]+)$/', $ref, $m) || $m[1] !== $typeAttendu) {
             throw new JeuInvalide(\sprintf('Référence « %s » invalide (attendu : @%s:cle).', \is_scalar($ref) ? $ref : 'tableau', $typeAttendu));
+        }
+
+        if (isset($this->absents[$m[1].':'.$m[2]])) {
+            return null;
         }
 
         return $this->entites[$m[1].':'.$m[2]] ?? throw new JeuInvalide(\sprintf('Référence « %s » inconnue (élément absent ou déclaré plus loin).', $ref));
@@ -731,11 +1105,13 @@ final class JeuxDeDonnees
     /**
      * Fiche du portail (#705) réglée sur un placement : `@image:cle` remplacée par l'adresse de l'image, puis mêmes
      * contrôles que dans l'admin. Null ou vide : la fiche livrée par le jeu.
+     *
+     * @return array<string, mixed>|null
      */
-    private function fiche(ParcoursInteractif $etape, mixed $fiche, string $id): void
+    private function fiche(ParcoursInteractif $etape, mixed $fiche, string $id): ?array
     {
         if (null === $fiche || [] === $fiche) {
-            return;
+            return null;
         }
         $resoudre = function (mixed $bloc): mixed {
             if (\is_array($bloc) && \is_string($bloc['image'] ?? null) && str_starts_with($bloc['image'], '@')) {
@@ -756,7 +1132,8 @@ final class JeuxDeDonnees
         if ([] !== $erreurs) {
             throw new JeuInvalide($id.' : '.implode(' ; ', \array_slice(Scenes::messages($erreurs, 'fiche'), 0, 3)));
         }
-        $etape->setFiche($fiche);
+
+        return $fiche;
     }
 
     /**

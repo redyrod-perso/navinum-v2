@@ -7,6 +7,7 @@ images (`images/`).
 bin/console app:jeu                              # liste des jeux, chargés ou non
 bin/console app:jeu charger demo-musee --dry-run # ce qui serait créé ou mis à jour, sans rien écrire
 bin/console app:jeu charger demo-musee           # charge ou recharge (sans doublon)
+bin/console app:jeu charger demo-musee --remettre # tout remettre comme dans le fichier (voir « Recharger un jeu »)
 bin/console app:jeu retirer demo-musee --dry-run # ce qui serait supprimé, sans rien supprimer
 bin/console app:jeu retirer demo-musee           # supprime tout ce que le jeu a créé, images comprises (confirmation ;
                                                  # -n pour un script)
@@ -40,7 +41,7 @@ Exemple, `data/jeux/devoilement/jeu.yaml` :
 **Ce que fait `app:jeu retirer`** : il supprime **exactement** ce que le jeu a créé (liste `jeu_donnees_element`),
 dans l'ordre inverse du chargement. Concrètement :
 
-- supprimés : l'exposition, les parcours et leurs étapes, les médailles propres au jeu, l'organisateur et les images
+- supprimés, même déplacés dans l'admin : l'exposition, les parcours et leurs étapes (celles ajoutées à la main dans ces parcours comprises), les médailles propres au jeu, l'organisateur et les images
   créés par lui ; l'interactif **seulement si c'est le jeu qui l'a importé**, avec ses médailles de manifeste ;
 - par conséquent (contraintes de la base) : les médailles **gagnées par les visiteurs** pour ces médailles, les jetons
   de lancement de ces étapes, si l'interactif est retiré la mémoire des joueurs dans ce jeu, et si la typologie est
@@ -76,9 +77,33 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 | `parties-test` | Parties automatiques à 2 joueurs (#456, `bin/parties-test`) : un parcours où Dévoilement (2 manches de 20 s), 7 différences (une scène, course de 90 s) et la Malle à ranger (un entrepôt de 30 s) sont placés en configuration courte, et le quiz deux fois avec un thème différent (#591) ; interactifs partagés, jamais modifiés | dev, test |
 
+## Recharger un jeu : ce qui a été rangé dans l'admin est gardé (#778)
+
+| Dans l'admin, on a… | `charger` | `charger --remettre` |
+|---|---|---|
+| déplacé un parcours ou une étape | reste où il est | revient à sa place |
+| changé un nom, un titre, un ordre ou une adresse | gardé | ceux du fichier |
+| supprimé une exposition, un parcours ou une étape | ne revient pas | recréé |
+| ajouté une étape à la main dans un parcours du jeu | gardée, jamais modifiée | gardée aussi |
+| changé le contenu ou les réglages (configuration, image, scène, fiche, textes, dates) | ceux du fichier | ceux du fichier |
+
+- **Une étape garde son identifiant** : scores, rendez-vous, écrans et parties la suivent. Elle est supprimée si le fichier ne l'a
+  plus, même déplacée, et remplacée si le fichier lui donne un autre interactif.
+- **Ce que l'admin n'a pas changé suit le fichier** : un nom ou un ordre corrigé dans `jeu.yaml` arrive au rechargement.
+- **Nouvelle étape du fichier** : placée derrière celle qui la précède dans le fichier. Rien n'est créé dans un parcours ou une
+  exposition supprimés.
+- **Rapport** : « Gardés comme rangés dans l'admin » liste chaque cas, aussi en `--dry-run`.
+- **Clé d'une étape** : `cle`, sinon `slug`, sinon la clé de l'interactif (`quiz`, puis `quiz-2`…). Quand le même interactif est
+  placé plusieurs fois sans `slug`, donner une `cle` avant le premier chargement : sinon, une étape insérée avant les autres prend l'identité de la
+  suivante. Changer cette clé ensuite supprime l'étape et en crée une autre.
+- **Jeu chargé avant ce suivi** : au premier rechargement, ses étapes sont reconnues par leur adresse, leur titre, l'adresse
+  qu'elles ont quittée, puis leur interactif et leur date de création. Tout nom, ordre ou place différent du fichier est alors gardé, même si
+  c'est le fichier qui a changé : lancer d'abord `--dry-run`. Une étape supprimée avant ce premier rechargement revient une fois.
+  Pour retirer un tel jeu après avoir déplacé ses étapes, le recharger d'abord.
+
 ## Garanties
 
-- **Suivi** : chaque élément créé est enregistré (`jeu_donnees_element`). Recharger ne met à jour que ces éléments ;
+- **Suivi** : chaque élément créé, étapes comprises, est enregistré (`jeu_donnees_element`), avec le rangement que donnait le fichier. Recharger ne met à jour que ces éléments ;
   retirer ne supprime qu'eux. Rien d'autre n'est jamais modifié.
 - **Partage** : un interactif (désigné par son manifeste) ou une typologie qui existe déjà est utilisé tel quel, et
   n'est jamais retiré. S'il n'existe pas, le jeu le crée (et le retirera).
@@ -159,8 +184,9 @@ parcours:
     image: '@image:nympheas'          # facultative, ou une adresse ; donnée par l'API du portail
     ordre: 1
     expositions: ['@exposition:impressionnistes']
-    interactifs:                      # placements, remplacés à chaque chargement
+    interactifs:                      # étapes, mises à jour à chaque chargement
       - interactif: '@interactif:quiz'
+        cle: quiz                     # facultative (#778) : reconnaît l'étape d'un chargement à l'autre ; sinon `slug`, sinon l'interactif
         ordre: 1
         titre: Le quiz de la lumière  # facultatif : titre de l'étape (#464) ; sinon nom de l'élément unique ou libellé
         slug: quiz-lumiere            # facultatif, unique dans le parcours ; sinon calculé depuis le titre de l'étape

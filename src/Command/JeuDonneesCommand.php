@@ -12,7 +12,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Jeux de données (#84) : `app:jeu` (liste), `app:jeu charger <nom> [--dry-run]`, `app:jeu retirer <nom> [--dry-run]`.
+ * Jeux de données (#84) : `app:jeu` (liste), `app:jeu charger <nom> [--dry-run] [--remettre]`, `app:jeu retirer <nom> [--dry-run]`.
  * `retirer` demande une confirmation, sauf en simulation ou avec `--no-interaction`.
  * Les jeux sont décrits dans `data/jeux/<nom>/jeu.yaml`.
  */
@@ -29,11 +29,12 @@ final class JeuDonneesCommand
         #[Argument('lister, charger ou retirer')] string $action = 'lister',
         #[Argument('Nom du jeu (dossier de data/jeux)')] ?string $nom = null,
         #[Option('Montre ce qui serait chargé ou retiré, sans rien écrire ni supprimer', name: 'dry-run')] bool $simuler = false,
+        #[Option('Avec charger : tout remettre comme dans le fichier (place, ordre, noms, éléments supprimés), sans garder ce qui a été rangé dans l\'admin')] bool $remettre = false,
     ): int {
         try {
             return match ($action) {
                 'lister' => $this->lister($io),
-                'charger' => $this->charger($io, $this->nom($nom), $simuler),
+                'charger' => $this->charger($io, $this->nom($nom), $simuler, $remettre),
                 'retirer' => $this->retirer($io, $input, $this->nom($nom), $simuler),
                 default => throw new JeuInvalide(\sprintf('Action « %s » inconnue : lister, charger ou retirer.', $action)),
             };
@@ -54,14 +55,18 @@ final class JeuDonneesCommand
         return Command::SUCCESS;
     }
 
-    private function charger(SymfonyStyle $io, string $nom, bool $simuler): int
+    private function charger(SymfonyStyle $io, string $nom, bool $simuler, bool $remettre): int
     {
-        $rapport = $this->jeux->charger($nom, $simuler);
+        $rapport = $this->jeux->charger($nom, $simuler, $remettre);
         $io->section($simuler ? "Simulation du chargement de « $nom » (rien n'est écrit)" : "Jeu « $nom » chargé");
-        foreach (['crees' => 'Créés', 'misAJour' => 'Mis à jour', 'partages' => 'Déjà présents (utilisés sans modification)'] as $cle => $titre) {
+        foreach (['crees' => 'Créés', 'misAJour' => 'Mis à jour', 'partages' => 'Déjà présents (utilisés sans modification)', 'retires' => 'Supprimés (absents du fichier)'] as $cle => $titre) {
             if ([] !== $rapport[$cle]) {
                 $io->writeln("<info>$titre</info> (".\count($rapport[$cle]).') : '.implode(', ', $rapport[$cle]));
             }
+        }
+        if ([] !== $rapport['gardes']) {
+            $io->writeln('<info>Gardés comme rangés dans l\'admin</info> ('.\count($rapport['gardes']).') ; --remettre revient au fichier :');
+            $io->listing($rapport['gardes']);
         }
         foreach ($rapport['avertissements'] as $avertissement) {
             $io->warning($avertissement);

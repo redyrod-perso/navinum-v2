@@ -153,6 +153,16 @@ abstract class AbstractCrudController extends AbstractController
     }
 
     /**
+     * Ce qui part aussi avec cette entité et qu'une cascade de la base ne dit pas, déjà en mots pour la confirmation.
+     *
+     * @return list<string>
+     */
+    protected function autresPertes(object $entity): array
+    {
+        return [];
+    }
+
+    /**
      * Filtres de la liste par une entité liée, en listes déroulantes (config `filtres` : paramètre de l'adresse =>
      * chemin de la relation et libellé, ex. `['exposition' => ['relation' => 'expositions', 'libelle' => 'Exposition']]`
      * pour `/admin/parcours?exposition=<id>`, ou `'parcoursInteractifs.parcours'` à travers une entité intermédiaire).
@@ -298,7 +308,7 @@ abstract class AbstractCrudController extends AbstractController
     private function confirmationsSuppression(array $items): array
     {
         $ids = array_map(static fn (object $e): string => (string) $e->getId(), $items);
-        $pertes = array_fill_keys($ids, []);
+        $pertes = array_combine($ids, array_map($this->autresPertes(...), $items));
         foreach ([] === $ids ? [] : $this->cascades() as [$classe, $champ, $un, $plusieurs]) {
             $lignes = $this->em->createQueryBuilder()
                 ->select("IDENTITY(c.$champ) AS cible, COUNT(c) AS nombre")

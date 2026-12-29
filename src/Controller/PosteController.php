@@ -37,19 +37,31 @@ final class PosteController extends AbstractController
 
     /**
      * Page d'accueil d'un poste : ouvre sa destination du moment ; sur un autre écran, le portail. Un joueur est en place et la
-     * destination est une étape : le jeu, sans repasser par sa présentation (#5).
+     * destination est une étape : le jeu, sans repasser par sa présentation (#5). Exposition sans jeu : un message (#775).
      */
     #[Route('/poste', name: 'portail_poste', methods: ['GET'])]
     public function ouvrir(Request $request, PosteCourant $courant, Portail $portail, SessionsDePoste $sessions): Response
     {
         $poste = $courant->pour($request);
-        $reponse = $this->redirect(null === $poste ? $this->generateUrl('portail_accueil') : $this->destination($poste, $portail, $sessions));
+        if (null !== $poste && self::attendUnJeu($poste)) {
+            $reponse = $this->render('portail/poste_attente.html.twig', ['index' => [], 'exposition' => $poste->getExposition()]);
+        } else {
+            $reponse = $this->redirect(null === $poste ? $this->generateUrl('portail_accueil') : $this->destination($poste, $portail, $sessions));
+        }
         if (null !== $cookie = $courant->cookieRenouvele($request)) {
             $reponse->headers->setCookie($cookie);
         }
         $reponse->headers->set('Cache-Control', 'no-store, private');
 
         return $reponse;
+    }
+
+    /** L'exposition que cet écran doit ouvrir n'a pas encore de jeu (#775) : elle n'est pas dans le portail. */
+    private static function attendUnJeu(Poste $poste): bool
+    {
+        $exposition = $poste->getExposition();
+
+        return Poste::PORTAIL !== $poste->getDestination() && null !== $exposition && !$exposition->estTerminee() && !$exposition->aDesJeux();
     }
 
     /**

@@ -117,6 +117,13 @@ final class ParcoursAdminController extends AbstractCrudController
         }
     }
 
+    /** Un organisateur ne supprime pas un parcours aussi utilisé dans l'exposition d'un autre (#774). */
+    protected function canDelete(object $entity): bool
+    {
+        /** @var Parcours $entity */
+        return $this->perimetre()->supprimeParcours($entity);
+    }
+
     protected function formOptions(object $entity): array
     {
         return ['organisateur' => $this->currentOrganisateur(), 'restreint' => !$this->isFullAdmin()];

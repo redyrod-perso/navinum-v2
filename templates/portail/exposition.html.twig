@@ -10,16 +10,9 @@
 {% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retourLibelle: 'Retour aux expositions' } %}{% endblock %}
 {% block presence_visibles %}true{% endblock %}
 {% block pied_debut %}<a class="portail-depart" href="#top">Revenir au départ</a>{% endblock %}
-{% macro jeux(nombre) %}{{ nombre ? nombre ~ ' jeu' ~ (nombre > 1 ? 'x') : 'Jeux à venir' }}{% endmacro %}
+{% macro jeux(nombre) %}{{ nombre }} jeu{{ nombre > 1 ? 'x' }}{% endmacro %}
 {% macro couleur(rang) %}--portail-ligne: var(--nv-ligne-{{ rang % 5 + 1 }}){% endmacro %}
 {% block contenu %}
-{% if expo.parcours is empty %}
-<div class="portail-page portail-page--large">
-    {% include 'portail/_entete_exposition.html.twig' with { retourLibelle: 'Retour aux expositions' } %}
-    {% include 'portail/_presents_nombre.html.twig' with { lieu: 'exposition:' ~ expo.id } %}
-    <div class="nv-carte"><p>Les parcours de cette exposition arrivent bientôt.</p></div>
-</div>
-{% else %}
 <div class="portail-accueil portail-accueil--expo" data-controller="portail--exposition portail--presentation" data-portail--exposition-id-value="{{ expo.id }}" data-exposition="{{ expo.id }}"
      data-portail--presentation-exposition-value="{{ path('portail_exposition', { exposition: expo.slug }) }}" data-portail--presentation-titre-value="{{ expo.libelle }} · Navinum"
      {%- if ouverte %} data-ouverte="{{ ouverte }}"{% endif %}
@@ -44,10 +37,10 @@
                 {# Un parcours d'un seul jeu, qui porte le nom de ce jeu : le jeu suffit #}
                 {% if parcours.nomme %}
                 <h2 class="portail-voie" data-portail--exposition-target="nom" data-action="focusin->portail--exposition#approcherNom">
-                    {% if parcours.etapes is empty %}<span class="portail-voie-lien">{% else %}<a class="portail-voie-lien" href="#jeu-{{ parcours.etapes|first.id }}" data-action="portail--exposition#allerAuParcours">{% endif %}
+                    <a class="portail-voie-lien" href="#jeu-{{ parcours.etapes|first.id }}" data-action="portail--exposition#allerAuParcours">
                         <span class="portail-voie-nom">{{ parcours.libelle }}</span>
                         <span class="portail-voie-compte" data-portail--exposition-target="texteProgression" data-etapes="{{ parcours.etapes|map(e => e.id)|json_encode }}">{{ _self.jeux(parcours.etapes|length) }}</span>
-                    {% if parcours.etapes is empty %}</span>{% else %}</a>{% endif %}
+                    </a>
                 </h2>
                 {% endif %}
                 <ol class="portail-scenes">
@@ -104,5 +97,4 @@
     {% include 'portail/_parties_choix.html.twig' with { controleur: 'portail--exposition' } only %}
     {% include 'portail/_parties_invitation.html.twig' with { controleur: 'portail--exposition' } only %}
 </div>
-{% endif %}
 {% endblock %}

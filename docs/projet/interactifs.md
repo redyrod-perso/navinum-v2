@@ -252,7 +252,7 @@ déploiement ; seuls les fichiers à empreinte du build Vite (`assets/<nom>-<has
 (`immutable`, #451, voir `environnements.md`).
 
 **Configuration (thèmes, questions, temps, joueurs) :** déclarée dans le `navinum.json` du dossier du quiz (`configSchema`,
-valeurs `default`), modifiable pour l'interactif (Admin › Interactifs › Configuration) et par parcours (Parcours →
+valeurs `default`), modifiable pour l'interactif (Admin › Catalogue des jeux › Configuration) et par parcours (Parcours →
 Interactifs → Configurer). Plus de fichiers `.txt`.
 
 ### Interactifs configurables
@@ -271,7 +271,7 @@ Interactifs → Configurer). Plus de fichiers `.txt`.
   chargée (pas de requête réseau) ; `format` n'est pas vérifié (indication pour le formulaire). Un ancien interactif dont `variable`
   contient un JSON de valeurs reste lu tel quel, mais il faut le convertir en schéma pour réenregistrer sa fiche.
 - `Exposition → Parcours → ParcoursInteractif (ordre, config JSON) → Interactif`. Config effective (#97) =
-  défauts du schéma ⊕ **configuration de l'interactif** (`Interactif.configuration`, Admin › Interactifs ›
+  défauts du schéma ⊕ **configuration de l'interactif** (`Interactif.configuration`, Admin › Catalogue des jeux ›
   Configuration ; jamais écrasée par un import) ⊕ config du parcours. Les deux niveaux réglés dans l'admin
   n'enregistrent que leurs **écarts** (`ConfigSchema::difference`) : un changement du niveau du dessous s'applique aux
   réglages non modifiés.
@@ -2056,7 +2056,7 @@ titre avant d'avoir lu le lancement (d'où l'absence de gain). Constats :
   crée l'interactif avec cet identifiant, ou retrouve celui qui l'a déjà (un libellé existant avec un autre identifiant
   est refusé). Page d'entrée : `"pointEntree"` (défaut `index.html`, chemin relatif au dossier).
 - **Externe** : le manifeste donne `"url"` (ou l'admin, champ « Adresse externe »).
-- Admin › Interactifs : champ **« Emplacement »** ; le lien de lancement `?nv=` en découle
+- Admin › Catalogue des jeux : champ **« Emplacement »** ; le lien de lancement `?nv=` en découle
   (`Interactif::getAdresseLancement()`). Un interactif externe sans adresse n'est pas lançable.
 - **Sous-domaine des interactifs (#118)** : les interactifs hébergés sont servis sur `INTERACTIFS_URL` (prod :
   `interactif.<domaine>`, local : `http://interactif.localhost:8002`, sans réglage), **jamais sur le site principal**

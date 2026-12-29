@@ -6,7 +6,7 @@
 {% block title %}Navinum · Explore le musée{% endblock %}
 {% block presence_visibles %}true{% endblock %}
 {% block pied_debut %}<a class="portail-depart" href="#top">Revenir au départ</a>{% endblock %}
-{% macro jeux(nombre) %}{{ nombre ? nombre ~ ' jeu' ~ (nombre > 1 ? 'x') : 'Jeux à venir' }}{% endmacro %}
+{% macro jeux(nombre) %}{{ nombre }} jeu{{ nombre > 1 ? 'x' }}{% endmacro %}
 {# Question à découvrir (#598) : lisible sans JavaScript ; sur le chemin, le rond d'une halte l'ouvre aussi #}
 {% macro question(expo, rang) %}
             <li class="portail-question" data-portail--accueil-target="question" data-rang="{{ rang }}" data-action="focusin->portail--accueil#approcherQuestion">
