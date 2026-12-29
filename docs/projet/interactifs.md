@@ -1918,6 +1918,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   au-dessus du point ; le personnage parle dans une bulle avec son visage, les étapes sont dans un cadre à part ; objets, monuments et missions dans le bouton du
   carnet, la capsule et l'étoile des XP disparaissent (l'en-tête commun les montre). Tests : `tests/bouton-action.test.js`, `tests/score.test.js`.
   Manifeste 0.134.0. **Socle : rien.**
+- **Suivre un lead, essai (#781, étape 1)** : éteint par défaut ; avec `?suivre` dans l'adresse du leader, les autres joueurs marchent dans ses pas (`suivre` dans
+  l'état partagé, `src/logique/suite.js`), tournent leur vue librement, écoutent et lisent, sans mission ni objet. Lead parti ou silencieux 10 s : ils
+  sont libres. Marche à suivre sur trois appareils : README du jeu. Tests : `tests/suite.test.js`. Manifeste 0.135.0. **Socle : rien.**
 - **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
   partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
   doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,

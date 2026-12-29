@@ -49,6 +49,7 @@ import {
     issueEmbarquement, lireVehicule, phaseFerry, resteTraversee, texteEnRoute, texteRefus, trajetCommun, traversee, traverseePermise, vueFerry,
 } from './logique/ferry.js';
 import { autreMissionIci, etapeIci, suiteApresEtape, texteDeLaSuite } from './logique/conversation.js';
+import { ecartDuRang } from './logique/suite.js';
 import { rappelerActivite, seJoueSeul } from './logique/activite.js';
 import { raccourci } from './logique/ligne.js';
 import { ouvrirFin, texteNiveau } from './ecrans/fin.js';
@@ -125,7 +126,7 @@ import {
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, indiceDeLEquipe, indicesDeLEquipe, joueurDeLEquipe, lectureDeLEquipe,
+    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, indiceDeLEquipe, indicesDeLEquipe, joueurDeLEquipe, leadSuivi, lectureDeLEquipe,
     finisDuGroupe, maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, nomDuLeader, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
     photoDuGroupe, presentsDeLEquipe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, trouvaillesDeLEquipe, trouvesDeLEquipe, veillerAuDepart, voteEnCours,
 } from './groupe.js';
@@ -1182,6 +1183,8 @@ function entrer(exploration, monde, place) {
         },
     });
     jeu.monde.suivreAutres((maintenant) => passagersABord(autresJoueurs(maintenant)));
+    jeu.monde.suivreLead({ actif: () => leadSuivi() !== null, lead: positionDuLead, rejoindre: rejoindreLeLead });
+    jeu.mene = null;
     // Tour de drone (#670) : un seul par arrivée dans une ville, jamais quand on reprend un voyage à peine quitté (page rechargée)
     const reprise = jeu.reprise && jeu.carnet.lieux.includes(cleLieu(destination));
     jeu.reprise = false;
@@ -1484,7 +1487,7 @@ function majObjectif(q) {
     jeu.monument = jeu.carte ? choisirMonument(jeu.restants, etat, { ...q, fermes: q.barres, actuel: jeu.monument?.monument?.id }) : null;
     const leader = !enGroupe() || suisLeader();
     // Refait seulement si ce dont il dépend a changé : la ligne ne se redessine pas à chaque image
-    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader];
+    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader, Boolean(leadSuivi())];
     if (!jeu.objectif || depend.some((v, i) => v !== jeu.depend[i])) {
         jeu.depend = depend;
         const suivi = suiviDesOffres(jeu.missions, faitesEnGroupe());
@@ -1522,7 +1525,7 @@ function actionsDeLObjectif({ type, cible }, leader) {
     const { suivant } = jeu;
     return [
         type === 'niveau' && leader && { texte: texteNiveau(suivant.nom), faire: () => passerAuNiveau(suivant.id), principal: true },
-        jeu.monde.compagnon && cible && { texte: `${jeu.compagnon.reglage.nom}, montre-moi`, faire: ouAller, principal: true },
+        jeu.monde.compagnon && cible && !leadSuivi() && { texte: `${jeu.compagnon.reglage.nom}, montre-moi`, faire: ouAller, principal: true },
         type === 'monument' && cible && { texte: 'Voir sa page', faire: () => carnet({ onglet: 'monuments', depart: cible.monument }) },
         jeu.carte && cible && { texte: 'Voir sur la carte', faire: () => voirLaCarte({ centre: cible }) },
     ].filter(Boolean);
@@ -1590,7 +1593,7 @@ function voirLaCarte({ voyageDabord = false, centre = null } = {}) {
     ouvrirCarte(jeu.carte.carte, jeu.carte.url, {
         etat: etatDeLaCarte(),
         ligne: jeu.carte.ligne,
-        destinations: destinationsRapides({
+        destinations: leadSuivi() ? [] : destinationsRapides({
             lieux: jeu.carte.lieux, quartiers: q.quartiers, fermes: q.fermes, decouverts: decouvertsDe(jeu.carnet, ici()), position: jeu.monde.etat,
         }),
         titre: ici().titre,
@@ -1599,7 +1602,7 @@ function voirLaCarte({ voyageDabord = false, centre = null } = {}) {
         centre,
         surFermer: apresPanneau,
         surVoyager: voyagerVers,
-        equipe: equipePourRejoindre(),
+        equipe: leadSuivi() ? [] : equipePourRejoindre(),
         surRejoindre: rejoindre,
         actualiser: etatDeLaCarte,
     });
@@ -1648,6 +1651,43 @@ function rejoindre(nom) {
     };
     jeu.ecran.zone.focus({ preventScroll: true });
     fondu(aller);
+}
+
+/* Suivre un lead (#781, essai `?suivre`) : src/logique/suite.js */
+
+/** Où est le lead que je suis : { x, z, angle, rang }, ou null (pas de lead, pas encore là, ou à bord sans moi) : je me déplace librement. */
+function positionDuLead() {
+    const lead = leadSuivi();
+    if (!lead?.position) return null;
+    const fc = ferryDuGroupe(vehiculeIci());
+    if (phaseFerry(fc, horlogeCommune()) !== 'fini' && fc.passagers.includes(lead.nom)) return null;
+    const { x, z, angle } = lead.position;
+    return { x, z, angle, rang: lead.rang };
+}
+
+/** Marcher ne suffit pas (voyage rapide du lead, descente d'un véhicule, coincé) : posé près de lui, à sa place dans la file. */
+function rejoindreLeLead() {
+    const lead = positionDuLead();
+    if (!lead || !jeu.monde.placePres(lead, ecartDuRang(lead.rang))) return;
+    fondu(() => {
+        const ici = jeu.monde && !enTraversee() && positionDuLead();
+        if (!ici || !jeu.monde.teleporterPres(ici, ecartDuRang(ici.rang))) return;
+        jeu.aPortee = null;
+        jeu.carrefour = null;
+    });
+}
+
+/** À chaque image : ce que voit celui qui suit un lead (« Tu suis Léa », sans joystick), dit une fois à chaque changement. Rend le lead, ou null. */
+function majSuite() {
+    const lead = leadSuivi();
+    const mene = lead && jeu.monde.mene ? lead.nom : null;
+    jeu.ecran.suite(mene ? `Tu suis ${mene}` : '');
+    if (mene !== jeu.mene && !enTraversee()) {
+        if (mene) annoncer(`Tu suis ${mene} : ton personnage marche avec le sien. Tourne la vue comme tu veux.`);
+        else annoncer(`Tu ne suis plus ${jeu.mene} pour l’instant : tu te déplaces librement.`);
+        jeu.mene = mene;
+    }
+    return lead;
 }
 
 /** Fondu au noir court autour de `faire()` (téléportation) ; immédiat avec les mouvements réduits. */
@@ -1722,6 +1762,7 @@ function miseAJourInterface() {
     const { etat } = jeu.monde;
     noterPosition();
     if (enGroupe()) suivreLeFerry();
+    const lead = majSuite();
     const secondes = jeu.monde.traversee;
     activite(seJoueSeul({ traversee: secondes, enMarche: jeu.monde.enMarche, panneau: panneauOuvert(), sequence: jeu.sequence }), performance.now());
     if (secondes != null && !jeu.ferryCommun) jeu.ecran.traversee(barreDuTrajet(secondes));
@@ -1748,7 +1789,7 @@ function miseAJourInterface() {
         decouvrirAutour();
         jeu.carte.mini.poser(etatDeLaCarte());
     }
-    const proche = aPortee(etat, pointsDuJeu());
+    const proche = pointIci(lead);
     const but = jeu.objectif.cible;
     // Endroit où chercher (#673) : à portée, les noms des objets prennent le relais
     const montres = [...pointsDuJeu(), ...(but && !pointsDuJeu().some((p) => p.id === but.id) && (but.monument || distance(etat, but) > PORTEE) ? [but] : [])];
@@ -1773,8 +1814,8 @@ function miseAJourInterface() {
     const annonce = majAnnonces();
     const libre = !annonce && !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme && !jeu.ecran.lou.ouverte;
     // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil et d'une bulle (#685), pas celle du tour d'arrivée (#713)
-    const conseil = majConseil(proche, libre && !jeu.avisMontre);
-    majDirection(!annonce && !panneauOuvert() && !enTraversee());
+    const conseil = majConseil(proche, libre && !jeu.avisMontre && !lead);
+    majDirection(!lead && !annonce && !panneauOuvert() && !enTraversee());
     annoncerObjectif(libre && !jeu.finEnCours, conseil);
     jeu.avisMontre = jeu.avis.pas({
         libre: !annonce && !panneauOuvert() && !jeu.ecran.lou.ouverte && !conseil && !(jeu.aDire && !jeu.avis.premier?.joueur && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible, maintenant: performance.now(),
@@ -1783,7 +1824,7 @@ function miseAJourInterface() {
     if (!jeu.avis.attend) jeu.revoila = false;
     placerCompagnon();
     proposerAide(etat);
-    parlerDuChemin(etat, libre && !conseil);
+    parlerDuChemin(etat, libre && !conseil && !lead);
     if (proche?.id !== jeu.aPortee) {
         jeu.aPortee = proche?.id ?? null;
         if (proche && !panneauOuvert()) {
@@ -2051,7 +2092,7 @@ function boutonDeLou({ clavier = false, tab = false } = {}) {
     lou.ouvrir({
         titre: jeu.monde.compagnon ? jeu.compagnon.reglage.nom : 'Lieux proches',
         // À moins de RAYON_AUTOUR m (#488 : une grande scène en compte des dizaines, dans toute la ville)
-        lieux: autourDeMoi(jeu.monde.etat, pointsDuJeu(), RAYON_AUTOUR).map((p) => ({
+        lieux: (leadSuivi() ? [] : autourDeMoi(jeu.monde.etat, pointsDuJeu(), RAYON_AUTOUR)).map((p) => ({
             id: p.id, nom: libelle(p), mention: mention(p), distance: p.distance, aller: () => allerAuLieu(p),
         })),
         arreter: () => {
@@ -2063,7 +2104,8 @@ function boutonDeLou({ clavier = false, tab = false } = {}) {
         notes: (jeu.monde.compagnon && indicesDeLEquipe()?.textes) || [],
     });
     jeu.bulleSur = jeu.objectif?.cle;
-    if (jeu.monde.compagnon) ouAller();
+    if (leadSuivi()) annoncer(`${leadSuivi().nom} mène : rien à choisir ici.`);
+    else if (jeu.monde.compagnon) ouAller();
     else annoncer('Lieux proches : choisis où aller.');
     suivreLaBulle();
     if (clavier || tab) lou.focus();
@@ -2964,6 +3006,18 @@ function mettreDansLeCarnet(objet, { muet = false } = {}) {
     else Promise.race([bonus, new Promise((fin) => { setTimeout(fin, ATTENTE_BONUS, 0); })]).then((xp) => { if (jeu.monde === monde) dire(xp); });
 }
 
+/**
+ * Point à portée du bouton d'action. Qui suit un lead (#781) écoute et lit aussi ce que son lead a devant lui, même du bout de la file ;
+ * le véhicule et le départ sont au lead.
+ */
+function pointIci(lead = leadSuivi()) {
+    const { etat } = jeu.monde;
+    if (!lead) return aPortee(etat, pointsDuJeu());
+    const points = pointsDuJeu().filter((p) => p.type !== 'ferry' && p.type !== 'sortie');
+    const duLead = jeu.monde.mene && lead.position ? aPortee(lead.position, points) : null;
+    return aPortee(etat, points) ?? (duLead && distance(etat, duLead) <= PORTEE + ecartDuRang(lead.rang) ? duLead : null);
+}
+
 function interagir() {
     // À bord du ferry-boat (#492), E ou Entrée passent la traversée (à plusieurs, #527 : « Partir » ou « Passer » du
     // lanceur seul)
@@ -2971,11 +3025,18 @@ function interagir() {
         if (!panneauOuvert()) (jeu.ferryCommun ? jeu.ferryCommun.action?.() : passerLeTrajet());
         return;
     }
-    const point = aPortee(jeu.monde.etat, pointsDuJeu());
+    const lead = leadSuivi();
+    const point = pointIci(lead);
     if (!point || panneauOuvert()) return;
     avantPanneau();
     jeu.monde.occuper(point);
     if (point.type === 'pnj') conseilVu('personnage');
+    // Il suit un lead (#781) : il écoute et lit ; missions et objets sont au lead
+    if (lead) {
+        if (point.type === 'pnj') ouvrirDialogue(point, { surFermer: apresPanneau });
+        else ouvrirFiche(point, { lecture: `${lead.nom} peut le prendre pour l’équipe.`, deja: dejaRecu(point), surFermer: apresPanneau });
+        return;
+    }
     if (point.type === 'ferry') {
         parlerAuPasseur(point);
         return;
@@ -3181,6 +3242,12 @@ function suivreLeFerry() {
         return;
     }
     const place = fc.passagers.indexOf(monNom());
+    // Mon lead est monté (#781) : je monte avec lui ; écriture perdue, nouvel essai toutes les 2 s tant qu'il attend
+    if (place < 0 && phase === 'quai' && fc.passagers.includes(leadSuivi()?.nom) && performance.now() - (jeu.monteeSuivie ?? -Infinity) > 2000) {
+        jeu.monteeSuivie = performance.now();
+        fermerPanneau();
+        monterEnGroupe(ferry, fc.depuis, fc.vers);
+    }
     if (place >= 0) jeu.embarquement = null; // à bord : la bulle du passager prend le relais
     const debut = performance.now() + (fc.depart - maintenant);
     const cle = `${fc.par}:${fc.lance}`;

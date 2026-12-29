@@ -11,7 +11,7 @@
 import { el } from './affichage/dom.js';
 import { annoncer } from './affichage/annonce.js';
 import { couleurTheme } from './affichage/theme.js';
-import { api, app, erreurs } from './etat.js';
+import { api, app, erreurs, etatLocal } from './etat.js';
 import {
     AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecFinis, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
     departSiTousPrets, encoderPosition, estVoyage, finManquee, finisDe, finisIci, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
@@ -22,6 +22,7 @@ import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
 import { passerEquipeAuNiveau } from './logique/fin-niveau.js';
 import { lireTenue, quiPose } from './logique/photo.js';
+import { avecSuite, leadDe, suiteActive } from './logique/suite.js';
 import { RIEN_TROUVE, avecTrouvailles, lireTrouvailles, lireTrouves, nouvelleTrouvaille } from './logique/trouvailles.js';
 import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
 import { demanderIndice, preparerPartie } from './partie.js';
@@ -39,7 +40,9 @@ const groupe = {
     entree: null,
     retirerEntree: null,
     positions: null,
-    /** nom → { suivi, destination } : positions reçues des autres joueurs. */
+    /** `?suivre` : le suivi est écrit dans l'état partagé, ou en route (activerSuite()). */
+    suiteDite: false,
+    /** nom → { suivi, destination, scene, recue (heure locale) } : positions reçues des autres joueurs. */
     autres: new Map(),
     statuts: new Map(),
     /** Écran de chargement (#581) : nom → où en est ce coéquipier (src/logique/lecture.js) ; mon signal, répété. */
@@ -144,6 +147,24 @@ export const joueurDeLEquipe = (nom) => membres().find((m) => m.nom === nom) ?? 
 
 /** Joueurs présents de l'équipe. */
 export const presentsDeLEquipe = () => membres().filter((m) => m.statut !== 'parti');
+
+/* Suivre un lead (#781, essai) : src/logique/suite.js */
+
+/** Lead que je suis : { nom, rang, position (celle de la dernière image, null : pas ici, ou pas encore reçue) }, ou null : je me déplace librement. */
+export function leadSuivi() {
+    if (!groupe.actif || !suiteActive(groupe.brut)) return null;
+    const equipe = membres();
+    const recue = groupe.autres.get(equipe.find((m) => m.leader)?.nom)?.recue;
+    const lead = leadDe(groupe.brut, equipe, recue === undefined ? null : performance.now() - recue);
+    return lead && { ...lead, position: groupe.vus.find((v) => v.nom === lead.nom) ?? null };
+}
+
+/** Leader avec `?suivre` : l'équipe le suit, une fois pour la partie. */
+function activerSuite() {
+    if (!etatLocal.suivre || groupe.suiteDite || !groupe.entre || suiteActive(groupe.brut) || !suisLeader()) return;
+    groupe.suiteDite = true;
+    ecrireCommun(avecSuite).then((r) => { if (r === 'echec') groupe.suiteDite = false; });
+}
 
 /** Suis-je le leader de la partie de voyage ? */
 export const suisLeader = () => groupe.actif && Boolean(membres().find((m) => m.moi)?.leader);
@@ -303,6 +324,7 @@ function surChangement(etat, avant) {
     }
     groupe.jeu.equipe();
     suivreMission(etat);
+    activerSuite(); // le leader a pu changer, ou l'écriture échouer
     annoncerFinis(); // d'ordinaire déjà dits : redit si l'écriture avait échoué
     majConsignes();
 }
@@ -564,6 +586,7 @@ async function entrerEnGroupe() {
     // Reprise en pleine mission : l'étape, les indices et les explications communs reviennent avec l'état
     suivreMission(groupe.partie.etat());
     groupe.entre = true;
+    activerSuite();
     majConsignes();
 }
 
@@ -601,6 +624,13 @@ function surCommun(brut) {
     // Un coéquipier est prêt à partir : annoncé (le compteur est dans le HUD)
     const nouveaux = (groupe.commun.prets?.noms ?? []).filter((n) => !(avant.prets?.noms ?? []).includes(n) && n !== groupe.partie.etat().moi);
     if (nouveaux.length) annoncer(`${nouveaux.join(', ')} ${nouveaux.length > 1 ? 'sont prêts' : 'est prêt'} à partir.`);
+    // Qui suit un lead part avec lui (#781)
+    const moi = groupe.partie.etat().moi;
+    const prets = groupe.commun.prets?.noms ?? [];
+    if (prets.includes(leadSuivi()?.nom) && !prets.includes(moi) && !groupe.pretEnCours) {
+        groupe.pretEnCours = true;
+        etrePret().finally(() => { groupe.pretEnCours = false; });
+    }
     // L’équipe part vers la destination suivante (tous prêts, ou départ forcé) : chacun suit
     if (groupe.commun.destination !== groupe.jeu.destination()) groupe.jeu.suivre(groupe.commun.destination);
     // Le leader a fait passer l'équipe au niveau suivant (#684)
@@ -619,7 +649,8 @@ function recevoirPosition(joueur, donnees) {
     autre.scene = p.scene;
     const lecture = groupe.lectures.get(joueur);
     if (!lecture?.entre || lecture.destination !== p.destination) noterLecture(joueur, { destination: p.destination, entre: true });
-    autre.suivi.recevoir(p, performance.now());
+    autre.recue = performance.now();
+    autre.suivi.recevoir(p, autre.recue);
 }
 
 /* ------------------------------------------------------------------------------------------------------------
@@ -791,6 +822,7 @@ function finirGroupe(message) {
     groupe.sansIndice = null;
     groupe.trouvaille = null;
     groupe.envoiFinis = false;
+    groupe.suiteDite = false;
     groupe.mission = null;
     groupe.jeu.mission(null);
     groupe.jeu.consignes([]);

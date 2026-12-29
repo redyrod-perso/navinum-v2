@@ -56,7 +56,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   que soient le cran et l'appareil, #683), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
   `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel et ses bulles, même déjà vus, ou aucun, #581, #582),
-  `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
+  `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet,
+  `?suivre` (essai, #781 : à plusieurs, les autres suivent le leader ; dans l'adresse du leader seul).
 
 ## Lot 1, partie 2/2
 
@@ -4088,3 +4089,22 @@ Retours du porteur (29/12, seul, téléphone en portrait), maquette validée. Va
 - **XP** : l'étoile est partie. L'en-tête commun montre le total du joueur, tous jeux confondus, et chaque gain (« +40 XP ») au moment où il arrive.
 - **Tutoriel** : ses images sont refaites avec le nouvel affichage, et les repères replacés (`ECRANS_PAR_DEFAUT`, `outils/schema.js`).
 - **Tests** : `tests/bouton-action.test.js`, `tests/score.test.js`. Manifeste **0.134.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## Suivre un lead à plusieurs : essai (#781, étape 1)
+
+**Éteint par défaut** : le jeu ne change que si le **leader** (celui qui crée la partie) a `?suivre` dans son adresse. Il l'écrit une fois dans l'état
+partagé (`suivre: true`) ; les autres n'ont rien à régler. Ni choix des groupes, ni second lead, ni limite à 6 joueurs : étape 2, après l'avis du porteur.
+
+- **Essai sur trois appareils** : sur le premier, ouvrir le jeu depuis le portail, ajouter `&suivre=1` à la fin de l'adresse et recharger la page ; « Créer une
+  partie ». Sur les deux autres, ouvrir le jeu normalement, « Rejoindre une partie » et le code. Le premier lance. Pour arrêter : une nouvelle partie sans
+  le paramètre.
+- **Le personnage** (`src/logique/suite.js`) marche dans les pas du lead, à sa place dans la file (1,5 m derrière lui, puis 1,1 m entre deux joueurs). Il passe où le
+  lead est passé, avec les mêmes collisions, et règle sa vitesse sur son retard (super course comprise). Voyage rapide, plus de 25 m, ou 1,5 s sans avancer :
+  il est posé près du lead, avec un fondu court (sans fondu en mouvements réduits).
+- **La vue** reste au joueur : rien ne la tourne, même à bord d'un véhicule. Le joystick laisse la place à « Tu suis Léa » ; les touches de marche ne font rien.
+- **Véhicule** : quand le lead monte, les autres montent avec lui. **Destination suivante** : quand le lead est prêt, ils le sont aussi.
+- **Il garde** : « Parler » et « Examiner » (aussi pour ce que le lead a devant lui), la voix, le carnet, la carte, le menu. **Il n'a pas** : accepter ou
+  proposer une mission, répondre à une étape, prendre un objet, le véhicule, le départ, le voyage rapide, « Aller près de », les lieux de la bulle de Lou.
+- **Jamais bloqué** : lead parti, ou sans position reçue depuis 10 s (téléphone en veille), le joueur retrouve le joystick et tout le jeu normal. Le nouveau
+  leader de la partie prend la suite ; le lead revenu, on le suit de nouveau. Lead à bord sans lui, ou pas encore dans la ville : il marche librement.
+- **Tests** : `tests/suite.test.js`. Manifeste **0.135.0**. Jeu de données, ressources, socle et librairie : rien.

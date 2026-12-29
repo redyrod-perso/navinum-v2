@@ -657,6 +657,31 @@ label.wt-menu__ligne { cursor: pointer; }
 /* Joystick commun (composant nv-joystick du thème, api.commandes) : en bas à droite de l'écran de jeu, au-dessus de la
    scène (hors d'elle : le toucher sur le joystick ne tourne pas la caméra) */
 .wt-jeu .wt-joystick { position: absolute; z-index: 1; }
+/* Suivre un lead (#781) : « Tu suis Léa » à la place du joystick ; à la souris, à gauche du bouton d'action */
+.wt-jeu--mene .wt-joystick, .wt-jeu--a-bord .wt-suite { display: none; }
+.wt-suite {
+    position: absolute;
+    z-index: 1;
+    right: calc(72px + 3 * var(--nv-esp-4) + env(safe-area-inset-right));
+    bottom: max(var(--nv-esp-4), env(safe-area-inset-bottom));
+    max-width: 14rem;
+    margin: 0;
+    padding: var(--nv-esp-1) var(--nv-esp-2);
+    border-radius: var(--nv-rayon);
+    background: var(--nv-fond-profond);
+    color: var(--nv-texte);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.wt-suite[hidden] { display: none; }
+@media (pointer: coarse) {
+    .wt-suite {
+        right: calc(var(--nv-esp-4) + env(safe-area-inset-right));
+        bottom: calc(var(--nv-esp-4) + env(safe-area-inset-bottom));
+        box-sizing: border-box;
+        width: var(--nv-joystick-taille);
+    }
+}
 
 /* Zoom de la caméra (#517), à la souris seulement (#765) : deux boutons discrets à droite, à mi-hauteur (hors du joystick, en bas, et des boutons
    du HUD, en haut), assez grands pour le doigt (44 px) */

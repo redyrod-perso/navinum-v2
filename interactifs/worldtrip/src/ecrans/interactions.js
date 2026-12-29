@@ -81,7 +81,7 @@ export function ouvrirDialogue(point, { surFermer }) {
  * question posée devant l'objet, dans le même panneau, qui ne se ferme pas de lui-même. `deja` (#770) : { texte, joueur (membre, ou null) }, un
  * coéquipier l'a trouvé, il est déjà dans le carnet ; ou null.
  */
-export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPrendre = null, deja = null }) {
+export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPrendre = null, deja = null, lecture = null }) {
     const { nom, texte } = point.donnees;
     let pris = false;
     let panneau = null;
@@ -104,10 +104,9 @@ export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPre
             el('img', { class: 'wt-fiche__dessin', src: imageObjet(point.donnees), alt: '', width: '160', height: '120' }),
             deja ? mentionEquipe(deja, 'p', 'wt-fiche__deja') : null,
             el('p', { id: 'wt-fiche-texte' }, texte),
-            el('div', { class: 'wt-panneau__actions' },
-                mettre),
+            lecture ? el('p', { class: 'nv-doux' }, lecture) : el('div', { class: 'wt-panneau__actions' }, mettre),
         ],
-        focus: mettre,
+        ...(lecture ? {} : { focus: mettre }),
         // Une fois la fiche fermée : ramasser peut ouvrir « Choisis un pseudo » (#677)
         surFermer: () => {
             surFermer();

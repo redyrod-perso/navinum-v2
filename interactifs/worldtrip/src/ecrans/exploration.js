@@ -181,7 +181,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
-    const elementsPoses = () => [bandeau, proposition.noeud, proposition.attente, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins, .nv-tete')];
+    const elementsPoses = () => [bandeau, proposition.noeud, proposition.attente, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, texteSuite, ...document.querySelectorAll('.nv-coins, .nv-tete')];
     const direction = chevronsDirection({ obstacles: elementsPoses });
     const lou = bulleLou({ ancre: boutonLou, obstacles: elementsPoses, quitter: () => zone.focus({ preventScroll: true }) });
     const conseil = bulleConseil({
@@ -195,6 +195,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         obstacles: elementsPoses,
         actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
     });
+    // Suivre un lead (#781) : « Tu suis Léa », à la place du joystick
+    const texteSuite = el('p', { class: 'wt-suite nv-petit', hidden: true });
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
         conseil.noeud, // avant la scène : Maj + Tab y mène (Tab est un raccourci du jeu)
         proposition.noeud,
@@ -213,6 +215,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         mini?.noeud,
         zooms,
         joystick,
+        texteSuite,
         touches,
         progression,
         nouvelle.noeud,
@@ -296,6 +299,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             noeudMini = nouvelle.noeud;
         },
         joystick,
+        /** « Tu suis Léa » (#781), le joystick caché ; '' : rien. */
+        suite(texte) {
+            if (texteSuite.textContent === texte) return;
+            texteSuite.textContent = texte;
+            texteSuite.hidden = !texte;
+            racine.classList.toggle('wt-jeu--mene', Boolean(texte));
+        },
         ips,
         voix,
         /** Bulle du compagnon (src/ecrans/compagnon.js), ou null. */
