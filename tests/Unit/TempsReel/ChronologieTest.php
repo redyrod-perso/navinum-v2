@@ -91,6 +91,37 @@ class ChronologieTest extends TestCase
         $this->assertSame([self::CLE, self::AUTRE], Chronologie::cles('ABC123', $lignes));
     }
 
+    /** #768 : le journal est relu, sans perdre les lignes écrites avant celle qui relie la clé au code. */
+    public function testLignesEcritesAvantLeCodeRetrouvees(): void
+    {
+        $chemin = tempnam(sys_get_temp_dir(), 'tr768');
+        try {
+            file_put_contents($chemin, implode("\n", [
+                self::journal('2026-12-11T19:45:00.000000+00:00', 'abonnement', ['cle' => self::CLE, 'emetteur' => 'Tom', 'connexion' => 'tom-tel']),
+                self::journal('2026-12-11T19:45:01.000000+00:00', 'abonnement', ['cle' => self::AUTRE, 'emetteur' => 'Intrus']),
+                self::journal('2026-12-11T19:45:02.000000+00:00', 'publication', ['type' => 'partie.etat', 'cle' => self::CLE, 'partie' => 'ABC123', 'emetteur' => 'Léa', 'connexion' => 'lea-tel']),
+                self::journal('2026-12-11T19:45:03.000000+00:00', 'navigateur.manche.depart', ['cle' => self::CLE, 'connexion' => 'tom-tel', 'date' => '2026-12-11T19:45:03.000+00:00']),
+            ])."\n");
+            $lignes = Chronologie::lignes([$chemin, '/nulle/part/temps_reel.log']);
+            $this->assertCount(4, iterator_to_array($lignes, false));
+            $attendu = ['jeton d\'abonnement délivré', 'publication partie.etat', 'manche.depart'];
+            foreach ([' abc123 ', self::CLE, substr(self::CLE, 0, 12)] as $partie) {
+                $evenements = Chronologie::assembler($partie, $lignes);
+                $this->assertSame($attendu, array_column($evenements, 'texte'), $partie);
+            }
+            $this->assertSame(['Tom', 'Léa', 'Tom'], array_column(Chronologie::avecActeurs($evenements), 'acteur'));
+        } finally {
+            unlink($chemin);
+        }
+    }
+
+    /** #768 : un code qui ne s'écrit pas tel quel en JSON (accent) est trouvé lui aussi. */
+    public function testCodeAccentue(): void
+    {
+        $lignes = [self::journal('2026-12-11T19:45:00.000000+00:00', 'publication', ['type' => 'partie.etat', 'cle' => self::CLE, 'partie' => 'ÉTÉ/26'])];
+        $this->assertCount(1, Chronologie::assembler('ÉTÉ/26', $lignes));
+    }
+
     /** #448 : un événement sans pseudo (hub, navigateur) prend celui vu pour la même connexion, sinon la connexion. */
     public function testActeursParConnexion(): void
     {

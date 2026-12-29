@@ -455,6 +455,11 @@ abonnés, et ce qu'a vécu chaque appareil (reçu ou relu, page cachée, reconne
 abonné du hub est relié à une connexion par le topic marqueur `/navinum/connexions/<id>` que la librairie ajoute à
 ses abonnements ; la même connexion est dans l'en-tête `X-Navinum-Connexion` des appels à l'API.
 
+La commande et la page Admin › Santé lisent les journaux ligne par ligne, **en deux passages** (#768) : les clés de la
+partie, puis ses événements. Seuls ces derniers restent en mémoire : la taille des journaux gardés ne compte pas
+(40 Mo lus sous les 128 Mo habituels). `Chronologie::assembler()` attend donc un journal relisible (un tableau ou
+`Chronologie::lignes()`), pas un générateur.
+
 **Conservation** : rotation quotidienne, **7 jours** en prod, 5 en dev (`max_files` du handler `temps_reel` dans
 `config/packages/monolog.yaml`), les fichiers plus anciens sont supprimés par Monolog. Une ligne pèse environ 500
 octets : quelques centaines de Ko par jour pour des parties de quiz ; les signaux d'une partie en temps réel ajoutent une
