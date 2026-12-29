@@ -7,6 +7,19 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.118.0] - 2026-12-29
+
+### Added
+- **« Revenir à ta partie »** (#790) : parti d'une partie en réserve vers celle d'une autre étape, le joueur dont l'entrée est refusée une fois la
+  page changée (partie commencée, complète, réseau…) trouve ce bouton à côté du message, sur l'écran du choix. Il ramène dans la partie gardée,
+  dans son étape. Rien si elle n'est plus reprenable (délai de retour passé, finie).
+- `partie.partieGardee()` : la même chose pour un jeu qui a ses propres écrans ; y revenir : `partie.reprendre({ forcer: true })`.
+
+### Fixed
+- Après une entrée refusée, un second appel à `partie.reprendre()` (le jeu, puis `entree.demarrer()`) renvoyait la page dans l'étape de la partie
+  gardée sans que le joueur ait lu le refus ; deux étapes qui se renvoyaient la page pouvaient le faire sans fin. Il rend maintenant null.
+- Partie gardée qui n'existe plus une fois la page revenue dans son étape : `partie.refusEntree()` le dit (rien ne l'expliquait).
+
 ## [0.117.1] - 2026-12-29
 
 ### Fixed

@@ -9,6 +9,7 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { JSDOM } = require('jsdom');
 
 const NavinumAPI = require(path.join(__dirname, '..', 'dist', 'navinum-api.js'));
 
@@ -4155,6 +4156,165 @@ test('autre étape (#591) : page qui ne s’ouvre pas, le joueur reprend la main
         // Sans navigateur (aucune page à conduire) : l'erreur du catalogue
         delete global.window;
         await assert.rejects(sans.rejoindreParCode('K7P2', 'Léa'), (e) => e.code === 'AUTRE_ETAPE');
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+/**
+ * Partie gardée M2SS dans l'étape `depart`, partie rejointe K7P2 dans l'étape `bon` (#790) : le joueur quitte la première page
+ * pour la seconde, où l'entrée est refusée. `etat.gardee` : réponse forcée du serveur au retour, null s'il rend la place.
+ */
+function serveurDeuxEtapes() {
+    const base = serveurAutreEtape();
+    const { etat, routes } = base;
+    Object.assign(etat, { gardee: null, retours: [] });
+    const mission = { id: '#M2SS', code: 'M2SS', nom: 'Seule', prive: true, interactif: 'i-9', status: 'playing', retour: { delai: 900 }, players: [{ name: 'Léa', score: 0, isLeader: true, parti: true }] };
+    routes['POST /api/session/code/M2SS/join'] = (call) => {
+        etat.retours.push(call.body.launchToken ?? null);
+        if (etat.gardee) return etat.gardee;
+        if (call.body.launchToken !== 'depart') return { status: 409, body: { error: 'Autre étape', code: 'AUTRE_ETAPE', lancement: { url: 'https://jeux.test/i/index.html?nv=depart', expiresAt: '' }, sessionId: '#M2SS' } };
+        return { status: 200, body: { sessionId: '#M2SS', session: mission, mercure: null } };
+    };
+    routes['POST /api/session/#M2SS/leave'] = (call) => { etat.departs.push(call.body); return { status: 200, body: { status: 'ok' } }; };
+    return base;
+}
+
+/** Joueur parti de sa partie, mise en réserve (#786), vers celle d'une autre étape : adresse où la page est conduite. */
+async function partirAilleurs(routes, storage) {
+    partieGardee(storage, 'M2SS', 1_000, { interactif: 'i-9', delai: 900 });
+    const a = ouvrirPage(routes, 'https://jeux.test/i/?nv=depart', { storage });
+    assert.equal((await a.partie.reprendre()).etape, 'en_cours');
+    a.partie.mettreEnReserve();
+    a.partie.rejoindreParCode('K7P2', 'Léa').catch(() => {}); // en attente : la page s'en va
+    for (let i = 0; i < 6; i++) await flush();
+    a.fenetre.declencher('pagehide');
+    a.partie.sortir(); // la page n'existe plus
+    return new URL(a.fenetre.allees[0]).href;
+}
+
+/** Page d'arrivée : le jeu appelle reprendre() lui-même, puis affiche les écrans communs, qui l'appellent aussi. */
+async function arriver(routes, adresse, storage) {
+    const b = ouvrirPage(routes, adresse, { storage });
+    const repris = await b.partie.reprendre();
+    const entree = b.api.multijoueur.entree(b.partie, { jeu: 'Jeu test' });
+    const dom = new JSDOM('<div id="e"></div>');
+    const element = dom.window.document.querySelector('#e');
+    const retirer = entree.afficher(element);
+    // Conduite ailleurs, la page n'a plus rien à dire : la promesse reste en attente
+    let fini = repris !== null;
+    if (!fini) entree.demarrer().then(() => { fini = true; });
+    for (let i = 0; i < 8; i++) await flush();
+    return { ...b, entree, element, fini, bouton: () => element.querySelector('[data-cle="revenir"]'), fermer: () => { retirer(); entree.detruire(); if (b.partie.etat().etape !== 'hors') b.partie.sortir(); } };
+}
+
+const COMPLET = { error: 'Ce groupe est complet.', code: 'GROUPE_COMPLET' };
+
+test('entrée refusée dans une autre étape (#790) : le refus se lit, et « Revenir à ta partie » y ramène, dans son étape', async () => {
+    try {
+        const { etat, routes } = serveurDeuxEtapes();
+        const storage = memoryStorage();
+        const adresse = await partirAilleurs(routes, storage);
+        etat.refus = COMPLET; // complète le temps de changer de page
+        const b = await arriver(routes, adresse, storage);
+        assert.deepEqual([b.fenetre.allees, b.fini], [[], true], 'la page ne repart pas d’elle-même sans rien dire');
+        assert.deepEqual([b.entree.modele().ecran, b.entree.modele().erreur], ['choix', 'Ce groupe est complet.']);
+        assert.equal(b.bouton().textContent, 'Revenir à ta partie');
+        assert.equal(b.partie.partieGardee().code, 'M2SS');
+        assert.deepEqual([JSON.parse(storage.getItem('navinum.partie')).code, etat.departs], ['M2SS', [{ playerName: 'Léa', revenir: true }]], 'page fermée « pour revenir » : la place est gardée');
+
+        b.bouton().click();
+        for (let i = 0; i < 6; i++) await flush();
+        assert.equal(b.fenetre.allees.length, 1);
+        const retour = new URL(b.fenetre.allees[0]);
+        assert.deepEqual([retour.searchParams.get('nv'), retour.searchParams.get('nventree')], ['depart', 'reprise']);
+        b.fermer();
+
+        const c = await arriver(routes, retour.href, storage);
+        assert.deepEqual([c.partie.etat().etape, c.partie.etat().groupe, c.fenetre.allees], ['en_cours', '#M2SS', []]);
+        assert.deepEqual([c.partie.partieGardee(), c.bouton()], [null, null]);
+        c.fermer();
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+test('entrée refusée dans une autre étape (#790) : rien à proposer sans partie gardée, passé son délai, ou une fois entré ailleurs', async () => {
+    try {
+        const { etat, routes } = serveurDeuxEtapes();
+        const adresse = 'https://jeux.test/i/?nv=bon&nventree=code%3AK7P2';
+        etat.refus = COMPLET;
+        for (const il of [null, 899_000, 901_000]) {
+            const storage = memoryStorage();
+            if (il) partieGardee(storage, 'M2SS', il, { interactif: 'i-9', delai: 900 });
+            const b = await arriver(routes, adresse, storage);
+            assert.equal(b.entree.modele().erreur, 'Ce groupe est complet.');
+            assert.equal(b.bouton() !== null, il === 899_000, `quittée il y a ${il} ms`);
+            b.fermer();
+        }
+
+        // Finie entre-temps, seul le serveur le sait : dit au joueur, et le bouton s'en va
+        const storage = memoryStorage();
+        partieGardee(storage, 'M2SS', 5_000, { interactif: 'i-9', delai: 900 });
+        const b = await arriver(routes, adresse, storage);
+        etat.gardee = { status: 404, body: { error: 'Inconnue', code: 'SESSION_INTROUVABLE' } };
+        b.bouton().click();
+        for (let i = 0; i < 6; i++) await flush();
+        assert.match(b.entree.modele().erreur, /n'est plus disponible/);
+        assert.deepEqual([b.bouton(), storage.getItem('navinum.partie'), b.fenetre.allees], [null, null, []]);
+
+        // Entré dans une autre partie, puis ressorti : la première n'est plus proposée
+        etat.gardee = null;
+        partieGardee(storage, 'M2SS', 5_000, { interactif: 'i-9', delai: 900 });
+        assert.notEqual(b.partie.partieGardee(), null);
+        etat.refus = null;
+        await b.partie.rejoindreParCode('K7P2', 'Léa');
+        await b.partie.quitter();
+        assert.equal(b.partie.partieGardee(), null);
+        b.fermer();
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+test('retour dans la partie gardée (#790) : refusé à son tour, jamais de va-et-vient entre les deux pages', async () => {
+    try {
+        const { etat, routes } = serveurDeuxEtapes();
+        const refus = {
+            AUTRE_ETAPE: [{ status: 409, body: { error: 'Autre étape', code: 'AUTRE_ETAPE', lancement: { url: 'https://jeux.test/i/index.html?nv=bon', expiresAt: '' } } }, /Autre étape/, false],
+            ETAPE_INACCESSIBLE: [{ status: 409, body: { error: 'Pas accessible', code: 'ETAPE_INACCESSIBLE' } }, /Pas accessible/, false],
+            SESSION_INTROUVABLE: [{ status: 404, body: { error: 'Inconnue', code: 'SESSION_INTROUVABLE' } }, /n'est plus disponible/, false],
+            RESEAU: [{ status: 503, body: { error: 'Indisponible' } }, /./, true], // passager : le joueur peut réessayer
+        };
+        for (const [code, [reponse, message, propose]] of Object.entries(refus)) {
+            const storage = memoryStorage();
+            partieGardee(storage, 'M2SS', 5_000, { interactif: 'i-9', delai: 900 });
+            Object.assign(etat, { gardee: reponse, retours: [] });
+            const c = await arriver(routes, 'https://jeux.test/i/?nv=depart&nventree=reprise', storage);
+            assert.deepEqual([c.fenetre.allees, c.fini, etat.retours.length], [[], true, 1], code);
+            assert.match(c.entree.modele().erreur, message, code);
+            assert.equal(c.bouton() !== null, propose, code);
+            if (propose) {
+                etat.gardee = null;
+                c.bouton().click();
+                for (let i = 0; i < 6; i++) await flush();
+                assert.deepEqual([c.partie.etat().groupe, c.fenetre.allees], ['#M2SS', []]);
+            }
+            c.fermer();
+        }
+        // Étape devenue inaccessible au moment du clic : dit, sans changer de page ni reproposer
+        const storage = memoryStorage();
+        partieGardee(storage, 'M2SS', 5_000, { interactif: 'i-9', delai: 900 });
+        Object.assign(etat, { refus: COMPLET, gardee: refus.ETAPE_INACCESSIBLE[0] });
+        const b = await arriver(routes, 'https://jeux.test/i/?nv=bon&nventree=code%3AK7P2', storage);
+        b.bouton().click();
+        for (let i = 0; i < 6; i++) await flush();
+        assert.deepEqual([b.bouton(), b.entree.modele().erreur, b.fenetre.allees], [null, 'Pas accessible', []]);
+        assert.notEqual(storage.getItem('navinum.partie'), null, 'elle se reprend depuis son étape');
+        b.fermer();
     } finally {
         delete global.window;
         delete global.history;

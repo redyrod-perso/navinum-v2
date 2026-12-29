@@ -3221,6 +3221,8 @@ comme ceux de la nouvelle.
 - **Mémoire d'avant** : attribuée à la ville que ses lieux visités désignent, même si une autre est ouverte ; ignorée si aucune n'est connue.
   Ce que l'ancienne version avait déjà effacé ne revient pas.
 - **Mission en cours** : tant que sa partie existe, ouvrir une autre ville ramène le joueur dans celle de la mission (`AUTRE_ETAPE`, librairie).
+  Parti rejoindre un groupe d'une autre ville et refusé à l'arrivée : il lit pourquoi et choisit « Revenir à ta partie » (écrans communs,
+  librairie 0.118.0, #790), dans les 15 minutes (`x-navinum.retour`) ; la mission y reprend à son étape.
   Une fois la partie perdue (délai de retour passé), l'autre ville s'ouvre ; au retour, le jeu dit que la mission est à reprendre au début.
 - **Tests** : `tests/memoire-villes.test.js` (aller-retour entre toutes les villes du jeu de données, taille, versions 1 à 6, réunion).
   Manifeste **0.98.0**.

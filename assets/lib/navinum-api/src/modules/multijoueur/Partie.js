@@ -1,6 +1,7 @@
 import { ValidationError } from '../../core/Errors.js';
 import { NotFoundError } from '../../core/Errors.js';
 import { erreurs } from '../erreurs/Erreurs.js';
+import { REPRISE_PERDUE } from './Code.js';
 import { Entree } from './Entree.js';
 import { PartiesOuvertes } from './PartiesOuvertes.js';
 import { Rejouer } from './Rejouer.js';
@@ -429,6 +430,10 @@ export class Partie {
         this.refus = null;
         /** Partie ouverte que ce refus concerne (#499), ou null. @private */
         this.refusOuverte = null;
+        /** Entrée refusée sur cette page (#790) : plus de retour en silence dans la partie gardée. @private */
+        this.entreeRefusee = false;
+        /** La partie gardée est proposée au joueur après ce refus ({@link Partie#partieGardee}). @private */
+        this.retourPropose = false;
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
         this.ecouteursPart = [];
@@ -655,7 +660,8 @@ export class Partie {
      *
      * Étape de la partie (#591) : la page conduite ici pour entrer dans une partie (invitation, code, lien…) termine cette
      * entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et {@link Partie#refusEntree} dit pourquoi
-     * (les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite.
+     * (les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite, sauf après un tel refus
+     * (#790) : le joueur le lit d'abord, et choisit d'y revenir ({@link Partie#partieGardee}, puis `{ forcer: true }`).
      *
      * Partie ouverte aux autres visiteurs (#499) : page ouverte avec `?nvouverte=<id>` (« Rejoindre » du portail), le
      * joueur entre dans cette partie, avant toute partie gardée. L'identifiant est lu une fois, joueur connecté, puis
@@ -681,6 +687,8 @@ export class Partie {
         if (demandee) return this.terminerEntree(demandee);
         const ouverte = this.jeton() && this.api.multijoueur ? this.api.multijoueur.ouverteDemandee() : null;
         if (ouverte) return this.entrerDansOuverte(ouverte);
+        // Entrée refusée sur cette page : repartir en silence vers la partie gardée cacherait le refus (#790)
+        if (this.entreeRefusee && options.forcer !== true) return null;
         const r = this.repriseLisible();
         if (!r) return null;
         // Partie déjà jouée dans un autre onglet (#506) : la reprise y reste ; null et `ailleurs: true` (#540), les écrans
@@ -700,6 +708,7 @@ export class Partie {
             } catch (error) {
                 if (erreurs.est(error, 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE')) {
                     this.refus = error; // la partie reste gardée : elle se reprend depuis son étape
+                    this.retourPropose = false; // pas depuis cette page : ne pas la reproposer (#790)
                     return null;
                 }
                 if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
@@ -721,12 +730,31 @@ export class Partie {
      */
     repriseEnAttente() {
         if (!this.repriseProposee || this.courant.etape !== 'hors') return null;
+        const gardee = this.resumeReprise();
+        if (!gardee) this.repriseProposee = false;
+        return gardee;
+    }
+
+    /**
+     * Partie gardée sur l'appareil où le joueur peut revenir après une entrée refusée sur cette page (#790) : parti d'une
+     * partie mise en réserve ({@link Partie#mettreEnReserve}) vers celle d'une autre étape, il n'a pas pu y entrer. Y revenir :
+     * `reprendre({ forcer: true })`, qui conduit la page dans l'étape de la partie s'il le faut. Les écrans communs le proposent
+     * à côté du message. Sans appel au serveur ; null sans refus, sans partie gardée ou une fois son délai de retour passé.
+     * @returns {{code: string, nom: string, depuis: number}|null} Code de la partie, libellé du joueur, inactivité (ms)
+     */
+    partieGardee() {
+        return this.retourPropose && this.courant.etape === 'hors' ? this.resumeReprise() : null;
+    }
+
+    /** Partie gardée, telle que la voient les écrans : code, libellé, inactivité (ms) ; ou null. @private */
+    resumeReprise() {
         const r = this.repriseLisible();
-        if (!r) {
-            this.repriseProposee = false;
-            return null;
-        }
-        return { code: r.code, nom: r.nom, depuis: Math.max(0, Partie.inactiveDepuis(r, Date.now())) };
+        return r ? { code: r.code, nom: r.nom, depuis: Math.max(0, Partie.inactiveDepuis(r, Date.now())) } : null;
+    }
+
+    /** Entrée refusée sur cette page (#790). @private */
+    noterRefus(error, ouverte = null) {
+        Object.assign(this, { refus: error, refusOuverte: ouverte, entreeRefusee: true, retourPropose: true });
     }
 
     /**
@@ -810,10 +838,15 @@ export class Partie {
         if (!entrer) return null;
         this.conduite = true;
         try {
-            return await this.dansCetOnglet(entrer, { prendreLaMain: true });
+            const etat = await this.dansCetOnglet(entrer, { prendreLaMain: true });
+            if (!etat && chemin === 'reprise') {
+                // Retour demandé par le joueur (#790) : dit pourquoi il échoue, sans repartir ni le reproposer
+                this.noterRefus(this.refus || erreurs.creer('SESSION_INTROUVABLE', REPRISE_PERDUE));
+                this.retourPropose = false;
+            }
+            return etat;
         } catch (error) {
-            this.refus = error;
-            if (chemin === 'ouverte') this.refusOuverte = valeur;
+            this.noterRefus(error, chemin === 'ouverte' ? valeur : null);
             this.api.config.log('Entrée dans la partie refusée', error);
             return null;
         } finally {
@@ -834,7 +867,7 @@ export class Partie {
             return await this.rejoindreOuverte(id, (joueur && joueur.pseudo) || '');
         } catch (error) {
             // Jeu ouvert dans un autre onglet : l'état le dit (`ailleurs`, #540)
-            if (!erreurs.est(error, 'JEU_OUVERT_AILLEURS')) Object.assign(this, { refus: error, refusOuverte: id });
+            if (!erreurs.est(error, 'JEU_OUVERT_AILLEURS')) this.noterRefus(error, id);
             this.api.config.log('Entrée dans la partie ouverte refusée', error);
             return null;
         }
@@ -1167,7 +1200,7 @@ export class Partie {
         if (!data || !data.session || !Array.isArray(data.session.players)) {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
         }
-        Object.assign(this, { refus: null, refusOuverte: null });
+        Object.assign(this, { refus: null, refusOuverte: null, entreeRefusee: false, retourPropose: false });
         const g = data.sessionId || data.session.id || groupe;
         this.quitterFinie(g);
         this.revision = Partie.revisionDe(data.session); // les états suivants de ce groupe se comparent à celui-ci (#624)

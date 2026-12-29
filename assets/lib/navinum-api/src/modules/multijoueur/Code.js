@@ -1,7 +1,7 @@
 /**
  * Code d'une partie : remise en forme et saisie, communes aux écrans d'entrée ({@link Entree}) et au panneau « Rejouer avec
  * d'autres » ({@link Rejouer}).
- * @private
+ * @module multijoueur/Code
  */
 
 /** Caractères d'un code de partie : ni 0, O, 1 ni I (#426, comme le serveur). */
@@ -12,6 +12,9 @@ export const LONGUEUR_CODE = 4;
 
 /** Code inconnu : même phrase sur les écrans d'entrée et dans le panneau « Rejouer avec d'autres ». @private */
 export const CODE_INCONNU = 'Aucune partie en attente avec ce code. Vérifie-le auprès de son créateur.';
+
+/** Partie gardée qui ne se reprend plus : même phrase pour « Reprendre » et « Revenir à ta partie » (#790). @private */
+export const REPRISE_PERDUE = 'Cette partie n\'est plus disponible : elle est finie, ou tu es parti trop longtemps.';
 
 /**
  * Modèle de la saisie d'un code (cases, ce qu'il reste à saisir), commun à {@link Entree} et {@link Rejouer}.

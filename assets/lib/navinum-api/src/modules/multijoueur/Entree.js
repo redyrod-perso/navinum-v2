@@ -13,7 +13,8 @@
  *   délai d'inactivité, {@link Partie#repriseEnAttente}) : « Reprendre » y revient, « Nouvelle partie » la quitte
  *   proprement et mène au choix ;
  * - `choix` : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare (`x-navinum.joueurs.seul`),
- *   « Jouer seul » ;
+ *   « Jouer seul » ; après une entrée refusée dans une autre étape (#790), « Revenir à ta partie » ramène, à côté du message,
+ *   dans la partie gardée d'où venait le joueur ({@link Partie#partieGardee}) ;
  * - `rejoindre` : saisie du code (4 cases) ; refusé, il reste affiché et le premier caractère tapé en commence un nouveau (#790) ;
  * - `salle` du créateur (`createur: true`) : code, « Partager » (Web Share API, masqué si l'appareil ne l'a pas),
  *   « Copier le lien », joueurs arrivés, places, « Lancer la partie » actif à partir du minimum de joueurs ;
@@ -38,7 +39,7 @@
  */
 import { image } from '../boutons/Boutons.js';
 import { erreurs } from '../erreurs/Erreurs.js';
-import { ALPHABET_CODE, CODE_INCONNU, LONGUEUR_CODE, modeleCode, nettoyerCode } from './Code.js';
+import { ALPHABET_CODE, CODE_INCONNU, LONGUEUR_CODE, REPRISE_PERDUE, modeleCode, nettoyerCode } from './Code.js';
 import { VueEntree } from './VueEntree.js';
 
 export { ALPHABET_CODE, LONGUEUR_CODE, nettoyerCode };
@@ -361,7 +362,7 @@ export class Entree {
             if (this.ecranLocal === 'rejoindre') {
                 return { ...base, ecran: 'rejoindre', ...modeleCode(this.code, Boolean(this.occupe)) };
             }
-            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), sortie: this.sortie(), message: this.message, montrer: Boolean(this.ouverteRefusee), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
+            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), sortie: this.sortie(), message: this.message, montrer: Boolean(this.ouverteRefusee), revenir: Boolean(this.partie.partieGardee?.()), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
             const ouverte = this.ouverte && this.invitationsRecues().find(i => i.id === this.ouverte);
             return ouverte ? { ...choix, ecran: 'invitation', invitation: this.vueInvitation(ouverte) } : choix;
         }
@@ -754,7 +755,7 @@ export class Entree {
     }
 
     /**
-     * « Reprendre » (écran `reprise`, #540) : revient dans la partie gardée, même après le délai d'inactivité. Partie
+     * « Reprendre » (écran `reprise`, #540) et « Revenir à ta partie » (écran `choix`, #790) : revient dans la partie gardée, même après le délai d'inactivité. Partie
      * finie entre-temps ou délai de retour passé : retour au choix, avec un message.
      * @returns {Promise<void>}
      */
@@ -763,7 +764,7 @@ export class Entree {
             const etat = await this.partie.reprendre({ forcer: true });
             const refus = etat ? null : this.partie.refusEntree();
             if (refus) throw refus.erreur; // partie d'une étape inaccessible (#591)
-            if (!etat) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus disponible : elle est finie, ou tu es parti trop longtemps.');
+            if (!etat) throw erreurs.creer('SESSION_INTROUVABLE', REPRISE_PERDUE);
         });
     }
 

@@ -563,3 +563,84 @@ test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est 
     expect(await enCours()).toEqual(['Léa', 'gabarrier-decouverte']);
     await context.close();
 });
+
+test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille lancée entre-temps ; il lit le refus et revient à sa mission', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice');
+    const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
+    const { page } = b;
+    await Promise.all([
+        lancerEtape(a, ETAPE, { parcours: 'Marseille vers 1880', query: 'tutoriel=non' }),
+        lancerEtape(b, ETAPE, { parcours: 'Bordeaux vers 1880', query: 'debug&tutoriel=non&niveau=decouverte' }),
+    ]);
+    const code = await creerPartie(a);
+    await page.getByRole('button', { name: /Jouer seul/ }).click();
+    await entrer(b);
+    await page.evaluate(() => {
+        const { jeu } = window.worldtrip;
+        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Pierrot'));
+    });
+    await page.getByRole('button', { name: /^Parler/ }).click();
+    await page.getByRole('button', { name: 'Accepter' }).click();
+    const enCours = () => page.evaluate(() => window.worldtrip?.jeu.missions.enCours?.id);
+    await expect.poll(enCours).toBe('gabarrier-decouverte');
+    await page.reload();
+    await page.getByRole('button', { name: 'Nouvelle partie' }).click();
+    await page.getByRole('button', { name: /^Jouer à plusieurs/ }).click();
+
+    // Code faux : le suivant se tape tout de suite, « effacer » retire le dernier caractère, un code collé remplace le tout
+    await page.getByRole('button', { name: /Rejoindre une partie/ }).click();
+    const champ = page.getByRole('textbox');
+    const cases = page.locator('.nv-entree__case');
+    const montre = (texte) => expect.poll(async () => (await cases.allInnerTexts()).join('')).toBe(texte);
+    const rejoindre = page.getByRole('button', { name: /^Rejoindre$/ });
+    const refuser = async () => {
+        await rejoindre.click();
+        await expect(page.getByText(/Aucune partie en attente/)).toBeVisible();
+        await expect(champ, 'prêt à saisir').toBeFocused();
+    };
+    await page.keyboard.type('zzzzkk');
+    await montre('ZZZZ');
+    await refuser();
+    await capture(page, 'worldtrip-code-refuse');
+    await page.keyboard.type('y');
+    await montre('Y');
+    await page.keyboard.type('yyy');
+    await refuser();
+    await champ.click({ position: { x: 4, y: 10 } });
+    await page.keyboard.press('Backspace');
+    await montre('YYY');
+    await page.keyboard.type('y');
+    await refuser();
+    await page.keyboard.insertText(` ${code.toLowerCase().replace(/^(..)/, '$1-')} `); // collé, avec un tiret et des espaces
+    await montre(code);
+
+    // Alice lance pendant que la page de Bruno change de ville
+    let entrees = 0;
+    await page.route(/\/api\/session\/code\/[^/]+\/join/, async (route) => {
+        entrees += 1;
+        if (entrees === 2) {
+            await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+            await expect(a.page.locator('.wt-chargement')).toBeVisible();
+        }
+        await route.continue();
+    });
+    const pages = chargements(b);
+    await rejoindre.click();
+    const revenir = page.getByRole('button', { name: 'Revenir à ta partie' });
+    await expect(revenir).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.nv-entree__erreur')).not.toBeEmpty();
+    await page.waitForTimeout(1_500); // la page ne repart pas d'elle-même
+    expect(pages.adresses).toHaveLength(1);
+    for (const vu of [revenir, page.locator('.nv-entree__erreur')]) await rienDeCoupe(page, vu);
+    await capture(page, 'worldtrip-revenir');
+
+    await revenir.click();
+    await lireTutoriel(page); // l'adresse reçue pour l'étape n'a pas les paramètres d'essai (`debug`, `tutoriel=non`)
+    await expect(page.getByRole('heading', { name: 'Bordeaux vers 1880' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Continuer' }).click({ timeout: 30_000 });
+    await expect(enScene(page)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Le gabarrier et la marée').first(), 'la mission continue').toBeVisible();
+    await capture(page, 'worldtrip-revenu');
+    expect(pages.adresses, 'une page à l’aller, une au retour').toHaveLength(2);
+    await fermer(a, b);
+});
