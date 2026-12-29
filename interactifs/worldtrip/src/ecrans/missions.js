@@ -287,7 +287,7 @@ function contenuGains(gains, xp) {
     return [
         xp ? el('p', { class: 'wt-reussite__xp' }, `+${xp} XP`) : null,
         medailles.length ? el('ul', { class: 'wt-reussite__medailles', 'aria-label': 'Médailles gagnées' }, medailles.map((m) => el('li', { title: m.description },
-            el('span', { class: 'wt-reussite__medaille', 'aria-hidden': 'true' }), el('span', { class: 'wt-reussite__mot' }, 'Médaille « '), m.libelle, el('span', { class: 'wt-reussite__mot' }, ' »')))) : null,
+            el('span', { class: 'wt-reussite__medaille', 'aria-hidden': 'true' }), el('span', {}, el('span', { class: 'wt-reussite__mot' }, 'Médaille « '), m.libelle, el('span', { class: 'wt-reussite__mot' }, ' »'))))) : null,
     ].filter(Boolean);
 }
 

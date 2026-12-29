@@ -240,8 +240,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   (`verifier('2', { element })`) ; l'étape en cours est le score de la partie (une étape réussie = +1). Une réponse fausse
   est grisée (« déjà essayé ») et le PNJ réagit ; « Indice » demande le suivant (`partie.indice(etape)`, `Indice
   (2/3)` ensuite, « Plus d'indice » à la fin). Réussie, l'étape montre « Le savais-tu ? » (l'explication révélée) et
-  le bouton de la suite (#712 : « Question suivante », « J'y vais »…) ; la dernière, « Terminer la mission », puis le panneau **Mission réussie** (bilan « 2 étapes,
-  1 indice », conclusion du PNJ, explications) et « Continuer le voyage ». La partie est alors quittée.
+  le bouton de la suite (#712 : « Question suivante », « J'y vais »…) ; la dernière, « Terminer la mission », puis l'écran **Mission réussie** (#769, tout en bas ;
+  bilan « 2 étapes, 1 indice », conclusion du PNJ et explications repliés). La partie est alors quittée.
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
   s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
@@ -372,8 +372,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   `revele: ['solution', 'explication']`. Seul, rien ne change pour le joueur : sa partie de mission est une équipe d'un.
 - **Mission proposée** : à plusieurs, « Accepter » d'un PNJ devient « Proposer à l'équipe » (le leader, lui, lance
   aussitôt). La proposition est écrite dans l'état partagé (`proposition: { mission, par }`, `avecProposition()`) ;
-  le HUD du leader montre « Lancer » et « Pas maintenant » (consignes d'équipe, `consignesDeLEquipe()`). Une seule
-  mission d'équipe à la fois.
+  le leader a une carte, « Lancer pour l'équipe » et « Plus tard » (`propositionALEquipe()`, #769). Une seule mission d'équipe à la fois.
 - **Mission de l'équipe** : le leader lance une **épreuve** de la partie de voyage (`partie.epreuveSuivante(cle,
   { variante: '@voyage' })`, clé de la mission comme en solo). Chacun la lit dans l'état de la partie
   (`missionDuGroupe()` : étape = première pas encore réglée, indices de l'étape, explications des étapes réglées).
@@ -391,10 +390,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
   (l'arbitre écrit le départ, `departSiTousPrets()`). Le leader peut forcer (« Partir maintenant ») 30 s après le
   premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
-- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper les voix », « Écouter » (lecture
+- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Écouter » (lecture
   bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
-  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, bulle de paroles,
-  barré quand le son est coupé ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
+  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icône 44 px sur téléphone ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
 - **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
 - **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
 - **Tests** : `tests/missions-equipe.test.js` (mission de l'équipe, réponse révélée, « prêts », compteur, proposition,
@@ -458,7 +456,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   indice ? » à la 2e erreur de l'étape (s'il en reste peut-être), bravo quand c'est juste (`reactionAuVerdict()`).
 - **Gestes dans la scène** : saut (étape juste), hochement `non` (erreur), danse (mission réussie) ; avec les
   mouvements réduits, saut et danse deviennent un signe de tête.
-- **Mission réussie** : sa tête et sa phrase en haut du panneau de réussite, aussi dans l'annonce « Mission réussie ».
+- **Mission réussie** : sa tête et sa phrase dans l'écran de réussite, seul ou à plusieurs (#769), aussi dans l'annonce « Mission réussie ».
 - **« Un indice · −5 XP »** dans la bulle du bouton de Lou, seulement pendant une étape (mission en cours), avec
   « indice n » (« sur N » quand le serveur l'a dit) : le même appel que le bouton du panneau, au même prix ; l'indice
   est dit dans sa bulle, annoncé et gardé dans la mission (le panneau d'étape le montre ensuite). Plus d'indice : il le
@@ -1519,6 +1517,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   avis.js         cartes d'avis à l'écran, une à la fois (#685)
+  annonces.js     textes de la mission gagnée, proposée, nouvelle, et des notifications d'équipe (#769)
   repli.js        repli du bloc « À faire » quand le joueur marche (#766)
   objectif.js     objectif courant (#690) : ligne « À faire », prochaine mission conseillée ; monument le plus proche, textes du carnet (#685)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
@@ -1556,7 +1555,7 @@ src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un ch
 src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), gestes, verre dépoli
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (bloc « À faire » et sa boussole, #690, #766), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (bloc « À faire » et sa boussole, #690, #766), annonces (mission proposée, « Nouvelle mission », #769), pastille (d'un joueur), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets), missions (mission confiée, étape,
                   réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle), bulle-lou (bulle du bouton de Lou, #709)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
@@ -2753,7 +2752,7 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
   le trajet normal, au même arrêt. Si l'écriture échoue chez le lanceur, il est prévenu et le trajet continue.
 - **Bouton « Sons du jeu »** (haut-parleur, avant « Menu ») : le même réglage que la case du menu, gardé d'une visite à l'autre. Il coupe et
   remet aussi un son en cours : un son coupé est joué muet (`regler()`, `src/affichage/sons.js`). Le bouton des voix devient une bulle de
-  paroles, « Couper les voix », pour ne pas les confondre.
+  paroles, « Couper les voix », pour ne pas les confondre (bouton supprimé par #769).
 - **Tests** : `tests/trajet.test.js` (tous les véhicules de toutes les villes), `tests/voix-hud.test.js`, `tests/elan.test.js`. Manifeste
   **0.87.0**. Socle et librairie : rien.
 
@@ -3134,7 +3133,7 @@ le départ, après un rechargement, et reste quand le groupe s'arrête.
   (`aVoir`) ou l'objet refusé par le personnage est partagé : `trouve: { rang, etape, objets: [{ id, par }], lieu, refuses }` dans l'état de la
   partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet. Le carnet
   reste personnel. Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
-- **Lou dit ce qui a changé** : « Léa a trouvé le billet ! », puis où aller, vu de ce joueur (`paroleDeLaNouvelle()`).
+- **Ce qui a changé** : une notification à la couleur du joueur (« Léa a trouvé le billet ! », #769), puis Lou dit où aller, vu de ce joueur.
 - **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
   la ville, ni bravo, ni `replique`, ni joueur immobile. Elle se tait pendant un message vocal (joué ou enregistré), un départ à confirmer ou
   une mission proposée au leader ; l'objectif attend. Elle répond toujours quand on lui demande.
@@ -3176,7 +3175,9 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 7. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
    (#712). Ne pas écrire « reviens me voir » si la suite se passe ici. `npm test` vérifie qu'aucune mission ne fait toucher deux fois de suite
    le même personnage ou objet sans avoir à bouger.
-8. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
+8. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
+   personnage lisibles à la suite (« Va voir Armand, pilote du port »), et `sobre` pour une mission grave.
+9. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
 ### Lou sait ce qui est fait (#708)
@@ -3187,7 +3188,7 @@ regarder l'objectif. Désormais, tout ce que dit Lou se déduit de l'objectif co
 - **À l'ouverture d'une étape** (`paroleDeLEtape()`) : la `replique` tant que l'objet reste à trouver ou le lieu à voir ; sinon ce qui est fait,
   puis la suite (« Tu as trouvé le billet de tramway ! On peut répondre à Jules. »). Endroit de l'objet inconnu : « un objet peut aider… ».
 - **En chemin** (`paroleDuFait()`) : la même chose avant l'annonce de l'objectif, dans n'importe quel ordre : objet pris avant la mission,
-  rechargement, autre niveau. À plusieurs, « On a trouvé… », et la nouvelle d'un coéquipier passe avant ; le panneau reste sans réplique (#691).
+  rechargement, autre niveau. À plusieurs, « On a trouvé… », et la notification d'un coéquipier passe avant ; le panneau reste sans réplique (#691).
 - **Mission proposée** (`dejaFaitPour()`) : « déjà trouvé » ou « déjà vu » à côté des étapes, et Lou le dit (seul). L'introduction du
   personnage, écrite dans la configuration, ne change pas.
 - **Bulle** (`parleDeLObjectif()`, `sujetDeLObjectif()`) : celle qui parle d'un objectif disparaît dès qu'il est rempli ou change.
@@ -3959,3 +3960,34 @@ validée le 28/12.
   replie ; mouvements réduits : ni animation du bloc, ni rotation du chevron.
 - **Tutoriel** : les cinq captures refaites. **Tests** : `tests/repli.test.js`, `tests/a-faire.test.js`, `tests/conseils.test.js`. Manifeste **0.129.0**.
   Ressources, socle et librairie : rien.
+
+## Mission gagnée, mission proposée, nouvelle mission (#769)
+
+Même essai à deux (28/12) : le passage d'une mission à l'autre ne se voyait pas, et la proposition ressemblait à une « invitation » sans
+explication. Maquette et textes validés le 28/12. Vaut pour toutes les villes, sans réglage : tout vient de la configuration des missions.
+
+| Moment | Le leader | Les autres |
+|---|---|---|
+| Gagné | « Mission réussie ! », jusqu'au bouton « En route » | la même chose |
+| Proposition | carte : qui propose, le titre, avec qui, « Lancer pour l'équipe », « Plus tard » | sous « À faire » : « Tom la lance pour vous deux », rien à toucher |
+| « Plus tard » | la carte part | notification « Tom préfère attendre » |
+| Lancée | bandeau « Nouvelle mission pour l'équipe », titre, premier objectif, 4 s ou un toucher | la même chose |
+
+- **Mission réussie** (`ouvrirReussite()`) : plein écran par-dessus la scène, pastilles des joueurs présents, « Bravo à l'équipe ! », XP, médailles,
+  phrase de Lou, confettis, et la suite (`suiteDeLaMission()`) : prochaine mission et personnage à voir, mission déjà commencée par l'équipe, photo ou bilan du
+  niveau. Le mot du personnage, « Le savais-tu ? » et le bilan se déplient. La carte « Nouvelle médaille » de l'en-tête est cachée derrière : la médaille y est déjà.
+- **Mission `sobre`** : « Mission terminée », sans bravo, ni confettis, ni couleur de fête.
+- **Seul** : le même écran sans l'équipe, et le même bandeau, sans proposition.
+- **Joueur occupé** : fête et bandeau attendent l'écran libre, dans l'ordre (`jeu.annonces`, file de `src/logique/avis.js`). Une mission dont la première
+  étape s'ouvre aussitôt dans le volet n'a pas de bandeau. Page en veille pendant qu'une mission finit et que la suivante est lancée : la
+  première est quand même comptée et fêtée (`finManquee()`).
+- **Notifications d'équipe** : étape réussie, objet trouvé, lieu vu, indice, proposition repoussée. Pastille et bordure à la couleur du joueur
+  (`joueur` d'un avis) ; un toucher les ferme sans rien ouvrir, sinon elles partent seules (6 s). Rien si le volet ouvert le montre déjà. Lou ne le répète
+  plus : elle dit seulement la suite.
+- **Bouton « Couper les voix » supprimé** : rien ne disait ce qu'il faisait. Le réglage n'était gardé que le temps de la page, personne ne reste donc sans
+  voix. `couperSon()` reste dans la librairie.
+- **Accessibilité** : une annonce par moment ; la carte du leader est atteignable au clavier et ignore un toucher dans la première demi-seconde ; mouvements
+  réduits : ni confettis, ni entrée animée.
+- **La Rochelle** : textes de Mathurin (« pêcheur breton », venu de l'île de Groix). Une exposition déjà enregistrée garde les siens.
+- **Tutoriel** : capture `equipe.webp` refaite. **Tests** : `tests/annonces.test.js`, `tests/missions-equipe.test.js`, `tests/voix-hud.test.js`. Manifeste
+  **0.130.0**. Ressources, socle et librairie : rien.

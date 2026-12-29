@@ -1430,7 +1430,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   joueur se reconnecte ou continue sans joueur (`sessionPerdue()`, `continuerSansJoueur()`).
 - **Trajet en véhicule et sons (0.87.0, #676)** : une barre fine du départ à l'arrivée (elle remplace « Continuer » et son rappel) ;
   « Passer » finit le trajet en accéléré en 2,5 s, pour toute l'équipe à la fois (`passe` dans l'état partagé `ferry`) ; bouton « Sons du
-  jeu » dans l'écran, distinct de « Couper les voix ». Mouvements réduits : arrivée directe.
+  jeu » dans l'écran. Mouvements réduits : arrivée directe.
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
@@ -1530,7 +1530,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   chacun envoie son `mission.terminee` (XP pour chacun, avec les indices de l'équipe comptés une fois, #530) sans quitter la partie, le leader attend le
   sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
   prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
-  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper les voix », « Écouter »), cachés
+  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Écouter »), cachés
   sans voix (seul, mode borne, désactivée par le musée). Reprise en pleine mission par l'état de la partie ; la mémoire
   ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
   (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
@@ -1902,6 +1902,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   nouvel objectif, se replie dès que le joueur marche (`src/logique/repli.js`), un toucher le rouvre ; bulle « Suis la flèche ! » la première fois
   (`tutoriel.bulles.boussole`). Joueurs à leur couleur (`--nv-joueur-N`) sur les cartes, le mien compris ; une seule bordure de 3 px
   (`--wt-bordure`). Tests : `tests/repli.test.js`. Manifeste 0.129.0. **Socle : rien.**
+- **D'une mission à l'autre (#769)** : écran « Mission réussie ! » commun (équipe, XP, médailles, phrase de Lou, prochaine mission), carte de la mission
+  proposée (« Lancer pour l'équipe », « Plus tard » chez le leader ; les autres voient qui ils attendent), bandeau « Nouvelle mission » chez tous. Joueur
+  occupé ou page en veille : dans l'ordre, une fois l'écran libre. Mission `sobre` : sans fête. Ce que fait un coéquipier est une notification à
+  sa couleur, qu'un toucher ferme. Bouton « Couper les voix » supprimé. Tests : `tests/annonces.test.js`. Manifeste 0.130.0. **Socle : rien.**
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**

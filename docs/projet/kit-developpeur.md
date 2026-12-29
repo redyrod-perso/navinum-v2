@@ -2828,6 +2828,10 @@ disparaît quand son objectif change (#708) ; tester « déjà fait » sur chaqu
 l'équipe va dans l'état partagé (`partie.etatPartage`), rattaché à l'épreuve et à l'étape en cours pour qu'une vieille information ne compte
 plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.voix` donne `parle` et `micro` dans `onEtat()`.
 
+**D'une épreuve d'équipe à la suivante** (WorldTrip, #769) : une ligne qui change ne se voit pas. Dire à chacun que c'est gagné, ce qui vient et qui décide.
+Garder ces annonces dans une file, montrée une fois l'écran libre ; au retour d'une veille, l'état peut déjà porter l'épreuve suivante : comparer les
+rangs pour ne pas manquer la fin de la précédente. Tester avec `Page.setWebLifecycleState` (Chrome), page gelée pendant que l'autre joueur avance.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |
