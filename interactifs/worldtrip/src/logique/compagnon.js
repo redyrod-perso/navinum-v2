@@ -588,10 +588,10 @@ export function montrerDirection(c, cible, maintenant, options) {
     faireGeste(c, 'signe', maintenant, options);
 }
 
-/** De quel côté est `cible`, vu de la caméra (`lacet`), pour une phrase « c'est … » ; tout près, « juste ici ». */
-export function direCote(position, lacet, cible) {
-    if (distance(position, cible) <= 2 * PORTEE) return 'juste ici';
-    const ecart = ecartAngle(lacet, angleVers(position, cible));
+/** De quel côté aller vers `point`, vu de la caméra (`lacet`), pour une phrase « c'est … » ; tout près du `but` où mène ce point du chemin (#779), « juste ici ». */
+export function direCote(position, lacet, point, but = point) {
+    if (distance(position, but) <= 2 * PORTEE) return 'juste ici';
+    const ecart = ecartAngle(lacet, angleVers(position, point));
     if (Math.abs(ecart) <= Math.PI / 4) return 'devant nous';
     if (Math.abs(ecart) >= (3 * Math.PI) / 4) return 'derrière nous';
     return ecart > 0 ? 'à gauche' : 'à droite'; // la droite de l'écran est à −90° de la vue (deplacement.js directionMonde())
@@ -695,38 +695,8 @@ export function veilleImmobile() {
     };
 }
 
-/** Aide proposée au joueur qui se perd (#690) : temps (ms) entre deux propositions, doublé à chaque refus, `refusMax` fois au plus ; distances en m. */
-export const AIDE = { entre: 60000, refusMax: 3, sansProgres: 60, eloigne: 30, progres: 2, pres: 15 };
-
-/**
- * Veille du joueur qui s'éloigne de l'objectif ou tourne sans s'en approcher : `pas(position, objectif, { occupe })` rend vrai quand il
- * s'est éloigné de AIDE.eloigne m, ou a marché AIDE.sansProgres m sans gagner AIDE.progres m ; puis repart de zéro. À moins de
- * AIDE.pres m, il cherche sur place : rien à dire. Téléportation, autre objectif ou panneau : elle repart aussi.
- */
-export function veilleDetour() {
-    let suivi = null;
-    return {
-        pas(position, objectif, { occupe = false } = {}) {
-            const cible = objectif?.cible;
-            if (occupe || !cible) {
-                suivi = null;
-                return false;
-            }
-            const d = distance(position, cible);
-            const cle = `${objectif.cle}|${cible.id}`;
-            const fait = suivi ? distance(suivi, position) : 0;
-            const neuf = () => { suivi = { cle, x: position.x, z: position.z, meilleur: d, parcouru: 0 }; };
-            if (suivi?.cle !== cle || fait > 5 || d <= AIDE.pres || d < suivi.meilleur - AIDE.progres) {
-                neuf();
-                return false;
-            }
-            Object.assign(suivi, { x: position.x, z: position.z, parcouru: suivi.parcouru + fait });
-            if (suivi.parcouru < AIDE.sansProgres && d < suivi.meilleur + AIDE.eloigne) return false;
-            neuf();
-            return true;
-        },
-    };
-}
+/** Aide proposée au joueur qui se perd (#690) : temps (ms) entre deux propositions, doublé à chaque refus, `refusMax` fois au plus. */
+export const AIDE = { entre: 60000, refusMax: 3 };
 
 /**
  * Rythme des propositions d'aide (joueur immobile ou perdu) : une par minute au plus, et de moins en moins après un refus : « Rien,

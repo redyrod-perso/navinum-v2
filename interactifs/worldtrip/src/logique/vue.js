@@ -96,3 +96,14 @@ export function descenteEtiquette(y, hauteur, ecart, hud, marge = 4) {
     if (haut >= hud) return 0;
     return Math.max(y + 18, hud + marge) - haut;
 }
+
+/**
+ * Étiquette du point à portée (#780), entière dans l'écran même quand le point en sort : `etiquette` = { x (milieu), haut, largeur, hauteur },
+ * `ecran` = { largeur, hauteur }, `hud` : bas des éléments du haut. Rend son rectangle { gauche, haut, droite, bas }.
+ */
+export function versLEcran({ x, haut, largeur, hauteur }, ecran, hud = 0, marge = 4) {
+    const borner = (v, min, max) => Math.max(min, Math.min(v, Math.max(min, max)));
+    const gauche = borner(x - largeur / 2, marge, ecran.largeur - marge - largeur);
+    const h = borner(haut, Math.max(hud, 0) + marge, ecran.hauteur - marge - hauteur);
+    return { gauche, haut: h, droite: gauche + largeur, bas: h + hauteur };
+}

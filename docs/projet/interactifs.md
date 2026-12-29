@@ -1418,8 +1418,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   véhicule, vue de drone derrière le joueur. Même module, rien en mouvements réduits (détails : README du jeu).
 - **Cadrage (0.110.0, #713)** : toits et ciel visibles derrière le joueur comme pendant le tour, un seul tour par arrivée, en 14 s, et Lou à
   côté du joueur au lieu de derrière (détails : README du jeu).
-- **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; en
-  super course vers un endroit vide, une bulle partie du bouton de Lou dit gauche, droite ou demi-tour (`src/logique/direction.js`).
+- **Caméra en course et bulle de direction (0.86.0, #675)** : dès la course normale, la caméra passe derrière le joueur, cap gardé ; la
+  bulle de direction est remplacée par les chevrons du vrai chemin (#779).
 - **Conversation continue (0.113.0, #712)** : tant que la suite se passe avec le même personnage ou devant le même objet, elle glisse dans le
   volet déjà ouvert ; sinon « J'y vais » le ferme et Lou part devant (`src/logique/conversation.js`, détails : README du jeu).
 - **Fenêtres en volet (0.112.0, #710)** : toutes passent par `ouvrirPanneau()` ; fond du thème, trait doré, volet du bas (écran debout) ou de la
@@ -1561,7 +1561,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lot 7, partie 2/8 (#488, partie 1/2) : Marseille jouable, scène et collisions** : la scène `marseille` entre au
   catalogue (10 emplacements autour du quai des Belges, sortie au bord du quai ; manifeste 0.13.0). Les obstacles (près
   de 5 000 avec les terrains) sont rangés dans une grille de cases de 8 m (`src/logique/grille.js`) : déplacement,
-  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m (240 m si rien n'est trouvé, #724), et le chemin de Lou est cherché en plusieurs images (#731) ;
+  trajets et caméra ne testent que les cases voisines. `chemin()` reste dans la boîte départ-cible élargie de 40 m (360 m si rien n'est trouvé, #724, #779), et le chemin de Lou est cherché en plusieurs images (#731) ;
   la liste des lieux proches se limite à 60 m. Le voyage accepte 16 PNJ et 24 objets par destination (une petite scène reste
   bornée par ses emplacements). Tests sur les vrais terrains, s'ils sont générés : du quai des Belges au fort
   Saint-Jean et jusqu'aux pentes du Panier sans traverser bâtiment ni mer, en suivant le sol. Aucun changement du
@@ -1687,7 +1687,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rechargée : une ligne. Voyage que le niveau ne change pas (marché, village) : rien. Les modèles se chargent pendant le choix, les
   personnages et les objets sont posés ensuite. Détail : `interactifs/worldtrip/README.md`, « Choix du niveau ». Tests :
   `tests/choix-niveau.test.js`, partie à deux de `tests/parties`. Manifeste 0.51.0. **Socle : rien.**
-- **Le niveau pendant le jeu** (#574, partie 2/2) : capsule, carnet, carte et voyage rapide ne comptent que le contenu du niveau ; les
+- **Le niveau pendant le jeu** (#574, partie 2/2) : compteurs, carnet, carte et voyage rapide ne comptent que le contenu du niveau ; les
   quartiers absents sont barrés, avec la bulle « Au niveau 2 · Toute la ville, le voyage continue par ici. » (« Le voyage s'arrête ici. » si le
   musée ne propose pas ce niveau) ; le menu rappelle le niveau ; la médaille citée dans le carnet vient du plan (`medailles`). Une
   mission jouée seul règle sa partie au niveau joué avant de démarrer : `mission.terminee` porte ce niveau. Détail :
@@ -1911,6 +1911,20 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   monuments). Dans toutes les villes et à tous les niveaux, une étape de recherche a `aChercher` et `ouChercher` (la flèche y mène), et son premier
   indice dit où aller. Jeu de données à recharger ; README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`,
   `JeuWorldTripMissionsTest`. Manifeste 0.131.0. **Socle : rien.**
+- **Guidage par le vrai chemin (#779)** : la boussole, ses mètres, les chevrons au bord de l'écran et ce que Lou dit de la distance suivent le chemin qu'on
+  marche, pas la ligne droite à travers l'eau (`src/logique/guidage.js`, `direction.js`). Tests : `tests/guidage*.test.js`, `tests/direction.test.js`.
+  Manifeste 0.133.0. **Socle : rien.**
+- **Bouton d'action rond, « Nouvelle mission » en deux blocs, compteurs dans le carnet (#780)** : un symbole et un verbe au-dessus du joystick, le nom
+  au-dessus du point ; le personnage parle dans une bulle avec son visage, les étapes sont dans un cadre à part ; objets, monuments et missions dans le bouton du
+  carnet, la capsule et l'étoile des XP disparaissent (l'en-tête commun les montre). Tests : `tests/bouton-action.test.js`, `tests/score.test.js`.
+  Manifeste 0.134.0. **Socle : rien.**
+- **Suivre un lead, essai (#781, étape 1)** : éteint par défaut ; avec `?suivre` dans l'adresse du leader, les autres joueurs marchent dans ses pas (`suivre` dans
+  l'état partagé, `src/logique/suite.js`), tournent leur vue librement, écoutent et lisent, sans mission ni objet. Lead parti ou silencieux 10 s : ils
+  sont libres. Marche à suivre sur trois appareils : README du jeu. Tests : `tests/suite.test.js`. Manifeste 0.135.0. **Socle : rien.**
+- **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
+  partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
+  doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,
+  `JeuWorldTripVoyageAPlusieursTest`. Manifeste 0.132.0, à importer. **Socle : option `premier` des découvertes** (`gamification.md`).
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**

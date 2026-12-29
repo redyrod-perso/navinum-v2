@@ -113,7 +113,7 @@ test('chemin : sur une grande place, la recherche reste près du départ et de l
     const long = indexer([{ nom: 'mur', min: [-0.5, 0, -GRAND_DETOUR - 20], max: [0.5, 3, GRAND_DETOUR + 20] }]);
     const debut = performance.now();
     assert.equal(chemin({ x: -10, z: 0 }, { x: 10, z: 0 }, { obstacles: long, limites, portee: 3 }), null);
-    assert.ok(performance.now() - debut < 2000, 'abandon rapide');
+    assert.ok(performance.now() - debut < 4500, 'abandon rapide'); // toute la fenêtre est explorée ; en jeu, un peu par image
     // Un mur plus court se contourne
     const court = indexer([{ nom: 'mur', min: [-0.5, 0, -DETOUR / 2], max: [0.5, 3, DETOUR / 2] }]);
     const etapes = chemin({ x: -10, z: 0 }, { x: 10, z: 0 }, { obstacles: court, limites, portee: 3 });

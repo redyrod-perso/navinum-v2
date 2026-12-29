@@ -35,7 +35,8 @@ import {
     brumeDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
 import { angleVers, distance } from '../logique/proximite.js';
-import { chemin, commandeVers, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
+import { allureDeSuite, creerSuite } from '../logique/suite.js';
+import { chemin, commandeVers, ligneLibre, nouveauTrajet, suivreTrajet } from '../logique/trajet.js';
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
@@ -1083,6 +1084,11 @@ export async function creerMonde(canvas, {
     /** Trajet vers un lieu proche (#709) en cours : { etapes, cible, fin(arrive), progres } ; occupe : dialogue ou fiche. */
     let trajet = null;
     let occupe = false;
+    /** Suivre un lead (#781) : `guide.lead(maintenant)` → { x, z, rang } ou null (libre), `guide.rejoindre()` ; null : jamais. */
+    let guide = null;
+    const suite = creerSuite();
+    /** Ce que dit la suite pour cette image (src/logique/suite.js), ou null : le joueur se déplace lui-même. */
+    let suivre = null;
     /** Super course (src/logique/elan.js) ; `onElan('debut' | 'fin')` : le son. */
     let elan = sansElan();
     /** Caméra derrière le personnage en course, et plan de drone de la super course (src/logique/drone.js) ; `partDrone` : 0 (vue du joueur) à 1. */
@@ -1113,7 +1119,7 @@ export async function creerMonde(canvas, {
             degagee: () => vueDegagee(etat, obstaclesCamera, Math.min(RECUL_DRONE, reculMax)),
         });
         partDrone = pas.part;
-        if (pas.lacet !== lacet) reglagesCamera.orienter(pas.lacet);
+        if (pas.lacet !== lacet && !guide?.actif()) reglagesCamera.orienter(pas.lacet); // qui suit un lead tourne seul sa vue, même à bord
     };
     const avancerElan = (contexte) => {
         const pas = pasElan(elan, contexte);
@@ -1167,8 +1173,23 @@ export async function creerMonde(canvas, {
         t.fin(arrive);
     }
 
+    /** Une image du suivi : où aller, ou le saut près du lead demandé au jeu. */
+    function suivreLeLead(maintenant) {
+        const lead = guide && !attente && !arrivee ? guide.lead() : null;
+        suivre = null;
+        if (aBordIci()) suite.oublier(maintenant);
+        else if (lead) {
+            if (trajet) finTrajet(false);
+            suivre = suite.pas({ moi: etat, lead, rang: lead.rang, maintenant, occupe, degage: (a, b) => ligneLibre(a, b, obstacles, plan.limites, 0) });
+            if (!suivre.rejoindre) return;
+            suivre = { commande: { x: 0, y: 0, intensite: 0 }, vitesse: 0 };
+            guide.rejoindre();
+        }
+    }
+
     /** Commande de l'image : celle du joueur, ou celle du trajet en cours (que toute commande du joueur interrompt). */
     function commandeDeLImage(maintenant) {
+        if (suivre) return allureDeSuite(suivre);
         const joueur = commandes.direction();
         const cam = reglagesCamera.etat();
         const lacet = drone.lacetDeCourse(joueur, cam.lacet);
@@ -1204,6 +1225,7 @@ export async function creerMonde(canvas, {
             if (b.fini) finTraversee();
         }
         if (!traversee) avancerRonde(dt);
+        suivreLeLead(maintenant);
         if (passager || occupe || attente) {
             avancerElan({ court: false, dt });
             suivreDrone({ x: 0, y: 0, intensite: 0 }, dt);
@@ -1215,16 +1237,16 @@ export async function creerMonde(canvas, {
         } else if (attente) {
             jouer('repos');
         } else {
-            const { commande, lacet, course } = commandeDeLImage(maintenant);
-            const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites, elan: elan.facteur });
+            const { commande, lacet, course, elan: vitesse = elan.facteur } = commandeDeLImage(maintenant);
+            const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites, elan: vitesse });
             Object.assign(etat, pas);
-            const court = course && pas.allure === 'course';
+            const court = course && pas.allure === 'course' && !suivre;
             avancerElan({
                 court,
                 dt: Math.min(dt, PAS_MAX),
                 degage: (longueur) => voieLibre(etat, etat.angle, longueur, obstacles, plan.limites),
             });
-            suivreDrone(commande, dt, court);
+            suivreDrone(suivre ? { x: 0, y: 0, intensite: 0 } : commande, dt, court);
             jouer(pas.allure, pas.vitesse);
         }
         if (lou && aBordIci()) {
@@ -1497,6 +1519,8 @@ export async function creerMonde(canvas, {
          * (terrains des quartiers compris) et les PNJ et objets encore là ; null si c'est impossible.
          */
         cheminVers: (cible, portee) => chemin(etat, cible, { obstacles, limites: plan.limites, portee }),
+        /** Ce qu'il faut au guide (#779, src/logique/guidage.js) ; `version` change avec la scène (objet ramassé, quartier ouvert), pas avec une voiture à l'arrêt. */
+        get passages() { return { obstacles, limites: plan.limites, version: obstaclesFixes }; },
         /** Hauteur du sol (m) en { x, z } : relief d'une grande scène, 0 sur une petite (plaques de rue, #492). */
         sol: (x, z) => sol(x, z),
         /**
@@ -1513,8 +1537,8 @@ export async function creerMonde(canvas, {
          * marchable (src/logique/equipe.js pointPres()), tourné vers lui ; le compagnon à côté. Rend false (rien
          * ne bouge) s'il n'y a aucun point libre près de lui (sur l'eau, à bord).
          */
-        teleporterPres(cible) {
-            const p = pointPres(cible, obstacles, plan.limites);
+        teleporterPres(cible, ecart) {
+            const p = pointPres(cible, obstacles, plan.limites, ecart);
             if (!p) return false;
             if (trajet) finTrajet(false);
             Object.assign(etat, { x: p.x, z: p.z, angle: p.angle, vitesse: 0, allure: 'repos' });
@@ -1594,6 +1618,17 @@ export async function creerMonde(canvas, {
         suivreAutres(source) {
             sourceAutres = source;
         },
+        /**
+         * Suivre un lead (#781) : `source` = { actif() (je suis un lead, même s'il n'est pas à l'écran), lead() → { x, z, rang } ou null
+         * (à cet instant, le joueur se déplace librement), rejoindre() (à poser près de lui) }.
+         */
+        suivreLead(source) {
+            guide = source;
+        },
+        /** Le personnage est-il mené par son lead à cet instant ? */
+        get mene() { return suivre !== null; },
+        /** Y a-t-il une place à `ecart` m de `cible` (teleporterPres()) ? */
+        placePres: (cible, ecart) => pointPres(cible, obstacles, plan.limites, ecart) !== null,
         /** Objets mis dans le carnet : ils quittent la place (modèle et obstacle). */
         retirerObjets,
         /** Pour les essais (`?debug`) : version montrée de chaque quartier, et son détail en mémoire (#683). */

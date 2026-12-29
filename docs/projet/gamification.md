@@ -137,7 +137,10 @@
     inconnu : événement gardé au journal, aucun gain.
   - **Portée** : la partie commencée du `payload.groupe` si le visiteur crédité y joue (reconnu par le serveur) ; sinon
     le lancement. Une page rouverte en pleine partie (autre lancement) reste dans la même partie.
-  - **Réponse** : champ `decouverte` en plus, `nouvelle`, `deja` ou `inconnue` ; `gamification` garde sa forme (gains
+  - **Premier de la partie** (#770) : avec `"premier": true`, l'élément ne compte que pour le premier joueur de la partie qui l'envoie, et seulement
+    dans une partie commencée où sont au moins deux joueurs (sinon `seul`, aucun gain). L'ordre est celui des enregistrements du serveur : deux
+    envois au même instant attendent l'un l'autre (verrou PostgreSQL le temps de la transaction). Premier usage : l'objet de mission de WorldTrip.
+  - **Réponse** : champ `decouverte` en plus, `nouvelle`, `deja`, `inconnue` ou `seul` ; `gamification` garde sa forme (gains
     vides, `totalXp` à jour).
   - **Stockage** : table `decouverte` (visiteur, portée, événement, élément = clé primaire), écrite dans la même
     transaction que les gains ; deux envois simultanés comptent une fois, un échec n'enregistre rien. Effacée après

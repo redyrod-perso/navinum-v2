@@ -1,0 +1,70 @@
+/*
+ * Aide aux tests : le vrai jeu de données, toutes les villes, tous les niveaux, seul et à plusieurs (#690), et une partie menée en suivant
+ * seulement l'objectif.
+ */
+import { readFileSync, readdirSync } from 'node:fs';
+import { parse } from 'yaml';
+import { decouvertsDe, decouvrir } from '../src/logique/carnet.js';
+import { lieuxDecouverts, lireLieux } from '../src/logique/carte.js';
+import { etapeReussie, lireSuivi, marquesDeMission, missionAcceptee, missionReussie, suiviDesOffres } from '../src/logique/missions.js';
+import { choisirMonument, monumentsRestants, objectifCourant } from '../src/logique/objectif.js';
+import { lireQuartiers, quartiersFermes } from '../src/logique/quartiers.js';
+import { lireVoyage } from '../src/logique/voyage.js';
+
+export const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+export const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
+export const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
+    .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
+const jeu = parse(lire('../../../data/jeux/worldtrip/jeu.yaml'));
+export const configs = Object.values(jeu.parcours).map((p) => p.interactifs[0].config);
+
+/** État d'une partie menée en suivant l'objectif, comme src/main.js. */
+export function partie(d, { equipe = false, niveau = NIVEAUX[0] } = {}) {
+    const lieux = lireLieux(d.plan);
+    const p = { suivi: lireSuivi(null, [d]), faites: [], ramasses: [], carnet: { lieux: [], objets: [], decouverts: [] }, position: d.scene.depart };
+    const quartiers = lireQuartiers(d.plan);
+    p.aller = (ou) => {
+        p.position = ou;
+        const nouveaux = lieuxDecouverts(lieux, ou, decouvertsDe(p.carnet, d));
+        if (nouveaux.length) p.carnet = decouvrir(p.carnet, d, nouveaux, [d]);
+    };
+    p.marques = () => marquesDeMission(d, suiviDesOffres(p.suivi, equipe ? p.faites : null), p.ramasses, decouvertsDe(p.carnet, d));
+    // Après le premier niveau, toute la ville est ouverte (#697)
+    p.fermes = () => (NIVEAUX.indexOf(niveau) > 0 ? [] : quartiersFermes(quartiers, { missions: d.missions, reussies: p.suivi.reussies.map((r) => r.id), depart: d.scene.depart }));
+    p.objectif = (plus = {}) => {
+        const fermes = p.fermes();
+        const monument = lieux.length ? choisirMonument(monumentsRestants(d, p.carnet), p.position, { quartiers, fermes }) : null;
+        return objectifCourant({ destination: d, suivi: suiviDesOffres(p.suivi, equipe ? p.faites : null), marques: p.marques(), monument, lieux, quartiers, fermes, ...plus });
+    };
+    p.aller(d.scene.depart);
+    return p;
+}
+
+export const parcours = configs.flatMap((config, c) => NIVEAUX.flatMap((niveau) => lireVoyage(config, SCENES, { niveau }).filter((d) => d.missions.length)
+    .flatMap((d) => [false, true].map((equipe) => ({ nom: `configuration ${c + 1}, ${d.scene.id}, ${niveau}, ${equipe ? 'à plusieurs' : 'seul'}`, d, equipe, niveau })))));
+
+/** Trajets d'une partie qui suit l'objectif jusqu'au bout : [{ de, objectif, fermes }], du départ de la ville au dernier monument. */
+export function trajetsDe({ d, niveau }) {
+    const p = partie(d, { niveau });
+    const trajets = [];
+    const aller = (ou) => p.aller({ x: ou.x, z: ou.z });
+    for (let tour = 0; tour < 200; tour++) {
+        const o = p.objectif();
+        if (['libre', 'sortie', 'niveau'].includes(o.type)) break;
+        if (o.cible) {
+            trajets.push({ de: { x: p.position.x, z: p.position.z }, objectif: o, fermes: p.fermes() });
+            aller(o.cible);
+        }
+        if (o.type === 'offre') p.suivi = missionAcceptee(p.suivi, o.mission);
+        else if (o.type === 'recherche') {
+            const loin = (x) => (o.cible ? Math.hypot(x.x - o.cible.x, x.z - o.cible.z) : 0);
+            const [objet] = d.points.filter((x) => x.type === 'objet' && !p.ramasses.includes(x.id)).sort((a, b) => loin(a) - loin(b));
+            aller(objet);
+            p.ramasses = [...p.ramasses, objet.id];
+        } else if (o.type !== 'monument' && !(o.type === 'voir' && o.cible.type === 'voir')) {
+            p.suivi = etapeReussie(p.suivi, '');
+            if (p.suivi.enCours.etape === o.mission.etapes.length) p.suivi = missionReussie(p.suivi);
+        }
+    }
+    return trajets;
+}

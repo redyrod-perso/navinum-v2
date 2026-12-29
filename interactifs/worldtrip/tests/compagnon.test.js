@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
     AIDE, A_COTE, CADENCE, CADENCE_GUIDE, COMPAGNON_PAR_DEFAUT, DUREE_REGARD, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
     faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition, reactionAuVerdict,
-    direCote, ecarterBulle, montrerDirection, suiviAide, veilleDetour, veilleImmobile,
+    direCote, ecarterBulle, montrerDirection, suiviAide, veilleImmobile,
 } from '../src/logique/compagnon.js';
 import { obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, distance } from '../src/logique/proximite.js';
@@ -315,28 +315,6 @@ test('« Où aller ? » avec un objet à trouver (#673) : l’endroit où cherch
     assert.deepEqual(cible(null), { point: null, raison: 'recherche' });
 });
 
-test('joueur perdu (#690) : il s’éloigne, ou tourne sans s’approcher ; jamais s’il avance vers l’objectif, cherche sur place ou a un panneau ouvert', () => {
-    const objectif = { cle: 'a', cible: { id: 'rosa', x: 0, z: 100 } };
-    /** Marche le long de `chemin(m)` (position après m mètres) ; rend les distances parcourues où l'aide est proposée. */
-    const marcher = (chemin, metres, { o = () => objectif, occupe = () => false } = {}) => {
-        const veille = veilleDetour();
-        const dits = [];
-        for (let m = 0; m <= metres; m += 0.1) if (veille.pas(chemin(m), o(m), { occupe: occupe(m) })) dits.push(Math.round(m));
-        return dits;
-    };
-    assert.deepEqual(marcher((m) => ({ x: 0, z: m }), 100), [], 'droit au but');
-    assert.deepEqual(marcher((m) => ({ x: m * 0.6, z: m * 0.8 }), 90), [], 'en biais');
-    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 45), [AIDE.eloigne], 'il s’éloigne');
-    const cercle = (m) => ({ x: 8 * Math.sin(m / 8), z: 8 - 8 * Math.cos(m / 8) });
-    const [tour] = marcher(cercle, 140);
-    assert.ok(tour >= AIDE.sansProgres && tour <= 2 * AIDE.sansProgres, `il tourne en rond : ${tour}`);
-    assert.deepEqual(marcher((m) => ({ x: 8 * Math.sin(m), z: 95 }), 300), [], 'il cherche près de la cible');
-    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 45, { occupe: (m) => m > 20 && m < 21 }), [], 'panneau ouvert : la veille repart');
-    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 45, { o: (m) => ({ ...objectif, cle: m < 20 ? 'a' : 'b' }) }), [], 'autre objectif');
-    assert.deepEqual(marcher((m) => ({ x: 0, z: m < 1 ? 0 : -200 }), 5), [], 'téléportation');
-    assert.deepEqual(marcher((m) => ({ x: 0, z: -m }), 200, { o: () => ({ cle: 'a', cible: null }) }), [], 'objectif sans endroit');
-});
-
 test('aide proposée (#690) : une fois par minute au plus, de moins en moins après un refus ou sans réponse, puis comme avant', () => {
     /** Instants (s) où elle est proposée pendant `duree` s, si l'occasion se présente tout le temps ; `reponse(suivi, t)` après chacune. */
     const propositions = (duree, reponse = () => {}) => {
@@ -385,6 +363,9 @@ test('elle montre la direction de l’objectif (#690) : tournée vers lui, un si
     assert.ok(vers(joueur) < 0.2, 'vers le joueur');
     const moi = { x: 0, z: 0 };
     assert.deepEqual([[0, 50], [50, 0], [-50, 0], [0, -50], [0, 5]].map(([x, z]) => direCote(moi, 0, { x, z })), ['devant nous', 'à gauche', 'à droite', 'derrière nous', 'juste ici']);
+    // Le côté est celui du chemin, « juste ici » se dit du but (#779)
+    assert.equal(direCote(moi, 0, { x: 5, z: 0 }, { x: -40, z: 0 }), 'à gauche');
+    assert.equal(direCote(moi, 0, { x: 5, z: 0 }, { x: -5, z: 0 }), 'juste ici');
 });
 
 /** Caméra à 6 m derrière le joueur, tournée vers `lacet` ; `demi` : demi-champ (radians), étroit sur un téléphone debout. */
