@@ -1,26 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DUREE_GAIN_DEFAUT, dureeCss, gainsDuScore } from '../src/logique/score.js';
+import { COMPTEURS, DUREE_GAIN_DEFAUT, dureeCss, gainsDuScore, nomDuCarnet } from '../src/logique/score.js';
 
-const etat = (objets, xp, monuments) => ({ objets: { faites: objets, total: 6 }, xp, monuments: { faites: monuments, total: 4 } });
+const etat = (objets, monuments, missions) => ({ objets: { faites: objets, total: 6 }, monuments: { faites: monuments, total: 4 }, missions: { faites: missions, total: 2 } });
 
-test('capsule du HUD (#513) : rien au premier affichage ni sans changement', () => {
-    assert.deepEqual(gainsDuScore(null, etat(2, 40, 1)), []);
-    assert.deepEqual(gainsDuScore(etat(2, 40, 1), etat(2, 40, 1)), []);
+test('compteurs du carnet (#780) : rien au premier affichage ni sans changement', () => {
+    assert.deepEqual(gainsDuScore(null, etat(2, 1, 0)), []);
+    assert.deepEqual(gainsDuScore(etat(2, 1, 0), etat(2, 1, 0)), []);
 });
 
-test('capsule du HUD (#513) : « +1 » par compteur qui augmente, texte lu', () => {
-    assert.deepEqual(gainsDuScore(etat(2, 40, 1), etat(3, 80, 1)), [
+test('compteurs du carnet (#780) : celui qui augmente, texte lu ; les XP sont dans l’en-tête', () => {
+    assert.deepEqual(COMPTEURS, ['objets', 'monuments', 'missions']);
+    assert.deepEqual(gainsDuScore(etat(2, 1, 0), etat(3, 1, 1)), [
         { cle: 'objets', gain: 1, texte: '+1 objet : 3 sur 6' },
-        { cle: 'xp', gain: 40, texte: '+40 XP : 80 au total' },
+        { cle: 'missions', gain: 1, texte: '+1 mission : 1 sur 2' },
     ]);
-    assert.deepEqual(gainsDuScore(etat(0, 0, 1), etat(0, 0, 3)), [{ cle: 'monuments', gain: 2, texte: '+2 monuments : 3 sur 4' }]);
+    assert.deepEqual(gainsDuScore(etat(0, 1, 0), etat(0, 3, 0)), [{ cle: 'monuments', gain: 2, texte: '+2 monuments : 3 sur 4' }]);
 });
 
-test('capsule du HUD (#513) : une baisse ou un autre total (autre destination) ne compte pas', () => {
-    assert.deepEqual(gainsDuScore(etat(3, 40, 1), etat(1, 40, 1)), []);
-    assert.deepEqual(gainsDuScore(etat(1, 40, 1), { ...etat(2, 40, 1), objets: { faites: 2, total: 9 } }), []);
+test('compteurs du carnet : une baisse ou un autre total (autre destination) ne compte pas', () => {
+    assert.deepEqual(gainsDuScore(etat(3, 1, 1), etat(1, 1, 0)), []);
+    assert.deepEqual(gainsDuScore(etat(1, 1, 0), { ...etat(2, 1, 0), objets: { faites: 2, total: 9 } }), []);
+});
+
+test('nom lu du carnet (#780) : tous ses compteurs, au singulier et au pluriel, sans ceux qui n’ont rien à compter', () => {
+    const c = (objets, monuments, missions) => ({ objets, monuments, missions });
+    const n = (faites, total) => ({ faites, total });
+    assert.equal(nomDuCarnet(c(n(1, 3), n(1, 3), n(0, 2))), 'Carnet : 1 objet sur 3, 1 monument sur 3, 0 mission sur 2');
+    assert.equal(nomDuCarnet(c(n(3, 3), n(2, 3), n(2, 2))), 'Carnet : 3 objets sur 3, 2 monuments sur 3, 2 missions sur 2');
+    assert.equal(nomDuCarnet(c(n(0, 0), n(1, 3), n(0, 0))), 'Carnet : 1 monument sur 3');
+    assert.equal(nomDuCarnet(c(n(0, 0), n(0, 0), n(0, 0))), 'Carnet');
+    assert.equal(nomDuCarnet(null), 'Carnet');
 });
 
 test('durée du gain (#525) : écrite une seule fois, dans styles.css, et lue par le JS', () => {
@@ -44,8 +55,10 @@ test('barre de progression (#525) : les segments à faire ont un liseré clair (
     assert.doesNotMatch(regle, /#[0-9a-f]{3,6}\b|rgba?\(/i, 'aucune couleur en dur');
 });
 
-test('capsule du HUD : pas de filet devant le premier compteur visible (ville sans objet à ramasser : il semblait coupé à gauche)', () => {
+test('compteur sans rien à compter : caché, son filet avec lui ; mouvements réduits : il ne grandit pas', () => {
     const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
-    const filets = [...css.matchAll(/([^{}]*)\{[^{}]*border-left: 1px solid[^{}]*\}/g)].map(([, s]) => s.trim()).filter((s) => s.includes('.wt-score__compteur'));
-    assert.deepEqual(filets.map((s) => s.split('\n').at(-1)), ['.wt-score__compteur:not([hidden]) ~ .wt-score__compteur::before'], 'un compteur caché ne compte pas');
+    assert.match(css, /\.wt-score__compteur\[hidden\] \{ display: none; \}/);
+    assert.doesNotMatch(css, /\.wt-score__compteur[^{]*::before/);
+    assert.match(css, /\.wt-jeu--reduit \.wt-score__compteur--gagne \{ animation: none; \}/);
+    assert.match(css, /prefers-reduced-motion: reduce\) \{[^@]*\.wt-score__compteur--gagne \{ animation: none; \}/);
 });

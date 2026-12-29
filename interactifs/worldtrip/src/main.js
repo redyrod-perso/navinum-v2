@@ -42,7 +42,7 @@ import { apparenceAvatar, couleurTenue } from './logique/avatar3d.js';
 import { ecranChargement } from './ecrans/chargement.js';
 import { ecranExploration } from './ecrans/exploration.js';
 import {
-    libelle, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirLigne, ouvrirSortie, verbe,
+    actionPour, libelle, nomCourt, ouvrirCarnet, ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirLigne, ouvrirSortie, verbe,
 } from './ecrans/interactions.js';
 import {
     accelerer, attenteAuPasseur, bulleFerry, choixEmbarquement, destinationsDepuis, duVehicule, embarquementEnCours, embarquementRefuse,
@@ -1760,14 +1760,14 @@ function miseAJourInterface() {
     jeu.ecran.reperes(reperes.map((p) => ({
         id: p.id,
         distance: p.distance,
-        libelle: libelle(p),
+        libelle: nomCourt(p),
         aPortee: p.id === proche?.id,
         mission: p.id === but?.id ? jeu.objectif.repere : jeu.marques.offres.has(p.id) ? 'offre' : null,
         principal: p.id === but?.id,
         ecran: p.ecran,
         cache: caches.has(p.id),
     })));
-    jeu.ecran.action(proche && !panneauOuvert() ? `${verbe(proche)} · ${libelle(proche)}` : null);
+    jeu.ecran.action(proche && !panneauOuvert() ? actionPour(proche) : null);
     if (proche) jeu.compagnon.vus.add(proche.id);
     suivreLaBulle();
     const annonce = majAnnonces();
@@ -2099,19 +2099,16 @@ function apresPanneau() {
 const missionEnCours = () => (jeu.missions.enCours ? ici().missions.find((m) => m.id === jeu.missions.enCours.id) ?? null : null);
 const pointDe = (id) => ici().points.find((p) => p.id === id);
 
-/** Capsule des compteurs du HUD (#513) : objets de la destination, XP du voyage, monuments du voyage ; barre de progression. */
+/** Compteurs du bouton du carnet (#780) : objets de la destination, monuments et missions du voyage ; barre de progression. */
 function majCompteurs() {
     const monuments = monumentsDuCarnet(jeu.voyage, jeu.carnet);
     const objets = objetsDe(jeu.carnet, ici());
     jeu.objetsRestants = objets.total - objets.faites;
-    jeu.ecran?.compteurs({
-        objets,
-        xp: xpDuVoyage(jeu.missions),
-        monuments,
-    });
+    const progression = progressionDuVoyage(jeu.voyage, jeu.missions);
+    jeu.ecran?.compteurs({ objets, monuments, missions: progression });
     jeu.restants = monumentsRestants(ici(), jeu.carnet);
     jeu.ecran?.nouvellesPages(monuments.pages.filter((p) => p.nouveau).length);
-    jeu.ecran?.progression(progressionDuVoyage(jeu.voyage, jeu.missions));
+    jeu.ecran?.progression(progression);
 }
 
 /** Compteurs, repères de mission et niveau à proposer (à chaque changement des missions ou du carnet) ; la ligne « À faire » suit (majObjectif()). */
@@ -2258,7 +2255,7 @@ function proposer(point, mission, { dans = null, erreur = null } = {}) {
     const vue = ouvrirMission(point, mission, {
         bloque,
         ...dejaFaitDeLOffre(mission),
-        texteAccepter: !enGroupe() ? 'Accepter' : suisLeader() ? 'Lancer pour l’équipe' : 'Proposer à l’équipe',
+        texteAccepter: !enGroupe() ? 'Accepter la mission' : suisLeader() ? 'Lancer pour l’équipe' : 'Proposer à l’équipe',
         erreur, dans,
         surAccepter: () => {
             vue.attendre('Un instant…');

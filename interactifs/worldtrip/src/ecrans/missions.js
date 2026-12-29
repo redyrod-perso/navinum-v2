@@ -5,27 +5,43 @@
  * réponse fausse est grisée (« déjà essayé ») et le personnage réagit ; on réessaie ou on demande un indice.
  */
 import { el } from '../affichage/dom.js';
+import { icone } from '../affichage/icones.js';
+import { chargerImage } from '../affichage/images.js';
 import { teteCompagnon } from './compagnon.js';
 import { pastilleJoueur } from './pastille.js';
 import { libelle } from './interactions.js';
+import { titreDesEtapes } from '../logique/missions.js';
 import { deQui } from '../logique/objectif.js';
+import { portraitLivre } from '../logique/tutoriel.js';
 import { ouvrirPanneau } from './panneau.js';
 
+/** Visage du personnage (#780) : le portrait livré avec le jeu pour son apparence, par-dessus un symbole (en attendant, ou s'il manque). */
+function visage({ apparence }) {
+    const rond = el('div', { class: 'wt-parole__visage', 'aria-hidden': 'true' }, icone('personnage'));
+    if (!apparence) return rond;
+    const image = chargerImage(portraitLivre(apparence));
+    const poser = () => rond.replaceChildren(image.noeud);
+    if (image.etat === 'prete') poser();
+    else image.fin.then((la) => { if (la) poser(); });
+    return rond;
+}
+
 /**
- * Mission confiée : « Nouvelle mission », titre, introduction du PNJ, consignes des étapes ; « Accepter » (la croix :
- * plus tard). `bloque` : raison de ne pas pouvoir l'accepter (autre mission en cours, pas de joueur connecté), affichée à
+ * Mission confiée (#780) : « Nouvelle mission » et son titre ; ce que dit le PNJ, dans une bulle claire avec son visage, son nom et son métier ; dans
+ * un cadre à part, les étapes à cocher ; « Accepter la mission » (la croix : plus tard). `bloque` : raison de ne pas pouvoir l'accepter (autre mission en cours, pas de joueur connecté), affichée à
  * la place du bouton. `surAccepter()` : le panneau reste ouvert, la suite y glisse (#712) ; `erreur` : la mission n'a pas pu commencer. `texteAccepter` : à plusieurs, « Proposer à
  * l'équipe » (un joueur qui n'est pas le leader). `faites` (#708) : ce qui est déjà fait pour chaque étape (dejaFaitPour()), écrit à côté de sa consigne ;
  * `compagnon` : { nom, phrase } qui le dit, ou null. `dans` : panneau à continuer. Rend { panneau, attendre(texte) } : bouton en attente, et pourquoi.
  */
-export function ouvrirMission(point, mission, { bloque = null, texteAccepter = 'Accepter', faites = [], compagnon = null, erreur = null, dans = null, surAccepter, surFermer }) {
+export function ouvrirMission(point, mission, { bloque = null, texteAccepter = 'Accepter la mission', faites = [], compagnon = null, erreur = null, dans = null, surAccepter, surFermer }) {
     const idIntro = 'wt-mission-intro';
     const accepter = bloque ? null : el('button', {
-        type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { if (accepter.getAttribute('aria-disabled') !== 'true') surAccepter(); },
+        type: 'button', class: 'nv-bouton nv-bouton--principal wt-mission__accepter', onclick: () => { if (accepter.getAttribute('aria-disabled') !== 'true') surAccepter(); },
     }, texteAccepter);
     const statut = el('div', { class: 'wt-mission__statut', role: 'status' }, erreur ? el('p', { class: 'nv-alerte nv-alerte--erreur' }, erreur) : null);
     const panneau = ouvrirPanneau({
-        titre: 'Nouvelle mission',
+        titre: mission.titre,
+        surtitre: 'Nouvelle mission',
         classe: 'wt-panneau--mission wt-panneau--defile',
         decrit: idIntro,
         dans,
@@ -33,12 +49,17 @@ export function ouvrirMission(point, mission, { bloque = null, texteAccepter = '
         // Les textes défilent seuls (introduction longue, 5 étapes) : les boutons restent visibles
         contenu: [
             el('div', { class: 'wt-defile' },
-                el('h3', { class: 'wt-panneau__sous-titre' }, mission.titre),
-                el('p', { id: idIntro, class: 'wt-dialogue__replique' }, el('strong', {}, `${point.donnees.nom} : `), mission.introduction),
+                el('div', { class: 'wt-parole' }, visage(point.donnees),
+                    el('div', { class: 'wt-parole__bulle' },
+                        el('p', { class: 'wt-parole__nom' }, libelle(point), el('span', { class: 'sr-only' }, ' : ')),
+                        el('p', { id: idIntro, class: 'wt-parole__texte' }, mission.introduction))),
+                el('section', { class: 'wt-mission__cadre', 'aria-labelledby': 'wt-mission-etapes' },
+                    el('h3', { id: 'wt-mission-etapes', class: 'wt-mission__combien' }, titreDesEtapes(mission.etapes.length)),
+                    el('ol', { class: 'wt-mission__etapes', role: 'list' }, mission.etapes.map((e, i) => el('li', { class: `wt-mission__pas${faites[i] ? ' wt-mission__pas--faite' : ''}` },
+                        el('span', { class: 'wt-mission__etat', 'aria-hidden': 'true' }, faites[i] ? icone('coche') : null),
+                        el('span', {}, e.consigne, faites[i] ? el('span', { class: 'nv-petit nv-doux' }, faites[i].type === 'objet' ? ' · déjà trouvé' : ' · déjà vu') : null))))),
                 compagnon ? el('div', { class: 'wt-etape__lou' }, teteCompagnon('wt-tete--grande'),
                     el('p', { class: 'wt-etape__bulle' }, el('span', { class: 'nv-lecteur' }, `${compagnon.nom} : `), compagnon.phrase)) : null,
-                el('ol', { class: 'wt-mission__etapes', 'aria-label': `Étapes (${mission.etapes.length})` },
-                    mission.etapes.map((e, i) => el('li', {}, e.consigne, faites[i] ? el('span', { class: 'nv-petit nv-doux' }, faites[i].type === 'objet' ? ' · déjà trouvé' : ' · déjà vu') : null))),
                 bloque ? el('p', { class: 'nv-alerte' }, bloque) : null),
             accepter ? statut : null,
             accepter ? el('div', { class: 'wt-panneau__actions' }, accepter) : null,

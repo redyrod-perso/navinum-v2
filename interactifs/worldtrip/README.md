@@ -69,10 +69,10 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Repères** : un losange jaune (`--nv-or`) au-dessus de chaque point d'intérêt, qui grossit à l'approche et flotte
   doucement (immobile avec les mouvements réduits) ; à portée (3 m), l'étiquette « Rosa, marchande de poissons · 3 m ».
   En HTML par-dessus le canvas, placés à chaque image (`monde.projeter()`), cachés aux lecteurs d'écran.
-- **Bouton d'action** en bas à droite (en bas à gauche sur un écran tactile, #427) quand un point est à portée (« Parler · Rosa… », « Examiner · … ») ; au
+- **Bouton d'action** rond (#780), en bas à droite (au-dessus du joystick sur un écran tactile, à sa gauche en paysage), quand un point est à portée ; au
   clavier, **E** ou **Entrée**.
 - **Carnet de voyage** (**J** ou bouton « Carnet ») : lieux visités (le marché, noté à l'entrée), objets trouvés avec
-  leur dessin, cases « À trouver » pour les autres ; compteur des objets dans la capsule du HUD (#513).
+  leur dessin, cases « À trouver » pour les autres ; les compteurs sont dans son bouton (#780).
 - **Lieux proches** (dans la bulle du bouton de Lou, **C** ou **Tab**, #709) : les points d'intérêt et leur distance, du plus proche au plus loin ; en
   choisir un fait marcher le personnage jusqu'à lui en contournant les obstacles (chemin A* sur une grille de 50 cm,
   `src/logique/trajet.js`) ; toute commande du joueur reprend la main. Au clavier seul, les 3 points sont atteints
@@ -245,7 +245,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
   s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
-  introduction, consignes des étapes, « Accepter ») au lieu de son dialogue ; une fois la mission
+  introduction, étapes, « Accepter la mission », #780) au lieu de son dialogue ; une fois la mission
   réussie, son dialogue revient. Une seule mission à la fois ; sans joueur, « Accepter » demande d'abord un pseudo (#677).
 - **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
   au clic le détail : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne entière (`aria-expanded`).
@@ -696,7 +696,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Mini-carte** (`src/ecrans/carte.js`) : nord en haut, centrée sur le joueur (flèche corail tournée selon sa
   direction), 180 m de large ; lieux découverts (carrés or), but de l'étape de mission en cours (cercle corail),
   quartiers fermés hachurés avec un cadenas. **Écran tactile** : ronde (140 px, 112 en paysage) en bas à gauche, le
-  bouton d'action et la bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en bas à gauche
+  bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en bas à gauche
   aussi (#513 ; en haut à droite avant), avec « Carte (touche M) » et « Voyage rapide ». Toucher ou cliquer la mini-carte ouvre la carte
   agrandie ; **M** aussi (lu par `key` : le M d'un clavier AZERTY compris).
 - **Carte agrandie** (`<dialog>`) : le plan (glisser au doigt ou à la souris, pincer, molette, boutons + et −, flèches
@@ -1058,17 +1058,15 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   à l'œil (il reste le `h1` lu par les lecteurs d'écran) ; rappelé en tête du **Menu** (« Tu es à : … »). Un nom
   long tient sur deux lignes au plus, puis « … » ; la carte laisse libres la colonne des boutons et les boutons de zoom.
   Fondu coupé en mouvements réduits.
-- **Capsule des compteurs**, centrée en haut : icône + nombre, façon arcade : objets de la destination (`objetsDe()`),
-  XP du voyage (somme des XP comptés des missions réussies, `xpDuVoyage()`), monuments du voyage (#493). Un compteur
-  sans total (destination sans objet, voyage sans monument) est caché. Texte lu : « Objets : 3 sur 6 ».
+- **Compteurs** : dans le bouton du carnet (#780) ; ils étaient dans une capsule à part, avec les XP.
 - **Mission en cours** sur une ligne dépliable (voir « Missions »).
 - **Pastilles de l'équipe** (voyage à plusieurs), sous les boutons (sous la mission en portrait).
 - **Boutons du jeu** (« Lou », « Carnet », « Sons du jeu », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
-- **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, puis la capsule, boutons en colonne à
-  droite ; téléphone en paysage, « À faire » à gauche, à droite les boutons, la capsule dessous, puis l'équipe (#766) ; les
+- **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, boutons en colonne à
+  droite ; téléphone en paysage, « À faire » à gauche, à droite les boutons, puis l'équipe (#766) ; les
   boutons de zoom au bord droit, au-dessus du joystick ; ordinateur,
-  capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
+  mission et boutons libellés en haut, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
 - Rien de propre à Marseille : le titre vient de la configuration du voyage, les compteurs du voyage joué.
 - Tests : `tests/interactions.test.js` (`objetsDe()`), `tests/missions.test.js` (`xpDuVoyage()`). Manifeste 0.29.0.
@@ -1080,12 +1078,11 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   (réussie : turquoise ; en cours : or, rempli selon les étapes réussies ; à faire : sombre), et une étiquette au milieu,
   au-dessus : « 1/4 » sur téléphone, « 1/4 missions · voyage 41 % » sur ordinateur. Le pourcentage compte les missions
   réussies et les étapes réussies de la mission en cours (`progressionDuVoyage()`, `src/logique/missions.js`). Cachée
-  pour un voyage sans mission. Lue comme une image (« Progression du voyage : 1 mission réussie sur 4, 41 % »). Sur
-  téléphone, l'étiquette s'efface quand le bouton d'action prend sa place en bas.
-- **« +1 » des compteurs** : un compteur qui augmente s'entoure d'or et un « +1 » (« +40 » pour l'XP) glisse sous lui
-  pendant 0,6 s (`DUREE_GAIN`) ; en mouvements réduits, le contour seul. Le gain est lu par les lecteurs d'écran dans une
-  zone polie à part (« +1 objet : 3 sur 6 », « +40 XP : 180 au total »), qui ne coupe pas les annonces du jeu. Rien au
-  premier affichage d'une destination, ni pour une baisse (`gainsDuScore()`, `src/logique/score.js`).
+  pour un voyage sans mission. Lue comme une image (« Progression du voyage : 1 mission réussie sur 4, 41 % »). Étiquette
+  absente sous 380 px de large (#780 : le carnet compte les missions).
+- **Compteur qui augmente** : il grandit pendant 0,6 s (`--wt-duree-gain`, #780) ; en mouvements réduits, il est seulement doré. Le gain est lu par
+  les lecteurs d'écran dans une zone polie à part (« +1 objet : 3 sur 6 »), qui ne coupe pas les annonces du jeu. Rien au premier
+  affichage d'une destination, ni pour une baisse (`gainsDuScore()`, `src/logique/score.js`).
 - **Bouton « Touches »** (ordinateur), à droite de la mini-carte : le rappel des touches se replie dedans
   (`aria-expanded`) et se déplie au-dessus. Déplié au **premier lancement** seulement : `options.touchesVues` est gardé
   dans la mémoire du joueur (sans changer de version ; absent : faux). Caché sur écran tactile, comme avant.
@@ -1511,7 +1508,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
                   le vrai dans la brume (#554)
   dalles.js       carreaux d'une ville en détail ou en allégé, dans le budget du cran « basse » (#715)
-  score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
+  score.js        compteurs du carnet (#513, #780) : ce qui augmente, et le nom lu du bouton
   tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil, la partie et les écrans déjà vus, touches
   apercu.js       aperçu du tutoriel dans l'admin (#580) : écran à montrer pour le champ en cours, repères
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
@@ -4068,3 +4065,25 @@ pour toutes les villes, sans réglage.
 - **Bloc « À faire »** : le chevron est un vrai bouton de 44 px (`.wt-mission__bascule`), qui ouvre et ferme, au doigt et au clavier.
 - **Tests** : `tests/guidage.test.js`, `tests/direction.test.js`, `tests/guidage-villes.test.js` et `-2` (tous les trajets de toutes les villes). Manifeste
   **0.133.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## Bouton d'action rond, « Nouvelle mission » en deux blocs, compteurs dans le carnet (#780)
+
+Retours du porteur (29/12, seul, téléphone en portrait), maquette validée. Vaut pour toutes les villes, sans réglage.
+
+- **Bouton d'action** (`.wt-action`) : un rond de 72 px avec le symbole de l'action, le verbe dessous. Sur un écran tactile : au-dessus du joystick, à sa
+  gauche en paysage ; décalé vers la gauche sur un petit écran debout, où la colonne des boutons descend jusque-là. À la souris : en bas à droite. Mêmes touches.
+- **Symboles** : `symbole()` (`src/ecrans/interactions.js`), un par verbe : « Parler », « Examiner », « Partir », « Monter à bord », « Monter »,
+  « Entrer ». Un verbe inconnu a une main. Nouveau verbe : une ligne dans `SYMBOLES` et son dessin dans `src/affichage/icones.js`.
+- **Le nom** est au-dessus du point à portée, sans le métier (`nomCourt()`). Il reste entier à l'écran et s'écarte des autres blocs (`versLEcran()`,
+  `ecarterBulle()`), même si le point sort par le côté ; la bulle de Lou l'évite. Point derrière la caméra : pas de nom à l'écran. Le nom complet est dans
+  l'étiquette lue du bouton (« Parler · Rosa, marchande de poissons »).
+- **« Nouvelle mission »** : le titre de la mission est dans l'en-tête de la fenêtre (`surtitre` de `ouvrirPanneau()`). Le personnage parle dans une bulle
+  claire, avec son visage, son nom et son métier ; dessous, un cadre « Ta mission en 4 étapes » avec des ronds, cochés pour ce qui est déjà fait. Lou parle
+  après la liste. Le bouton, sur toute la largeur, reste visible ; seuls les textes défilent. En paysage : fenêtre plus large, étapes sur deux colonnes.
+- **Visage** : le portrait déjà livré pour l'apparence du personnage (`portraitLivre()`, `outils/portraits/`). Nouvelle apparence : relancer l'outil, un test
+  le vérifie. Sans portrait : un rond avec un symbole.
+- **Compteurs** : dans le bouton du carnet, qui s'ouvre où qu'on le touche : objets de la destination, monuments et missions du voyage. En colonne debout, en
+  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Nom lu : « Carnet : 1 objet sur
+  3, 1 monument sur 3, 0 mission sur 2 » (`nomDuCarnet()`).
+- **XP** : l'étoile est partie. L'en-tête commun montre le total du joueur, tous jeux confondus, et chaque gain (« +40 XP ») au moment où il arrive.
+- **Tests** : `tests/bouton-action.test.js`, `tests/score.test.js`. Manifeste **0.134.0**. Jeu de données, ressources, socle et librairie : rien.

@@ -1874,6 +1874,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   chemin, sinon ils se contredisent devant un bassin. Cherchez-le en plusieurs images (4 ms chacune), refaites-le seulement quand le joueur le quitte ou que
   la scène change, et gardez l'ancien en attendant. Un grand tableau rempli d'un coup (`fill()`) fige une image à lui seul : partez de zéros. Un test
   marche tous les trajets de tous les niveaux et vérifie qu'on n'entend jamais « on s'éloigne » en suivant la flèche.
+- **Les XP sont déjà dans l'en-tête commun** (WorldTrip, #780) : le total et chaque gain y sont montrés et lus. Un compteur d'XP dans le jeu fait double emploi.
+- **Un bouton d'action court, le nom sur l'objet** (WorldTrip, #780) : sous le pouce, un rond avec un symbole et un verbe ; le nom au-dessus de ce qu'on
+  touche, et le nom complet dans `aria-label`, qui commence par le verbe affiché.
 - **Donner un fond à ses `<dialog>`** (WorldTrip, #710) : sans `background`, le navigateur met le sien, noir ou blanc, hors du thème. Une seule
   fonction ouvre toutes les fenêtres, une seule règle CSS les habille, et un test le vérifie. Volet collé en bas avec un champ de saisie : le
   clavier du téléphone le couvre, le remonter avec `visualViewport`.

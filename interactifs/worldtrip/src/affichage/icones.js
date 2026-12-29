@@ -41,6 +41,14 @@ const TRACES = {
     tourner: 'M4 1.5h7L20 12l-9 10.5H4L13 12 4 1.5Z',
     // Aiguille de la boussole « À faire » (#766), vers le haut
     aiguille: 'M12 1.5 18.6 21 12 16.8 5.4 21Z',
+    // Bouton d'action (#780) : parler (bulle), examiner (loupe), partir (flèche), monter à bord (bateau), monter (voiture), entrer (porte), autre (main)
+    bulle: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2.5 4v2h11V7h-11Zm0 4v2h7v-2h-7Z',
+    loupe: 'M10 2.5a7.5 7.5 0 0 1 6 12l5.5 5.4-1.9 1.9-5.4-5.4A7.5 7.5 0 1 1 10 2.5Zm0 2.6a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Z',
+    partir: 'M12.5 4 21 12l-8.5 8v-5H3V9h9.5V4Z',
+    bateau: 'M11 2h2v2.5l6 6.5h-6v2h9l-3 6H5l-3-6h9V2ZM3 20.5h18v2H3v-2Z',
+    voiture: 'M5 3h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2v2.5h-2.5V19h-9v2.5H5V19a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm.5 3v5.5h5.5V6H5.5Zm7.5 0v5.5h5.5V6H13ZM7 13.5v2.5h2.5v-2.5H7Zm7.5 0v2.5H17v-2.5h-2.5Z',
+    porte: 'M5 2h14v18h2v2H3v-2h2V2Zm2.5 2.5V20h9V4.5h-9ZM13 11h2v3h-2v-3Z',
+    main: 'M9 2.5a1.5 1.5 0 0 1 3 0V10h1V5.5a1.5 1.5 0 0 1 3 0V11h1V8.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3 14.5a1.5 1.5 0 0 1 2.3-1.9L8 15h1V2.5Z',
     // Clavier (rappel des touches)
     touches: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Zm2 0v12h16V6H4Zm2 2h2v2H6V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8Zm4 0h2v2h-2V8ZM6 12h2v2H6v-2Zm4 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-6 4h8v2H8v-2Z',
 };

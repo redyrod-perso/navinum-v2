@@ -1687,7 +1687,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rechargée : une ligne. Voyage que le niveau ne change pas (marché, village) : rien. Les modèles se chargent pendant le choix, les
   personnages et les objets sont posés ensuite. Détail : `interactifs/worldtrip/README.md`, « Choix du niveau ». Tests :
   `tests/choix-niveau.test.js`, partie à deux de `tests/parties`. Manifeste 0.51.0. **Socle : rien.**
-- **Le niveau pendant le jeu** (#574, partie 2/2) : capsule, carnet, carte et voyage rapide ne comptent que le contenu du niveau ; les
+- **Le niveau pendant le jeu** (#574, partie 2/2) : compteurs, carnet, carte et voyage rapide ne comptent que le contenu du niveau ; les
   quartiers absents sont barrés, avec la bulle « Au niveau 2 · Toute la ville, le voyage continue par ici. » (« Le voyage s'arrête ici. » si le
   musée ne propose pas ce niveau) ; le menu rappelle le niveau ; la médaille citée dans le carnet vient du plan (`medailles`). Une
   mission jouée seul règle sa partie au niveau joué avant de démarrer : `mission.terminee` porte ce niveau. Détail :
@@ -1914,6 +1914,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Guidage par le vrai chemin (#779)** : la boussole, ses mètres, les chevrons au bord de l'écran et ce que Lou dit de la distance suivent le chemin qu'on
   marche, pas la ligne droite à travers l'eau (`src/logique/guidage.js`, `direction.js`). Tests : `tests/guidage*.test.js`, `tests/direction.test.js`.
   Manifeste 0.133.0. **Socle : rien.**
+- **Bouton d'action rond, « Nouvelle mission » en deux blocs, compteurs dans le carnet (#780)** : un symbole et un verbe au-dessus du joystick, le nom
+  au-dessus du point ; le personnage parle dans une bulle avec son visage, les étapes sont dans un cadre à part ; objets, monuments et missions dans le bouton du
+  carnet, la capsule et l'étoile des XP disparaissent (l'en-tête commun les montre). Tests : `tests/bouton-action.test.js`, `tests/score.test.js`.
+  Manifeste 0.134.0. **Socle : rien.**
 - **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
   partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
   doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,

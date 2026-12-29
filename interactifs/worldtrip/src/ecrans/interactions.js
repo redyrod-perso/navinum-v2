@@ -20,6 +20,20 @@ export function libelle(point) {
 /** Verbe du bouton d'action : « Parler », « Examiner », « Partir », ou celui du point (« Monter à bord », « Monter »). */
 export const verbe = (point) => point.verbe ?? ({ pnj: 'Parler', sortie: 'Partir', ferry: 'Monter à bord' }[point.type] ?? 'Examiner');
 
+/** Nom court, au-dessus du point : « Rosa » sans son métier (#780), qui reste dans le nom lu du bouton. */
+export const nomCourt = (point) => (point.type === 'pnj' ? point.donnees.nom : libelle(point));
+
+/** Symbole de chaque verbe (clés de src/affichage/icones.js). */
+const SYMBOLES = {
+    Parler: 'bulle', Examiner: 'loupe', Partir: 'partir', 'Monter à bord': 'bateau', Monter: 'voiture', Entrer: 'porte',
+};
+
+/** Symbole du bouton d'action (#780) : celui du verbe ; une main pour un verbe inconnu. */
+export const symbole = (point) => (Object.hasOwn(SYMBOLES, verbe(point)) ? SYMBOLES[verbe(point)] : 'main');
+
+/** Ce que montre le bouton d'action pour `point` : { verbe, symbole, nom (complet, lu) }. */
+export const actionPour = (point) => ({ verbe: verbe(point), symbole: symbole(point), nom: libelle(point) });
+
 /** Image d'un objet : celle de la médiathèque, sinon le dessin de sa forme (public/images/<forme>.svg). */
 const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
 

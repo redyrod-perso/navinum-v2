@@ -327,7 +327,7 @@ for (const LIGNE of LIGNES) {
             await j.page.waitForFunction(() => window.worldtrip?.jeu?.monde, null, { timeout: 15_000 });
             await j.page.evaluate((arret) => window.worldtrip.jeu.monde.teleporter(arret), LIGNE.arret);
             const action = j.page.locator('.wt-action');
-            await expect(action).toHaveText(new RegExp(`^Monter · ${LIGNE.conducteur}`), { timeout: 20_000 });
+            await expect(action).toHaveAccessibleName(new RegExp(`^Monter · ${LIGNE.conducteur}`), { timeout: 20_000 });
             await action.tap();
             const panneau = j.page.getByRole('dialog');
             await expect(panneau.getByRole('radio')).toHaveCount(LIGNE.autres);

@@ -353,7 +353,10 @@ function niveauxDuCarnet(choix, rang, reussies, reussie) {
     }).filter((n) => n.total && (n.joue || n.reussies.length || proposes.niveaux.some((p) => p.id === n.id)));
 }
 
-/** XP du voyage (capsule des compteurs du HUD, #513) : la somme des XP comptés des missions réussies, et le bonus des objets trouvés en premier (#770). */
+/** Titre de la liste d'une mission proposée (#780) : « Ta mission en 4 étapes ». */
+export const titreDesEtapes = (n) => `Ta mission en ${n} étape${n > 1 ? 's' : ''}`;
+
+/** XP du voyage (bilan de fin, #513) : la somme des XP comptés des missions réussies, et le bonus des objets trouvés en premier (#770). */
 export function xpDuVoyage(suivi) {
     return (suivi?.reussies ?? []).reduce((n, r) => n + (Number.isInteger(r.x) ? r.x : 0), suivi?.bonus ?? 0);
 }

@@ -359,7 +359,7 @@ export const ramassesDe = (carnet, destination) => idsDe(carnet.objets, destinat
 export const recusDe = (carnet, destination) => idsDe(carnet.recus ?? [], destination);
 
 /**
- * Objets de `destination` : { faites (dans le carnet, ramassés ou reçus de l'équipe), total } (capsule des compteurs du HUD, #513). Ceux d'un autre niveau de
+ * Objets de `destination` : { faites (dans le carnet, ramassés ou reçus de l'équipe), total } (compteurs du carnet, #513). Ceux d'un autre niveau de
  * difficulté, gardés dans le carnet, ne comptent pas (#574).
  */
 export function objetsDe(carnet, destination) {
