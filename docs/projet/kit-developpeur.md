@@ -2149,7 +2149,10 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     (`api.multijoueur`), même seul.
   - Envoi répété, page rechargée, nouvel essai du réseau : sans effet, gains vides (`xp: []`) et `totalXp` à jour. Un
     identifiant absent de la configuration ne rapporte rien : si une découverte ne donne pas ses points, regarder
-    `decouverte` (`nouvelle`, `deja`, `inconnue`) dans la réponse de `POST …/events` (onglet Réseau du navigateur).
+    `decouverte` (`nouvelle`, `deja`, `inconnue`, `seul`) dans la réponse de `POST …/events` (onglet Réseau du navigateur).
+  - **Bonus du premier qui trouve** (#770) : ajouter `"premier": true` à la déclaration. L'élément ne rapporte alors qu'au premier joueur de la partie,
+    une fois ; `deja` pour les suivants, `seul` sans partie à plusieurs. Le serveur décide de l'ordre : afficher le bonus d'après `gamification.xp`
+    de la réponse, jamais d'avance.
   - Une fin de partie n'est pas une découverte : elle va dans `scoreSession`. Exemple complet : manifeste des Archives
     oubliées.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
@@ -2829,6 +2832,8 @@ l'équipe va dans l'état partagé (`partie.etatPartage`), rattaché à l'épreu
 plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.voix` donne `parle` et `micro` dans `onEtat()`.
 
 **Une recherche d'équipe** (WorldTrip, #767) : dire dès le départ que chacun peut partir de son côté et que ce que l'un trouve compte pour tous, sinon tout le monde cherche au même endroit. Un indice qui coûte des points dit d'abord **où aller**.
+Ce que l'un trouve entre dans le carnet de tous, avec son nom (#770) : le garder dans l'état partagé pour toute la partie, pas seulement pour l'étape, et
+le recopier à chaque lecture (un joueur absent le reçoit en revenant). Ne pas garder le nom d'un coéquipier dans la mémoire d'un autre joueur.
 
 **D'une épreuve d'équipe à la suivante** (WorldTrip, #769) : une ligne qui change ne se voit pas. Dire à chacun que c'est gagné, ce qui vient et qui décide.
 Garder ces annonces dans une file, montrée une fois l'écran libre ; au retour d'une veille, l'état peut déjà porter l'épreuve suivante : comparer les

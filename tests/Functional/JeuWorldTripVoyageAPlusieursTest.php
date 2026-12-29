@@ -239,6 +239,44 @@ class JeuWorldTripVoyageAPlusieursTest extends WebTestCase
         $this->assertNotContains('En équipe', array_column($lea['medailles'], 'libelle'), 'une seule fois par visiteur');
     }
 
+    /**
+     * #770 : +5 XP au premier de l'équipe qui trouve l'objet cherché, une fois par objet ; rien pour un endroit qu'aucune mission ne
+     * fait chercher, ni pour qui joue seul. Vrai manifeste, l'objet de Rosa étant rattaché à un endroit comme dans les vraies villes.
+     */
+    public function testBonusDuPremierQuiTrouve(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $lancement = $em->getRepository(LaunchToken::class)->findOneBy(['token' => $this->jetons['Lea']]);
+        $placement = $lancement->getParcoursInteractif();
+        $config = $placement->getEffectiveConfig();
+        $config['destinations'][0]['missions'][0]['etapes'][2]['ouChercher'] = 'marche/pres-fontaine';
+        $placement->setConfig($config);
+        $em->flush();
+        $trouver = function (string $joueur, string $objet): array {
+            $this->client->jsonRequest('POST', "/api/launch/{$this->jetons[$joueur]}/events", ['type' => 'objet.trouve', 'payload' => ['groupe' => $this->groupe, 'objet' => $objet]], $this->enTetesJoueur($this->client, $joueur));
+            $this->assertResponseIsSuccessful();
+            $r = json_decode((string) $this->client->getResponse()->getContent(), true);
+
+            return [$r['decouverte'], array_column($r['gamification']['xp'], 'points')];
+        };
+        $this->appel('Lea', 'create', ['sessionId' => $this->groupe]);
+        $this->assertSame(['seul', []], $trouver('Lea', 'marche/pres-fontaine'), 'partie pas commencée');
+        $this->appel('Tom', 'join');
+        $this->appel('Lea', 'start', ['variante' => '@voyage']);
+        $this->appel('Lea', 'epreuve', ['epreuve' => self::ROSA, 'variante' => '@voyage']);
+
+        $this->assertSame(['nouvelle', [5]], $trouver('Tom', 'marche/pres-fontaine'));
+        $this->assertSame(['deja', []], $trouver('Tom', 'marche/pres-fontaine'));
+        $this->assertSame(['deja', []], $trouver('Lea', 'marche/pres-fontaine'), 'trouvé par Tom');
+        $this->assertSame(['inconnue', []], $trouver('Lea', 'marche/devant-citrons'), 'aucune mission ne le fait chercher');
+
+        // XP de mission identiques pour les deux
+        $this->repondre('Tom', 0, '2');
+        $this->repondre('Tom', 1, '3');
+        $this->assertTrue($this->repondre('Lea', 2, 'marche/pres-fontaine')['juste']);
+        $this->assertSame(array_column($this->fin('Lea', 1)['xp'], 'points'), array_column($this->fin('Tom', 1)['xp'], 'points'));
+    }
+
     public function testUneMissionNeSeLancePasPendantUneAutre(): void
     {
         $this->appel('Lea', 'create', ['sessionId' => $this->groupe]);

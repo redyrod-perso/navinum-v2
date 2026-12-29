@@ -68,8 +68,8 @@ import { lieuLePlusProche, positionIci, veillePosition } from './logique/positio
 import { cameraDepart } from './logique/camera.js';
 import { tourAFaire } from './logique/drone.js';
 import {
-    cleLieu, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
-    objetsDe, ramassesDe, reunir, villeCommencee, villeNeuve, visiter,
+    cleLieu, cleObjet, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
+    objetsDe, ramassesDe, recevoir, recusDe, reunir, villeCommencee, villeNeuve, visiter,
 } from './logique/carnet.js';
 import {
     destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
@@ -83,13 +83,13 @@ import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { programmeDuNiveau } from './logique/programme.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
-    choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee, objetsAvantLEtape,
+    bonusGagne, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee, objetsAvantLEtape,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
 import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, avecCompagnon, estFlou, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
 import { creerTemps } from './logique/photo-equipe.js';
-import { RIEN_TROUVE } from './logique/trouvailles.js';
+import { RIEN_TROUVE, dejaDansLeCarnet, mentionDe } from './logique/trouvailles.js';
 import { sequenceA } from './logique/sequence.js';
 import PHOTOGRAPHE from './photographe1880.json';
 import { creerSons } from './affichage/sons.js';
@@ -120,13 +120,13 @@ import {
     allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, remplacerVoyage, retrouverJoueur, voyageEnAttente,
 } from './joueur.js';
 import {
-    commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin,
+    commencerMission, demanderIndice, epreuveFinie, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin, signalerTrouvaille,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
     afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, indiceDeLEquipe, indicesDeLEquipe, joueurDeLEquipe, lectureDeLEquipe,
     finisDuGroupe, maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, nomDuLeader, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
-    photoDuGroupe, presentsDeLEquipe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, trouvaillesDeLEquipe, veillerAuDepart, voteEnCours,
+    photoDuGroupe, presentsDeLEquipe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, trouvaillesDeLEquipe, trouvesDeLEquipe, veillerAuDepart, voteEnCours,
 } from './groupe.js';
 
 api.onError((info) => console.warn(`[${etatLocal.nom}] ${info.code} :`, info.message));
@@ -223,6 +223,8 @@ const jeu = {
     photo: null,
     /** La séquence du photographe, puis la photo, sont à l'écran (#656). */
     sequence: false,
+    /** Objets cherchés que je viens de ramasser à plusieurs, leur bonus pas encore demandé (#770) : cleObjet() → { lieu, dire(xp) }. */
+    pris: new Map(),
     photoOuverte: false,
     /**
      * Fin du niveau (#684) : `finEnCours`, de la dernière mission réussie à la photo refermée (un changement de niveau de l'équipe
@@ -662,6 +664,7 @@ const branchements = {
     fin: (message) => {
         jeu.repriseSeul = jeu.destination;
         jeu.attendue = null;
+        jeu.pris.clear();
         if (jeu.niveauFixe) jeu.dernierNiveau = jeu.niveau;
         annoncer(message);
         majNiveau(); // sur l'écran de chargement : ce joueur choisit maintenant son niveau
@@ -2087,6 +2090,7 @@ function majCompteurs() {
 
 /** Compteurs, repères de mission et niveau à proposer (à chaque changement des missions ou du carnet) ; la ligne « À faire » suit (majObjectif()). */
 function majBandeau() {
+    recevoirDeLEquipe();
     majCompteurs();
     preparerLaPhoto();
     majMarques();
@@ -2094,10 +2098,69 @@ function majBandeau() {
 }
 function majMarques() {
     const [ramasses, decouverts] = [ramassesDe(jeu.carnet, ici()), decouvertsDe(jeu.carnet, ici())];
-    if (enGroupe()) partagerTrouvailles(trouvaillesDuJoueur(ici(), jeu.missions, ramasses, decouverts));
-    jeu.objetsAvant = objetsAvantLEtape(jeu.objetsAvant, jeu.missions, ramasses);
-    jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses, decouverts, trouvaillesDeLEquipe(), jeu.objetsAvant.ids);
+    if (enGroupe()) partagerTrouvailles({ ...trouvaillesDuJoueur(ici(), jeu.missions, ramasses, decouverts), ou: cleLieu(ici()) }).then(demanderLesBonus);
+    jeu.objetsAvant = objetsAvantLEtape(jeu.objetsAvant, jeu.missions, [...ramasses, ...recusDe(jeu.carnet, ici())]);
+    jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses, decouverts, equipeIci(), jeu.objetsAvant.ids);
     jeu.etapeOuverte?.vue.suivre(); // le bouton de la suite dit toujours ce qu'il fait (#712)
+}
+
+/* Carnet de l'équipe et bonus du premier qui trouve (#770, src/logique/trouvailles.js) */
+
+/** Les objets de mission trouvés par l'équipe entrent dans mon carnet, même si je suis arrivé après ; un objet refusé en ressort. */
+function recevoirDeLEquipe() {
+    if (!enGroupe()) return;
+    const [trouves, { objets, refuses }] = [trouvesDeLEquipe(), trouvaillesDeLEquipe()];
+    const retires = objets.filter((o) => refuses.includes(o.id)).map((o) => cleObjet(ici(), o.id)).filter((cle) => !trouves[cle]);
+    const apres = recevoir(jeu.carnet, { cles: Object.keys(trouves), retires }, jeu.complet);
+    if (apres === jeu.carnet) return;
+    jeu.carnet = apres;
+    sauver();
+}
+
+/** `equipe` (trouvaillesDeLEquipe(), ou null) avec les objets reçus : ils comptent comme ceux du carnet, sauf qu'ils sont encore dans la scène. */
+function equipeIci(equipe = trouvaillesDeLEquipe()) {
+    const recus = recusDe(jeu.carnet, ici());
+    return recus.length ? { ...(equipe ?? RIEN_TROUVE), objets: [...(equipe?.objets ?? []), ...recus.map((id) => ({ id, par: '' }))] } : equipe;
+}
+
+/** { texte, joueur } de l'objet `cle` trouvé en équipe, ou null. */
+function trouvePar(cle) {
+    const par = trouvesDeLEquipe()[cle];
+    const texte = mentionDe(par, { moi: monNom(), recu: Boolean(jeu.carnet.recus?.includes(cle)) });
+    return texte && { texte, joueur: par ? joueurDeLEquipe(par) : null };
+}
+
+/** L'objet `point`, encore dans la scène, est déjà dans mon carnet grâce à l'équipe : { texte, joueur } pour sa fiche, ou null. */
+function dejaRecu(point) {
+    const cle = cleObjet(ici(), point.id);
+    if (!jeu.carnet.recus?.includes(cle)) return null;
+    const par = trouvesDeLEquipe()[cle];
+    return { texte: dejaDansLeCarnet(par), joueur: par ? joueurDeLEquipe(par) : null };
+}
+
+/** L'endroit où l'étape en cours fait chercher l'objet `point` (« scène/emplacement »), ou null : ce n'est pas l'objet cherché. */
+function endroitCherche(point) {
+    if (!trouvaillesDuJoueur(ici(), jeu.missions, [point.id]).objets.length) return null;
+    return `${ici().scene.id}/${missionEnCours().etapes[jeu.missions.enCours.etape].ouChercher.id}`;
+}
+
+/** Trouvailles écrites dans l'état de l'équipe : à mon nom, je demande le bonus au serveur ; au nom d'un autre, il a été plus rapide. */
+function demanderLesBonus() {
+    const trouves = trouvesDeLEquipe();
+    for (const [cle, { lieu, dire }] of jeu.pris) {
+        if (!trouves[cle]) continue; // pas encore écrit
+        jeu.pris.delete(cle);
+        if (trouves[cle] !== monNom()) dire(0);
+        else signalerTrouvaille(lieu).then((gains) => {
+            const xp = xpDesGains(gains) ?? 0;
+            if (xp) {
+                jeu.missions = bonusGagne(jeu.missions, xp);
+                majCompteurs();
+                sauver();
+            }
+            dire(xp);
+        });
+    }
 }
 
 /**
@@ -2202,7 +2265,7 @@ function commencerIci(point, panneau, { guider = true } = {}) {
 }
 
 /** Ce que ce joueur et son équipe ont déjà trouvé ici, pour src/logique/conversation.js. */
-const carnetIci = () => ({ ramasses: ramassesDe(jeu.carnet, ici()), decouverts: decouvertsDe(jeu.carnet, ici()), equipe: trouvaillesDeLEquipe() });
+const carnetIci = () => ({ ramasses: ramassesDe(jeu.carnet, ici()), decouverts: decouvertsDe(jeu.carnet, ici()), equipe: equipeIci(), recus: equipeIci(null) });
 
 /** « J'y vais » : Lou part vers la suite de la mission ; sans elle, rien de plus. */
 function louDevant() {
@@ -2255,7 +2318,7 @@ function paroleALOuverture() {
 
 /** Mission proposée : ce qui en est déjà fait (#708), et la phrase du compagnon qui le dit (pas à plusieurs, #691). */
 function dejaFaitDeLOffre(mission) {
-    const faites = dejaFaitPour(ici(), mission, { ramasses: ramassesDe(jeu.carnet, ici()), decouverts: decouvertsDe(jeu.carnet, ici()) });
+    const faites = dejaFaitPour(ici(), mission, { ramasses: [...ramassesDe(jeu.carnet, ici()), ...recusDe(jeu.carnet, ici())], decouverts: decouvertsDe(jeu.carnet, ici()) });
     const fait = faites.find(Boolean);
     const phrase = fait && !enGroupe() ? phraseCompagnon('suiteMission', {}, {
         cadence: false, sobre: mission.sobre, avant: { situation: fait.type === 'objet' ? 'faitObjet' : 'faitLieu', valeurs: { quoi: fait.quoi, avoir: 'tu as' } },
@@ -2294,7 +2357,7 @@ function jouerEtape(point, mission, rang, dans = null) {
         }
         const s = suite();
         if (s.type === 'fiche') {
-            ouvrirFiche(point, { dans: panneau, surFermer, surPrendre: () => { mettreDansLeCarnet(point, { muet: true }); poursuivre(); } });
+            ouvrirFiche(point, { dans: panneau, deja: dejaRecu(point), surFermer, surPrendre: () => { mettreDansLeCarnet(point, { muet: true }); poursuivre(); } });
         } else if (s.type === 'etape') {
             jouerEtape(point, s.mission, s.etape, panneau);
         } else if (s.type === 'fin') {
@@ -2303,7 +2366,7 @@ function jouerEtape(point, mission, rang, dans = null) {
         } else panneau.fermer(louDevant);
     };
     // À plusieurs (#691) : l'objet trouvé par un coéquipier se donne aussi, et un objet refusé l'est pour toute l'équipe
-    const equipe = trouvaillesDeLEquipe() ?? RIEN_TROUVE;
+    const equipe = equipeIci() ?? RIEN_TROUVE;
     const valeurDe = (id) => `${ici().scene.id}/${id}`;
     const vue = ouvrirEtape(point, mission, rang, {
         dans,
@@ -2323,7 +2386,7 @@ function jouerEtape(point, mission, rang, dans = null) {
                 if (!aPlusieurs) jeu.missions = etapeReussie(jeu.missions, r.explication);
             } else {
                 jeu.missions = choixEssaye(jeu.missions, valeur);
-                if (aPlusieurs && mission.etapes[rang].type === 'collecte') partagerTrouvailles({ refuses: [String(valeur).split('/').at(-1)] });
+                if (aPlusieurs && mission.etapes[rang].type === 'collecte') partagerTrouvailles({ refuses: [String(valeur).split('/').at(-1)], ou: cleLieu(ici()) });
             }
             sauver();
             majBandeau();
@@ -2845,8 +2908,18 @@ function missionBloquee() {
     return autre ? `Finis d’abord ta mission en cours : « ${autre.titre} ».` : null;
 }
 
-/** « Mettre dans le carnet » : l'objet quitte la scène, le carnet est gardé. `muet` : la conversation continue (#712), le compagnon se tait. */
+/** Attente (ms) de la réponse du serveur sur le bonus (#770) avant de dire l'objet trouvé sans lui. */
+const ATTENTE_BONUS = 2500;
+
+/**
+ * « Mettre dans le carnet » : l'objet quitte la scène, le carnet est gardé. `muet` : la conversation continue (#712), le compagnon se tait.
+ * À plusieurs (#770) : objet cherché, le premier à le trouver a un bonus ; déjà reçu d'un coéquipier, ni bonus ni annonce à l'équipe.
+ */
 function mettreDansLeCarnet(objet, { muet = false } = {}) {
+    const { monde } = jeu;
+    const deja = Boolean(dejaRecu(objet));
+    const lieu = !deja && enGroupe() ? endroitCherche(objet) : null;
+    const bonus = lieu ? new Promise((dire) => { jeu.pris.set(cleObjet(ici(), objet.id), { lieu, dire }); }) : null;
     jeu.carnet = ramasser(jeu.carnet, ici(), objet.id, jeu.complet);
     jeu.monde.retirerObjets(ramassesDe(jeu.carnet, ici()));
     majBandeau(); // compteurs compris ; l'objet de l'étape en cours a pu quitter la scène (étape jouée avec le PNJ de la mission)
@@ -2854,11 +2927,18 @@ function mettreDansLeCarnet(objet, { muet = false } = {}) {
     jeu.aPortee = null;
     jeu.conseils.objet ??= libelle(objet);
     // Le premier objet a sa bulle de conseil, qui dit la même chose
-    if (!texteConseil('objet') || jeu.options.conseils === false || jeu.conseils.suivi.connait('objet')) {
-        montrerAvis({ titre: `Objet trouvé : ${libelle(objet)}`, detail: `Dans ton carnet · ${compteObjets(jeu.carnet, ici()).replace('/', ' sur ')}`, icone: 'objets', ouvrir: () => carnet({ onglet: 'objets' }) });
-    }
+    const avis = !texteConseil('objet') || jeu.options.conseils === false || jeu.conseils.suivi.connait('objet');
     const bravo = muet || enGroupe() ? null : direCompagnon('objet', {}, { spontanee: true });
-    annoncer([`${libelle(objet)} : dans ton carnet. Objets trouvés : ${compteObjets(jeu.carnet, ici())}.`, bravo].filter(Boolean).join(' '));
+    const compte = compteObjets(jeu.carnet, ici());
+    const dire = (xp) => {
+        if (avis || xp) {
+            const detail = xp ? `+${xp} XP : tu l’as trouvé avant les autres` : `${deja ? 'Déjà dans' : 'Dans'} ton carnet · ${compte.replace('/', ' sur ')}`;
+            montrerAvis({ titre: `Objet ${deja ? 'ramassé' : 'trouvé'} : ${libelle(objet)}`, detail, icone: xp ? 'xp' : 'objets', ouvrir: () => carnet({ onglet: 'objets' }) });
+        }
+        annoncer([`${libelle(objet)} : ${deja ? 'déjà ' : ''}dans ton carnet.`, xp ? `+${xp} XP : tu l’as trouvé avant les autres.` : null, `Objets trouvés : ${compte}.`, bravo].filter(Boolean).join(' '));
+    };
+    if (!bonus) dire(0);
+    else Promise.race([bonus, new Promise((fin) => { setTimeout(fin, ATTENTE_BONUS, 0); })]).then((xp) => { if (jeu.monde === monde) dire(xp); });
 }
 
 function interagir() {
@@ -2908,6 +2988,7 @@ function interagir() {
         return;
     }
     ouvrirFiche(point, {
+        deja: dejaRecu(point),
         surRamasser: () => avecJoueur('Pour garder cet objet et ta progression.', () => mettreDansLeCarnet(point)),
         surFermer: apresPanneau,
     });
@@ -3160,6 +3241,7 @@ function carnet({ onglet = null, depart = null } = {}) {
         pseudoPossible: pseudoPossible(),
         missions: missionsDuCarnet(jeu.voyage, jeu.missions, { ...jeu.niveaux, actuel: niveauJoue() }),
         monuments,
+        trouvePar,
         onglet: onglet ?? (!objet && monuments.pages.some((p) => p.nouveau) ? 'monuments' : 'objets'),
         page: { depart, position: jeu.monde.etat, ville: jeu.destination },
         surLue: (page) => {

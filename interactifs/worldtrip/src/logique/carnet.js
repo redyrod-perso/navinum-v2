@@ -33,6 +33,8 @@
  * `finis` (#706, dans chaque ville, sans changer de version) : niveaux de difficulté finis, répétés pour le portail dans `niveauxFinis`
  * { ville: [niveaux] }, la seule clé que Navinum lit ; absent : aucun.
  * `position` (#687, dans chaque ville, sans changer de version) : où reprendre, src/logique/position.js ; absente : au départ.
+ * `carnet.recus` (#770, sans changer de version) : objets de mission trouvés par un coéquipier, pas encore ramassés ici ; sans son nom,
+ * qui n'est connu que pendant la partie. Absent : aucun.
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
 import { borner, lireSuivi, reunirSuivis, suiviAEcrire } from './missions.js';
@@ -171,6 +173,7 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null, sceneConnue =
             objets: listeConnue(lu.objets, connus.objets),
             decouverts: lireDecouverts(lu.decouverts, voyage),
             ...avecNouveaux(lireDecouverts(lu.nouveaux, voyage)),
+            ...avecRecus(listeConnue(lu.recus, connus.objets), listeConnue(lu.objets, connus.objets)),
         },
         position: lirePosition(v.position, voyage),
         destination: Number.isInteger(v.destination) && v.destination >= 0 && v.destination < voyage.length ? v.destination : 0,
@@ -212,6 +215,7 @@ export function memoireAEcrire({ carnet, destination, position = null, options, 
         carnet: {
             lieux: [...carnet.lieux], objets: [...carnet.objets], decouverts: masquesDecouverts(carnet.decouverts ?? [], voyage),
             ...(carnet.nouveaux?.length ? { nouveaux: masquesDecouverts(carnet.nouveaux, voyage) } : {}),
+            ...avecRecus(carnet.recus ?? []),
         },
         missions: suiviAEcrire(missions ?? { reussies: [], enCours: null }),
         niveau: dernierNiveau,
@@ -251,7 +255,7 @@ function reunirVille(joueur, visite) {
     const finis = [...new Set([...liste(a.finis), ...liste(b.finis)])];
     return {
         ...b, ...a,
-        carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: masques('decouverts'), ...(nouveaux.some(Boolean) ? { nouveaux } : {}) },
+        carnet: { lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: masques('decouverts'), ...(nouveaux.some(Boolean) ? { nouveaux } : {}), ...avecRecus(ensemble('recus'), ensemble('objets')) },
         missions: reunirSuivis(a.missions, b.missions),
         niveau: a.niveau ?? b.niveau ?? null,
         ...(finis.length ? { finis } : {}),
@@ -277,6 +281,7 @@ export function reunir(joueur, visite, voyage, { memeVille = false } = {}) {
         carnet: {
             lieux: ensemble('lieux'), objets: ensemble('objets'), decouverts: ensemble('decouverts'),
             ...avecNouveaux(connus.decouverts.filter((c) => [joueur, visite].some((v) => v.carnet.nouveaux?.includes(c)))),
+            ...avecRecus(connus.objets.filter((c) => [joueur, visite].some((v) => v.carnet.recus?.includes(c))), ensemble('objets')),
         },
         missions: reunirSuivis(joueur.missions, visite.missions),
         destination,
@@ -293,8 +298,25 @@ export function visiter(carnet, destination, voyage) {
 }
 export function ramasser(carnet, destination, emplacement, voyage) {
     const cle = cleObjet(destination, emplacement);
-    return { ...carnet, objets: clesDuVoyage(voyage).objets.filter((id) => id === cle || carnet.objets.includes(id)) };
+    const { recus = [], ...reste } = carnet;
+    return { ...reste, objets: clesDuVoyage(voyage).objets.filter((id) => id === cle || carnet.objets.includes(id)), ...avecRecus(recus, [cle]) };
 }
+
+/** `recus` (#770) sans ceux que le joueur a ramassés ; absent du carnet quand il n'y en a pas. */
+function avecRecus(cles, ramasses = []) {
+    const recus = cles.filter((c) => !ramasses.includes(c));
+    return recus.length ? { recus } : {};
+}
+
+/** Objets de mission trouvés par l'équipe (`cles`) mis dans ce carnet, `retires` en sort (ce n'était pas le bon). Le même carnet si rien ne change. */
+export function recevoir(carnet, { cles, retires = [] }, voyage) {
+    const { recus = [], ...reste } = carnet;
+    const apres = clesDuVoyage(voyage).objets.filter((c) => !carnet.objets.includes(c) && !retires.includes(c) && (cles.includes(c) || recus.includes(c)));
+    return apres.length === recus.length && apres.every((c) => recus.includes(c)) ? carnet : { ...reste, ...avecRecus(apres) };
+}
+
+/** L'objet `cle` est-il dans le carnet, ramassé ou reçu de l'équipe ? */
+export const possede = (carnet, cle) => carnet.objets.includes(cle) || Boolean(carnet.recus?.includes(cle));
 
 /** Lieux nommés `ids` de `destination` découverts (#492, sans doublon, dans l'ordre du voyage). Rend un nouveau carnet. */
 export function decouvrir(carnet, destination, ids, voyage) {
@@ -325,20 +347,24 @@ export function decouvertsDe(carnet, destination) {
     return (carnet.decouverts ?? []).filter((c) => c.startsWith(prefixe)).map((c) => c.slice(prefixe.length));
 }
 
-/** Objets de `destination` déjà dans le carnet : leurs identifiants de points (emplacements). */
-export function ramassesDe(carnet, destination) {
+const idsDe = (cles, destination) => {
     const prefixe = `${cleLieu(destination)}/`;
-    return carnet.objets.filter((id) => id.startsWith(prefixe)).map((id) => id.slice(prefixe.length));
-}
+    return cles.filter((id) => id.startsWith(prefixe)).map((id) => id.slice(prefixe.length));
+};
+
+/** Objets de `destination` ramassés par ce joueur (ils ont quitté sa scène) : leurs identifiants de points (emplacements). */
+export const ramassesDe = (carnet, destination) => idsDe(carnet.objets, destination);
+
+/** Objets de `destination` reçus de l'équipe (#770) : dans le carnet, mais encore dans la scène. */
+export const recusDe = (carnet, destination) => idsDe(carnet.recus ?? [], destination);
 
 /**
- * Objets de `destination` : { faites (ramassés), total } (capsule des compteurs du HUD, #513). Ceux d'un autre niveau de
+ * Objets de `destination` : { faites (dans le carnet, ramassés ou reçus de l'équipe), total } (capsule des compteurs du HUD, #513). Ceux d'un autre niveau de
  * difficulté, gardés dans le carnet, ne comptent pas (#574).
  */
 export function objetsDe(carnet, destination) {
-    const ramasses = ramassesDe(carnet, destination);
     const objets = destination.points.filter((p) => p.type === 'objet');
-    return { faites: objets.filter((p) => ramasses.includes(p.id)).length, total: objets.length };
+    return { faites: objets.filter((p) => possede(carnet, cleObjet(destination, p.id))).length, total: objets.length };
 }
 
 /** Compte des objets d'une destination en texte : « 1/2 ». */

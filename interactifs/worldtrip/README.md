@@ -1534,7 +1534,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
   sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
   photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
-  trouvailles.js  ce que l’équipe a trouvé, vu ou s’est vu refuser à l’étape en cours (#691), dans l’état partagé
+  trouvailles.js  ce que l’équipe a trouvé, vu ou s’est vu refuser à l’étape en cours (#691), et les objets de mission de toute la partie avec qui les a trouvés (#770), dans l’état partagé
   fin-niveau.js   fin du niveau (#684) : dernière mission, niveau suivant, bilan, passage de l'équipe ; niveau précédent fini (#695)
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
@@ -3129,8 +3129,8 @@ le départ, après un rechargement, et reste quand le groupe s'arrête.
 
 - **L'objectif est celui de l'équipe** (`src/logique/trouvailles.js`). L'objet ramassé à l'endroit demandé (`ouChercher`), le lieu vu
   (`aVoir`) ou l'objet refusé par le personnage est partagé : `trouve: { rang, etape, objets: [{ id, par }], lieu, refuses }` dans l'état de la
-  partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet. Le carnet
-  reste personnel. Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
+  partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet, qui
+  entre dans le carnet de tous (#770, voir tout en bas). Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
 - **Se répartir** (#767) : Lou propose de se partager la recherche, voir tout en bas.
 - **Ce qui a changé** : une notification à la couleur du joueur (« Léa a trouvé le billet ! », #769), puis Lou dit où aller, vu de ce joueur.
 - **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
@@ -4015,3 +4015,24 @@ villes ; textes validés par le porteur le 28/12.
 - **Tutoriel « À plusieurs »** : « partagez-vous le travail. Ce que l'un trouve compte pour tous. »
 - **Une exposition déjà enregistrée garde ses textes et ses étapes sans flèche** : recharger le jeu de données.
 - **Tests** : `tests/a-faire.test.js`, `tests/lou-sait.test.js`, `JeuWorldTripMissionsTest`. Manifeste **0.131.0**. Ressources, socle et librairie : rien.
+
+## Le carnet de l'équipe, et un bonus au premier qui trouve (#770)
+
+Vaut pour toutes les villes, à plusieurs seulement ; seul, rien ne change.
+
+- **Objet de mission** : celui que l'étape en cours fait chercher (`ouChercher`). Trouvé par un joueur, il entre dans le carnet de toute l'équipe avec
+  « Trouvé par Léa », sa pastille et sa couleur (« Trouvé par toi » pour elle). Un objet ramassé en se promenant reste personnel ; si une mission le
+  demande plus tard, il est partagé à ce moment-là, sans bonus.
+- **Il reste dans la scène des autres**. Sa fiche dit « C'est déjà dans ton carnet : Léa l'a trouvé. », bouton « Ramasser ». Le ramasser : ni doublon, ni
+  second compte, ni annonce à l'équipe, ni bonus.
+- **Où c'est gardé** : `trouves: { "0/la-rochelle/registre-des-marees": "Léa" }` dans l'état partagé, pour toute la partie (60 objets au plus ; le premier
+  écrit l'emporte). Chacun le recopie dans son carnet (`recevoir()`), donc aussi après un rechargement ou une absence. Dans la mémoire du joueur,
+  `carnet.recus` ne garde que l'objet, **jamais le nom du coéquipier** : après la partie, le carnet dit « Trouvé par ton équipe ».
+- **Couleur** : celle du joueur dans l'équipe au moment où l'on regarde. S'il n'est plus dans la partie, son nom reste, sans pastille.
+- **Objet refusé** par le personnage à l'étape où il a été trouvé (deux objets proches) : il ressort des carnets de ceux qui l'avaient reçu.
+- **Bonus** : +5 XP (typologie « En équipe ») au premier, une fois par objet et par partie, dans sa notification ; les XP de mission sont les mêmes pour
+  tous. Événement `objet.trouve` `{ groupe, objet }`, `objet` étant l'`ouChercher` de l'étape ; le serveur décide qui est le premier
+  (`x-navinum.decouvertes`, `premier`). Compté dans les XP du voyage (`missions.bonus` dans la mémoire). Points : règle du manifeste, réglable dans l'admin.
+- **Limite** : comme toute découverte, le serveur croit le jeu quand il dit « trouvé » ; il contrôle l'endroit, la partie, l'ordre et le nombre de fois.
+- **Tests** : `tests/carnet-equipe.test.js`, `JeuWorldTripVoyageAPlusieursTest`, `DecouvertesTest`. Manifeste **0.132.0**, **à importer** (règle d'XP et
+  déclaration) ; jeu de données : rien à recharger. Socle : option `premier`. Librairie : rien à changer dans le code.

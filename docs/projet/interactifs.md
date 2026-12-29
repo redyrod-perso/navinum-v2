@@ -1911,6 +1911,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   monuments). Dans toutes les villes et à tous les niveaux, une étape de recherche a `aChercher` et `ouChercher` (la flèche y mène), et son premier
   indice dit où aller. Jeu de données à recharger ; README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`,
   `JeuWorldTripMissionsTest`. Manifeste 0.131.0. **Socle : rien.**
+- **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
+  partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
+  doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,
+  `JeuWorldTripVoyageAPlusieursTest`. Manifeste 0.132.0, à importer. **Socle : option `premier` des découvertes** (`gamification.md`).
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**

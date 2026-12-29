@@ -353,9 +353,9 @@ function niveauxDuCarnet(choix, rang, reussies, reussie) {
     }).filter((n) => n.total && (n.joue || n.reussies.length || proposes.niveaux.some((p) => p.id === n.id)));
 }
 
-/** XP du voyage (capsule des compteurs du HUD, #513) : la somme des XP comptés des missions réussies. */
+/** XP du voyage (capsule des compteurs du HUD, #513) : la somme des XP comptés des missions réussies, et le bonus des objets trouvés en premier (#770). */
 export function xpDuVoyage(suivi) {
-    return (suivi?.reussies ?? []).reduce((n, r) => n + (Number.isInteger(r.x) ? r.x : 0), 0);
+    return (suivi?.reussies ?? []).reduce((n, r) => n + (Number.isInteger(r.x) ? r.x : 0), suivi?.bonus ?? 0);
 }
 
 /**
@@ -450,8 +450,12 @@ export function lireSuivi(valeur, voyage) {
         e: textes(c.e, 600, BORNES_MISSIONS.etapes),
         n: entierBorne(c.n, 0, 99),
     } : null;
-    return { reussies, enCours };
+    return { reussies, enCours, ...avecBonus(v.bonus) };
 }
+
+/** XP gagnés en plus des missions (#770 : premier à trouver un objet) ; absent du suivi quand il n'y en a pas. */
+const avecBonus = (n) => (Number.isInteger(n) && n > 0 && n <= 100000 ? { bonus: n } : {});
+export const bonusGagne = (suivi, xp) => ({ ...suivi, ...avecBonus((suivi.bonus ?? 0) + xp) });
 
 /**
  * Suivis d'un joueur et de la visite qu'il rejoint (carnet.js, reunir()), lus ou tels que dans la mémoire : aucune réussite ne se perd
@@ -461,14 +465,16 @@ export function reunirSuivis(joueur, visite) {
     const [a, b] = [objet(joueur), objet(visite)];
     const siennes = liste(a.reussies);
     const connues = new Set([...siennes, a.enCours].map((m) => objet(m).id));
-    return { reussies: [...siennes, ...liste(b.reussies).filter((r) => !connues.has(objet(r).id))], enCours: a.enCours ?? null };
+    const bonus = [a.bonus, b.bonus].reduce((n, v) => n + (Number.isInteger(v) ? v : 0), 0);
+    return { reussies: [...siennes, ...liste(b.reussies).filter((r) => !connues.has(objet(r).id))], enCours: a.enCours ?? null, ...avecBonus(bonus) };
 }
 
 /** Suivi → objet à écrire. */
-export function suiviAEcrire({ reussies, enCours }) {
+export function suiviAEcrire({ reussies, enCours, bonus }) {
     return {
         reussies: reussies.map((r) => ({ id: r.id, i: r.i, e: [...r.e], ...(r.x !== undefined ? { x: r.x } : {}) })),
         enCours: enCours ? { id: enCours.id, etape: enCours.etape, essais: [...enCours.essais], indices: [...enCours.indices], e: [...enCours.e], n: enCours.n } : null,
+        ...avecBonus(bonus),
     };
 }
 

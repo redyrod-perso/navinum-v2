@@ -216,6 +216,67 @@ class DecouvertesTest extends WebTestCase
         $this->assertSame([10, 'nouvelle'], $this->voir($launch, ['lieu' => 'atelier']));
     }
 
+    /** #770 : `premier`, l'élément ne compte que pour le premier joueur de la partie, et seulement à plusieurs. */
+    public function testPremierDeLaPartieSeulement(): void
+    {
+        $interactif = $this->interactif(self::schema(['lieu.vu' => self::DECLARATION['lieu.vu'] + ['premier' => true]]));
+        $lancements = ['Léa' => $this->lancer($interactif), 'Tom' => $this->lancer($interactif, 'Tom'), 'Zoé' => $this->lancer($interactif, 'Zoé')];
+        $groupe = 'Premier '.$this->s;
+        $vu = ['lieu' => 'atelier', 'groupe' => $groupe];
+        $this->assertSame([0, 'seul'], $this->voir($lancements['Léa'], ['lieu' => 'atelier']), 'hors partie');
+        $this->jouer($groupe, array_slice($lancements, 0, 2, true));
+
+        $this->assertSame([10, 'nouvelle'], $this->voir($lancements['Tom'], $vu, 'Tom'));
+        $this->assertSame([0, 'deja'], $this->voir($lancements['Tom'], $vu, 'Tom'), 'envoi répété');
+        $this->assertSame([0, 'deja'], $this->voir($lancements['Léa'], $vu), 'déjà trouvé par Tom');
+        $this->assertSame([10, 'nouvelle'], $this->voir($lancements['Léa'], ['lieu' => 'grenier'] + $vu), 'un autre élément');
+        $this->assertSame([0, 'inconnue'], $this->voir($lancements['Léa'], ['lieu' => 'cave'] + $vu));
+        $this->assertSame([0, 'seul'], $this->voir($lancements['Zoé'], $vu, 'Zoé'), 'elle n\'est pas dans cette partie');
+
+        $seule = 'Seule '.$this->s;
+        $this->jouer($seule, ['Zoé' => $lancements['Zoé']]);
+        $this->assertSame([0, 'seul'], $this->voir($lancements['Zoé'], ['lieu' => 'atelier', 'groupe' => $seule], 'Zoé'), 'partie d\'un seul joueur');
+    }
+
+    /** Deux joueurs au même instant : le second attend la fin de l'enregistrement du premier, puis ne gagne rien. */
+    public function testPremierDeuxJoueursAuMemeInstant(): void
+    {
+        $declaration = self::DECLARATION['lieu.vu'] + ['premier' => true];
+        $interactif = $this->interactif(self::schema(['lieu.vu' => $declaration]));
+        $lancements = ['Léa' => $this->lancer($interactif), 'Tom' => $this->lancer($interactif, 'Tom')];
+        $groupe = 'Ensemble '.$this->s;
+        $this->jouer($groupe, $lancements);
+        $token = fn (string $joueur): LaunchToken => $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $lancements[$joueur]]);
+        [$lea, $tom] = [$token('Léa'), $token('Tom')];
+        $service = static fn (\Doctrine\DBAL\Connection $c): Decouvertes => new Decouvertes($c, static::getContainer()->get(\App\Partie\Parties::class));
+        $compter = static fn (\Doctrine\DBAL\Connection $c, LaunchToken $t, callable $traiter): array => $service($c)
+            ->compter($t, 'lieu.vu', $declaration, ['lieu' => 'atelier', 'groupe' => $groupe], $t->getVisiteur()->getId()->toRfc4122(), $traiter);
+
+        $connexion = $this->em()->getConnection();
+        $autre = DriverManager::getConnection($connexion->getParams());
+        $gains = 0;
+        $traiterLea = static function (bool $compte) use (&$gains): array { $gains += (int) $compte; return []; };
+        $r = $compter($autre, $tom, function (bool $compte) use ($connexion, $compter, $lea, $traiterLea): array {
+            $this->assertTrue($compte);
+            // Tom n'a pas fini d'enregistrer : l'envoi de Léa attend
+            $connexion->executeStatement("SET lock_timeout = '300ms'");
+            try {
+                $compter($connexion, $lea, $traiterLea);
+                $this->fail('le second envoi doit attendre la fin du premier');
+            } catch (\Doctrine\DBAL\Exception\DriverException) {
+            } finally {
+                $connexion->executeStatement('SET lock_timeout = 0');
+            }
+
+            return [];
+        });
+        $autre->close();
+
+        $this->assertSame(['decouverte' => 'nouvelle'], $r);
+        $this->assertSame(['decouverte' => 'deja'], $compter($connexion, $lea, $traiterLea));
+        $this->assertSame(0, $gains);
+    }
+
     public function testEvenementNonDeclareInchange(): void
     {
         $launch = $this->lancer($this->interactif(self::schema([])));
@@ -241,6 +302,7 @@ class DecouvertesTest extends WebTestCase
         yield 'joker' => [['lieu.*' => ['champ' => 'lieu', 'parmi' => '/lieux/*/id']], 'sans joker'];
         yield 'champ absent' => [['lieu.vu' => ['parmi' => '/lieux/*/id']], 'lieu.vu.champ'];
         yield 'chemin inconnu' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/salles/*/id']], 'lieu.vu.parmi'];
+        yield 'premier' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/id', 'premier' => 'oui']], 'lieu.vu.premier'];
         yield 'champ secret' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/code']], 'hors des champs secrets'];
     }
 

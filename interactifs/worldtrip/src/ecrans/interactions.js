@@ -5,9 +5,10 @@
  */
 import { el } from '../affichage/dom.js';
 import { REGLE, ouAllerPour } from '../logique/objectif.js';
-import { cleLieu, cleObjet, compteObjets } from '../logique/carnet.js';
+import { cleLieu, cleObjet, compteObjets, possede } from '../logique/carnet.js';
 import { texteMedaille } from '../logique/monuments.js';
 import { ouvrirPanneau } from './panneau.js';
+import { couleurDuJoueur, pastilleJoueur } from './pastille.js';
 
 /** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton », « Prendre le bateau ». */
 export function libelle(point) {
@@ -63,9 +64,10 @@ export function ouvrirDialogue(point, { surFermer }) {
 
 /**
  * Fiche d'un objet : nom, dessin, texte ; « Mettre dans le carnet » (la croix : le laisser là). `dans` et `surPrendre()` (#712) : elle suit une
- * question posée devant l'objet, dans le même panneau, qui ne se ferme pas de lui-même.
+ * question posée devant l'objet, dans le même panneau, qui ne se ferme pas de lui-même. `deja` (#770) : { texte, joueur (membre, ou null) }, un
+ * coéquipier l'a trouvé, il est déjà dans le carnet ; ou null.
  */
-export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPrendre = null }) {
+export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPrendre = null, deja = null }) {
     const { nom, texte } = point.donnees;
     let pris = false;
     let panneau = null;
@@ -77,15 +79,16 @@ export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPre
             pris = true;
             return panneau.fermer();
         },
-    }, 'Mettre dans le carnet');
+    }, deja ? 'Ramasser' : 'Mettre dans le carnet');
     panneau = ouvrirPanneau({
         titre: nom,
         classe: 'wt-panneau--fiche',
         decrit: 'wt-fiche-texte',
         dans,
-        annonce: `${nom}. ${texte}`,
+        annonce: [`${nom}.`, deja?.texte, texte].filter(Boolean).join(' '),
         contenu: [
             el('img', { class: 'wt-fiche__dessin', src: imageObjet(point.donnees), alt: '', width: '160', height: '120' }),
+            deja ? mentionEquipe(deja, 'p', 'wt-fiche__deja') : null,
             el('p', { id: 'wt-fiche-texte' }, texte),
             el('div', { class: 'wt-panneau__actions' },
                 mettre),
@@ -98,6 +101,12 @@ export function ouvrirFiche(point, { surRamasser, surFermer, dans = null, surPre
         },
     });
     return panneau;
+}
+
+/** « Trouvé par Léa », avec sa pastille et sa couleur ; un joueur qui n'est plus là n'en a plus. */
+function mentionEquipe({ texte, joueur }, balise, classe) {
+    return el(balise, { class: `wt-trouve-par ${classe}`, ...(joueur ? { style: couleurDuJoueur(joueur) } : {}) },
+        joueur ? pastilleJoueur(joueur, 24) : null, el('span', {}, texte));
 }
 
 /**
@@ -353,9 +362,9 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer, { depart = nul
  * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
  * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`) ; onglet « Monuments n/N » quand
  * ses scènes en ont (#493 : `monuments` = `monumentsDuCarnet()`, `voirSurLaCarte` : voir pagesMonuments()). #685 : `onglet` ouvert
- * d'abord ; `page` : { depart, position, ville } de pagesMonuments() ; `surLue(page)` : page de monument vraiment à l'écran.
+ * d'abord ; `trouvePar(cle)` (#770) : { texte, joueur } de l'objet trouvé en équipe, ou null ; `page` : { depart, position, ville } de pagesMonuments() ; `surLue(page)` : page de monument vraiment à l'écran.
  */
-export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, missions = null, monuments = null, voirSurLaCarte = () => null, onglet = 'objets', page = {}, surLue = () => {}, surFermer }) {
+export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, missions = null, monuments = null, voirSurLaCarte = () => null, trouvePar = () => null, onglet = 'objets', page = {}, surLue = () => {}, surFermer }) {
     let montre = onglet;
     let courante = null;
     const lire = () => { if (montre === 'monuments' && courante) surLue(courante); };
@@ -368,12 +377,15 @@ export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, mi
                 destination.titre, el('span', { class: 'nv-doux nv-petit' }, ` · ${visite ? 'visité' : 'à visiter'}`)),
             objets.length
                 ? el('ul', { class: 'wt-carnet__objets', 'aria-label': `Objets (${compteObjets(carnet, destination)})` }, objets.map((p) => {
-                    if (!carnet.objets.includes(cleObjet(destination, p.id))) {
+                    const cle = cleObjet(destination, p.id);
+                    if (!possede(carnet, cle)) {
                         return el('li', { class: 'wt-carnet__objet wt-carnet__objet--a-trouver' },
                             el('span', { class: 'wt-carnet__case', 'aria-hidden': 'true' }, '?'), 'À trouver');
                     }
+                    const par = trouvePar(cle);
                     return el('li', { class: 'wt-carnet__objet' },
-                        el('img', { src: imageObjet(p.donnees), alt: '', width: '80', height: '60' }), p.donnees.nom);
+                        el('img', { src: imageObjet(p.donnees), alt: '', width: '80', height: '60' }), p.donnees.nom,
+                        par ? mentionEquipe(par, 'span', 'nv-petit') : null);
                 }))
                 : el('p', { class: 'nv-petit nv-doux' }, 'Aucun objet à trouver ici.'));
     });

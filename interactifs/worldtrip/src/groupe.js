@@ -22,7 +22,7 @@ import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './
 import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
 import { passerEquipeAuNiveau } from './logique/fin-niveau.js';
 import { lireTenue, quiPose } from './logique/photo.js';
-import { RIEN_TROUVE, avecTrouvailles, lireTrouvailles, nouvelleTrouvaille } from './logique/trouvailles.js';
+import { RIEN_TROUVE, avecTrouvailles, lireTrouvailles, lireTrouves, nouvelleTrouvaille } from './logique/trouvailles.js';
 import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
 import { demanderIndice, preparerPartie } from './partie.js';
 
@@ -428,8 +428,14 @@ export function trouvaillesDeLEquipe(brut = groupe.brut) {
     return m ? lireTrouvailles(brut, m) : RIEN_TROUVE;
 }
 
-/** Dit à l'équipe ce que j'ai trouvé : { objets, lieu, refuses } (avecTrouvailles()). Déjà su, ou déjà en route : aucun appel. */
-export function partagerTrouvailles(trouve) {
+/** Objets de mission trouvés par l'équipe depuis le début de la partie (#770) : { [cleObjet()]: nom } ; vide hors groupe. */
+export const trouvesDeLEquipe = () => (groupe.actif ? lireTrouves(groupe.brut) : {});
+
+/**
+ * Dit à l'équipe ce que j'ai trouvé : { objets, lieu, refuses, ou } (avecTrouvailles()). Déjà su, ou déjà en route : aucun appel. La promesse
+ * rendue attend l'écriture, réussie ou non.
+ */
+export async function partagerTrouvailles(trouve) {
     const m = missionDeLEquipe();
     if (!m) return;
     const quoi = { rang: m.rang, etape: m.etape, moi: monNom(), ...trouve };
@@ -442,7 +448,8 @@ export function partagerTrouvailles(trouve) {
         throw e;
     }
     groupe.trouvaille = cle;
-    ecrireCommun((b) => avecTrouvailles(b, quoi)).then(() => { if (groupe.trouvaille === cle) groupe.trouvaille = null; });
+    await ecrireCommun((b) => avecTrouvailles(b, quoi));
+    if (groupe.trouvaille === cle) groupe.trouvaille = null;
 }
 
 /** Un vote attend ce joueur ou l'équipe (#691) : départ vers la destination suivante, mission proposée au leader. */
@@ -570,6 +577,7 @@ function surCommun(brut) {
     if (!groupe.actif) return;
     const avant = groupe.commun;
     const trouveAvant = trouvaillesDeLEquipe();
+    const trouvesAvant = JSON.stringify(trouvesDeLEquipe());
     groupe.brut = brut ?? null;
     groupe.commun = lireVoyageCommun(brut, groupe.jeu.voyage().length);
     groupe.suiviPhoto?.();
@@ -588,7 +596,8 @@ function surCommun(brut) {
     const trouve = trouvaillesDeLEquipe();
     const nouvelle = nouvelleTrouvaille(trouveAvant, trouve, groupe.partie.etat().moi);
     if (nouvelle) groupe.jeu.nouvelle(nouvelle);
-    if (avant.faites.length !== groupe.commun.faites.length || JSON.stringify(trouve) !== JSON.stringify(trouveAvant)) groupe.jeu.offres();
+    if (avant.faites.length !== groupe.commun.faites.length || JSON.stringify(trouve) !== JSON.stringify(trouveAvant)
+        || JSON.stringify(trouvesDeLEquipe()) !== trouvesAvant) groupe.jeu.offres();
     // Un coéquipier est prêt à partir : annoncé (le compteur est dans le HUD)
     const nouveaux = (groupe.commun.prets?.noms ?? []).filter((n) => !(avant.prets?.noms ?? []).includes(n) && n !== groupe.partie.etat().moi);
     if (nouveaux.length) annoncer(`${nouveaux.join(', ')} ${nouveaux.length > 1 ? 'sont prêts' : 'est prêt'} à partir.`);

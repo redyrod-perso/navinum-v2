@@ -16,19 +16,22 @@ use Doctrine\DBAL\Connection;
  * - clé : type exact de l'événement ;
  * - `champ` : champ du payload qui porte l'identifiant de l'élément découvert ;
  * - `parmi` : où sont les identifiants permis dans la configuration du lancement (pointeur JSON, `*` = chaque élément
- *   d'une liste). Jamais un champ secret.
+ *   d'une liste). Jamais un champ secret ;
+ * - `premier` (facultatif, #770) : vrai si l'élément ne compte que pour le **premier joueur** de la partie qui le découvre,
+ *   et seulement dans une partie commencée à plusieurs. L'ordre est celui des enregistrements du serveur.
  *
  * Portée : la partie commencée du `groupe` nommé par l'événement, si le visiteur crédité y joue (reconnu par le serveur,
  * jamais par le nom annoncé) ; sinon le lancement. Rejouer (nouvelle partie, même dans le même groupe) compte à nouveau.
  *
  * Une découverte déjà comptée, ou dont l'identifiant n'est pas dans la configuration, est gardée au journal sans rien
- * rapporter. La réponse à l'interactif porte `decouverte` : `nouvelle`, `deja` ou `inconnue`.
+ * rapporter. La réponse à l'interactif porte `decouverte` : `nouvelle`, `deja` (avec `premier` : par n'importe quel joueur
+ * de la partie), `inconnue`, ou `seul` (`premier` hors d'une partie à plusieurs).
  */
 final class Decouvertes
 {
     // "x-navinum": { "decouvertes": {
     //     "element.vu":     { "champ": "element", "parmi": "/elements/*/id" },
-    //     "zone.parcourue": { "champ": "zone", "parmi": "/zones/*/id" }
+    //     "zone.parcourue": { "champ": "zone", "parmi": "/zones/*/id", "premier": true }
     // } }
 
     /** Au-delà, la partie (2 jours sans activité) et le lancement (12 heures) n'existent plus. */
@@ -46,7 +49,7 @@ final class Decouvertes
     /**
      * Déclaration de l'événement `$type`, ou null si ce n'est pas une découverte.
      *
-     * @return array{champ: string, parmi: string}|null
+     * @return array{champ: string, parmi: string, premier?: bool}|null
      */
     public static function declaration(?array $schema, string $type): ?array
     {
@@ -83,6 +86,9 @@ final class Decouvertes
             if (!\is_string($parmi) || !self::cheminPublic($schema, $parmi)) {
                 $erreurs[] = "$ou.$type.parmi : chemin d'identifiants de la configuration attendu (ex. « /elements/*/id »), hors des champs secrets.";
             }
+            if (!\is_bool($declaration['premier'] ?? false)) {
+                $erreurs[] = "$ou.$type.premier : vrai ou faux attendu.";
+            }
         }
 
         return $erreurs;
@@ -93,7 +99,7 @@ final class Decouvertes
      * lancement), `false` sinon. L'enregistrement et les gains sont dans la même transaction : deux envois simultanés
      * n'en comptent qu'un (le second attend le premier), et un échec n'enregistre rien.
      *
-     * @param array{champ: string, parmi: string}      $declaration
+     * @param array{champ: string, parmi: string, premier?: bool} $declaration
      * @param string|null                              $visiteur visiteur crédité, null si personne ne l'est
      * @param callable(bool): array<string, mixed>     $traiter  enregistre l'événement et rend la réponse à l'interactif
      *
@@ -110,10 +116,20 @@ final class Decouvertes
             return $traiter(true); // personne à créditer : rien à retenir
         }
 
-        return $this->connexion->transactional(function () use ($token, $type, $element, $payload, $visiteur, $traiter): array {
+        $session = $this->partieJouee($token, $payload, $visiteur);
+        $portee = $this->portee($token, $payload, $session);
+        $premier = $declaration['premier'] ?? false;
+        if ($premier && \count($session['players'] ?? []) < 2) {
+            return $traiter(false) + ['decouverte' => 'seul'];
+        }
+
+        return $this->connexion->transactional(function () use ($portee, $premier, $type, $element, $visiteur, $traiter): array {
+            if ($premier && $this->dejaDansLaPartie($portee, $type, $element)) {
+                return $traiter(false) + ['decouverte' => 'deja'];
+            }
             $nouvelle = 1 === (int) $this->connexion->executeStatement(
                 'INSERT INTO decouverte (visiteur_id, portee, evenement, element, creee_le) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
-                [$visiteur, $this->portee($token, $payload, $visiteur), $type, $element, (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
+                [$visiteur, $portee, $type, $element, (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
             );
 
             return $traiter($nouvelle) + ['decouverte' => $nouvelle ? 'nouvelle' : 'deja'];
@@ -126,16 +142,32 @@ final class Decouvertes
         return (int) $this->connexion->executeStatement('DELETE FROM decouverte WHERE creee_le < ?', [(new \DateTimeImmutable(self::CONSERVATION))->format('Y-m-d H:i:s')]);
     }
 
-    private function portee(LaunchToken $token, array $payload, string $visiteur): string
+    /**
+     * Un joueur de la partie a-t-il déjà découvert cet élément ? À appeler dans la transaction : le verrou, tenu jusqu'à sa fin,
+     * fait attendre un coéquipier qui envoie la même découverte au même instant.
+     */
+    private function dejaDansLaPartie(string $portee, string $type, string $element): bool
+    {
+        $this->connexion->executeStatement('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [json_encode([$portee, $type, $element])]);
+
+        return false !== $this->connexion->fetchOne('SELECT 1 FROM decouverte WHERE portee = ? AND evenement = ? AND element = ? LIMIT 1', [$portee, $type, $element]);
+    }
+
+    /** La partie commencée du `groupe` nommé par l'événement, si le visiteur y joue ; sinon null. */
+    private function partieJouee(LaunchToken $token, array $payload, string $visiteur): ?array
     {
         $partie = SessionScoreVerifier::partie($token, $payload);
         $session = null !== $partie ? $this->parties->get($partie) : null;
-        // Début de la partie : distingue deux parties successives du même groupe
-        if (\is_int($session['debut'] ?? null) && \in_array($visiteur, array_column($session['players'] ?? [], 'visiteur'), true)) {
-            return 'partie:'.Parties::cle($partie).':'.$session['debut'];
-        }
 
-        return 'lancement:'.$token->getId()->toRfc4122();
+        return \is_int($session['debut'] ?? null) && \in_array($visiteur, array_column($session['players'] ?? [], 'visiteur'), true) ? $session : null;
+    }
+
+    private function portee(LaunchToken $token, array $payload, ?array $session): string
+    {
+        // Début de la partie : distingue deux parties successives du même groupe
+        return null !== $session
+            ? 'partie:'.Parties::cle((string) SessionScoreVerifier::partie($token, $payload)).':'.$session['debut']
+            : 'lancement:'.$token->getId()->toRfc4122();
     }
 
     /** @return list<string> identifiants de la configuration désignés par `$chemin` (`*` : chaque élément d'une liste) */

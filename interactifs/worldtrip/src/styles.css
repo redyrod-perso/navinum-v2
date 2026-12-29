@@ -604,6 +604,10 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
     border-radius: var(--nv-rayon);
     text-align: center;
 }
+/* Trouvé par un coéquipier (#770) : sa pastille, et un trait à sa couleur */
+.wt-trouve-par { display: inline-flex; align-items: center; gap: var(--nv-esp-1); max-width: 100%; padding-bottom: 2px; border-bottom: 3px solid var(--wt-couleur, var(--nv-bordure)); overflow-wrap: anywhere; }
+.wt-fiche__deja { display: flex; width: fit-content; margin: 0 auto var(--nv-esp-2); }
+.wt-carnet__objet .wt-trouve-par { align-self: end; }
 .wt-carnet__objet--a-trouver { border-style: dashed; color: var(--nv-texte-doux); }
 .wt-carnet__case { display: grid; place-items: center; width: 80px; height: 60px; font-size: var(--nv-taille-titre-2); }
 
