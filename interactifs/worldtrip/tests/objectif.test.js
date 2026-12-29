@@ -10,7 +10,7 @@ import { decouvrir, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, re
 import { lieuxDecouverts, lireLieux } from '../src/logique/carte.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from '../src/logique/monuments.js';
 import { planDuNiveau } from '../src/logique/niveaux.js';
-import { choisirMonument, dansLaPhrase, lieuObtenu, monumentsRestants, nomDuRepere, texteObjectif } from '../src/logique/objectif.js';
+import { choisirMonument, dansLaPhrase, deQui, lieuObtenu, monumentsRestants, nomDuRepere, texteObjectif } from '../src/logique/objectif.js';
 import { decalageEtiquette, placeLibre, texteRepere } from '../src/logique/vue.js';
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -62,6 +62,10 @@ test('objectif : le plus proche, stable, jamais dans un quartier fermé ; phrase
     assert.equal(texteObjectif(null), '');
     assert.deepEqual([nomDuRepere(cailhau), nomDuRepere(fort)], ['La porte Cailhau', 'Lieu b']);
     assert.deepEqual(["L'hôtel", 'Les halles', 'Un baril', 'Notre-Dame', 'Lavoir', 'Lena'].map(dansLaPhrase), ["l'hôtel", 'les halles', 'un baril', 'Notre-Dame', 'Lavoir', 'Lena']);
+});
+
+test('de qui : « de Mathurin », « d’Adèle », « du passeur »', () => {
+    assert.deepEqual(['Mathurin', 'Adèle', 'Émile', 'Le passeur', "L'officier", 'Les marins'].map(deQui), ['de Mathurin', 'd’Adèle', 'd’Émile', 'du passeur', "de l'officier", 'des marins']);
 });
 
 test('avis : un à la fois, dans l’ordre ; il attend la fin d’un panneau sans perdre son temps d’affichage', () => {

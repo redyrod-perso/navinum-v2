@@ -19,20 +19,20 @@ const css = lire('styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
 const regles = [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(([, s, d]) => [s.trim(), d])
     .filter(([s]) => s.split(',').some((x) => /\.wt-panneau(--[\w-]+)?(\[open\]|:not\([^)]*\))?$/.test(x.trim())));
 
-test('aucune fenêtre sans fond ni bordure : seule la séquence du photographe, plein écran, les retire', () => {
+test('aucune fenêtre sans fond ni bordure : seules la séquence du photographe et la mission réussie, plein écran, les retirent', () => {
     const commune = regles.find(([s]) => s === '.wt-panneau')[1];
     assert.match(commune, /background: var\(--nv-fond\)/);
     assert.match(commune, /border: var\(--wt-bordure\) solid var\(--nv-or\)/);
     assert.match(commune, /border-radius: var\(--nv-rayon-grand\)/);
     const nues = regles.filter(([, d]) => /(background|border)(-color)?: *(none|0|transparent)/.test(d)).map(([s]) => s);
-    assert.deepEqual(nues, ['.wt-panneau--sequence']);
+    assert.deepEqual(nues, ['.wt-panneau--reussite.wt-panneau--grand', '.wt-panneau--sequence']);
 });
 
-test('toutes les fenêtres passent par ouvrirPanneau() ; en grand : carte, photo, tutoriel et séquence seulement', () => {
+test('toutes les fenêtres passent par ouvrirPanneau() ; en grand : carte, mission réussie, photo, tutoriel et séquence seulement', () => {
     const fichiers = readdirSync(new URL('../src/ecrans/', import.meta.url)).map((f) => [f, lire(`ecrans/${f}`)]);
     const contenant = (texte) => fichiers.filter(([, code]) => code.includes(texte)).map(([f]) => f).sort();
     assert.deepEqual(contenant("el('dialog'"), ['panneau.js']);
-    assert.deepEqual(contenant('wt-panneau--grand wt-'), ['carte.js', 'photo.js', 'sequence.js', 'tutoriel.js']);
+    assert.deepEqual(contenant('wt-panneau--grand wt-'), ['carte.js', 'missions.js', 'photo.js', 'sequence.js', 'tutoriel.js']);
 });
 
 test('volet : du bas debout, de la droite couché, sans glisser avec les mouvements réduits', () => {

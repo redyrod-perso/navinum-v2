@@ -75,10 +75,9 @@ test('un nouvel indice d’un coéquipier déplie l’aide une fois, pas le mien
     assert.equal(suivreAide(aide, mission(1, ['Léa']), 'Tom').repliee, false, 'indice de Léa à l’étape suivante');
 });
 
-test('seule la ligne de l’indice se replie : mission proposée et « prêts » restent', () => {
+test('seule la ligne de l’indice se replie : les « prêts » restent', () => {
     const membres = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Tom', moi: false, leader: false, statut: 'present' }];
-    const lignes = (brut, m) => consignesDeLEquipe({ commun: lireVoyageCommun(brut, 2), membres, mission: m, maintenant: 0, titre: () => 'Les sardines' });
-    assert.deepEqual(lignes({ proposition: { mission: 'sardines', par: 'Tom' } }, null).map((l) => Boolean(l.aide)), [false]);
+    const lignes = (brut, m) => consignesDeLEquipe({ commun: lireVoyageCommun(brut, 2), membres, mission: m, maintenant: 0 });
     assert.deepEqual(lignes({ prets: { depuis: 0, noms: ['Tom'], a: 0 } }, mission(0)).map((l) => Boolean(l.aide)), [false, true]);
 });
 

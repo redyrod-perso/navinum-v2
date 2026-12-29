@@ -6,7 +6,9 @@
  */
 import { el } from '../affichage/dom.js';
 import { teteCompagnon } from './compagnon.js';
+import { pastilleJoueur } from './pastille.js';
 import { libelle } from './interactions.js';
+import { deQui } from '../logique/objectif.js';
 import { ouvrirPanneau } from './panneau.js';
 
 /**
@@ -278,59 +280,74 @@ export function ouvrirMessage(titre, texte, { surFermer }) {
 }
 
 /**
- * Gains d'une mission (XP et médailles rendus par Navinum) : « +45 XP », médailles gagnées (libellé, description). `gains`
- * null (rien de compté) : rien.
+ * Gains d'une mission (XP et médailles rendus par Navinum) : « +45 XP », médailles gagnées. `gains` null (rien de compté) : rien.
  */
 function contenuGains(gains, xp) {
     const medailles = Array.isArray(gains?.medailles) ? gains.medailles : [];
     return [
         xp ? el('p', { class: 'wt-reussite__xp' }, `+${xp} XP`) : null,
-        medailles.length ? el('ul', { class: 'wt-reussite__medailles', 'aria-label': 'Médailles gagnées' }, medailles.map((m) => el('li', {},
-            el('span', { class: 'wt-reussite__medaille', 'aria-hidden': 'true' }),
-            el('span', {}, el('strong', {}, `Médaille : ${m.libelle}`), m.description ? el('span', { class: 'nv-petit nv-doux' }, ` · ${m.description}`) : null)))) : null,
+        medailles.length ? el('ul', { class: 'wt-reussite__medailles', 'aria-label': 'Médailles gagnées' }, medailles.map((m) => el('li', { title: m.description },
+            el('span', { class: 'wt-reussite__medaille', 'aria-hidden': 'true' }), el('span', { class: 'wt-reussite__mot' }, 'Médaille « '), m.libelle, el('span', { class: 'wt-reussite__mot' }, ' »')))) : null,
     ].filter(Boolean);
 }
 
+/** Confettis de la fête : purement visuels, cachés en mouvements réduits (styles.css). */
+const confettis = () => el('div', { class: 'wt-fete__confettis', 'aria-hidden': 'true' },
+    Array.from({ length: 24 }, (_, i) => el('i', { style: `left: ${(i * 37) % 100}%; animation-delay: ${((i * 0.13) % 1.5).toFixed(2)}s` })));
+
 /**
- * Mission réussie : conclusion du PNJ, « Le savais-tu ? » (explications révélées), « n étapes, k indices », XP et
- * médailles gagnés (arrivent après l'ouverture : `gains(g, xp)` du retour, g = réponse de Navinum ou null) et
- * « Continuer le voyage ». Rend { panneau, gains(g, xp, autre) } ; `autre()` (#712) : ce personnage a une autre mission, « Une autre mission » la
- * montre à la suite. `dans` : panneau à continuer.
+ * Mission réussie (#769), par-dessus la scène, jusqu'au bouton : bravo à l'équipe (`equipe` : ses joueurs présents, vide en jouant seul), XP et
+ * médailles gagnés (arrivent après l'ouverture : `gains(g, xp)` du retour, g = réponse de Navinum ou null), phrase du compagnon, et `suite` = { etiquette,
+ * titre, texte } (suiteDeLaMission()). Repliés : conclusion du PNJ, bilan, « Le savais-tu ? » (explications révélées). Mission sobre : les mêmes
+ * choses, sans fête. Rend { panneau, gains(g, xp, autre) } ; `autre()` (#712) : ce personnage a une autre mission, « Une autre mission » la
+ * montre à la suite. `dans` : panneau à continuer. `bouton` : texte du bouton qui ferme.
  */
-export function ouvrirReussite(mission, pnj, { explications, indices, surFermer, compagnon = null, dans = null }) {
+export function ouvrirReussite(mission, pnj, { explications, indices, surFermer, compagnon = null, dans = null, equipe = [], suite, bouton = 'En route' }) {
     let panneau = null;
-    // Compagnon (#484) : { nom, phrase } (phrase null : il se tait), sa tête et sa bulle en haut du panneau
+    const { sobre } = mission;
+    // Compagnon (#484) : { nom, phrase } (phrase null : il se tait)
     const lou = compagnon ? el('div', { class: 'wt-etape__lou' }, teteCompagnon('wt-tete--grande'),
         el('p', { class: 'wt-etape__bulle', hidden: !compagnon.phrase }, el('span', { class: 'nv-lecteur' }, `${compagnon.nom} : `), compagnon.phrase ?? '')) : null;
     // Lue par les lecteurs d'écran à l'arrivée des gains
-    const zoneGains = el('div', { class: 'wt-reussite__gains', role: 'status' }, el('p', { class: 'nv-petit nv-doux' }, 'Calcul des XP…'));
+    const zoneGains = el('div', { class: 'wt-reussite__gains', role: 'status' }, el('p', { class: 'nv-petit' }, 'Calcul des XP…'));
     const continuer = el('button', {
         type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => panneau.fermer(),
-    }, 'Continuer le voyage');
+    }, bouton);
     const actions = el('div', { class: 'wt-panneau__actions' }, continuer);
     const etapes = mission.etapes.length;
+    const titre = sobre ? 'Mission terminée' : 'Mission réussie !';
+    const bravo = sobre ? (equipe.length > 1 ? 'Vous l’avez menée ensemble' : '') : equipe.length > 1 ? 'Bravo à l’équipe !' : 'Bravo !';
     panneau = ouvrirPanneau({
-        titre: 'Mission réussie',
-        classe: 'wt-panneau--reussite wt-panneau--defile',
-        decrit: 'wt-reussite-bilan',
+        titre,
+        classe: `wt-panneau--reussite wt-panneau--grand wt-panneau--defile${sobre ? ' wt-panneau--sobre' : ''}`,
+        decrit: 'wt-reussite-mission',
         dans,
-        annonce: [`Mission réussie : ${mission.titre}.`, compagnon?.phrase ? `${compagnon.nom} : ${compagnon.phrase}` : ''].filter(Boolean).join(' '),
+        annonce: [`${titre.replace(' !', '')} : ${mission.titre}.`, compagnon?.phrase ? `${compagnon.nom} : ${compagnon.phrase}` : '', `${suite.etiquette} : ${suite.titre}.`].filter(Boolean).join(' '),
         contenu: [
+            sobre ? null : confettis(),
             el('div', { class: 'wt-defile' },
-                lou,
-                el('h3', { class: 'wt-panneau__sous-titre' }, mission.titre),
-                el('p', { id: 'wt-reussite-bilan', class: 'wt-reussite__bilan' },
-                    `${etapes} étape${etapes > 1 ? 's' : ''}, ${indices ? `${indices} indice${indices > 1 ? 's' : ''}` : 'sans indice'}`),
-                zoneGains,
-                mission.conclusion ? el('p', { class: 'wt-dialogue__replique' }, el('strong', {}, `${pnj.donnees.nom} : `), mission.conclusion) : null,
-                explications.length ? el('div', { class: 'wt-etape__savais' },
-                    el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'),
-                    el('ul', { class: 'wt-reussite__apprises' }, explications.map((t) => el('li', {}, t)))) : null),
+                el('div', { class: 'wt-fete__gagne' },
+                    el('div', { class: 'wt-fete__qui' }, equipe.length > 1 ? el('div', { class: 'wt-fete__equipe', role: 'img', 'aria-label': equipe.map((m) => m.nom).join(', ') }, equipe.map((m) => pastilleJoueur(m, 44))) : null,
+                    el('p', { id: 'wt-reussite-mission', class: 'wt-fete__mission' }, bravo ? el('strong', {}, bravo) : null, el('span', {}, mission.titre))),
+                    zoneGains),
+                el('div', { class: 'wt-fete__ensuite' },
+                    lou,
+                    el('div', { class: 'wt-fete__suite' },
+                        el('p', { class: 'nv-petit nv-doux' }, suite.etiquette), el('p', { class: 'wt-fete__prochaine' }, suite.titre), suite.texte ? el('p', { class: 'nv-petit nv-doux' }, suite.texte) : null)),
+                el('details', { class: 'wt-fete__appris' },
+                    el('summary', {}, mission.conclusion ? `Le mot ${deQui(pnj.donnees.nom)}` : 'Ce que tu as appris'),
+                    mission.conclusion ? el('p', {}, mission.conclusion) : null,
+                    explications.length ? el('div', { class: 'wt-etape__savais' },
+                        el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'),
+                        el('ul', { class: 'wt-reussite__apprises' }, explications.map((t) => el('li', {}, t)))) : null,
+                    el('p', { class: 'nv-petit nv-doux' },
+                        `${etapes} étape${etapes > 1 ? 's' : ''}, ${indices ? `${indices} indice${indices > 1 ? 's' : ''}` : 'sans indice'}`))),
             actions,
         ],
         focus: continuer,
         surFermer,
     });
+    panneau.garder(); // elle peut arriver sous le doigt, quand un coéquipier finit la mission
     return {
         panneau,
         gains(g, xp, autre = null) {

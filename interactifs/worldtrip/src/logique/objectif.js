@@ -80,6 +80,13 @@ export function aQui(nom) {
     return `à ${dansLaPhrase(nom)}`;
 }
 
+/** « Le mot » + de qui : « de Mathurin », « d’Adèle », « du passeur », « de l’officier de santé ». */
+export function deQui(nom) {
+    if (/^Le /.test(nom)) return `du ${nom.slice(3)}`;
+    if (/^Les /.test(nom)) return `des ${nom.slice(4)}`;
+    return /^[aeiouyhàâéèêëîïôœùû]/i.test(nom) ? `d’${nom}` : `de ${dansLaPhrase(nom)}`;
+}
+
 /** Endroit à montrer, en point d'intérêt jamais à portée d'action. */
 const endroit = (id, type, { x, z }, nom) => ({ id, type, x, z, hauteur: HAUTEUR_ENDROIT, donnees: { nom } });
 
@@ -218,15 +225,15 @@ export function paroleDeLObjectif({ type, cible, quoi }) {
 }
 
 /**
- * Avancée d'un coéquipier (#691, { type: 'etape' | 'objet' | 'lieu', joueur }) à dire avant l'objectif `objectif` qui en vient : { situation
- * (src/logique/repliques.js), valeurs } ; situation null : rien à en dire.
+ * Avancée d'un coéquipier (#691, { type: 'etape' | 'objet' | 'lieu' }) pour l'étape de `objectif` : { quoi } (l'objet trouvé, le lieu vu ; '' pour
+ * une étape réussie), ou null : rien à en dire.
  */
-export function paroleDeLaNouvelle({ type, joueur }, { mission, rang }) {
-    if (type === 'etape') return { situation: 'nouvelleEtape', valeurs: { joueur } };
+export function apportDeLaNouvelle({ type }, { mission, rang }) {
+    if (type === 'etape') return { quoi: '' };
     const etape = mission?.etapes[rang];
-    if (type === 'lieu' && etape?.aVoir) return { situation: 'nouvelleLieu', valeurs: { joueur, quoi: dansLaPhrase(etape.aVoir.nom) } };
-    if (type === 'objet' && etape?.ouChercher) return { situation: 'nouvelleObjet', valeurs: { joueur, quoi: etape.aChercher ?? 'l’objet demandé' } };
-    return { situation: null };
+    if (type === 'lieu' && etape?.aVoir) return { quoi: dansLaPhrase(etape.aVoir.nom) };
+    if (type === 'objet' && etape?.ouChercher) return { quoi: etape.aChercher ?? 'l’objet demandé' };
+    return null;
 }
 
 /* ------------------------------------------------------------------------------------------------------------

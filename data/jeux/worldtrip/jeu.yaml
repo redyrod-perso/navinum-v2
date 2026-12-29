@@ -1180,7 +1180,7 @@ parcours:
                 titre: Ta mission
                 personnage: la-rochelle/quai-duperre
                 portrait: ''
-                texte: "<p><strong>Bienvenue à La Rochelle, en 1880 !</strong></p><p>Je suis {personnage}, pêcheur de l'île de Groix. Ici, le port se vide et se remplit avec la mer. Toi, tu es un voyageur venu découvrir la ville.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                texte: "<p><strong>Bienvenue à La Rochelle, en 1880 !</strong></p><p>Je suis {personnage}, pêcheur breton. J'ai navigué depuis l'île de Groix, en Bretagne, jusqu'à La Rochelle. Ici, le port se vide et se remplit avec la mer. Toi, tu es un voyageur venu découvrir la ville.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
                 zooms:
                   - {element: progression, legende: "En bas : un segment par mission"}
                   - {element: xp, legende: XP et médailles}
@@ -1188,9 +1188,9 @@ parcours:
               pnj:
                 - emplacement: la-rochelle/quai-duperre
                   nom: Mathurin
-                  metier: pêcheur de l'île de Groix
+                  metier: pêcheur breton
                   apparence: passeur
-                  replique: "Je viens de Groix, en Bretagne. Tu vois mon bateau ? Il est couché dans la vase, et moi, j'attends la mer."
+                  replique: "Je viens de l'île de Groix, en Bretagne. J'ai navigué plus de 200 kilomètres pour arriver ici ! Tu vois mon bateau ? Il est couché dans la vase, et moi, j'attends la mer."
                   choix: ["Tu es loin de chez toi !", 'Il est cassé, ton bateau ?']
                   reponses:
                     - "Je ne suis pas le seul ! Des pêcheurs viennent aussi des Sables et de Noirmoutier. Quand le temps est mauvais, on se serre tous ici."
