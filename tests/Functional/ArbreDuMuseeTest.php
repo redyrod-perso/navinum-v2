@@ -69,12 +69,14 @@ final class ArbreDuMuseeTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        $this->arbre = []; // PHPUnit garde les tests en mémoire jusqu'à la fin
         $connexion = $this->em()->getConnection();
         while ($connexion->isTransactionActive()) {
             $connexion->rollBack();
         }
         parent::tearDown();
+        // PHPUnit garde les tests en mémoire jusqu'à la fin : ni le dernier arbre, ni les réponses du client
+        $this->arbre = [];
+        unset($this->client);
     }
 
     // --- Lire --------------------------------------------------------------------------------------------------------
