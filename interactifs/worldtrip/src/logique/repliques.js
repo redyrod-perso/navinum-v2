@@ -295,7 +295,7 @@ export const REPLIQUES = {
         'Plus d’indice, désolé… Relis bien la question.',
         'Je t’ai tout dit ! À toi de jouer.',
     ],
-    /** « Arrête-toi » (#709) : elle ne montre plus le chemin. */
+    /** « Ne me guide plus » (#709) : elle ne montre plus le chemin. */
     rien: [
         'D’accord, je reste près de toi.',
         'Pas de souci, je te suis.',

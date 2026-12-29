@@ -556,7 +556,7 @@ export function guider(c, cible, { obstacles, limites, maintenant, calcul }) {
     return true;
 }
 
-/** Fin du guide sans arriver (« Arrête-toi », panneau de mission, autre destination). */
+/** Fin du guide sans arriver (« Ne me guide plus », panneau de mission, autre destination). */
 export function arreterGuide(c) {
     if (c.mode !== 'guider') return;
     c.mode = 'suivre';
@@ -595,6 +595,20 @@ export function direCote(position, lacet, point, but = point) {
     if (Math.abs(ecart) <= Math.PI / 4) return 'devant nous';
     if (Math.abs(ecart) >= (3 * Math.PI) / 4) return 'derrière nous';
     return ecart > 0 ? 'à gauche' : 'à droite'; // la droite de l'écran est à −90° de la vue (deplacement.js directionMonde())
+}
+
+/** Distance (m) à laquelle on reconnaît un personnage ou un objet devant soi. */
+export const EN_VUE = 40;
+
+/**
+ * Côté à dire pour aller au `but`, par le point `prochain` de son chemin (#779), et vers où regarder : { cote, vers }. But en vue devant le
+ * joueur (#783) : « devant nous », même si le chemin commence par un pas de côté (le long d'un mur, il part d'abord au large).
+ * `cache(but)` : un bâtiment le cache-t-il à la caméra ?
+ */
+export function coteDuBut({ position, lacet, prochain, but, cache }) {
+    const enVue = distance(position, but) <= EN_VUE && Math.abs(ecartAngle(lacet, angleVers(position, but))) <= Math.PI / 4 && !cache(but);
+    const vers = enVue ? but : prochain;
+    return { cote: direCote(position, lacet, vers, but), vers };
 }
 
 /* ------------------------------------------------------------------------------------------------------------

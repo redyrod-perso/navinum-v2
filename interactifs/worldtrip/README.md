@@ -3436,12 +3436,12 @@ Cran « basse », 812 × 375, densité 3 (30 images par seconde au plus) : 29,4 
 « Lou » et « Autour de moi » faisaient doublon. Il reste le bouton de Lou (**C**, ou **Tab** pour choisir au clavier).
 
 - **Un appui** (`boutonDeLou()`, `main.js`) : Lou part aussitôt vers l'objectif courant, et une bulle s'ouvre près du bouton **sans couper le
-  jeu** (`src/ecrans/bulle-lou.js`). Elle contient ce que dit Lou, « Arrête-toi » tant qu'elle guide, les lieux à moins de 60 m, et l'indice
+  jeu** (`src/ecrans/bulle-lou.js`). Elle contient ce que dit Lou, « Ne me guide plus » tant qu'elle guide, les lieux à moins de 60 m, et l'indice
   pendant une étape (−5 XP ; « chacun » en équipe).
 - **Choisir un lieu** : le personnage y marche seul, toute commande l'arrête ; Lou cesse de guider ailleurs et l'accompagne.
 - **Endroit inconnu** (objet à trouver sans `ouChercher`), ou tout vu : Lou le dit, ne part pas, et la bulle propose les lieux proches.
 - **Elle se ferme** en touchant ailleurs, avec Échap (qui n'ouvre alors pas le menu), en rappuyant, quand un panneau s'ouvre ou quand
-  l'objectif change. Le guide continue : seul « Arrête-toi » l'arrête. À bord d'un véhicule, le bouton ne fait rien.
+  l'objectif change. Le guide continue : seul « Ne me guide plus » l'arrête. À bord d'un véhicule, le bouton ne fait rien.
 - **Liste vivante** : l'ordre de l'ouverture est gardé (rien ne bouge sous le doigt), les distances suivent, un objet ramassé disparaît.
 - **Une seule bulle** : ouverte, elle porte aussi les paroles de Lou ; conseils, cartes d'avis et les chevrons de direction, sans texte, restent.
 - **Clavier et lecteurs d'écran** : bouton avec `aria-expanded`, liste nommée « Lieux proches » ; Tab, ou Entrée sur le bouton, y mène le focus ; il

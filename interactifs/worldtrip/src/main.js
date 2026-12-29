@@ -84,7 +84,7 @@ import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { programmeDuNiveau } from './logique/programme.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
-    bonusGagne, choixEssaye, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee, objetsAvantLEtape,
+    bonusGagne, choixEssaye, consigneDeLEtape, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee, objetsAvantLEtape,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
@@ -99,7 +99,7 @@ import { suiviCaches } from './logique/vue.js';
 import { ecartAngle } from './logique/deplacement.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, angleVers, autourDeMoi, distance, distancesDes, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
-    cadenceParoles, choisirCible, compagnonPresent, direCote, dureeBulle, lireCompagnon, reactionAuVerdict, suiviAide, veilleImmobile,
+    HAUTEUR_TETE, cadenceParoles, choisirCible, compagnonPresent, coteDuBut, direCote, dureeBulle, lireCompagnon, reactionAuVerdict, suiviAide, veilleImmobile,
 } from './logique/compagnon.js';
 import { tireur } from './logique/repliques.js';
 import {
@@ -1500,7 +1500,7 @@ function majObjectif(q) {
             texte: o.texte,
             etape: o.rang === undefined ? null : [o.rang + 1, o.mission.etapes.length],
             icone: { monument: 'monuments', niveau: 'drapeau', ferme: 'cadenas', sortie: 'drapeau', libre: 'coche' }[o.type],
-            detail: detailDeLObjectif(o, ici(), suivi, jeu.monument),
+            detail: detailDeLObjectif(o, ici(), suivi, jeu.monument, o.rang === undefined ? null : consigneIci(o.mission, o.rang)),
             actions: actionsDeLObjectif(o, leader),
         });
         // Objectif rempli ou changé (#708) : la bulle qui en parlait n'a plus lieu d'être
@@ -1530,6 +1530,11 @@ function actionsDeLObjectif({ type, cible }, leader) {
         jeu.carte && cible && { texte: 'Voir sur la carte', faire: () => voirLaCarte({ centre: cible }) },
     ].filter(Boolean);
 }
+
+/** De quel côté est `but`, par le point `prochain` de son chemin : { cote, vers } (coteDuBut(), #783). */
+const coteVers = (prochain, but) => coteDuBut({
+    position: jeu.monde.etat, lacet: jeu.commandes.camera.etat().lacet, prochain, but, cache: ({ x, z }) => jeu.monde.cache({ x, y: jeu.monde.sol(x, z) + HAUTEUR_TETE, z }),
+});
 
 /**
  * Autre objectif, une fois l'écran libre (`libre`) : la ligne s'anime et le dit une seule fois aux lecteurs d'écran ; puis Lou le dit
@@ -1562,8 +1567,7 @@ function annoncerObjectif(libre, conseil) {
     jeu.aDire = null;
     const parole = partage ?? paroleDeLObjectif(o);
     if (!parole || jeu.compagnon.guide) return;
-    const vers = guidage?.prochain ?? o.cible;
-    const cote = o.cible ? { cote: direCote(monde.etat, jeu.commandes.camera.etat().lacet, vers, o.cible) } : {};
+    const { vers, ...cote } = o.cible ? coteVers(guidage?.prochain ?? o.cible, o.cible) : {};
     const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant });
     if (dite && o.cible) monde.compagnon.montrer(vers);
     if (dite && partage) {
@@ -1939,7 +1943,10 @@ function surCompagnon(evenements) {
     const point = jeu.compagnon.guide;
     for (const e of evenements) {
         if (e === 'attend') annoncerCompagnon('attente');
-        if (e === 'tourne') annoncerCompagnon('tourne', { cote: direCote(jeu.monde.etat, jeu.commandes.camera.etat().lacet, jeu.monde.compagnon.etat.regard, point ?? undefined) });
+        if (e === 'tourne') {
+            const { regard } = jeu.monde.compagnon.etat;
+            annoncerCompagnon('tourne', { cote: point ? coteVers(regard, point).cote : direCote(jeu.monde.etat, jeu.commandes.camera.etat().lacet, regard) });
+        }
         if (e === 'arrive' && point) {
             annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: libelle(point) });
             if (point.id === jeu.objectif?.cible?.id) jeu.compagnon.paroles.dite('devant');
@@ -2111,9 +2118,10 @@ function boutonDeLou({ clavier = false, tab = false } = {}) {
     if (clavier || tab) lou.focus();
 }
 
-/** À chaque image : distances et « Arrête-toi » de la bulle ouverte ; elle se ferme si l'objectif change (elle parlait de l'ancien). */
+/** À chaque image : distances et « Ne me guide plus » de la bulle ouverte ; elle se ferme si le joueur se remet à marcher (#783) ou si l'objectif change (elle parlait de l'ancien). */
 function suivreLaBulle() {
     const { lou } = jeu.ecran;
+    lou.marcher(jeu.monde.etat);
     if (!lou.ouverte) return;
     if (panneauOuvert() || enTraversee() || jeu.objectif?.cle !== jeu.bulleSur) {
         lou.fermer();
@@ -2332,6 +2340,15 @@ function commencerIci(point, panneau, { guider = true } = {}) {
 /** Ce que ce joueur et son équipe ont déjà trouvé ici, pour src/logique/conversation.js. */
 const carnetIci = () => ({ ramasses: ramassesDe(jeu.carnet, ici()), decouverts: decouvertsDe(jeu.carnet, ici()), equipe: equipeIci(), recus: equipeIci(null) });
 
+/** Consigne de l'étape `rang` de `mission`, en cours : l'objet demandé est peut-être déjà dans le carnet (#783). */
+function consigneIci(mission, rang) {
+    const equipe = equipeIci() ?? RIEN_TROUVE;
+    return consigneDeLEtape(ici(), mission.etapes[rang], {
+        avant: jeu.objetsAvant?.ids, ramasses: ramassesDe(jeu.carnet, ici()), equipe: equipe.objets.map((o) => o.id),
+        essais: [...(jeu.missions.enCours?.essais ?? []), ...equipe.refuses.map((id) => `${ici().scene.id}/${id}`)],
+    });
+}
+
 /** « J'y vais » : Lou part vers la suite de la mission ; sans elle, rien de plus. */
 function louDevant() {
     if (!jeu.monde?.compagnon || !missionEnCours() || panneauOuvert()) return;
@@ -2438,6 +2455,7 @@ function jouerEtape(point, mission, rang, dans = null) {
         texteSuite: () => texteDeLaSuite(suite()),
         surSuite: poursuivre,
         surFermer,
+        consigne: () => consigneIci(mission, rang),
         pnj: pointDe(mission.pnj),
         // Quiz, dialogue : les choix ; collecte : les objets de ce lieu déjà dans le carnet
         reponses: reponsesDeLEtape(mission.etapes[rang], ici(), [...ramassesDe(jeu.carnet, ici()), ...equipe.objets.map((o) => o.id)]),
@@ -3329,7 +3347,7 @@ function carnet({ onglet = null, depart = null } = {}) {
     ouvrirCarnet(jeu.carnet, jeu.voyage, {
         garde: jeu.garde,
         pseudoPossible: pseudoPossible(),
-        missions: missionsDuCarnet(jeu.voyage, jeu.missions, { ...jeu.niveaux, actuel: niveauJoue() }),
+        missions: missionsDuCarnet(jeu.voyage, jeu.missions, { ...jeu.niveaux, actuel: niveauJoue() }, missionEnCours()?.etapes[jeu.missions.enCours.etape] ? consigneIci(missionEnCours(), jeu.missions.enCours.etape) : null),
         monuments,
         trouvePar,
         onglet: onglet ?? (!objet && monuments.pages.some((p) => p.nouveau) ? 'monuments' : 'objets'),

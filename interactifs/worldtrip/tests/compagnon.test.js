@@ -162,7 +162,7 @@ test('« Où aller ? » : il marche devant jusqu’à la cible, attend le joueur
     assert.equal(c.mode, 'suivre');
 });
 
-test('« Où aller ? » : cible inaccessible refusée ; « Arrête-toi » arrête le guide', () => {
+test('« Où aller ? » : cible inaccessible refusée ; « Ne me guide plus » arrête le guide', () => {
     const joueur = { x: 0, z: 8, angle: 0, allure: 'repos' };
     const c = nouveauCompagnon(joueur, contexte);
     // Au milieu de la fontaine, jamais à portée d'un endroit libre… si la portée est petite : on teste hors des limites

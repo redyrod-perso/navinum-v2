@@ -199,6 +199,20 @@ export function objetsAvantLEtape(connus, suivi, ramasses) {
     return connus?.cle === cle ? connus : { cle, ids: [...ramasses] };
 }
 
+/** Consigne d'une collecte quand l'objet demandé est peut-être déjà dans le carnet (#783). */
+export const CONSIGNE_CARNET = 'Regarde dans ton carnet : tu l’as peut-être déjà.';
+
+/**
+ * Consigne de l'étape en cours (#783) : la sienne, ou CONSIGNE_CARNET si le carnet a déjà un objet peut-être demandé, que le joueur n'a pas
+ * ramassé pour cette étape : il l'avait avant qu'elle commence (`avant`, objetsAvantLEtape()), ou un coéquipier l'a trouvé (`equipe`, identifiants ;
+ * `ramasses` : les siens). `essais` : objets déjà refusés, « scène/emplacement ». Elle ne dit pas lequel est le bon : le jeu ne le sait pas.
+ */
+export function consigneDeLEtape(destination, etape, { avant = [], equipe = [], ramasses = [], essais = [] } = {}) {
+    if (etape.type !== 'collecte') return etape.consigne;
+    const deja = [...avant, ...equipe.filter((id) => !ramasses.includes(id))];
+    return objetsAMontrer(destination, etape, { ramasses: deja, essais }).length ? CONSIGNE_CARNET : etape.consigne;
+}
+
 /** Objets du carnet (identifiants) peut-être demandés par cette étape : voir rechercheDeLEtape(). */
 function objetsAMontrer(destination, etape, { ramasses, essais }) {
     const lieu = etape.ouChercher ?? null;
@@ -309,8 +323,9 @@ export function marquesDeMission(destination, suivi, ramasses = [], decouverts =
  * `niveaux` (#695), si `choix` = { declares, proposes, voyages, actuel } est donné et que les missions changent d'un niveau à
  * l'autre ici, sinon [] : [{ id, nom, joue, faites, total, reussies }], dans l'ordre du manifeste, pour chaque niveau proposé
  * (ou joué, ou déjà commencé) qui a des missions dans la destination. `reussies` : missions réussies à relire, vide au niveau joué.
+ * `consigne` : celle de l'étape en cours (consigneDeLEtape()) ; null : celle de la configuration.
  */
-export function missionsDuCarnet(voyage, suivi, choix = null) {
+export function missionsDuCarnet(voyage, suivi, choix = null, consigne = null) {
     const reussies = new Map(suivi.reussies.map((r) => [r.id, r]));
     let faites = 0;
     let total = 0;
@@ -330,7 +345,7 @@ export function missionsDuCarnet(voyage, suivi, choix = null) {
             const base = { id: m.id, titre: m.titre, total: m.etapes.length };
             if (suivi.enCours?.id === m.id) {
                 const rang = Math.min(suivi.enCours.etape, m.etapes.length - 1);
-                return { ...base, etat: 'en-cours', etape: rang + 1, consigne: m.etapes[rang].consigne };
+                return { ...base, etat: 'en-cours', etape: rang + 1, consigne: consigne ?? m.etapes[rang].consigne };
             }
             return { ...base, etat: 'a-decouvrir' };
         }),

@@ -32,20 +32,20 @@ function preparer(plus = {}) {
 const toucher = (cible) => window.dispatchEvent(Object.defineProperty(new Event('pointerdown'), 'target', { value: cible }));
 const clic = (b) => (b.onclick ?? b.ecoutes.click)();
 
-test('ce qu’elle montre : la phrase de Lou, « Arrête-toi » pendant le guide, les lieux et leur distance, l’indice', () => {
+test('ce qu’elle montre : la phrase de Lou, « Ne me guide plus » pendant le guide, les lieux et leur distance, l’indice', () => {
     const { bulle, ouvrir, bouton, suivre, ancre } = preparer();
     assert.equal(bulle.ouverte, false);
     ouvrir();
     assert.equal(ancre.getAttribute('aria-expanded'), 'true');
-    assert.equal(bouton('Arrête-toi'), undefined, 'elle ne guide pas encore');
+    assert.equal(bouton('Ne me guide plus'), undefined, 'elle ne guide pas encore');
     suivre(true, [['tram', 12.2], ['billet', 40]]);
     assert.ok(bulle.noeud.textContent.startsWith('Suis-moi\u00a0!'));
-    assert.ok(bouton('Arrête-toi'));
+    assert.ok(bouton('Ne me guide plus'));
     assert.match(bouton('Le tramway').textContent, /12 m$/);
     assert.match(bouton('Un billet').textContent, /étape de mission/);
     assert.match(bouton('Un indice').textContent, /−5 XP/);
     suivre(false, [['tram', 12], ['billet', 40]]);
-    assert.equal(bouton('Arrête-toi'), undefined, 'arrivée : plus rien à arrêter');
+    assert.equal(bouton('Ne me guide plus'), undefined, 'arrivée : plus rien à arrêter');
 });
 
 test('un objet ramassé quitte la liste, même bulle ouverte ; le focus va au choix suivant', () => {
@@ -71,7 +71,7 @@ test('elle se ferme en touchant ailleurs, pas en touchant dedans ni son bouton ;
     assert.equal(bulle.ouverte, false);
     assert.equal(ancre.getAttribute('aria-expanded'), 'false');
     assert.deepEqual(fait, [], 'fermer n’arrête pas le guide');
-    for (const [texte, attendu] of [['Le tramway', 'tram'], ['Un indice', 'indice'], ['Arrête-toi', 'arret']]) {
+    for (const [texte, attendu] of [['Le tramway', 'tram'], ['Un indice', 'indice'], ['Ne me guide plus', 'arret']]) {
         ouvrir();
         suivre(true, [['tram', 12], ['billet', 40]]);
         clic(bouton(texte));

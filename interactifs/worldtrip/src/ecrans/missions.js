@@ -9,7 +9,7 @@ import { icone } from '../affichage/icones.js';
 import { chargerImage } from '../affichage/images.js';
 import { teteCompagnon } from './compagnon.js';
 import { pastilleJoueur } from './pastille.js';
-import { libelle } from './interactions.js';
+import { libelle, nomCourt } from './interactions.js';
 import { titreDesEtapes } from '../logique/missions.js';
 import { deQui } from '../logique/objectif.js';
 import { portraitLivre } from '../logique/tutoriel.js';
@@ -25,6 +25,12 @@ function visage({ apparence }) {
     else image.fin.then((la) => { if (la) poser(); });
     return rond;
 }
+
+/** Le personnage `point` parle (#780, #783) : son visage, `nom` et `texte` dans une bulle claire ; `id` : celui du texte, pour décrire la fenêtre. */
+const parole = (point, nom, texte, id = null) => el('div', { class: 'wt-parole' }, visage(point.donnees),
+    el('div', { class: 'wt-parole__bulle' },
+        el('p', { class: 'wt-parole__nom' }, nom, el('span', { class: 'sr-only' }, ' : ')),
+        el('p', { ...(id ? { id } : {}), class: 'wt-parole__texte' }, texte)));
 
 /**
  * Mission confiée (#780) : « Nouvelle mission » et son titre ; ce que dit le PNJ, dans une bulle claire avec son visage, son nom et son métier ; dans
@@ -49,10 +55,7 @@ export function ouvrirMission(point, mission, { bloque = null, texteAccepter = '
         // Les textes défilent seuls (introduction longue, 5 étapes) : les boutons restent visibles
         contenu: [
             el('div', { class: 'wt-defile' },
-                el('div', { class: 'wt-parole' }, visage(point.donnees),
-                    el('div', { class: 'wt-parole__bulle' },
-                        el('p', { class: 'wt-parole__nom' }, libelle(point), el('span', { class: 'sr-only' }, ' : ')),
-                        el('p', { id: idIntro, class: 'wt-parole__texte' }, mission.introduction))),
+                parole(point, libelle(point), mission.introduction, idIntro),
                 el('section', { class: 'wt-mission__cadre', 'aria-labelledby': 'wt-mission-etapes' },
                     el('h3', { id: 'wt-mission-etapes', class: 'wt-mission__combien' }, titreDesEtapes(mission.etapes.length)),
                     el('ol', { class: 'wt-mission__etapes', role: 'list' }, mission.etapes.map((e, i) => el('li', { class: `wt-mission__pas${faites[i] ? ' wt-mission__pas--faite' : ''}` },
@@ -86,7 +89,8 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * `repondre(valeur)` → { juste, explication } et `demanderIndice()` → { texte, reste } ou null (plus d'indice) ; une
  * erreur (réseau) est dite dans le panneau, sans rien perdre. Étape réussie : le panneau montre l'explication et le bouton de
  * la suite (#712) : `texteSuite()` dit ce qu'il fait (« Question suivante », « J'y vais »…), `surSuite()` le fait. `dans` : panneau à continuer. `pnj` : le point du personnage de la mission (sa
- * réaction à une réponse fausse). Devant un objet, « Lire la fiche » déplie son texte.
+ * réaction à une réponse fausse). Chez un personnage, la question et ses réactions sont dans une bulle claire (#783). Devant un objet, « Lire la fiche »
+ * déplie son texte. `consigne()` : celle de l'étape à ce moment (consigneDeLEtape()), sinon celle de la configuration.
  * Collecte : un objet faux est rendu (il reste dans le carnet).
  * Rend { panneau, suivre() (la suite a pu changer), attendre() (elle attend l'état de la partie), resolue({ par, texte, explication }), indices(liste) } : à plusieurs (#406), l'étape réglée par un
  * coéquipier (sa réponse et l'explication s'affichent, comme une bonne réponse) et les indices révélés à l'équipe.
@@ -96,7 +100,7 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * et l'indice révélé s'affiche dans sa bulle ; après chaque verdict, `reagir(juste)` rend sa phrase (ou null : il se
  * tait), dite après la réaction du personnage.
  */
-export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, texteSuite, surSuite, surFermer, compagnon = null, dans = null }) {
+export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, texteSuite, surSuite, surFermer, compagnon = null, dans = null, consigne = () => mission.etapes[rang].consigne }) {
     const etape = mission.etapes[rang];
     const collecte = etape.type === 'collecte';
     const nomPnj = pnj.donnees.nom;
@@ -117,13 +121,15 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         else montrer();
     };
     const enTete = compagnon ? el('div', { class: 'wt-etape__lou' }, teteCompagnon('wt-tete--grande'), bulle) : null;
-    const texte = etape.type !== 'quiz' && point.type === 'pnj'
-        ? el('p', { id: idTexte, class: 'wt-dialogue__replique' }, el('strong', {}, `${point.donnees.nom} : `), etape.texte)
+    const texte = point.type === 'pnj'
+        ? parole(point, nomCourt(point), etape.texte, idTexte)
         : el('p', { id: idTexte, class: 'wt-etape__question' }, etape.texte);
     // Étape devant un objet (#575) : sa fiche ne s'ouvre pas tant que l'étape est en cours, son texte est donc ici, replié
     const fiche = point.type === 'objet' && point.donnees.texte
         ? el('details', { class: 'wt-etape__fiche' }, el('summary', {}, 'Lire la fiche'), el('p', {}, point.donnees.texte))
         : null;
+    const quoiFaire = el('span', {}, consigne());
+    const majConsigne = () => { if (quoiFaire.textContent !== consigne()) quoiFaire.textContent = consigne(); };
     // Verdicts, réactions et erreurs : lus par les lecteurs d'écran (la zone #annonce est inerte sous un <dialog>)
     const statut = el('div', { class: 'wt-etape__statut', role: 'status' });
     const listeIndices = el('ul', { class: 'wt-etape__indices', 'aria-label': 'Indices' });
@@ -198,9 +204,11 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                 const reaction = reponse.reaction || 'Hmm, non… Essaie encore !';
                 statut.replaceChildren(...[
                     el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, collecte ? 'Tu donnes : ' : 'Toi : '), reponse.texte),
-                    el('p', { class: 'wt-dialogue__replique' }, el('strong', {}, `${nomPnj} : `), reaction),
+                    point.type === 'pnj' ? parole(point, nomCourt(point), reaction)
+                        : el('p', { class: 'wt-dialogue__replique' }, el('strong', {}, `${nomPnj} : `), reaction),
                     collecte ? el('p', { class: 'nv-petit nv-doux' }, 'L’objet t’est rendu.') : null,
                 ].filter(Boolean));
+                majConsigne(); // l'objet refusé n'est plus à chercher dans le carnet
                 occupe(false);
                 montrerStatut();
                 (boutons.find((b) => !b.disabled) ?? boutonIndice).focus();
@@ -255,7 +263,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         contenu: [
             el('div', { class: 'wt-etape__textes' },
                 el('p', { class: 'wt-etape__titre nv-petit' },
-                    el('strong', {}, rangDit), ` · ${mission.titre} · ${etape.consigne}`),
+                    el('strong', {}, rangDit), ` · ${mission.titre} · `, quoiFaire),
                 enTete,
                 texte,
                 fiche,
@@ -271,6 +279,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     return {
         panneau,
         suivre() {
+            if (!fini) majConsigne();
             if (continuer && continuer.textContent !== texteSuite()) continuer.textContent = texteSuite();
         },
         attendre: () => continuer?.setAttribute('aria-disabled', 'true'),
@@ -319,7 +328,7 @@ const confettis = () => el('div', { class: 'wt-fete__confettis', 'aria-hidden': 
 /**
  * Mission réussie (#769), par-dessus la scène, jusqu'au bouton : bravo à l'équipe (`equipe` : ses joueurs présents, vide en jouant seul), XP et
  * médailles gagnés (arrivent après l'ouverture : `gains(g, xp)` du retour, g = réponse de Navinum ou null), phrase du compagnon, et `suite` = { etiquette,
- * titre, texte } (suiteDeLaMission()). Repliés : conclusion du PNJ, bilan, « Le savais-tu ? » (explications révélées). Mission sobre : les mêmes
+ * titre, texte } (suiteDeLaMission()). Bravo, gains et compagnon ne défilent jamais (#783). Repliés : conclusion du PNJ, bilan, « Le savais-tu ? » (explications révélées). Mission sobre : les mêmes
  * choses, sans fête. Rend { panneau, gains(g, xp, autre) } ; `autre()` (#712) : ce personnage a une autre mission, « Une autre mission » la
  * montre à la suite. `dans` : panneau à continuer. `bouton` : texte du bouton qui ferme.
  */
@@ -346,23 +355,23 @@ export function ouvrirReussite(mission, pnj, { explications, indices, surFermer,
         annonce: [`${titre.replace(' !', '')} : ${mission.titre}.`, compagnon?.phrase ? `${compagnon.nom} : ${compagnon.phrase}` : '', `${suite.etiquette} : ${suite.titre}.`].filter(Boolean).join(' '),
         contenu: [
             sobre ? null : confettis(),
-            el('div', { class: 'wt-defile' },
+            el('div', { class: 'wt-fete' },
                 el('div', { class: 'wt-fete__gagne' },
                     el('div', { class: 'wt-fete__qui' }, equipe.length > 1 ? el('div', { class: 'wt-fete__equipe', role: 'img', 'aria-label': equipe.map((m) => m.nom).join(', ') }, equipe.map((m) => pastilleJoueur(m, 44))) : null,
                     el('p', { id: 'wt-reussite-mission', class: 'wt-fete__mission' }, bravo ? el('strong', {}, bravo) : null, el('span', {}, mission.titre))),
-                    zoneGains),
-                el('div', { class: 'wt-fete__ensuite' },
-                    lou,
+                    zoneGains,
+                    lou),
+                el('div', { class: 'wt-defile wt-fete__ensuite' },
                     el('div', { class: 'wt-fete__suite' },
-                        el('p', { class: 'nv-petit nv-doux' }, suite.etiquette), el('p', { class: 'wt-fete__prochaine' }, suite.titre), suite.texte ? el('p', { class: 'nv-petit nv-doux' }, suite.texte) : null)),
-                el('details', { class: 'wt-fete__appris' },
-                    el('summary', {}, mission.conclusion ? `Le mot ${deQui(pnj.donnees.nom)}` : 'Ce que tu as appris'),
-                    mission.conclusion ? el('p', {}, mission.conclusion) : null,
-                    explications.length ? el('div', { class: 'wt-etape__savais' },
-                        el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'),
-                        el('ul', { class: 'wt-reussite__apprises' }, explications.map((t) => el('li', {}, t)))) : null,
-                    el('p', { class: 'nv-petit nv-doux' },
-                        `${etapes} étape${etapes > 1 ? 's' : ''}, ${indices ? `${indices} indice${indices > 1 ? 's' : ''}` : 'sans indice'}`))),
+                        el('p', { class: 'nv-petit nv-doux' }, suite.etiquette), el('p', { class: 'wt-fete__prochaine' }, suite.titre), suite.texte ? el('p', { class: 'nv-petit nv-doux' }, suite.texte) : null),
+                    el('details', { class: 'wt-fete__appris' },
+                        el('summary', {}, mission.conclusion ? `Le mot ${deQui(pnj.donnees.nom)}` : 'Ce que tu as appris'),
+                        mission.conclusion ? el('p', {}, mission.conclusion) : null,
+                        explications.length ? el('div', { class: 'wt-etape__savais' },
+                            el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'),
+                            el('ul', { class: 'wt-reussite__apprises' }, explications.map((t) => el('li', {}, t)))) : null,
+                        el('p', { class: 'nv-petit nv-doux' },
+                            `${etapes} étape${etapes > 1 ? 's' : ''}, ${indices ? `${indices} indice${indices > 1 ? 's' : ''}` : 'sans indice'}`)))),
             actions,
         ],
         focus: continuer,
