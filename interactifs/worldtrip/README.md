@@ -414,7 +414,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   (ruelle, mur, coéquipiers), il suit derrière : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon la recherche de `trajet.js`, étalée sur plusieurs images depuis #731). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
-  hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
+  hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur : c'est lui qui s'en écarte (#784).
 - **Lou reste à l'écran quand elle guide** (0.116.0, `montrerLeCote()`) : si le chemin n'est pas du côté que regarde la caméra, elle se tient à côté
   du joueur, tournée vers le chemin, et dit « C'est à gauche ! » ; il se tourne, elle passe devant. À un coin de rue, elle attend avant de
   sortir de l'écran. Une parole toutes les 45 s au plus (`CADENCE_GUIDE`), une seule par attente.
@@ -828,8 +828,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Passants** : aller-retour sur leur trajet, plus lents que le joueur (1 à 1,4 m/s), en costumes de 1880 (portefaix,
   poissonnière, officier, cordier, marchande). Une **silhouette** par costume : copie du personnage dont les pièces
   sont fusionnées en un maillage caché, son squelette joue la marche à la vitesse de ses passants (pas de pied qui
-  glisse) ; chaque passant en est une **instance** (un maillage par passant). Ils traversent le joueur (ce ne sont pas
-  des obstacles) et ne parlent pas.
+  glisse) ; chaque passant en est une **instance** (un maillage par passant). Ils ne parlent pas ; le joueur les contourne
+  depuis #784 (plus bas, « Contourner les passants et les attelages »).
 - **Nombre selon le cran de qualité** (`FOULE`) : passants 32 / 20 / 12 / 6 et mouettes 10 / 6 / 4 / 0 en « haute »,
   « moyenne », « basse », « minimale ». Une baisse de cran retire des passants sans déplacer les autres.
 - **Décor vivant** : barques et voiliers des modèles des quartiers (nœuds `q<n>-barque-…`, `q<n>-voilier-…` de
@@ -1486,6 +1486,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   voyage.js       configuration du voyage revérifiée : destinations, PNJ et objets sur les emplacements, sortie, obstacles ;
                   formes et apparences
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
+  mobiles.js      passants et attelages (#784) : glisser autour, être écarté, étape d'un trajet recouverte
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
@@ -2186,7 +2187,7 @@ scène ; aucun nom de Bordeaux dans le moteur. **Marseille ne change pas** : san
   et `voilier` (`FORMES_CIRCUIT`). Le véhicule suit la ligne à droite, fait demi-tour au bout et revient de l'autre côté, à
   `largeur` m. Au plus 10 / 7 / 4 / 2 à la fois selon le cran, les plus proches. Bordeaux : 9 circuits à terre (fiacres sur les
   quais, le pont, l'esplanade, La Bastide et Saint-André ; charrettes de barriques aux Chartrons, aux Salinières et à la Monnaie),
-  3 sur le fleuve. Comme les passants, ils traversent le joueur et ne lui parlent pas.
+  3 sur le fleuve. Comme les passants, ils ne parlent pas au joueur, qui les contourne depuis #784.
 - **Navires à quai** : `vie.amarres` (`{ nom, ampleur, mat }`) fait tanguer ceux que pose le lanceur de la ville (gabares,
   trois-mâts), comme les barques et voiliers ; `mat` met une flamme en haut du grand mât. Un vapeur est au mouillage.
 - **Tramway sans joueur** (`src/logique/ronde.js`) : il va d'arrêt en arrêt et marque une pause à chacun (`vehicule.pause`, 14 s par
@@ -2935,7 +2936,7 @@ La vie de Bordeaux (#558), en données du plan (`vie`, `vehicule.voyageurs`), av
 - **`vie.postes`**, nouveau : `[{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }]`, petits groupes
   **immobiles**. `pose` : `debout` ou `ouvrage` (mains devant soi) ; `forme` : `etal`, `paniers` ou `sacs` ; `contenu` : `legume`, `fruit` ou
   `poisson`. 8 personnes et 4 objets au plus par groupe ; 4 / 3 / 2 / 1 groupes à la fois selon le cran, les plus proches. Ils **arrêtent le joueur**
-  (`obstaclesDesPostes()`), au contraire des passants. Affichage : `src/scene/postes.js`. Nantes : trois étals et la cale à la
+  (`obstaclesDesPostes()`), et n'en bougent pas. Affichage : `src/scene/postes.js`. Nantes : trois étals et la cale à la
   Petite-Hollande, tailleurs et manœuvres dans le chantier de la cathédrale, portefaix au quai de la Fosse, place du Commerce.
 - **Voyageurs** : six habitants assis dans le tramway ; les places des joueurs restent libres. Il circule d'arrêt en arrêt, sans joueur.
 - **Matières figées** : celles de la vie de la ville et des voyageurs rejoignent les matières figées du décor. Le moteur les revérifiait à
@@ -4130,3 +4131,32 @@ Retours du porteur (29/12, seul, ordinateur). Vaut pour toutes les villes, sans 
   (#780). Devant un objet : le texte simple.
 - **Tests** : `tests/bulle-claire.test.js`, `tests/bulle-lou.test.js`, `tests/compagnon.test.js`. Manifeste **0.136.0**. Jeu de données : une réplique (à recharger).
   Ressources, socle et librairie : rien.
+
+## Contourner les passants et les attelages (#784)
+
+Le joueur traversait les passants, les fiacres et les charrettes. Il les contourne maintenant, comme un lampadaire. Vaut pour toutes les villes, sans réglage.
+
+- **Ce qui compte** (`src/logique/mobiles.js`) : les passants (un cercle de 30 cm) et les attelages à terre (`emprise` de `FORMES_CIRCUIT`, tournée avec eux)
+  **affichés**, à moins de 9 m (`autour()` de `src/scene/vie.js`). Ils ne dévient pas et ne s'arrêtent pas. Le tramway en route n'en fait pas partie.
+- **Joueur qui marche** (`avancerParmi()`) : il glisse autour, par le côté libre le plus court, et passe derrière quelqu'un qui traverse. Autour d'un mobile arrêté,
+  il garde le côté choisi.
+- **Mobile qui arrive sur lui** (`ecarter()`) : il est écarté de côté, à 2,6 m/s au plus, un peu avant le choc ; jamais devant, un cheval le pousserait tout le long
+  de la rue. Les murs, l'eau, les quartiers fermés et les limites l'arrêtent toujours.
+- **Jamais coincé** : sans place d'aucun côté (entre une calèche et un mur), il traverse. Gêné 4 s sans sortir d'un cercle de 3 m, il traverse aussi.
+- **Lou** contourne passants, attelages et joueur, sans recalculer son chemin. Entre elle et lui, c'est elle qui s'écarte.
+- **Marche automatique** (`suivreTrajet()`) : une étape sous un passant arrêté est remplacée par une place à côté ; gênée, elle patiente jusqu'à 8 s au lieu de 1,5 s.
+- **Rien ne change** à bord, pendant le tour d'arrivée, un dialogue ou la photo : le joueur y reste où il est, et un passant peut encore le traverser.
+  À plusieurs, chacun a sa propre foule : un coéquipier peut sembler traverser un passant qu'il ne voit pas.
+- Ces mobiles ne sont ni dans la grille des obstacles, ni dans le calcul des chemins (#779), ni dans le recul de la caméra.
+- **Bordeaux** : le trajet `place-de-la-bourse` passait sur l'emplacement du même nom ; il le contourne à 3 m.
+
+@@MESURES@@
+
+- **Tests** : `tests/mobiles.test.js` (cas un par un, puis des foules tirées au hasard), `tests/foule-villes.test.js` et `foule-villes-2.test.js` (toutes les villes : trajets, puis
+  toutes les missions à pied dans la foule). Manifeste **0.137.0**. Ressources, socle et librairie : rien.
+
+### Recette d'une ville : les passants et les attelages
+
+1. Aucun trajet (`vie.trajets`, `vie.circuits`) ne bouche un passage étroit : à côté de chaque passant ou attelage, il reste 70 cm libres, d'un côté au moins.
+2. Aucun ne passe sur le départ, la sortie, un emplacement, un personnage, un objet ou un arrêt.
+3. `npm test` le vérifie pour toute ville nouvelle, sans rien régler, avec ses missions jouées à pied dans la foule, en mouvement et immobile.

@@ -21,6 +21,7 @@ import {
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
 import { colorer } from './figurants.js';
 import { rayonDisque } from './ombres.js';
+import { MOBILES, mobilePassant, mobileVehicule } from '../logique/mobiles.js';
 import { estDisqueOmbre } from '../logique/qualite.js';
 import { creerPostes } from './postes.js';
 import { souffler } from './souffle.js';
@@ -380,6 +381,17 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         matieres: scene.materials.filter((m) => !matieresAvant.has(m)),
         /** Nœuds des passants et des véhicules affichés (la photo souvenir écarte ceux qui passent devant, #653). */
         get mobiles() { return [...noeuds.values(), ...circulent.map((c) => c.noeud)]; },
+        /** Passants et véhicules à terre affichés à moins de MOBILES.portee m de `p`, là où l'image d'avant les a posés (src/logique/mobiles.js, #784). */
+        autour(p) {
+            const pres = ({ position: o }) => (o.x - p.x) ** 2 + (o.z - p.z) ** 2 < MOBILES.portee ** 2;
+            const pose = ({ position: o, rotation }) => ({ x: o.x, z: o.z, angle: rotation.y });
+            const liste = [];
+            for (const [q, noeud] of noeuds) if (pres(noeud)) liste.push(mobilePassant(pose(noeud), reduit ? 0 : q.vitesse));
+            for (const { forme, circuit, noeud } of circulent) {
+                if (!forme.surEau && pres(noeud)) liste.push(mobileVehicule(pose(noeud), forme.emprise, reduit ? 0 : circuit.vitesse));
+            }
+            return liste;
+        },
         /** Passants affichés et rayon de leur disque d'ombre (src/scene/ombres.js). */
         get ombrages() { return [...noeuds].map(([p, racine]) => ({ racine, rayon: silhouettes[p.silhouette].rayon })); },
         /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit et groupes à leur poste affichés. */

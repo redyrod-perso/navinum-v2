@@ -26,7 +26,7 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 
 import { placeLibre } from '../logique/position.js';
-import { PAS_MAX, VITESSE_COURSE, degager, obstaclesAuSol, pasPersonnage, sansObjetsRamasses } from '../logique/deplacement.js';
+import { PAS_MAX, RAYON, VITESSE_COURSE, degager, obstaclesAuSol, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
     DISTANCE_MAX, PLAN_PROCHE, RECUL_JOUEUR, TANGAGE_MAX, cameraDepart, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardTotal, reculLibre, suivreRecul, tangageVue,
     visee,
@@ -57,6 +57,7 @@ import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon,
 } from '../logique/compagnon.js';
 import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde } from '../logique/ronde.js';
+import { pasParmi } from '../logique/mobiles.js';
 import { creerVie } from './vie.js';
 import { imageVue, souffler } from './souffle.js';
 import { creerFigurants } from './figurants.js';
@@ -1187,6 +1188,9 @@ export async function creerMonde(canvas, {
         }
     }
 
+    /** Passants et attelages à contourner (#784) ; aucun pendant le tour d'arrivée. */
+    const mobilesAutour = (p) => (arrivee ? [] : vieVille?.autour(p) ?? []);
+
     /** Commande de l'image : celle du joueur, ou celle du trajet en cours (que toute commande du joueur interrompt). */
     function commandeDeLImage(maintenant) {
         if (suivre) return allureDeSuite(suivre);
@@ -1199,7 +1203,7 @@ export async function creerMonde(canvas, {
             return { commande: joueur, lacet, course: commandes.course() };
         }
         // Arrivé, ou coincé (un autre obstacle, un pas de travers) : on abandonne plutôt que de marcher sur place
-        const suite = suivreTrajet(trajet, etat, maintenant);
+        const suite = suivreTrajet(trajet, etat, maintenant, { mobiles: mobilesAutour(etat), obstacles, limites: plan.limites, rayon: RAYON, gene: etat.gene });
         if (suite.etape) return { commande: commandeVers(etat, suite.etape), lacet: 0, course: false };
         finTrajet(suite.fin);
         return { commande: { x: 0, y: 0, intensite: 0 }, lacet: cam.lacet, course: false };
@@ -1238,7 +1242,7 @@ export async function creerMonde(canvas, {
             jouer('repos');
         } else {
             const { commande, lacet, course, elan: vitesse = elan.facteur } = commandeDeLImage(maintenant);
-            const pas = pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites, elan: vitesse });
+            const pas = pasParmi(etat, commande, { lacet, course, dt, obstacles, limites: plan.limites, elan: vitesse, mobiles: mobilesAutour(etat) });
             Object.assign(etat, pas);
             const court = course && pas.allure === 'course' && !suivre;
             avancerElan({
@@ -1257,7 +1261,7 @@ export async function creerMonde(canvas, {
             jouerLou('repos');
         } else if (lou) {
             const lacet = reglagesCamera.etat().lacet + (arrivee?.vue.ecart ?? 0); // ce que montre la caméra, tour d'arrivée compris
-            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet });
+            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet, mobiles: mobilesAutour(lou.etat) });
             lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);

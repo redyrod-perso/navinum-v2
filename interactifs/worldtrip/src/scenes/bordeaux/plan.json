@@ -103,7 +103,7 @@
     "ecart": 26,
     "trajets": [
       {"id": "quai-de-la-douane", "points": [[43, -38.3], [80.4, 80], [178.1, 321.4]]},
-      {"id": "place-de-la-bourse", "points": [[-88, -8], [-22, 40]]},
+      {"id": "place-de-la-bourse", "points": [[-88, -8], [-55, 12], [-22, 40]]},
       {"id": "quai-du-chapeau-rouge", "points": [[-91.8, -202.0], [-58.8, -80.0]]},
       {"id": "cours-du-chapeau-rouge", "points": [[-298, -88], [-149, -104]]},
       {"id": "quai-louis-xviii", "points": [[-136, -572], [-116, -753]]},

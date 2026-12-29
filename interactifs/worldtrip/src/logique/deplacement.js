@@ -154,9 +154,10 @@ export function tournerVers(angle, cible, dt, vitesse = VITESSE_ROTATION) {
 /**
  * Un pas de temps du personnage. `etat` = { x, z, angle } ; `commande` = { x, y, intensite } (0 à 1) à l'écran ;
  * `course` : Maj enfoncée (ou joystick poussé à fond). Rend { x, z, angle, vitesse, allure } où `allure` choisit
- * l'animation : 'repos', 'marche' ou 'course'. `elan` : multiplie la vitesse de course (super course, elan.js).
+ * l'animation : 'repos', 'marche' ou 'course'. `elan` : multiplie la vitesse de course (super course, elan.js) ;
+ * `deplacer` : autre façon d'avancer (parmi les passants, mobiles.js).
  */
-export function pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites, elan = 1 }) {
+export function pasPersonnage(etat, commande, { lacet, course, dt, obstacles, limites, elan = 1, deplacer = avancer }) {
     const temps = Math.min(Math.max(dt, 0), PAS_MAX);
     const intensite = Math.max(0, Math.min(1, commande.intensite ?? 0));
     const direction = directionMonde(commande, lacet);
@@ -167,7 +168,7 @@ export function pasPersonnage(etat, commande, { lacet, course, dt, obstacles, li
     const longueur = Math.hypot(direction.x, direction.z);
     const ux = direction.x / longueur;
     const uz = direction.z / longueur;
-    const arrivee = avancer(etat, { x: ux * vitesseVoulue * temps, z: uz * vitesseVoulue * temps }, obstacles, limites);
+    const arrivee = deplacer(etat, { x: ux * vitesseVoulue * temps, z: uz * vitesseVoulue * temps }, obstacles, limites);
     const vitesse = Math.hypot(arrivee.x - etat.x, arrivee.z - etat.z) / temps;
     const angle = tournerVers(etat.angle, Math.atan2(ux, uz), temps);
     return { ...arrivee, angle, vitesse, allure: allure(vitesse) };

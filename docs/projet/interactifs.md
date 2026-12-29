@@ -1924,6 +1924,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Retours de La Rochelle (#783)** : « Mission réussie » sur deux colonnes dès que l'écran est couché, seule la suite défile ; la bulle de Lou se ferme quand le
   joueur marche ; un but en vue devant lui est « devant nous » ; à une collecte, la consigne renvoie au carnet si l'objet y est peut-être déjà ; dans une
   étape, le personnage parle dans une bulle claire avec son visage. Tests : `tests/bulle-claire.test.js`. Manifeste 0.136.0. **Socle : rien.**
+- **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
+  mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
+  ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**
 - **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
   partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
   doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,
