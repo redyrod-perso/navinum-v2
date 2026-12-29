@@ -153,7 +153,7 @@ const ecranTutoriel = (valeurs) => ({ titre: '', modele: 'illustration', texte: 
 export const ECRANS_PAR_DEFAUT = [
     ecranTutoriel({
         titre: 'Se déplacer', appareil: 'toucher', image: 'images/tutoriel/deplacer-toucher.webp',
-        texte: enForme([], ['<strong>Joystick</strong> : marcher, à fond pour courir.', '<strong>Glisser sur la scène</strong> : tourner la vue.', '<strong>Pincer, ou + et −</strong> : zoomer.']),
+        texte: enForme([], ['<strong>Joystick</strong> : marcher, à fond pour courir.', '<strong>Glisser sur la scène</strong> : tourner la vue.', '<strong>Pincer</strong> : zoomer.']),
     }),
     ecranTutoriel({
         titre: 'Se déplacer', appareil: 'clavier', image: 'images/tutoriel/deplacer-clavier.webp',
@@ -164,7 +164,7 @@ export const ECRANS_PAR_DEFAUT = [
     }),
     ecranTutoriel({
         titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'toucher', image: 'images/tutoriel/reperes-toucher.webp',
-        reperes: [{ x: 29, y: 86 }, { x: 5, y: 76 }, { x: 79, y: 27 }, { x: 95, y: 27 }],
+        reperes: [{ x: 29, y: 86 }, { x: 5, y: 76 }, { x: 79, y: 25 }, { x: 95, y: 25 }],
         texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol') + '<p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>',
     }),
     ecranTutoriel({
@@ -177,7 +177,7 @@ export const ECRANS_PAR_DEFAUT = [
     }),
     ecranTutoriel({
         titre: 'À plusieurs', modele: 'grande-image', aPlusieurs: true, image: 'images/tutoriel/equipe.webp',
-        texte: enForme([], ['<strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.', '<strong>Missions d\'équipe</strong> : chacun apporte sa part, la barre avance pour tous.']),
+        texte: enForme([], ['<strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.', '<strong>Missions d\'équipe</strong> : partagez-vous le travail. Ce que l\'un trouve compte pour tous.']),
         texteVoix: enForme([], ['<strong>La voix</strong> : maintiens le bouton micro.']),
     }),
 ];
@@ -185,6 +185,7 @@ export const ECRANS_PAR_DEFAUT = [
 /** Bulles de la première fois (#582) : un texte par appareil, la bulle montre l'élément dont elle parle. */
 const bulle = (toucher, clavier = toucher) => ({ active: true, toucher: enForme(toucher), clavier: enForme(clavier) });
 export const BULLES_PAR_DEFAUT = {
+    boussole: bulle(['<strong>Suis la flèche !</strong>', 'Elle montre où aller. Le nombre dit à combien de mètres.']),
     personnage: bulle(['<strong>{personnage}</strong> veut te parler : touche ce bouton.'], ['<strong>{personnage}</strong> veut te parler : appuie sur E.']),
     mission: bulle(['<strong>Ta mission est en haut.</strong>', 'En bas, la barre avance à chaque mission réussie.']),
     objet: bulle(['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, touche ce bouton.'], ['<strong>{objet}</strong> : c\'est dans ton carnet.', 'Pour l\'ouvrir, appuie sur J.']),
@@ -590,10 +591,10 @@ const accueilTutoriel = () => {
     };
 };
 
-/** Une bulle de la première fois (#582) : { active, toucher, clavier }. `variables` : ses mots variables. */
+/** Une bulle de la première fois (#582) : { active, toucher, clavier }. `variables` : ses mots variables, s'il en a. */
 const reglageBulle = (moment, variables) => {
     const champ = (title, appareil) => chaine(title, 0, BORNES_TUTORIEL.bulle, {
-        format: 'navinum-texte', 'x-navinum': { variables }, default: BULLES_PAR_DEFAUT[moment][appareil],
+        format: 'navinum-texte', ...(variables ? { 'x-navinum': { variables } } : {}), default: BULLES_PAR_DEFAUT[moment][appareil],
     });
     return {
         title: MOMENTS[moment],
@@ -663,6 +664,7 @@ const tutoriel = () => ({
             type: 'object',
             default: BULLES_PAR_DEFAUT,
             properties: {
+                boussole: reglageBulle('boussole'),
                 personnage: reglageBulle('personnage', { personnage: 'Nom du personnage à portée' }),
                 mission: reglageBulle('mission', { mission: 'Titre de la mission' }),
                 objet: reglageBulle('objet', { objet: 'Nom de l\'objet ramassé' }),

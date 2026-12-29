@@ -25,7 +25,7 @@ export const APPAREILS = { tous: 'Tous', clavier: 'Clavier et souris', toucher: 
 /** Éléments du jeu montrés sous le texte d'accueil : là où le joueur suit sa réussite. */
 export const ELEMENTS = { progression: 'Barre de progression', xp: 'XP et médailles', carnet: 'Carnet de voyage' };
 /** Moments des bulles (#582), une fois chacun : identifiant (configuration) → libellé de l'admin. */
-export const MOMENTS = { personnage: 'Premier personnage à portée', mission: 'Première mission acceptée', objet: 'Premier objet ramassé', monument: 'Premier monument à découvrir' };
+export const MOMENTS = { boussole: 'À l\'arrivée, première direction à suivre', personnage: 'Premier personnage à portée', mission: 'Première mission acceptée', objet: 'Premier objet ramassé', monument: 'Premier monument à découvrir' };
 export const BORNES_TUTORIEL = { ecrans: 8, reperes: 4, zooms: 3, titre: 40, texte: 800, texteVoix: 200, legende: 60, bulle: 160 };
 
 /** Clés de ce qui est déjà vu (`api.dejaVu`) : `lieu(scene)`, commandes, écrans à plusieurs, `bulle(moment)`. */

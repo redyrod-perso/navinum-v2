@@ -5,10 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SUIVI, nouveauCompagnon, pasCompagnon } from '../src/logique/compagnon.js';
-import { RienAEcrire, consignesDeLEquipe } from '../src/logique/equipe.js';
+import { RienAEcrire, consignesDeLEquipe, titreDeLIndice } from '../src/logique/equipe.js';
 import { CAISSE, GABARITS } from '../src/logique/ferry.js';
 import { marquesDeMission, trouvaillesDuJoueur } from '../src/logique/missions.js';
-import { objectifCourant, paroleDeLObjectif, paroleDeLaNouvelle } from '../src/logique/objectif.js';
+import { apportDeLaNouvelle, objectifCourant, paroleDeLObjectif } from '../src/logique/objectif.js';
 import { avecCompagnon, estFlou, placesDuGroupe, texteDeLaPhoto } from '../src/logique/photo.js';
 import { equipeEnDetail } from '../src/logique/personnages.js';
 import { distance } from '../src/logique/proximite.js';
@@ -43,9 +43,8 @@ test('Léa trouve l’objet : l’objectif de Bruno passe à « Rapporte », et 
     assert.equal(nouvelleTrouvaille(RIEN_TROUVE, trouve, 'Léa'), null, 'rien à apprendre à Léa');
     const nouvelle = nouvelleTrouvaille(RIEN_TROUVE, trouve, 'Bruno');
     assert.deepEqual(nouvelle, { type: 'objet', joueur: 'Léa' });
-    const { situation, valeurs } = paroleDeLaNouvelle(nouvelle, o);
+    assert.deepEqual(apportDeLaNouvelle(nouvelle, o), { quoi: 'le billet' });
     const dire = tireur(() => 0);
-    assert.equal(dire.dire(situation, valeurs), 'Léa a trouvé le billet !');
     const suite = paroleDeLObjectif(o);
     assert.match(dire.dire(suite.situation, { ...suite.valeurs, cote: 'à gauche' }), /Jules, c’est à gauche/);
 });
@@ -66,7 +65,7 @@ test('lieu vu par un coéquipier : l’équipe répond au personnage ; sans endr
     assert.equal(objectif(suivi(1), [], [], RIEN_TROUVE).type, 'voir');
     const o = objectif(suivi(1), [], [], trouve);
     assert.equal(o.type, 'etape');
-    assert.deepEqual(paroleDeLaNouvelle(nouvelleTrouvaille(RIEN_TROUVE, trouve, 'Bruno'), o).valeurs, { joueur: 'Léa', quoi: 'la porte' });
+    assert.deepEqual(apportDeLaNouvelle(nouvelleTrouvaille(RIEN_TROUVE, trouve, 'Bruno'), o), { quoi: 'la porte' });
     assert.deepEqual(trouvaillesDuJoueur(ville, suivi(2), ['loin'], []), { objets: [], lieu: false });
     assert.deepEqual(trouvaillesDuJoueur(ville, { reussies: [], enCours: null }, ['billet'], []), { objets: [], lieu: false });
 });
@@ -83,9 +82,9 @@ test('état partagé : pas d’écriture inutile, étape dépassée ignorée, do
     }
 });
 
-test('étape réussie par un coéquipier : Lou le dit ; nouvelle sans rapport avec l’objectif : rien', () => {
-    assert.deepEqual(paroleDeLaNouvelle({ type: 'etape', joueur: 'Léa' }, {}), { situation: 'nouvelleEtape', valeurs: { joueur: 'Léa' } });
-    assert.equal(paroleDeLaNouvelle({ type: 'objet', joueur: 'Léa' }, { type: 'monument' }).situation, null);
+test('étape réussie par un coéquipier : à dire ; nouvelle sans rapport avec l’objectif : rien', () => {
+    assert.deepEqual(apportDeLaNouvelle({ type: 'etape', joueur: 'Léa' }, {}), { quoi: '' });
+    assert.equal(apportDeLaNouvelle({ type: 'objet', joueur: 'Léa' }, { type: 'monument' }), null);
 });
 
 test('Lou ne reste pas sur un coéquipier arrêté : elle se pousse, près du joueur ; sans lui, elle ne bouge pas', () => {
@@ -138,11 +137,20 @@ test('photo : une seule Lou, au bout du premier rang, à la même place chez tou
     assert.match(texteDeLaPhoto([moi, { nom: 'Bruno' }, lou], { lieu: 'Quai', legende: '1880' }), /toi, Bruno et Lou/);
 });
 
-test('consignes de l’équipe : l’indice vient de Lou quand elle est là, au même prix', () => {
-    const mission = { mission: ville.missions[0], fini: false, indicesPar: [] };
-    const texte = (compagnon) => consignesDeLEquipe({ commun: {}, membres: [{ nom: 'Léa', moi: true }], mission, maintenant: 0, titre: () => null, compagnon })[0].texte;
-    assert.equal(texte('Lou'), 'Besoin d’aide ? Lou a un indice pour l’équipe\u00a0: −5 XP chacun.');
-    assert.equal(texte(null), 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.');
+test('consignes de l’équipe (#765) : avec Lou, ni ligne d’indice ni bouton « Aide » ; sans compagnon, l’indice reste là', () => {
+    const mission = { mission: ville.missions[0], fini: false, indicesPar: [{ texte: 'Cherche au quai.', joueur: 'Bruno', reste: 1 }] };
+    const membres = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Bruno', statut: 'present' }];
+    const lignes = (plus) => consignesDeLEquipe({ commun: {}, membres, mission, maintenant: 0, ...plus });
+    assert.deepEqual(lignes({ compagnon: true }), []);
+    assert.deepEqual(lignes({ compagnon: false }), [{ texte: 'Indice de Bruno : Cherche au quai.', actions: ['indice'], aide: true }]);
+    assert.equal(lignes({ mission: { ...mission, indicesPar: [] } })[0].texte, 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.');
+    // Les « prêts » ne dépendent pas du compagnon
+    assert.deepEqual(lignes({ compagnon: true, commun: { prets: { depuis: 0, noms: ['Bruno'], a: 0 } } }).map((l) => l.actions[0]), ['pret']);
+});
+
+test('un indice de l’équipe dit de qui il vient', () => {
+    assert.deepEqual(['Léa', 'Bruno', '', undefined].map((joueur) => titreDeLIndice({ joueur }, 'Léa')), ['Ton indice', 'Indice de Bruno', 'Indice', 'Indice']);
+    assert.equal(titreDeLIndice({ joueur: '' }, ''), 'Indice', 'joueur inconnu : pas le mien');
 });
 
 test('crans légers : seuls les coéquipiers les plus proches en détail, sans clignoter ; tous dans les crans plus beaux', () => {

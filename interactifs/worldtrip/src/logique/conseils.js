@@ -1,6 +1,6 @@
 /*
- * Conseils en situation (#531, #582) : trois bulles, la première fois seulement (premier personnage à portée, première
- * mission, premier objet ramassé), réglées dans l'admin (`tutoriel.bulles`, src/logique/tutoriel.js). Sans DOM (testé par
+ * Conseils en situation (#531, #582) : des bulles, la première fois seulement (boussole (#766), premier personnage à portée, première
+ * mission, premier objet ramassé, premier monument), réglées dans l'admin (`tutoriel.bulles`, src/logique/tutoriel.js). Sans DOM (testé par
  * `npm test`) : quelle bulle montrer, jusqu'à quand, et où la poser. Affichage : src/ecrans/conseil.js.
  *
  * Une bulle ne bloque rien. Elle part avec « Compris », quand le geste est fait, ou après DUREE_CONSEIL à l'écran : elle

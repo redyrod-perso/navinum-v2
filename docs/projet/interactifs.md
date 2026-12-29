@@ -1430,7 +1430,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   joueur se reconnecte ou continue sans joueur (`sessionPerdue()`, `continuerSansJoueur()`).
 - **Trajet en véhicule et sons (0.87.0, #676)** : une barre fine du départ à l'arrivée (elle remplace « Continuer » et son rappel) ;
   « Passer » finit le trajet en accéléré en 2,5 s, pour toute l'équipe à la fois (`passe` dans l'état partagé `ferry`) ; bouton « Sons du
-  jeu » dans l'écran, distinct de « Couper les voix ». Mouvements réduits : arrivée directe.
+  jeu » dans l'écran. Mouvements réduits : arrivée directe.
 
 - **Partie 1/2** : scène du marché et personnage en `.glb` construits par des scripts Blender
   (`outils/blender/`), caméra à la 3e personne qui ne passe jamais derrière un mur, commandes clavier, souris et
@@ -1530,7 +1530,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   chacun envoie son `mission.terminee` (XP pour chacun, avec les indices de l'équipe comptés une fois, #530) sans quitter la partie, le leader attend le
   sien avant la mission suivante. **Destination suivante** : « Je suis prêt » (`prets` dans l'état partagé, « 2/3
   prêts »), départ quand tous les présents sont prêts, forcé par le leader 30 s après le premier « prêt » ; pas de
-  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Couper les voix », « Écouter »), cachés
+  départ en pleine mission. **Vocaux** : `api.voix.pour(partie)` (« Parler », « Écouter »), cachés
   sans voix (seul, mode borne, désactivée par le musée). Reprise en pleine mission par l'état de la partie ; la mémoire
   ne garde pas la mission d'équipe. Tests : `tests/missions-equipe.test.js` et `JeuWorldTripVoyageAPlusieursTest`
   (Léa et Tom, vrai manifeste). Détails : `interactifs/worldtrip/README.md`.
@@ -1541,7 +1541,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   solution ; à plusieurs, chacun le sien (#691). Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
 - **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
   la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
-  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Cible dans
+  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver
+  (rempli partout depuis #767). Cible dans
   le dos : flèche de la ligne « À faire » (#690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions : sa tête et sa bulle en haut des panneaux
@@ -1707,7 +1708,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
 - **Jouabilité, zoom (#517)** : recul de 2 à 30 m, la caméra montant vers une vue d'ensemble au-delà de 8 m ; recul
   lissé à l'affichage (aucun lissage en mouvements réduits) ; pincement au pavé tactile (`wheel` + `ctrlKey`), molette
-  plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px) et touches + et −.
+  plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px, à la souris seulement depuis #765) et touches + et −.
   Aides à jour. Tests : `tests/commandes.test.js`, `tests/camera.test.js`. Manifeste 0.27.0. **Socle : rien.**
 - **Murs et caméra (#518)** : la caméra teste la forme exacte des obstacles (prismes des bâtiments, cylindres,
   boîtes) sur cinq rayons, au lieu de la boîte englobante qu'elle ignorait quand le point visé y était (on voyait
@@ -1886,13 +1887,30 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 24 000 octets (#700) : il reste de la place aux écrans vus. Captures et
   portraits livrés avec le jeu (`outils/portraits/`). Tests : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste 0.60.0.
   **Socle : rien.**
-- **Conseils dans le jeu (#582)** : trois bulles, la première fois seulement (premier habitant à portée, première mission, premier objet),
+- **Conseils dans le jeu (#582)** : des bulles, la première fois seulement (boussole, premier habitant à portée, première mission, premier objet, premier monument),
   réglées dans l'onglet « Tutoriel » (`tutoriel.bulles`, un texte par appareil). Jamais bloquantes ; « Plus de conseils » les coupe. Menu,
   Aide : « Revoir le tutoriel » (`api.dejaVu.effacer()`) et « Conseils dans le jeu ». Placement pur et testé
   (`src/logique/conseils.js`). Tests : `tests/conseils.test.js`. Manifeste 0.61.0. **Socle : rien.**
 - **Indice de l'équipe repliable (#592)** : à plusieurs, la ligne « Un indice pour l'équipe : −5 XP chacun » se replie par une croix en
   un bouton « Aide », chez ce joueur seulement ; un nouvel indice d'un coéquipier la déplie une fois. Croix « Fermer » commune à
   tous les panneaux du jeu, sauf le tutoriel (« Passer »). Tests : `tests/aide-equipe.test.js`. Manifeste 0.62.0. **Socle : rien.**
+  Depuis #765, seulement dans une ville sans compagnon.
+- **Sur un vrai téléphone (#765)** : écran de jeu fixe, comme l'en-tête (sur iPhone, une page restée défilée cachait le haut du HUD) ; plus de boutons
+  + et − au doigt, « Distance de la caméra » dans le menu pour qui ne pince pas ; avec un compagnon, plus de ligne d'indice ni de bouton
+  « Aide » : l'indice d'un coéquipier arrive par une carte, avec son coût, et reste dans la bulle de Lou. Tests :
+  `tests/telephone.test.js`. Manifeste 0.128.1. **Socle : rien.**
+- **Boussole du bloc « À faire » (#766)** : grand cadran dont l'aiguille montre la cible, action, lieu et distance en grand. Le bloc s'ouvre à chaque
+  nouvel objectif, se replie dès que le joueur marche (`src/logique/repli.js`), un toucher le rouvre ; bulle « Suis la flèche ! » la première fois
+  (`tutoriel.bulles.boussole`). Joueurs à leur couleur (`--nv-joueur-N`) sur les cartes, le mien compris ; une seule bordure de 3 px
+  (`--wt-bordure`). Tests : `tests/repli.test.js`. Manifeste 0.129.0. **Socle : rien.**
+- **D'une mission à l'autre (#769)** : écran « Mission réussie ! » commun (équipe, XP, médailles, phrase de Lou, prochaine mission), carte de la mission
+  proposée (« Lancer pour l'équipe », « Plus tard » chez le leader ; les autres voient qui ils attendent), bandeau « Nouvelle mission » chez tous. Joueur
+  occupé ou page en veille : dans l'ordre, une fois l'écran libre. Mission `sobre` : sans fête. Ce que fait un coéquipier est une notification à
+  sa couleur, qu'un toucher ferme. Bouton « Couper les voix » supprimé. Tests : `tests/annonces.test.js`. Manifeste 0.130.0. **Socle : rien.**
+- **Se répartir la recherche (#767)** : à plusieurs, Lou propose une fois par mission de se partager le travail (un cherche l'objet, un autre va voir les
+  monuments). Dans toutes les villes et à tous les niveaux, une étape de recherche a `aChercher` et `ouChercher` (la flèche y mène), et son premier
+  indice dit où aller. Jeu de données à recharger ; README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`,
+  `JeuWorldTripMissionsTest`. Manifeste 0.131.0. **Socle : rien.**
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**

@@ -2828,6 +2828,12 @@ disparaît quand son objectif change (#708) ; tester « déjà fait » sur chaqu
 l'équipe va dans l'état partagé (`partie.etatPartage`), rattaché à l'épreuve et à l'étape en cours pour qu'une vieille information ne compte
 plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.voix` donne `parle` et `micro` dans `onEtat()`.
 
+**Une recherche d'équipe** (WorldTrip, #767) : dire dès le départ que chacun peut partir de son côté et que ce que l'un trouve compte pour tous, sinon tout le monde cherche au même endroit. Un indice qui coûte des points dit d'abord **où aller**.
+
+**D'une épreuve d'équipe à la suivante** (WorldTrip, #769) : une ligne qui change ne se voit pas. Dire à chacun que c'est gagné, ce qui vient et qui décide.
+Garder ces annonces dans une file, montrée une fois l'écran libre ; au retour d'une veille, l'état peut déjà porter l'épreuve suivante : comparer les
+rangs pour ne pas manquer la fin de la précédente. Tester avec `Page.setWebLifecycleState` (Chrome), page gelée pendant que l'autre joueur avance.
+
 **Un humain = une entrée de `personnages`** dans `humains.json` :
 
 | Clé | Rôle | Valeurs actuelles |
@@ -3058,6 +3064,8 @@ hauteur manque le plus.
   partie qui défile (Archives oubliées, #622).
 - **La page ne défile jamais pendant une partie** :
   - hauteur en `100dvh` (et non `100vh`, faussé par la barre d'adresse des téléphones) ;
+  - écran de jeu en `position: fixed`, comme l'en-tête commun, et `window.scrollTo(0, 0)` à l'entrée : Safari (iPhone) peut garder le défilement de
+    l'écran d'avant, et le haut du jeu passe alors sous l'en-tête (WorldTrip, #765) ;
   - le plateau se dimensionne sur la place restante.
 - **Masquer les blocs secondaires sur petit écran**, pour ne garder que l'essentiel : règles détaillées, rappel des
   commandes clavier, record, libellés longs. Pas de texte réduit à l'illisible : on enlève plutôt qu'on rapetisse.

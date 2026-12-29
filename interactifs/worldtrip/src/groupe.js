@@ -14,8 +14,8 @@ import { couleurTheme } from './affichage/theme.js';
 import { api, app, erreurs } from './etat.js';
 import {
     AIDE_DEPLIEE, RienAEcrire, TYPE_POSITION, VOYAGE, avecAvatar, avecFinis, avecProposition, avecTenue, avecVie, consignesDeLEquipe, creerSuivi,
-    departSiTousPrets, encoderPosition, estVoyage, finisDe, finisIci, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
-    missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, sansProposition, suivreAide, suivreStatuts, texteEvenement,
+    departSiTousPrets, encoderPosition, estVoyage, finManquee, finisDe, finisIci, lirePosition, lireVoyageCommun, marquerPret, membresDeLEquipe, memeLieu,
+    missionDuGroupe, missionLancee, missionsDeLEquipe, nomsPresents, partirEnsemble, propositionALEquipe, sansProposition, suivreAide, suivreStatuts, texteEvenement, titreDeLIndice,
 } from './logique/equipe.js';
 import { REPETER_LECTURE, TYPE_LECTURE, encoderLecture, lireLecture, texteLecture } from './logique/lecture.js';
 import { embarquerCommun, lireFerryCommun, partirCommun, passerCommun } from './logique/ferry.js';
@@ -33,6 +33,8 @@ const VERIFIER_VIE = 60 * 1000;
 
 const groupe = {
     actif: false,
+    /** Entré, mission en cours comprise : une mission de plus est nouvelle (#769). */
+    entre: false,
     partie: null,
     entree: null,
     retirerEntree: null,
@@ -73,7 +75,7 @@ const groupe = {
     rebours: null,
     /**
      * Branchements du jeu (main.js) : { destination(), voyage(), limites(), avatar(), tenue() (promesse, #653), apparence(reglages), seul(),
-     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), finis(id) (mes niveaux finis, et avec la mission `id`, #697), verrous() (les niveaux finis de l'équipe, ou ses présents, ont changé), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), propositionRetiree(id) (lancée, refusée ou remplacée, #712), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), nouvelle({ type, joueur }) (un coéquipier a fait avancer la mission, #691), compagnon() (son nom, ou null), consignes(lignes), voix(etat),
+     * niveau() (niveau de la partie reçu ou changé, #574), niveaux() (identifiants connus), finis(id) (mes niveaux finis, et avec la mission `id`, #697), verrous() (les niveaux finis de l'équipe, ou ses présents, ont changé), suivreNiveau() (le leader a fait passer l'équipe à un autre niveau, #684), entrer(rang), suivre(rang), equipe(), offres() (missions à confier, #503), proposition(p) (propositionALEquipe() et ses actions, ou null, #769), propositionRetiree(id, remplacee) (lancée, refusée ou remplacée, #712), fin(message), missionFermee() (mission solo dont la partie n'existe plus, #609), mission(m), missionFinie(m), nouvelleMission(mission) (#769), nouvelle({ type, joueur }) (un coéquipier a fait avancer la mission, #691), compagnon() (son nom, ou null), consignes(lignes), voix(etat),
      * message(titre, texte), lecture() (un coéquipier lit, a fini ou est entré, #581) }.
      */
     jeu: null,
@@ -136,6 +138,12 @@ export function suivrePhoto(fn) {
     groupe.suiviPhoto = fn;
     return () => { if (groupe.suiviPhoto === fn) groupe.suiviPhoto = null; };
 }
+
+/** Le joueur `nom` de l'équipe (membres()), ou null. */
+export const joueurDeLEquipe = (nom) => membres().find((m) => m.nom === nom) ?? null;
+
+/** Joueurs présents de l'équipe. */
+export const presentsDeLEquipe = () => membres().filter((m) => m.statut !== 'parti');
 
 /** Suis-je le leader de la partie de voyage ? */
 export const suisLeader = () => groupe.actif && Boolean(membres().find((m) => m.moi)?.leader);
@@ -307,9 +315,13 @@ function suivreMission(etat) {
     const m = missionDuGroupe(groupe.jeu.voyage(), etat);
     const avant = groupe.mission;
     groupe.mission = m;
+    // Finie pendant une veille, la suivante déjà lancée (#769) : comptée et fêtée d'abord
+    const manquee = finManquee(avant, m, groupe.finies);
+    if (manquee) finir(manquee);
     if (m && !m.fini) groupe.suivies.add(m.rang);
     if (m && avant?.rang !== m.rang && !m.fini) {
-        annoncer(`Mission de l’équipe : ${m.mission.titre}. Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
+        if (groupe.entre) groupe.jeu.nouvelleMission(m.mission);
+        annoncer(`${groupe.entre ? 'Nouvelle mission pour l’équipe' : 'Mission de l’équipe'} : ${m.mission.titre}. Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
     } else if (m && avant?.rang === m.rang && m.etape > avant.etape && !m.fini) {
         // Étape réglée par un coéquipier (ou par moi) : la suivante pour toute l'équipe
         const par = m.resolus.get(m.etape - 1)?.joueur;
@@ -319,24 +331,30 @@ function suivreMission(etat) {
     } else if (m && avant?.rang === m.rang && m.etape === avant.etape && !m.fini) {
         // Indice révélé à l'équipe (#530) : annoncé à chacun, avec qui l'a demandé
         const nouveaux = m.indicesPar.slice(avant.indicesPar?.length ?? 0);
-        if (nouveaux.length) annoncer(nouveaux.map((i) => `${i.joueur && i.joueur !== etat.moi ? `Indice de ${i.joueur}` : 'Indice'} : ${i.texte}`).join(' '));
+        if (nouveaux.length) annoncer(nouveaux.map((i) => `${titreDeLIndice(i, etat.moi)}, −5 XP chacun : ${i.texte}`).join(' '));
+        for (const i of nouveaux) if (i.joueur !== etat.moi) groupe.jeu.indiceRecu({ titre: titreDeLIndice(i, etat.moi), texte: i.texte, joueur: joueurDeLEquipe(i.joueur) });
     }
     // Fin d'abord : un panneau d'étape ouvert y lit la dernière étape réglée
-    if (m?.fini && !groupe.finies.has(m.rang)) {
-        groupe.finies.add(m.rang);
-        groupe.envoiFin = Promise.resolve(groupe.jeu.missionFinie(m)).catch(() => null);
-        annoncerFinis(m.mission.id);
-    }
+    if (m?.fini && !groupe.finies.has(m.rang)) finir(m);
     groupe.jeu.mission(m && !m.fini ? m : null);
 }
 
-/** Consignes d'équipe du HUD (mission proposée, « 2/3 prêts »), avec leurs boutons. */
+/** Fin de la mission `m`, traitée une fois par épreuve. */
+function finir(m) {
+    groupe.finies.add(m.rang);
+    groupe.envoiFin = Promise.resolve(groupe.jeu.missionFinie(m)).catch(() => null);
+    annoncerFinis(m.mission.id);
+}
+
+/** Mission proposée, et consignes d'équipe du HUD (« 2/3 prêts », indice), avec leurs boutons. */
 function majConsignes() {
     if (!groupe.actif) return;
     const titre = (id) => missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === id)?.titre ?? null;
     const m = groupe.mission;
     const sansIndice = Boolean(m) && groupe.sansIndice === `${m.rang}:${m.etape}`;
-    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), titre, sansIndice, compagnon: groupe.jeu.compagnon() });
+    const lignes = consignesDeLEquipe({ commun: groupe.commun, membres: membres(), mission: m, maintenant: horloge(), sansIndice, compagnon: groupe.jeu.compagnon() !== null });
+    const proposee = propositionALEquipe({ commun: groupe.commun, membres: membres(), mission: m, titre });
+    groupe.jeu.proposition(proposee && { ...proposee, actions: { lancer: lancerProposition, refuser: () => ecrireCommun(sansProposition) } });
     groupe.aide = suivreAide(groupe.aide, m, membres().find((j) => j.moi)?.nom);
     groupe.jeu.consignes(lignes.map((l) => ({
         texte: l.texte,
@@ -358,8 +376,6 @@ const horloge = () => (typeof api.horloge?.maintenant === 'function' ? api.horlo
 
 /** Boutons des consignes d'équipe : texte et action. */
 const BOUTONS = {
-    lancer: { texte: 'Lancer', action: () => lancerProposition() },
-    refuser: { texte: 'Pas maintenant', action: () => ecrireCommun(sansProposition) },
     pret: { texte: 'Je suis prêt', action: () => etrePret() },
     forcer: { texte: 'Partir maintenant', action: () => partirEnGroupe() },
     indice: { texte: 'Indice · −5 XP', action: () => indiceDeLEquipe() },
@@ -397,12 +413,12 @@ export async function indiceDeLEquipe(demande = null) {
     return r;
 }
 
-/** Indices de l'étape en cours de la mission de l'équipe : { cle, vus, reste (null : inconnu) }, ou null sans mission. */
+/** Indices de l'étape en cours de la mission de l'équipe : { cle, vus, textes (« Indice de Léa : … »), reste (null : inconnu) }, ou null sans mission. */
 export function indicesDeLEquipe() {
     const m = missionDeLEquipe();
     if (!m) return null;
     const cle = `${m.rang}:${m.etape}`;
-    return { cle, vus: m.indicesPar.length, reste: groupe.sansIndice === cle || m.plusDIndice ? 0 : m.indicesPar.at(-1)?.reste ?? null };
+    return { cle, vus: m.indicesPar.length, textes: m.indicesPar.map((i) => `${titreDeLIndice(i, monNom())} : ${i.texte}`), reste: groupe.sansIndice === cle || m.plusDIndice ? 0 : m.indicesPar.at(-1)?.reste ?? null };
 }
 
 /** Ce que l'équipe a trouvé pour l'étape en cours (#691), RIEN_TROUVE sans mission ; null hors groupe. */
@@ -540,6 +556,7 @@ async function entrerEnGroupe() {
     groupe.jeu.entrer(groupe.commun.destination);
     // Reprise en pleine mission : l'étape, les indices et les explications communs reviennent avec l'état
     suivreMission(groupe.partie.etat());
+    groupe.entre = true;
     majConsignes();
 }
 
@@ -561,13 +578,13 @@ function surCommun(brut) {
         groupe.jeu.niveau();
         groupe.jeu.verrous();
     }
-    // La proposition d'un autre joueur : annoncée (le leader la lance depuis le HUD)
+    // La proposition d'un autre joueur : annoncée (le leader la lance depuis sa carte)
     const p = groupe.commun.proposition;
     if (p && p.mission !== avant.proposition?.mission && p.par !== groupe.partie.etat().moi) {
         const titre = missionsDuVoyage(groupe.jeu.voyage()).find((m) => m.id === p.mission)?.titre;
-        if (titre) annoncer(`${p.par} propose la mission « ${titre} ».`);
+        if (titre) annoncer(`${p.par} propose la mission « ${titre} ».${suisLeader() ? ' Boutons Lancer pour l’équipe et Plus tard.' : ''}`);
     }
-    if (avant.proposition && p?.mission !== avant.proposition.mission) groupe.jeu.propositionRetiree(avant.proposition.mission);
+    if (avant.proposition && p?.mission !== avant.proposition.mission) groupe.jeu.propositionRetiree(avant.proposition.mission, Boolean(p));
     const trouve = trouvaillesDeLEquipe();
     const nouvelle = nouvelleTrouvaille(trouveAvant, trouve, groupe.partie.etat().moi);
     if (nouvelle) groupe.jeu.nouvelle(nouvelle);
@@ -714,21 +731,19 @@ function voixDuGroupe() {
     if (!groupe.voix && groupe.actif && typeof api.voix?.pour === 'function') {
         groupe.voix = api.voix.pour(groupe.partie);
         groupe.voix.onEtat((v) => groupe.jeu.voix(v));
-        groupe.voix.onMessageVocal((m) => { if (!m.moi && groupe.voix.etat().sonCoupe) annoncer(`Message vocal de ${m.joueur} (son coupé).`); });
         groupe.voix.onErreur((info) => groupe.jeu.avertir(info?.message ?? 'Message vocal non envoyé.'));
     }
     return groupe.voix;
 }
 
 /**
- * Branche les boutons vocaux de l'écran (à chaque destination) : `parler` (maintenu), `son` (couper / remettre),
+ * Branche les boutons vocaux de l'écran (à chaque destination) : `parler` (maintenu),
  * `ecouter` (lecture bloquée par le navigateur). Rend la fonction qui les débranche.
  */
-export function brancherVoix({ parler, son, ecouter }) {
+export function brancherVoix({ parler, ecouter }) {
     const voix = voixDuGroupe();
     if (!voix) return () => {};
     const debrancher = voix.brancher(parler);
-    son.onclick = () => voix.couperSon(!voix.etat().sonCoupe);
     ecouter.onclick = () => voix.ecouter();
     groupe.jeu.voix(voix.etat());
     return debrancher;
@@ -752,6 +767,7 @@ export async function quitterGroupe() {
 /** La partie de voyage s'arrête (terminée, abandonnée, exclu) : le joueur continue seul. */
 function finirGroupe(message) {
     groupe.actif = false;
+    groupe.entre = false;
     clearInterval(groupe.minuteur);
     clearTimeout(groupe.rebours);
     direMaLecture(null);
@@ -769,6 +785,7 @@ function finirGroupe(message) {
     groupe.mission = null;
     groupe.jeu.mission(null);
     groupe.jeu.consignes([]);
+    groupe.jeu.proposition(null);
     groupe.aide = AIDE_DEPLIEE;
     groupe.positions?.oublier();
     groupe.autres.clear();

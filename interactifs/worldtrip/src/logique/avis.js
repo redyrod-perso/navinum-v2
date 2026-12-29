@@ -12,7 +12,7 @@ export const ATTENTE_BREVE = 4000;
 /** Temps compté au plus entre deux images : onglet caché, le jeu ne dessine plus. */
 const IMAGE_MAX = 1000;
 
-/** Suivi des avis : { titre, detail?, ouvrir?, bref? }. `bref` : abandonné s'il n'a pas pu se montrer à temps. */
+/** Suivi des avis : { titre, detail?, ouvrir?, bref?, joueur? }. `bref` : abandonné s'il n'a pas pu se montrer à temps ; `joueur` : ce qu'a fait ce coéquipier. */
 export function suiviAvis({ duree = DUREE_AVIS } = {}) {
     let file = [];
     let image = null;
@@ -24,10 +24,12 @@ export function suiviAvis({ duree = DUREE_AVIS } = {}) {
         retirer(avis) {
             file = file.filter((a) => a.avis !== avis);
         },
-        /** Autre ville : plus rien à dire de celle d'avant. */
+        /** Autre ville : plus rien à dire de celle d'avant. Rend ce qui attendait. */
         vider() {
-            file = [];
+            return file.splice(0).map((a) => a.avis);
         },
+        /** Le prochain à montrer, ou celui qui l'est ; null : aucun. */
+        get premier() { return file[0]?.avis ?? null; },
         /** Un avis est montré, ou attend son tour. */
         get attend() { return file.length > 0; },
         /** À chaque image ; `libre` : ni panneau, ni bulle. Rend l'avis à montrer, ou null. */

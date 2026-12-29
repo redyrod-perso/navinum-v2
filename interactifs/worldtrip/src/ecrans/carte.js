@@ -52,7 +52,8 @@ function repereLieu(l, k) {
 
 /**
  * Dessin du plan : { svg, poser(etat, cadre, largeur) } ; `etat` = { joueur: { x, z, angle }, lieux (lieuxDeLaCarte()
- * avec `decouvert`), but ({ x, z } ou null), fermes: [{ nom, polygone }], coequipiers (pastillesCoequipiers()) } ;
+ * avec `decouvert`), but ({ x, z } ou null), fermes: [{ nom, polygone }], coequipiers (pastillesCoequipiers()),
+ * moi: { couleur, initiale } à plusieurs, sinon null } ;
  * `noms` : les noms des lieux sont écrits (carte agrandie : ceux qui ne se chevauchent pas, nomsLisibles()) ; `ligne` : trait de la
  * ligne (traitDeLigne(), #556), sous les repères ; `rond` :
  * mini-carte ronde, les coéquipiers hors du cadre sont ramenés sur le cercle ; `largeur` : celle du plan à l'écran (px), donnée par l'appelant
@@ -68,6 +69,20 @@ function dessinCarte(carte, url, { noms = false, rond = false, ligne = [] } = {}
     const coequipiers = svg('g');
     const but = svg('circle', { class: 'wt-carte__but', r: 1 });
     const fleche = svg('path', { class: 'wt-carte__joueur', d: 'M 0 -1 L 0.75 0.85 L 0 0.45 L -0.75 0.85 Z' });
+    // À plusieurs (#766) : ma pastille, comme celles des coéquipiers, avec un bec du côté où je regarde
+    const rayon = noms ? 17 : 12;
+    const police = noms ? 16 : 13;
+    const bec = svg('path', { d: `M -6 ${-rayon} L 0 ${-rayon - 9} L 6 ${-rayon} Z` });
+    const moi = svg('g', { class: 'wt-carte__coequipier wt-carte__coequipier--moi' }, bec);
+    const contenuPastille = (initiale, nom) => [
+        svg('circle', { r: rayon }),
+        svg('text', { y: police * 0.36, 'font-size': police, 'text-anchor': 'middle', class: 'wt-carte__initiale' }, initiale),
+        // Largeur estimée (0,65 em par lettre) : fond clair, lisible par-dessus le nom d'un lieu
+        ...(noms ? [
+            svg('rect', { class: 'wt-carte__fond-nom', x: -(nom.length * 9.1 + 10) / 2, y: rayon + 3, width: nom.length * 9.1 + 10, height: 19, rx: 5 }),
+            svg('text', { y: rayon + 17, 'font-size': 14, 'text-anchor': 'middle', class: 'wt-carte__nom-joueur' }, nom),
+        ] : []),
+    ];
     const racine = svg('svg', { class: 'wt-carte__plan', 'aria-hidden': 'true', focusable: 'false', preserveAspectRatio: 'xMidYMid meet' },
         svg('defs', {}, motif),
         svg('rect', { class: 'wt-carte__fond', x: carte.minX - 5000, y: carte.minZ - 5000, width: carte.largeur + 10000, height: carte.hauteur + 10000 }),
@@ -75,7 +90,7 @@ function dessinCarte(carte, url, { noms = false, rond = false, ligne = [] } = {}
         ...(ligne.length > 1 ? ['bord', 'trait'].map((c) => svg('polyline', {
             class: `wt-carte__ligne wt-carte__ligne--${c}`, points: ligne.map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(' '),
         })) : []),
-        fermes, lieux, but, coequipiers, fleche);
+        fermes, lieux, but, coequipiers, fleche, moi);
     const cles = {};
     let etiquettes = [];
     return {
@@ -86,6 +101,18 @@ function dessinCarte(carte, url, { noms = false, rond = false, ligne = [] } = {}
             racine.setAttribute('viewBox', `${c.x.toFixed(1)} ${c.z.toFixed(1)} ${c.largeur.toFixed(1)} ${c.hauteur.toFixed(1)}`);
             const { joueur } = etat;
             fleche.setAttribute('transform', `translate(${joueur.x.toFixed(1)} ${joueur.z.toFixed(1)}) rotate(${rotationSurCarte(joueur.angle).toFixed(0)}) scale(${(9 * k).toFixed(2)})`);
+            fleche.style.display = etat.moi ? 'none' : '';
+            moi.style.display = etat.moi ? '' : 'none';
+            if (etat.moi) {
+                moi.setAttribute('transform', `translate(${joueur.x.toFixed(1)} ${joueur.z.toFixed(1)}) scale(${k.toFixed(3)})`);
+                bec.setAttribute('transform', `rotate(${rotationSurCarte(joueur.angle).toFixed(0)})`);
+                const cleMoi = `${etat.moi.couleur}|${etat.moi.initiale}`;
+                if (cleMoi !== cles.moi) {
+                    cles.moi = cleMoi;
+                    moi.setAttribute('style', `--wt-couleur: var(--nv-joueur-${etat.moi.couleur})`);
+                    moi.replaceChildren(bec, ...contenuPastille(etat.moi.initiale, 'Toi'));
+                }
+            }
             but.style.display = etat.but ? '' : 'none';
             if (etat.but) {
                 but.setAttribute('cx', etat.but.x);
@@ -113,15 +140,14 @@ function dessinCarte(carte, url, { noms = false, rond = false, ligne = [] } = {}
             if (cleEquipe !== cles.equipe) {
                 cles.equipe = cleEquipe;
                 coequipiers.replaceChildren(...pastilles.map((p) => {
-                    const { x, z, dehors } = pastilleDansCadre(c, p, 10 * k, { rond });
+                    const { x, z, dehors } = pastilleDansCadre(c, p, (rayon + 1) * k, { rond });
                     return svg('g', {
                         class: `wt-carte__coequipier${dehors ? ' wt-carte__coequipier--loin' : ''}`,
                         style: `--wt-couleur: var(--nv-joueur-${p.couleur})`,
                         transform: `translate(${x.toFixed(1)} ${z.toFixed(1)}) scale(${k.toFixed(3)})`,
                     },
                     svg('title', {}, p.nom),
-                    svg('circle', { r: 9 }),
-                    svg('text', { y: 4, 'font-size': 11, 'text-anchor': 'middle' }, p.initiale));
+                    ...contenuPastille(p.initiale, p.nom));
                 }));
             }
             const cleFermes = `${kArrondi}|${etat.fermes.map((f) => f.nom).join(',')}`;
@@ -202,7 +228,7 @@ export function miniCarte(carte, url, actions, ligne = []) {
             const { joueur } = etat;
             if (!taille.largeur) return; // pas encore affichée
             // Rien à redessiner si le joueur n'a ni bougé ni tourné, et que rien d'autre n'a changé
-            const cle = `${joueur.x.toFixed(1)}|${joueur.z.toFixed(1)}|${joueur.angle.toFixed(2)}|${etat.lieux.filter((l) => l.decouvert).length}|${(etat.coequipiers ?? []).map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(';')}|${etat.but?.x},${etat.but?.z}|${etat.fermes.length}|${taille.largeur}x${taille.hauteur}`;
+            const cle = `${joueur.x.toFixed(1)}|${joueur.z.toFixed(1)}|${joueur.angle.toFixed(2)}|${etat.lieux.filter((l) => l.decouvert).length}|${(etat.coequipiers ?? []).map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(';')}|${etat.but?.x},${etat.but?.z}|${etat.moi?.couleur}|${etat.fermes.length}|${taille.largeur}x${taille.hauteur}`;
             if (cle === derniere) return;
             derniere = cle;
             dessin.poser(etat, cadreDe(carte, joueur, VUE_MINI, taille.hauteur / taille.largeur), taille.largeur);

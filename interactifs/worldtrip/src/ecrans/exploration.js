@@ -17,24 +17,26 @@ import { echelleRepere } from '../logique/proximite.js';
 import { decalageEtiquette, descenteEtiquette, placeLibre, texteRepere } from '../logique/vue.js';
 import { dureeCss, gainsDuScore } from '../logique/score.js';
 import { ligneAFaire } from './a-faire.js';
+import { bandeauMission, carteProposition } from './annonces.js';
 import { carteAvis } from './avis.js';
 import { bulleLou } from './bulle-lou.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
 import { blocConsignes } from './consignes.js';
 import { bulleDirection } from './direction.js';
+import { pastilleJoueur } from './pastille.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
- * accessible du canvas). `actions` : { carnet(), menu(), interagir(), lou({ clavier }) (bouton de Lou, #709), carte(), zoomer(sens) (boutons + / −, #517), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
+ * accessible du canvas). `actions` : { carnet(), menu(), interagir(), lou({ clavier }) (bouton de Lou, #709), carte(), zoomer(sens) (boutons + / −, #517, absents sur un écran tactile), compris(moment), couper(moment) (bulle de conseil, #582), sons() (couper ou remettre les sons, #676),
  * objectif() et avis(avis) (ligne d'objectif et carte d'avis touchées, #685) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
- * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), equipe(membres), consignes(lignes), parole(etat), noms(liste), bulle, lou, ferme(texte),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), aFaireOuvert, marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
@@ -91,11 +93,12 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     let minuterieTitre = null;
     // Zoom de la caméra (#517) : pour qui ne pince pas ; boutons discrets à droite, à mi-hauteur (hors du joystick,
     // des boutons du HUD et de la mini-carte). Pas de focus au clic : les raccourcis de la scène restent actifs.
+    // Écran tactile : on pince, ou « Distance de la caméra » dans le menu (#765).
     const boutonZoom = (texte, nom, sens, touche) => el('button', {
         type: 'button', class: 'nv-bouton wt-hud__bouton wt-zooms__bouton', 'aria-label': nom, title: nom, 'aria-keyshortcuts': touche,
         onpointerdown: (e) => e.preventDefault(), onclick: () => actions.zoomer?.(sens),
     }, texte);
-    const zooms = el('div', { class: 'wt-zooms', role: 'group', 'aria-label': 'Zoom de la caméra' },
+    const zooms = etatLocal.mobile ? null : el('div', { class: 'wt-zooms', role: 'group', 'aria-label': 'Zoom de la caméra' },
         boutonZoom('+', 'Rapprocher la caméra (+)', -1, '+'), boutonZoom('−', 'Éloigner la caméra (−)', 1, '-'));
     // Boutons du jeu : icône + libellé ; sur téléphone, l'icône seule (le libellé reste le nom accessible, styles.css)
     const bouton = (nom, texte, onclick, raccourci) => el('button', {
@@ -125,26 +128,26 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // statut lus par les lecteurs d'écran et dans l'infobulle. Cachée en jouant seul.
     const listeEquipe = el('ul', { class: 'wt-equipe__liste' });
     const equipe = el('section', { class: 'wt-equipe', 'aria-label': 'Équipe', hidden: true }, listeEquipe);
-    // Consignes d'équipe (#406, partie 2) : mission proposée (« Lancer » du leader), « 2/3 prêts » pour partir. Le compte
+    // Mission proposée à l'équipe et bandeau « Nouvelle mission » (#769)
+    const proposition = carteProposition({ quitter: () => zone.focus({ preventScroll: true }) });
+    const nouvelle = bandeauMission({ surFermer: () => actions.bandeauVu?.() });
+    // Consignes d'équipe (#406, partie 2) : « 2/3 prêts » pour partir, indice d'une ville sans compagnon. Le compte
     // à rebours change chaque seconde : pas de zone lue ici (les annonces du jeu en tiennent lieu)
     const consignesEquipe = blocConsignes({ quitter: () => zone.focus({ preventScroll: true }) });
     const consignes = consignesEquipe.noeud;
-    // Messages vocaux (#406, api.voix) : « Parler » se maintient ; couper le son des autres ; « Écouter » si le
+    // Messages vocaux (#406, api.voix) : « Parler » se maintient ; « Écouter » si le
     // navigateur a bloqué la lecture. Rangés avec les boutons du HUD (#528 : ils flottaient au milieu de l'écran),
-    // icône + libellé (icône seule sur téléphone ; bulle barrée quand les voix sont coupées, styles.css) ; « Léa parle… » avec les infos. Cachés quand la voix n'est pas
+    // icône + libellé (icône seule sur téléphone, styles.css) ; « Léa parle… » avec les infos. Cachés quand la voix n'est pas
     // disponible (seul, mode borne, désactivée)
-    const boutonVoix = (nom, texte, attributs = {}) => {
+    const boutonVoix = (nom, texte) => {
         const libelle = el('span', { class: 'wt-hud__libelle' }, texte);
-        const icones = nom === 'son' ? [icone('voix', 'wt-voix__icone-son'), icone('voixCoupee', 'wt-voix__icone-coupe')] : [icone(nom)];
-        const noeud = el('button', { type: 'button', class: `nv-bouton wt-hud__bouton wt-voix__${nom}`, hidden: true, title: texte, ...attributs }, ...icones, libelle);
+        const noeud = el('button', { type: 'button', class: `nv-bouton wt-hud__bouton wt-voix__${nom}`, hidden: true, title: texte }, icone(nom), libelle);
         return { noeud, libelle };
     };
     const vParler = boutonVoix('parler', 'Parler');
-    const vSon = boutonVoix('son', 'Couper les voix', { 'aria-pressed': 'false' });
     const vEcouter = boutonVoix('ecouter', 'Écouter');
     const voix = {
         parler: vParler.noeud,
-        son: vSon.noeud,
         ecouter: vEcouter.noeud,
         parle: el('p', { class: 'wt-voix__parle nv-petit', hidden: true }),
     };
@@ -173,20 +176,21 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     let noeudMini = mini?.noeud ?? null;
     // Ligne « À faire », carte d'avis et consignes d'équipe, sous la capsule
-    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, avis.noeud, consignes, voix.parle, ips);
+    const infos = el('div', { class: 'wt-hud__infos' }, bandeau, proposition.attente, avis.noeud, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
         boutonLou,
         boutonCarnet,
-        voix.ecouter, voix.parler, voix.son,
+        voix.ecouter, voix.parler,
         boutonSons,
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
-    const elementsPoses = () => [capsule, bandeau, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
+    const elementsPoses = () => [capsule, bandeau, proposition.noeud, proposition.attente, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
     const direction = bulleDirection({ ancre: boutonLou, obstacles: elementsPoses });
     const lou = bulleLou({ ancre: boutonLou, obstacles: elementsPoses, quitter: () => zone.focus({ preventScroll: true }) });
     const conseil = bulleConseil({
         cibles: {
+            boussole: { halos: [bandeau], ancre: bandeau, cotes: ['dessous'] },
             personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
@@ -197,6 +201,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     });
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
         conseil.noeud, // avant la scène : Maj + Tab y mène (Tab est un raccourci du jeu)
+        proposition.noeud,
         zone,
         // Éléments du HUD indépendants (#513), placés chacun par styles.css selon le format (grille .wt-hud)
         el('header', { class: 'wt-hud' },
@@ -215,6 +220,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         joystick,
         touches,
         progression,
+        nouvelle.noeud,
         direction.noeud,
         annonceScore,
         conseil.annonce,
@@ -360,39 +366,36 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         objectif: aFaire.montrer,
         distance: aFaire.distance,
         nouvelObjectif: aFaire.annoncer,
+        get aFaireOuvert() { return aFaire.ouvert; },
+        /** À chaque image, la position du joueur : le bloc « À faire » se replie quand il marche (#766). */
+        marcher: aFaire.marcher,
         /**
          * Liste de l'équipe : `membres` = [{ nom, initiale, couleur, moi, leader, statut, avatar }]
          * (src/logique/equipe.js) ; vide : cachée (voyage seul).
          */
         equipe(membres) {
             equipe.hidden = membres.length === 0;
-            const { avatar } = window.NavinumAPI ?? {};
             listeEquipe.replaceChildren(...membres.map((m) => {
-                const visage = m.avatar && avatar
-                    ? avatar.element(m.avatar, { taille: 28 })
-                    : el('span', { class: 'wt-equipe__initiale', 'aria-hidden': 'true' }, m.initiale);
                 return el('li', {
                     class: `wt-equipe__membre wt-equipe__membre--${m.statut}`,
-                    style: `--wt-couleur: var(--nv-joueur-${m.couleur})`,
                     title: `${m.moi ? `${m.nom} (toi)` : m.nom}${STATUTS[m.statut] ?? ''}`,
                 },
-                el('span', { class: 'wt-equipe__pastille' }, visage),
+                pastilleJoueur(m),
                 el('span', { class: 'wt-equipe__nom' }, m.moi ? `${m.nom} (toi)` : m.nom,
                     el('span', { class: 'wt-equipe__statut' }, STATUTS[m.statut] ?? '')));
             }));
         },
         /** Consignes d'équipe (src/ecrans/consignes.js) ; aucune ligne : cachées. */
         consignes: consignesEquipe.montrer,
-        /** Messages vocaux : état de `api.voix` ({ disponible, micro, parle, lectureBloquee, sonCoupe, restant }). */
+        /** Mission proposée à l'équipe, et bandeau « Nouvelle mission » (à chaque image) : src/ecrans/annonces.js ; null : cachés. */
+        proposition: proposition.montrer,
+        nouvelleMission: nouvelle.montrer,
+        /** Messages vocaux : état de `api.voix` ({ disponible, micro, parle, lectureBloquee, restant }). */
         parole(v) {
             const visible = Boolean(v.disponible || v.micro);
             voix.parler.hidden = !visible;
             vParler.libelle.textContent = v.micro ? `Parler · ${Math.ceil((v.restant ?? 0) / 1000)} s` : 'Parler';
-            voix.son.hidden = !visible && !v.sonCoupe;
-            voix.son.setAttribute('aria-pressed', String(Boolean(v.sonCoupe)));
-            vSon.libelle.textContent = v.sonCoupe ? 'Remettre les voix' : 'Couper les voix';
-            voix.son.title = vSon.libelle.textContent;
-            voix.ecouter.hidden = !v.lectureBloquee || v.sonCoupe;
+            voix.ecouter.hidden = !v.lectureBloquee;
             voix.parle.hidden = !v.parle;
             voix.parle.textContent = v.parle ? `${v.parle} parle…` : '';
         },

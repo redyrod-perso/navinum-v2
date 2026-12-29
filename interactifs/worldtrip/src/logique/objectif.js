@@ -80,6 +80,19 @@ export function aQui(nom) {
     return `à ${dansLaPhrase(nom)}`;
 }
 
+/** Nom devant lequel « de » et « que » s'élident. */
+const ELISION = /^[aeiouyhàâéèêëîïôœùû]/i;
+
+/** « Le mot » + de qui : « de Mathurin », « d’Adèle », « du passeur », « de l’officier de santé ». */
+export function deQui(nom) {
+    if (/^Le /.test(nom)) return `du ${nom.slice(3)}`;
+    if (/^Les /.test(nom)) return `des ${nom.slice(4)}`;
+    return ELISION.test(nom) ? `d’${nom}` : `de ${dansLaPhrase(nom)}`;
+}
+
+/** « Cherche ce » + qui le demande : « que Mathurin », « qu’Armand », « que le passeur », « que l’officier de santé ». */
+const queQui = (nom) => (ELISION.test(nom) ? `qu’${nom}` : `que ${dansLaPhrase(nom)}`);
+
 /** Endroit à montrer, en point d'intérêt jamais à portée d'action. */
 const endroit = (id, type, { x, z }, nom) => ({ id, type, x, z, hauteur: HAUTEUR_ENDROIT, donnees: { nom } });
 
@@ -96,7 +109,7 @@ function objectifDeLEtape(destination, mission, rang, marques) {
         const { lieu } = marques.recherche;
         return {
             ...commun, type: 'recherche', cle: `${commun.cle}|recherche`, quoi: etape.aChercher ?? null,
-            action: etape.aChercher ? `Trouve ${etape.aChercher}` : `Cherche ce que ${dansLaPhrase(chez.donnees.nom)} demande`,
+            action: etape.aChercher ? `Trouve ${etape.aChercher}` : `Cherche ce ${queQui(chez.donnees.nom)} demande`,
             cible: lieu ? endroit('recherche', 'recherche', lieu, 'cherche par ici') : null,
         };
     }
@@ -218,15 +231,25 @@ export function paroleDeLObjectif({ type, cible, quoi }) {
 }
 
 /**
- * Avancée d'un coéquipier (#691, { type: 'etape' | 'objet' | 'lieu', joueur }) à dire avant l'objectif `objectif` qui en vient : { situation
- * (src/logique/repliques.js), valeurs } ; situation null : rien à en dire.
+ * À plusieurs (#767), le compagnon propose de se répartir la recherche, une fois par mission : la première fois qu'il y a un objet à trouver.
+ * Rend { situation, valeurs } de src/logique/repliques.js, ou null. `presents` : joueurs présents ; `monuments` : il en reste à voir dans un
+ * quartier ouvert ; `propose` : identifiant de la mission où il l'a déjà proposé, ou null.
  */
-export function paroleDeLaNouvelle({ type, joueur }, { mission, rang }) {
-    if (type === 'etape') return { situation: 'nouvelleEtape', valeurs: { joueur } };
+export function paroleDuPartage({ type, mission, quoi }, { presents = 1, monuments = false, propose = null } = {}) {
+    if (type !== 'recherche' || presents < 2 || mission.id === propose) return null;
+    return { situation: monuments ? 'partageMonuments' : 'partageObjet', valeurs: quoi ? { quoi } : {} };
+}
+
+/**
+ * Avancée d'un coéquipier (#691, { type: 'etape' | 'objet' | 'lieu' }) pour l'étape de `objectif` : { quoi } (l'objet trouvé, le lieu vu ; '' pour
+ * une étape réussie), ou null : rien à en dire.
+ */
+export function apportDeLaNouvelle({ type }, { mission, rang }) {
+    if (type === 'etape') return { quoi: '' };
     const etape = mission?.etapes[rang];
-    if (type === 'lieu' && etape?.aVoir) return { situation: 'nouvelleLieu', valeurs: { joueur, quoi: dansLaPhrase(etape.aVoir.nom) } };
-    if (type === 'objet' && etape?.ouChercher) return { situation: 'nouvelleObjet', valeurs: { joueur, quoi: etape.aChercher ?? 'l’objet demandé' } };
-    return { situation: null };
+    if (type === 'lieu' && etape?.aVoir) return { quoi: dansLaPhrase(etape.aVoir.nom) };
+    if (type === 'objet' && etape?.ouChercher) return { quoi: etape.aChercher ?? 'l’objet demandé' };
+    return null;
 }
 
 /* ------------------------------------------------------------------------------------------------------------
@@ -281,7 +304,7 @@ export function dejaFaitPour(destination, mission, { ramasses = [], decouverts =
 }
 
 /** Une bulle de cette situation parle de l'objectif courant : elle disparaît avec lui. */
-export const parleDeLObjectif = (situation) => /^(objectif|guide)[A-Z]|^(detour|immobile|attente|rechercheSansLieu|arriveRecherche)$/.test(situation);
+export const parleDeLObjectif = (situation) => /^(objectif|guide|partage)[A-Z]|^(detour|immobile|attente|rechercheSansLieu|arriveRecherche)$/.test(situation);
 
 /** Ce dont parle une bulle d'objectif : la clé de l'objectif et le monument montré (la clé seule ne change pas de l'un à l'autre). */
 export const sujetDeLObjectif = (objectif) => (objectif ? `${objectif.cle}|${objectif.cible?.monument ?? ''}` : null);

@@ -2,7 +2,7 @@
  * Phrases du compagnon (#484) : 3 à 5 par situation, tirées au hasard sans répéter la dernière dite dans la même
  * situation. Remplacements : `{nom}` (nom du compagnon, configuration), `{lieu}` (titre de la destination), `{pnj}`
  * (nom du point d'intérêt montré : personnage, objet, sortie), `{quoi}` (l'objet à trouver) et `{cote}` (« à gauche »,
- * « devant nous »… : après « c’est »), `{joueur}` (coéquipier), `{a}` (« à Rosa », « au passeur ») et `{avoir}` (« tu as », « on a »). Génériques : aucune ne dépend d'une solution ni d'un
+ * « devant nous »… : après « c’est »), `{a}` (« à Rosa », « au passeur ») et `{avoir}` (« tu as », « on a »). Génériques : aucune ne dépend d'une solution ni d'un
  * jeu de données. Sans DOM (testé par `npm test`).
  */
 
@@ -34,6 +34,14 @@ export const REPLIQUES = {
         'Il nous faut {quoi}. Ouvrons l’œil !',
         'À nous de trouver {quoi} ! Regarde aussi dans ton carnet.',
         'Cherchons bien : il nous faut {quoi}.',
+    ],
+    /** À plusieurs, une fois par mission (#767) : se partager la recherche. Textes validés par le porteur, de 2 à 8 joueurs. Il reste des monuments : */
+    partageMonuments: [
+        'On se partage le travail ? Qui cherche {quoi} ? Qui va voir les monuments ?',
+    ],
+    /** Plus de monument à voir. */
+    partageObjet: [
+        'Partez chacun de votre côté : le premier qui trouve {quoi} aide toute l’équipe !',
     ],
     /** L'objet est peut-être le bon : le montrer au personnage. */
     objectifRapport: [
@@ -70,24 +78,6 @@ export const REPLIQUES = {
         'En route pour la suite du voyage, c’est {cote} !',
         'On a fini ici. Le départ, c’est {cote}.',
         'La suite du voyage nous attend : c’est {cote}.',
-    ],
-    /** À plusieurs (#691), dit juste avant l'objectif qui change : un coéquipier a trouvé l'objet demandé. */
-    nouvelleObjet: [
-        '{joueur} a trouvé {quoi} !',
-        'Bonne nouvelle : {joueur} a trouvé {quoi} !',
-        '{joueur} a mis la main sur {quoi} !',
-    ],
-    /** Un coéquipier a vu le lieu demandé. */
-    nouvelleLieu: [
-        'On peut continuer : {joueur} a vu {quoi} !',
-        'C’est fait : {joueur} a vu {quoi} !',
-        '{joueur} a vu {quoi} !',
-    ],
-    /** Un coéquipier a réussi l'étape. */
-    nouvelleEtape: [
-        '{joueur} a réussi l’étape !',
-        'Bravo à {joueur}, on avance !',
-        'Grâce à {joueur}, on passe à la suite !',
     ],
     /** Ce qui est déjà fait (#708), dit juste avant la suite : l'objet demandé est trouvé. */
     faitObjet: [
@@ -276,6 +266,12 @@ export const REPLIQUES = {
         'C’est fait : {avoir} vu {quoi}.',
         'Voilà, {avoir} vu {quoi}.',
     ],
+    partageMonumentsSobre: [
+        'Vous pouvez vous partager les recherches. Ce que l’un trouve compte pour tous.',
+    ],
+    partageObjetSobre: [
+        'Vous pouvez vous partager les recherches. Ce que l’un trouve compte pour tous.',
+    ],
     /** Plus d'indice pour l'étape en cours. */
     plusIndice: [
         'Je n’ai plus d’indice pour cette étape. Tu vas y arriver !',
@@ -290,11 +286,11 @@ export const REPLIQUES = {
     ],
 };
 
-const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', joueur: 'l’équipe', a: 'au personnage', avoir: 'on a', cote: 'par là' };
+const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', a: 'au personnage', avoir: 'on a', cote: 'par là' };
 
 /** Remplace les `{…}` de `phrase` (une valeur absente laisse un texte neutre) ; la première lettre reste une majuscule. */
 export function remplacer(phrase, valeurs = {}) {
-    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote|joueur|avoir|a)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
+    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote|avoir|a)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
     return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 

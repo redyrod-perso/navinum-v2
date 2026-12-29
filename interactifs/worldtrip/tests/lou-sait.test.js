@@ -164,7 +164,10 @@ test('une bulle qui parle de l’objectif disparaît avec lui ; les autres reste
 
 test('fausses pistes : les objets déjà au carnet au début de l’étape n’envoient jamais au personnage ; un objet ramassé pendant l’étape, si', () => {
     let vues = 0;
-    for (const config of configs) for (const niveau of NIVEAUX) {
+    // Le jeu de données dit toujours où chercher (#767) ; une exposition enregistrée avant, non
+    const sansEndroit = structuredClone(configs);
+    for (const m of sansEndroit.flatMap((c) => c.destinations).flatMap((d) => d.missions ?? [])) for (const e of m.etapes) if (e.type === 'collecte') delete e.ouChercher;
+    for (const config of [...configs, ...sansEndroit]) for (const niveau of NIVEAUX) {
         for (const d of lireVoyage(config, SCENES, { niveau })) for (const mission of d.missions ?? []) mission.etapes.forEach((etape, rang) => {
             if (etape.type !== 'collecte') return;
             const nom = `${d.scene.id}, ${mission.id}, étape ${rang + 1}`;

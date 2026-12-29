@@ -240,8 +240,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   (`verifier('2', { element })`) ; l'étape en cours est le score de la partie (une étape réussie = +1). Une réponse fausse
   est grisée (« déjà essayé ») et le PNJ réagit ; « Indice » demande le suivant (`partie.indice(etape)`, `Indice
   (2/3)` ensuite, « Plus d'indice » à la fin). Réussie, l'étape montre « Le savais-tu ? » (l'explication révélée) et
-  le bouton de la suite (#712 : « Question suivante », « J'y vais »…) ; la dernière, « Terminer la mission », puis le panneau **Mission réussie** (bilan « 2 étapes,
-  1 indice », conclusion du PNJ, explications) et « Continuer le voyage ». La partie est alors quittée.
+  le bouton de la suite (#712 : « Question suivante », « J'y vais »…) ; la dernière, « Terminer la mission », puis l'écran **Mission réussie** (#769, tout en bas ;
+  bilan « 2 étapes, 1 indice », conclusion du PNJ et explications repliés). La partie est alors quittée.
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
   s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
@@ -289,10 +289,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
   objet pris ailleurs, ou refusé, n'y ramène pas. Sans ce champ : pas de repère, et Lou dit que l'objet reste à trouver, jusqu'à ce
   que le joueur ramasse un objet pendant l'étape (0.116.0, `objetsAvantLEtape()` : ceux qu'il avait déjà ne comptent pas, sinon Lou l'enverrait au
-  personnage les mains vides ; elle lui dit de regarder aussi dans son carnet). Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
-  de préférence un emplacement voisin (le vendeur) plutôt que celui de l'objet. Laissé vide dans le jeu de données : l'amphore de
-  Rosa (devinette), le filet de Marco (« quelque part sur le port »), le registre de la Consigne (lieu non dit), le cordage du
-  Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
+  personnage les mains vides ; elle lui dit de regarder aussi dans son carnet). Champ **public**. Depuis #767, rempli dans toutes les étapes de
+  recherche du jeu de données, à tous les niveaux ; de préférence un emplacement voisin (le vendeur) quand il y en a un, sinon celui de l'objet.
 - **Repères de mission** (`marquesDeMission()`) : « ! » corail au-dessus des PNJ qui ont une mission à confier (sans
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
   ramassé) en corail (les objets restent en or). La liste des lieux proches
@@ -372,8 +370,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   `revele: ['solution', 'explication']`. Seul, rien ne change pour le joueur : sa partie de mission est une équipe d'un.
 - **Mission proposée** : à plusieurs, « Accepter » d'un PNJ devient « Proposer à l'équipe » (le leader, lui, lance
   aussitôt). La proposition est écrite dans l'état partagé (`proposition: { mission, par }`, `avecProposition()`) ;
-  le HUD du leader montre « Lancer » et « Pas maintenant » (consignes d'équipe, `consignesDeLEquipe()`). Une seule
-  mission d'équipe à la fois.
+  le leader a une carte, « Lancer pour l'équipe » et « Plus tard » (`propositionALEquipe()`, #769). Une seule mission d'équipe à la fois.
 - **Mission de l'équipe** : le leader lance une **épreuve** de la partie de voyage (`partie.epreuveSuivante(cle,
   { variante: '@voyage' })`, clé de la mission comme en solo). Chacun la lit dans l'état de la partie
   (`missionDuGroupe()` : étape = première pas encore réglée, indices de l'étape, explications des étapes réglées).
@@ -391,10 +388,9 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   prêt ». Le dernier présent prêt fait partir l'équipe (même écriture) ; un joueur parti ne retient personne
   (l'arbitre écrit le départ, `departSiTousPrets()`). Le leader peut forcer (« Partir maintenant ») 30 s après le
   premier « prêt » (`DELAI_FORCER`). Pas de départ en pleine mission d'équipe (la sortie le dit).
-- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Couper les voix », « Écouter » (lecture
+- **Messages vocaux** (`api.voix.pour(partie)`) : « Parler » (maintenir), « Écouter » (lecture
   bloquée par le navigateur), « Léa parle… ». Cachés quand la voix n'est pas disponible (seul, mode borne, désactivée
-  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icônes 44 px sur téléphone : micro, bulle de paroles,
-  barré quand le son est coupé ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
+  par le musée). Rangés avec les boutons du HUD, avant « Menu » (icône 44 px sur téléphone ; libellé = nom accessible), « Léa parle… » sous la mission (#528).
 - **Reprise** en pleine mission : l'étape, les indices et les explications reviennent avec l'état de la partie.
 - **Mémoire** : à plusieurs, la mission en cours n'y est pas gardée (elle est dans la partie).
 - **Tests** : `tests/missions-equipe.test.js` (mission de l'équipe, réponse révélée, « prêts », compteur, proposition,
@@ -458,7 +454,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   indice ? » à la 2e erreur de l'étape (s'il en reste peut-être), bravo quand c'est juste (`reactionAuVerdict()`).
 - **Gestes dans la scène** : saut (étape juste), hochement `non` (erreur), danse (mission réussie) ; avec les
   mouvements réduits, saut et danse deviennent un signe de tête.
-- **Mission réussie** : sa tête et sa phrase en haut du panneau de réussite, aussi dans l'annonce « Mission réussie ».
+- **Mission réussie** : sa tête et sa phrase dans l'écran de réussite, seul ou à plusieurs (#769), aussi dans l'annonce « Mission réussie ».
 - **« Un indice · −5 XP »** dans la bulle du bouton de Lou, seulement pendant une étape (mission en cours), avec
   « indice n » (« sur N » quand le serveur l'a dit) : le même appel que le bouton du panneau, au même prix ; l'indice
   est dit dans sa bulle, annoncé et gardé dans la mission (le panneau d'étape le montre ensuite). Plus d'indice : il le
@@ -1009,7 +1005,7 @@ inchangés). Manifeste **0.25.3**.
 - **Toucher** : gestes sur la scène suivis par `gestesScene()` (`src/logique/commandes.js`, sans DOM) : un doigt
   tourne, deux pincent, un troisième est ignoré ; quand un doigt se lève, l'autre reprend la rotation sans saut. Le
   joystick est hors de la scène : **on pince en tenant le joystick**. `lostpointercapture` libère aussi un doigt.
-- **Boutons + / −** (44 px, à droite à mi-hauteur, style des boutons du HUD, `aria-keyshortcuts`) et **touches + et −**
+- **Boutons + / −** (à la souris seulement depuis #765 ; 44 px, à droite à mi-hauteur, style des boutons du HUD, `aria-keyshortcuts`) et **touches + et −**
   (`=` et `_` en QWERTY, pavé numérique ; tenues, elles répètent) : un pas de 30 % (`PAS_TOUCHE`). Ctrl/Cmd + et −
   restent le zoom du navigateur.
 - Aides à jour : écran de chargement, menu et rappel des touches.
@@ -1070,7 +1066,7 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
 - **Boutons du jeu** (« Lou », « Carnet », « Sons du jeu », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
 - **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, puis la capsule, boutons en colonne à
-  droite ; téléphone en paysage, une seule ligne (« À faire », capsule, boutons), la capsule dessous sur un petit écran ; les
+  droite ; téléphone en paysage, « À faire » à gauche, à droite les boutons, la capsule dessous, puis l'équipe (#766) ; les
   boutons de zoom au bord droit, au-dessus du joystick ; ordinateur,
   capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
@@ -1519,6 +1515,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
   lecture.js      où en sont les coéquipiers sur l'écran de chargement (#581)
   avis.js         cartes d'avis à l'écran, une à la fois (#685)
+  annonces.js     textes de la mission gagnée, proposée, nouvelle, et des notifications d'équipe (#769)
+  repli.js        repli du bloc « À faire » quand le joueur marche (#766)
   objectif.js     objectif courant (#690) : ligne « À faire », prochaine mission conseillée ; monument le plus proche, textes du carnet (#685)
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
@@ -1555,7 +1553,7 @@ src/scene/postes.js       Babylon.js : groupes immobiles d'un marché ou d'un ch
 src/scene/photographe.js  Babylon.js : photographe et chambre en bois (#655), gestes, verre dépoli
 src/scene/figurants.js    Babylon.js : humains figés dans une pose (#558) : voyageurs assis, cochers, matelots
 src/interface/commandes.js  écoute du clavier, de la souris et du toucher
-src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (ligne « À faire », #690), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
+src/ecrans/       chargement, tutoriel (#581), conseil (bulles, #582), a-faire (bloc « À faire » et sa boussole, #690, #766), annonces (mission proposée, « Nouvelle mission », #769), pastille (d'un joueur), exploration (HUD en éléments séparés, repères, bouton d'action, joystick), panneau (<dialog>),
                   interactions (dialogue, fiche, carnet et ses onglets), missions (mission confiée, étape,
                   réussite et gains), photo et séquence du photographe, menu, compagnon (tête, bouton, bulle), bulle-lou (bulle du bouton de Lou, #709)
 src/apercu/       page d'aperçu du tutoriel dans l'admin (#580, apercu.html) : affichage, repères réglables
@@ -1726,7 +1724,8 @@ pas où étaient les autres.
   lecteurs d'écran : la liste « Voyage rapide » en tient lieu.
 - **Coéquipiers** : une pastille à la couleur de leur rang (`--nv-joueur-<n>`) avec leur initiale
   (`pastillesCoequipiers()`), sur la mini-carte (ramenée au bord, en pointillé, s'il est hors du cadre :
-  `pastilleDansCadre()`) et sur la carte agrandie, qui suit leurs déplacements chaque seconde. La mienne reste la flèche.
+  `pastilleDansCadre()`) et sur la carte agrandie, qui suit leurs déplacements chaque seconde. La mienne reste la flèche en jouant seul ; à plusieurs, une
+  pastille à ma couleur, avec un bec du côté où je regarde (#766). Noms écrits dessous sur la carte agrandie (« Toi » pour moi).
 - **« Aller près de <joueur> »** : section « Équipe » de la carte agrandie, un bouton par coéquipier de la destination.
   Arrivée (`pointPres()`, `src/logique/equipe.js`) : derrière lui, sinon à sa droite, à sa gauche, devant, à 1,5 m,
   atteinte **en marchant depuis lui** (`avancer()` ne traverse aucun obstacle) : jamais dans l'eau (obstacle de mer),
@@ -2498,6 +2497,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 
 | Moment (`tutoriel.bulles`) | Quand | Halo | Part aussi quand |
 |---|---|---|---|
+| `boussole` (#766) | à l'arrivée, après le bonjour de Lou, un objectif a un endroit où aller | bloc « À faire » | on arrive à l'endroit |
 | `personnage` | un habitant est à portée | bouton d'action | on parle à un habitant |
 | `mission` | une mission est en cours, à sa première étape | mission et barre de progression | la première étape est réussie |
 | `objet` | un objet vient d'entrer dans le carnet | bouton « Carnet » | on ouvre le carnet |
@@ -2515,7 +2515,7 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
   proche, sans flèche. La bulle de la mission est sous la mission, pas au-dessus de la barre : entre la mini-carte et le joystick d'un
   téléphone, elle n'y tient pas.
 - **Configuration** : onglet « Tutoriel », « Bulles dans le jeu ». Par bulle : la montrer ou non, un texte tactile, un texte clavier
-  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, `{monument}`, un par bulle. Tutoriel décoché : pas de bulle.
+  (`navinum-texte`, 160 caractères). Mots variables `{personnage}`, `{mission}`, `{objet}`, `{monument}`, un par bulle (aucun pour `boussole`). Tutoriel décoché : pas de bulle.
 - **Accessibilité** : texte annoncé sans couper les autres annonces ; Maj + Tab y mène depuis la scène ; halo fixe en mouvements réduits.
 - **Durée de lecture** du tutoriel (nombre de mots, 200 par minute) : environ 30 s seul, 45 s à plusieurs.
 - **Code** : `src/logique/conseils.js` (pur), `src/ecrans/conseil.js`, `majConseil()` et `revoirTutoriel()` dans `main.js`. **Tests** :
@@ -2525,6 +2525,8 @@ Suite du tutoriel (maquette de #531) : un conseil court, la première fois seule
 
 Retour d'essai du porteur (23/12, un iPhone et un Android) : « Besoin d'aide ? Un indice pour l'équipe : −5 XP chacun. », puis
 l'indice révélé (#530), restaient sur la scène pendant toute l'étape, sans moyen de les fermer.
+
+> Depuis #765, seulement dans une ville sans compagnon : avec Lou, l'indice se demande et se retrouve auprès d'elle.
 
 - **Croix « Masquer l'aide »** (44 px) sur la ligne de l'indice : elle laisse un bouton « Aide », qui la rouvre avec le dernier
   indice. Chez ce joueur seulement : rien n'est envoyé à l'équipe.
@@ -2748,7 +2750,7 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
   le trajet normal, au même arrêt. Si l'écriture échoue chez le lanceur, il est prévenu et le trajet continue.
 - **Bouton « Sons du jeu »** (haut-parleur, avant « Menu ») : le même réglage que la case du menu, gardé d'une visite à l'autre. Il coupe et
   remet aussi un son en cours : un son coupé est joué muet (`regler()`, `src/affichage/sons.js`). Le bouton des voix devient une bulle de
-  paroles, « Couper les voix », pour ne pas les confondre.
+  paroles, « Couper les voix », pour ne pas les confondre (bouton supprimé par #769).
 - **Tests** : `tests/trajet.test.js` (tous les véhicules de toutes les villes), `tests/voix-hud.test.js`, `tests/elan.test.js`. Manifeste
   **0.87.0**. Socle et librairie : rien.
 
@@ -3108,7 +3110,7 @@ Le joueur sait à tout moment quoi faire et où, seul ou à plusieurs, avec ou s
   prochaine mission conseillée (ordre de la configuration, quartiers fermés en dernier), les monuments restants, le niveau suivant, la
   destination suivante. Il conseille : parler à un autre personnage le change. Il ne donne ni une réponse, ni un objet que la consigne tait.
 - **Ligne** (`src/ecrans/a-faire.js`) : remplace le bandeau de mission, la ligne des monuments et « demi-tour ». Verbe, qui ou quoi, lieu de la
-  carte le plus proche (150 m au plus), distance et flèche ; deux lignes de texte au plus (`LIGNE_MAX`, 50 caractères, mesuré en 360 × 740).
+  carte le plus proche (150 m au plus), distance et flèche (`LIGNE_MAX`, 50 caractères). Présentation : une boussole depuis #766.
   Dépliée : la mission en liste, « Lou, montre-moi », « Voir sur la carte ». Autre objectif : courte animation et une seule annonce.
 - **Repères** : un seul principal, sur la scène et sur les cartes ; les autres « ! » restent, plus discrets.
 - **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers la cible (« c'est à gauche », vu de la caméra). Il
@@ -3129,7 +3131,8 @@ le départ, après un rechargement, et reste quand le groupe s'arrête.
   (`aVoir`) ou l'objet refusé par le personnage est partagé : `trouve: { rang, etape, objets: [{ id, par }], lieu, refuses }` dans l'état de la
   partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet. Le carnet
   reste personnel. Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
-- **Lou dit ce qui a changé** : « Léa a trouvé le billet ! », puis où aller, vu de ce joueur (`paroleDeLaNouvelle()`).
+- **Se répartir** (#767) : Lou propose de se partager la recherche, voir tout en bas.
+- **Ce qui a changé** : une notification à la couleur du joueur (« Léa a trouvé le billet ! », #769), puis Lou dit où aller, vu de ce joueur.
 - **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
   la ville, ni bravo, ni `replique`, ni joueur immobile. Elle se tait pendant un message vocal (joué ou enregistré), un départ à confirmer ou
   une mission proposée au leader ; l'objectif attend. Elle répond toujours quand on lui demande.
@@ -3156,13 +3159,15 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 
 | Champ | Étape | Effet |
 |---|---|---|
-| `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » |
-| `ouChercher` | les mêmes | repère et Lou y mènent ; vide : l'objet reste à trouver, sans lieu |
+| `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » (« ce qu'Armand ») |
+| `ouChercher` | les mêmes | repère, flèche et Lou y mènent ; vide : l'objet reste à trouver, sans lieu, et rien n'est partagé avec l'équipe |
 | `aVoir` (lieu de la carte) | quiz, dialogue | « Va voir les colonnes », puis « Réponds à Jules » une fois le lieu découvert |
 
 1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
 2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
-3. Collecte : `aChercher`, sauf devinette ; `ouChercher` seulement si le texte dit déjà l'endroit.
+3. Étape de recherche (collecte, ou objet à ramasser avant de répondre) : **toujours `aChercher` et `ouChercher`**, à tous les niveaux (décision du
+   porteur, #767, vérifiée par `npm test` et PHPUnit). **Le premier indice dit où aller** (« Va rue du Palais, vers l'hôtel de la Bourse. ») : il
+   coûte 5 XP à chacun. Les suivants précisent l'endroit, puis à quoi ressemble l'objet. `aChercher` se lit après « Qui cherche… ».
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
@@ -3171,7 +3176,9 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 7. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
    (#712). Ne pas écrire « reviens me voir » si la suite se passe ici. `npm test` vérifie qu'aucune mission ne fait toucher deux fois de suite
    le même personnage ou objet sans avoir à bouger.
-8. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la ligne, en 360 × 740 et 640 × 360, une fois en prenant
+8. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
+   personnage lisibles à la suite (« Va voir Armand, pilote du port »), et `sobre` pour une mission grave.
+9. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
 ### Lou sait ce qui est fait (#708)
@@ -3182,7 +3189,7 @@ regarder l'objectif. Désormais, tout ce que dit Lou se déduit de l'objectif co
 - **À l'ouverture d'une étape** (`paroleDeLEtape()`) : la `replique` tant que l'objet reste à trouver ou le lieu à voir ; sinon ce qui est fait,
   puis la suite (« Tu as trouvé le billet de tramway ! On peut répondre à Jules. »). Endroit de l'objet inconnu : « un objet peut aider… ».
 - **En chemin** (`paroleDuFait()`) : la même chose avant l'annonce de l'objectif, dans n'importe quel ordre : objet pris avant la mission,
-  rechargement, autre niveau. À plusieurs, « On a trouvé… », et la nouvelle d'un coéquipier passe avant ; le panneau reste sans réplique (#691).
+  rechargement, autre niveau. À plusieurs, « On a trouvé… », et la notification d'un coéquipier passe avant ; le panneau reste sans réplique (#691).
 - **Mission proposée** (`dejaFaitPour()`) : « déjà trouvé » ou « déjà vu » à côté des étapes, et Lou le dit (seul). L'introduction du
   personnage, écrite dans la configuration, ne change pas.
 - **Bulle** (`parleDeLObjectif()`, `sujetDeLObjectif()`) : celle qui parle d'un objectif disparaît dès qu'il est rempli ou change.
@@ -3913,3 +3920,98 @@ Carte graphique intégrée d'un ordinateur portable : l'écart d'un passage à l
 - **Image** : inchangée. **Tests** : `tests/chemin-lou.test.js`. Manifeste **0.127.0**. Ressources, socle et librairie : rien. Essai sur un vrai téléphone à faire.
 - **Avec le guidage à l'écran** (0.128.0, `montrerLeCote()`) : tant que son chemin se calcule, Lou ne montre aucun côté (vers la cible à vol d'oiseau, ce serait
   parfois le mauvais), et la recherche avance même si la cible est hors de l'écran. Deux tests dans `tests/chemin-lou.test.js`.
+
+## Sur un vrai téléphone : haut du jeu, zoom et indice de l'équipe (#765)
+
+Retour d'un essai à deux (28/12, un iPhone et un Android).
+
+- **Haut du jeu caché à l'entrée (iPhone)** : le HUD était placé dans la page, l'en-tête sur l'écran. Une page restée défilée (écran de chargement plus
+  haut que l'écran, clavier) glissait donc Lou et « À faire » sous l'en-tête. Chrome remet la page en haut tout seul ; Safari peut garder le
+  défilement, surtout que les `100vh` du thème y dépassent la partie visible. Cause probable, **pas reproduite sur un iPhone** : le même effet est
+  obtenu dans Chrome en défilant la page de force. Désormais `.wt-jeu` est fixe comme l'en-tête, la page n'est plus haute que l'écran, et
+  `ouvrirLaVille()` la remet en haut.
+- **Zoom** : plus de boutons + et − sur un écran tactile, on pince. Sans pincer : curseur « Distance de la caméra » du menu (`commandes.recul`,
+  proportions égales comme le pincement). Ordinateur : inchangé.
+- **Indice de l'équipe** : avec un compagnon, plus de ligne ni de bouton « Aide » sur la scène. L'indice d'un coéquipier arrive par une carte
+  (« Indice de Léa · −5 XP chacun », et son texte), retirée à l'étape suivante ; il reste en tête de la bulle de Lou, aussi après un rechargement. Sans
+  compagnon, la ligne repliable (#592) reste.
+- **Tutoriel** : texte « Pincer : zoomer » et trois captures refaites sans les boutons. Une exposition dont la configuration est enregistrée garde son texte.
+- **Tests** : `tests/telephone.test.js`, `tests/voix-hud.test.js`, `tests/bulle-lou.test.js`, `tests/lou-equipe.test.js`, `tests/camera.test.js`. Manifeste
+  **0.128.1**. Ressources, socle et librairie : rien.
+
+## La boussole du bloc « À faire », une couleur par joueur, une seule bordure (#766)
+
+Essai réel à deux (28/12) : le bloc « À faire » donne la mission, la direction et la distance, et le porteur l'a compris trop tard. Maquette
+validée le 28/12.
+
+- **Boussole** (`src/ecrans/a-faire.js`) : cadran de 72 px (64 en 360 px de large, 60 en paysage) dont l'aiguille montre la cible, vue de la
+  caméra ; l'action et le lieu au milieu ; la distance en grand à droite. Sans direction à donner (« ici », objectif sans endroit), le signe
+  de l'objectif (« 2/3 », « ! », icône) prend la place de l'aiguille. Aucun texte n'est coupé : les 126 lignes possibles du jeu de données tiennent (74 px
+  de haut en paysage, 108 au plus en 360 × 640).
+- **Ouvert, puis replié** (`src/logique/repli.js`) : le bloc s'ouvre à l'arrivée et à chaque nouvel objectif, une fois l'écran libre et le nom de la
+  ville parti. Il se replie dès que le joueur marche. L'étape change pendant qu'il marche (un coéquipier l'a fait avancer) : 4 s pour la
+  voir. Un toucher l'ouvre ou le replie ; ouvert ainsi en marchant, il reste jusqu'au départ suivant. Un voyage rapide n'est pas de la marche.
+- **« Suis la flèche ! »** : bulle de la première fois, `tutoriel.bulles.boussole`, dite par Lou s'il y en a une (sa tête, son trait). À plusieurs, la
+  phrase « Ce que l'un trouve compte pour toute l'équipe. » s'y ajoute. Sur un petit écran, le bloc attend qu'elle parte pour se déplier. Une exposition
+  dont la configuration est enregistrée sans cette bulle ne la montre pas : la cocher dans l'onglet « Tutoriel ».
+- **Une couleur par joueur** : pastilles des deux cartes à `--nv-joueur-N`, plus grandes, avec l'initiale ; la mienne aussi, à plusieurs.
+- **Une seule bordure** : `--wt-bordure` (3 px, `styles.css`) pour le bloc, les cartes d'avis, les fenêtres et le trait sous leur titre, les bulles et les
+  conseils. Un nouveau bloc du jeu la reprend ; les filets intérieurs restent à 1 px.
+- **Accessibilité** : `aria-expanded` suit l'ouverture, une seule annonce par objectif, le focus revient à la scène s'il était dans le bloc qui se
+  replie ; mouvements réduits : ni animation du bloc, ni rotation du chevron.
+- **Tutoriel** : les cinq captures refaites. **Tests** : `tests/repli.test.js`, `tests/a-faire.test.js`, `tests/conseils.test.js`. Manifeste **0.129.0**.
+  Ressources, socle et librairie : rien.
+
+## Mission gagnée, mission proposée, nouvelle mission (#769)
+
+Même essai à deux (28/12) : le passage d'une mission à l'autre ne se voyait pas, et la proposition ressemblait à une « invitation » sans
+explication. Maquette et textes validés le 28/12. Vaut pour toutes les villes, sans réglage : tout vient de la configuration des missions.
+
+| Moment | Le leader | Les autres |
+|---|---|---|
+| Gagné | « Mission réussie ! », jusqu'au bouton « En route » | la même chose |
+| Proposition | carte : qui propose, le titre, avec qui, « Lancer pour l'équipe », « Plus tard » | sous « À faire » : « Tom la lance pour vous deux », rien à toucher |
+| « Plus tard » | la carte part | notification « Tom préfère attendre » |
+| Lancée | bandeau « Nouvelle mission pour l'équipe », titre, premier objectif, 4 s ou un toucher | la même chose |
+
+- **Mission réussie** (`ouvrirReussite()`) : plein écran par-dessus la scène, pastilles des joueurs présents, « Bravo à l'équipe ! », XP, médailles,
+  phrase de Lou, confettis, et la suite (`suiteDeLaMission()`) : prochaine mission et personnage à voir, mission déjà commencée par l'équipe, photo ou bilan du
+  niveau. Le mot du personnage, « Le savais-tu ? » et le bilan se déplient. La carte « Nouvelle médaille » de l'en-tête est cachée derrière : la médaille y est déjà.
+- **Mission `sobre`** : « Mission terminée », sans bravo, ni confettis, ni couleur de fête.
+- **Seul** : le même écran sans l'équipe, et le même bandeau, sans proposition.
+- **Joueur occupé** : fête et bandeau attendent l'écran libre, dans l'ordre (`jeu.annonces`, file de `src/logique/avis.js`). Une mission dont la première
+  étape s'ouvre aussitôt dans le volet n'a pas de bandeau. Page en veille pendant qu'une mission finit et que la suivante est lancée : la
+  première est quand même comptée et fêtée (`finManquee()`).
+- **Notifications d'équipe** : étape réussie, objet trouvé, lieu vu, indice, proposition repoussée. Pastille et bordure à la couleur du joueur
+  (`joueur` d'un avis) ; un toucher les ferme sans rien ouvrir, sinon elles partent seules (6 s). Rien si le volet ouvert le montre déjà. Lou ne le répète
+  plus : elle dit seulement la suite.
+- **Bouton « Couper les voix » supprimé** : rien ne disait ce qu'il faisait. Le réglage n'était gardé que le temps de la page, personne ne reste donc sans
+  voix. `couperSon()` reste dans la librairie.
+- **Accessibilité** : une annonce par moment ; la carte du leader est atteignable au clavier et ignore un toucher dans la première demi-seconde ; mouvements
+  réduits : ni confettis, ni entrée animée.
+- **La Rochelle** : textes de Mathurin (« pêcheur breton », venu de l'île de Groix). Une exposition déjà enregistrée garde les siens.
+- **Tutoriel** : capture `equipe.webp` refaite. **Tests** : `tests/annonces.test.js`, `tests/missions-equipe.test.js`, `tests/voix-hud.test.js`. Manifeste
+  **0.130.0**. Ressources, socle et librairie : rien.
+
+## Se répartir la recherche, et des indices qui disent où aller (#767)
+
+Même essai à deux (28/12) : les deux joueurs cherchaient le même objet côte à côte, et un indice payé ne disait pas où aller. Vaut pour toutes les
+villes ; textes validés par le porteur le 28/12.
+
+- **Lou propose** (`paroleDuPartage()`), une fois par mission, à la première étape où il faut trouver un objet, s'il y a au moins deux joueurs présents.
+  Rien d'imposé, rien d'envoyé : chacun l'entend de sa Lou.
+
+| Quand | Phrase (`src/logique/repliques.js`) |
+|---|---|
+| Il lui reste des monuments à voir | « On se partage le travail ? Qui cherche la carte des fonds ? Qui va voir les monuments ? » |
+| Plus de monument, ou seulement dans un quartier fermé | « Partez chacun de votre côté : le premier qui trouve la carte des fonds aide toute l'équipe ! » |
+| Mission `sobre` | « Vous pouvez vous partager les recherches. Ce que l'un trouve compte pour tous. » |
+
+- **Elle attend que le bloc « À faire » se replie** (le joueur marche, ou le ferme) : déplié sur un téléphone, il couvrirait la bulle. La phrase est aussi
+  annoncée aux lecteurs d'écran. Coupée par un message vocal, elle est redite. Page rechargée pendant la recherche : redite une fois.
+- **Trouvaille d'un coéquipier** : la notification à sa couleur (#769), « Léa a trouvé le registre des marées ! Ça compte pour vous deux. »
+- **Indices** : le premier dit où aller, dans douze étapes de Bordeaux, Nantes et La Rochelle. **Flèche** sur toutes les étapes de recherche, aussi au niveau 2.
+- **La Rochelle** : la ligne nomme l'objet. Sans `aChercher`, elle dit « ce qu'Armand demande ».
+- **Tutoriel « À plusieurs »** : « partagez-vous le travail. Ce que l'un trouve compte pour tous. »
+- **Une exposition déjà enregistrée garde ses textes et ses étapes sans flèche** : recharger le jeu de données.
+- **Tests** : `tests/a-faire.test.js`, `tests/lou-sait.test.js`, `JeuWorldTripMissionsTest`. Manifeste **0.131.0**. Ressources, socle et librairie : rien.

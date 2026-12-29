@@ -86,6 +86,18 @@ export function zoomer(camera, facteur, max = DISTANCE_MAX) {
     return { ...camera, distance: borner(Math.min(camera.distance, haut) * facteur, DISTANCE_MIN, haut) };
 }
 
+/** Recul → part de 0 (tout près) à 1 (le plus loin), en proportions égales comme le pincement : curseur du menu (#765). */
+export function partDuRecul(distance, max = DISTANCE_MAX) {
+    const haut = Math.max(DISTANCE_MIN, Math.min(max, DISTANCE_MAX));
+    return haut > DISTANCE_MIN ? Math.log(borner(distance, DISTANCE_MIN, haut) / DISTANCE_MIN) / Math.log(haut / DISTANCE_MIN) : 0;
+}
+
+/** L'inverse : le recul de cette part. */
+export function reculDeLaPart(part, max = DISTANCE_MAX) {
+    const haut = Math.max(DISTANCE_MIN, Math.min(max, DISTANCE_MAX));
+    return DISTANCE_MIN * (haut / DISTANCE_MIN) ** borner(part, 0, 1);
+}
+
 /** Point visé (au-dessus des épaules du personnage en { x, z }). */
 export function visee(personnage) {
     return { x: personnage.x, y: (personnage.y ?? 0) + HAUTEUR_VISEE, z: personnage.z };

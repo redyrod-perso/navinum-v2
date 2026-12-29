@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, cameraDepart, directionRecul, distanceBoite,
-    DISTANCE_ENSEMBLE, DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_DESSUS, TANGAGE_ENSEMBLE, lisserZoom, orbiter, placerCamera, reculLibre, tangageVue,
+    DISTANCE_ENSEMBLE, DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_DESSUS, TANGAGE_ENSEMBLE, lisserZoom, orbiter, partDuRecul, placerCamera, reculDeLaPart, reculLibre, tangageVue,
     visee, zoomer, FACTEUR_TOUCHER, monteeVoulue, monteePente, GARDE_SOL,
 } from '../src/logique/camera.js';
 import { aBord, TENDELET, toitDuBateau } from '../src/logique/ferry.js';
@@ -220,4 +220,14 @@ test('un mur rapproche la caméra dans une pente : elle reste au-dessus du sol (
         assert.ok(position.y > sol(position.x, position.z) + 0.3, `recul ${recul.toFixed(1)} : ${position.y}`);
     }
     assert.ok(reculLibre(visee(perso), directionRecul(cam), 8, mur) < 6, 'sans montée, le mur la rapproche au-dessus de la marche');
+});
+
+test('distance de la caméra au curseur (#765) : de tout près au plus loin, aller et retour, bornée au cran', () => {
+    proche(partDuRecul(DISTANCE_MIN), 0);
+    proche(partDuRecul(DISTANCE_MAX), 1);
+    proche(partDuRecul(200, 20), 1);
+    proche(reculDeLaPart(1, 20), 20);
+    proche(reculDeLaPart(-1), DISTANCE_MIN);
+    for (const d of [2, 6, 13, 30]) proche(reculDeLaPart(partDuRecul(d, 30), 30), d);
+    for (let p = 0; p < 1; p += 0.1) assert.ok(reculDeLaPart(p + 0.1) > reculDeLaPart(p));
 });

@@ -293,6 +293,7 @@ parcours:
                     - type: collecte
                       consigne: Rapporte le registre à l'officier de santé
                       aChercher: le registre
+                      ouChercher: marseille/quai-de-la-consigne
                       replique: "Une décision, ça s'écrit quelque part…"
                       texte: "Il faut noter ta décision. Tu m'apportes le registre ?"
                       reaction: "Ce n'est pas le registre, ça !"
@@ -325,6 +326,7 @@ parcours:
                     - type: collecte
                       consigne: Trouve le cordage au coin de la rue du Panier et de la rue des Muettes
                       aChercher: le cordage
+                      ouChercher: marseille/rue-des-muettes
                       replique: "Ouvre l'œil : lis les plaques de rue à chaque carrefour."
                       texte: "Alors, tu as trouvé mon cordage ?"
                       reaction: "Ce n'est pas mon cordage, ça."
@@ -595,13 +597,14 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Monsieur Delmas du bois pour son tonnelier
                       aChercher: du bois pour le tonnelier
+                      ouChercher: bordeaux/quai-du-merrain
                       replique: "Du bois pour des barriques… Il doit arriver par le fleuve."
                       texte: "Tu as trouvé du bois pour Firmin ? Je le ferai porter à son atelier."
                       reaction: "Firmin ne pourra pas faire une barrique avec ça !"
                       solution: [bordeaux/quai-du-merrain]
                       indices:
-                        - Les gabares déchargent sur le quai.
-                        - Ce bois s'appelle le merrain.
+                        - "Va au bord du fleuve, aux Chartrons."
+                        - "Les gabares y déchargent le bois. Il s'appelle le merrain."
                       explication: "Le merrain est fendu, pas scié. Le chêne est le bois préféré des tonneliers. Celui d'Auvergne et de Corrèze descendait la Dordogne en gabare, pour les tonnelleries de Bordeaux."
                     - type: collecte
                       consigne: Rapporte à Monsieur Delmas la barrique de Firmin
@@ -612,8 +615,8 @@ parcours:
                       reaction: "Ce n'est pas là-dedans que je vais mettre mon vin !"
                       solution: [bordeaux/devant-la-tonnellerie]
                       indices:
-                        - Firmin l'a laissée devant la tonnellerie.
-                        - Elle est en chêne, serrée par des cercles.
+                        - "Va aux Chartrons, devant la tonnellerie."
+                        - "Elle est en chêne, serrée par des cercles."
                       explication: "Une barrique est lourde, mais elle roule : un ouvrier peut la déplacer sur le quai. C'est pour cela qu'on a mis de tout dans les tonneaux pendant des siècles, et pas seulement du vin."
                     - type: quiz
                       consigne: Réponds à la question de Monsieur Delmas
@@ -745,8 +748,8 @@ parcours:
                       reaction: "Ça ne vient pas de ma gabare, ça !"
                       solution: [bordeaux/quai-de-la-douane]
                       indices:
-                        - Il est resté au bord du fleuve.
-                        - Cherche sur le quai de la Douane, près de la place de la Bourse.
+                        - "Va sur le quai de la Douane, près de la place de la Bourse."
+                        - "Il est resté au bord du fleuve."
                         - "L'objet s'appelle « Un baril de pruneaux d'Agen »."
                       explication: "Les pruneaux partaient du port d'Agen, d'où leur nom. Les gabares les descendaient par la Garonne jusqu'à Bordeaux."
                     - type: quiz
@@ -921,24 +924,26 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Perrine les feuilles de fer-blanc pour Émile
                       aChercher: les feuilles de fer-blanc
+                      ouChercher: nantes/caisse-de-fer-blanc
                       replique: "Ça doit briller : cherchons sur le quai."
                       texte: "As-tu trouvé de quoi faire nos boîtes ?"
                       reaction: "Émile ne pourra pas en faire une boîte !"
                       solution: [nantes/caisse-de-fer-blanc]
                       indices:
-                        - C'est du métal, livré par bateau.
-                        - Cherche près de l'atelier d'Émile, sur le quai.
+                        - "Va sur le quai, près de l'atelier d'Émile."
+                        - "C'est du métal, livré par bateau."
                       explication: "Un bon ferblantier soude ses boîtes une par une, à la main. Autour des conserveries, beaucoup de métiers travaillent : ferblantiers, pêcheurs, maraîchers, marins."
                     - type: collecte
                       consigne: Rapporte à Perrine la caisse de sardines
                       aChercher: la caisse de sardines
+                      ouChercher: nantes/caisse-de-sardines
                       replique: "Suivons l'odeur !"
                       texte: "Et mes sardines, où sont-elles passées ?"
                       reaction: "Ça ? Je ne vais pas le mettre à l'huile !"
                       solution: [nantes/caisse-de-sardines]
                       indices:
-                        - Elle vient d'être déchargée au bord de l'eau.
-                        - Cherche sur le quai de la Fosse.
+                        - "Va sur le quai de la Fosse, au bord de l'eau."
+                        - "Elle vient d'être déchargée d'un bateau."
                       explication: "La fabrique de Pierre-Joseph Colin ouvre en 1824. En 1838, elle produit déjà 200 000 boîtes par an."
                     - type: quiz
                       consigne: Va voir l'escalier Sainte-Anne, puis réponds à Perrine
@@ -983,13 +988,14 @@ parcours:
                     - type: collecte
                       consigne: Trouve et rapporte à Anselme le vieux registre d'armateur
                       aChercher: le vieux registre d'armateur
+                      ouChercher: nantes/quai-turenne
                       replique: "Cherchons ce registre. Il faudra prendre le temps de le lire : c'est important."
                       texte: "As-tu trouvé le registre ?"
                       reaction: "Non, ce n'est pas cela. Je cherche un livre de comptes."
                       solution: [nantes/quai-turenne]
                       indices:
-                        - Il est resté dehors, sur l'île.
-                        - Cherche du côté du quai Turenne.
+                        - "Va sur l'île Feydeau, du côté du quai Turenne."
+                        - "Il est resté dehors."
                       explication: "Ces livres notaient tout : le navire, les marchandises, l'argent gagné. Les personnes déportées y étaient comptées comme des marchandises. Aujourd'hui, les historiens s'en servent pour connaître la vérité."
                     - type: quiz
                       consigne: Réponds à Anselme grâce au registre
@@ -1033,13 +1039,14 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Mathurin son maillet
                       aChercher: le maillet de Mathurin
+                      ouChercher: nantes/chantier-de-la-cathedrale
                       replique: "Un tailleur de pierre sans maillet, c'est embêtant !"
                       texte: "As-tu retrouvé mon maillet ?"
                       reaction: "Je ne peux pas tailler la pierre avec ça !"
                       solution: [nantes/chantier-de-la-cathedrale]
                       indices:
-                        - Il l'a posé près des blocs de pierre.
-                        - Fais le tour du chantier de la cathédrale.
+                        - "Va derrière la cathédrale, au bord du chantier."
+                        - "Il est posé près des blocs de pierre."
                       explication: "Le maillet est en bois, pour ne pas abîmer le ciseau. Les nouvelles parties sont dessinées dans le style gothique du XVe siècle : de loin, on ne voit pas la différence."
                     - type: quiz
                       consigne: Va voir le château, puis réponds à Mathurin
@@ -1146,14 +1153,15 @@ parcours:
                     - type: collecte
                       consigne: Rapporte à Jeanne le plan des bras de la Loire
                       aChercher: le plan des bras de la Loire
+                      ouChercher: nantes/cale-de-la-petite-hollande
                       replique: "Il a dû s'envoler vers l'eau."
                       texte: "As-tu retrouvé le plan de mon voyageur ?"
                       reaction: "Avec ça, il ne retrouvera jamais son chemin !"
                       solution: [nantes/cale-de-la-petite-hollande]
                       indices:
-                        - Il n'est pas loin du marché.
-                        - Cherche là où les bateaux déchargent.
+                        - "Va à la Petite-Hollande, près du marché."
                         - "Descends vers la cale, au bord de l'eau."
+                        - "Cherche là où les bateaux déchargent."
                       explication: "Une cale est un quai en pente douce : les bateaux y déchargent, que l'eau soit haute ou basse. La marée remonte la Loire jusqu'à Nantes, à une cinquantaine de kilomètres de la mer."
 
   la-rochelle-1880:
@@ -1180,7 +1188,7 @@ parcours:
                 titre: Ta mission
                 personnage: la-rochelle/quai-duperre
                 portrait: ''
-                texte: "<p><strong>Bienvenue à La Rochelle, en 1880 !</strong></p><p>Je suis {personnage}, pêcheur de l'île de Groix. Ici, le port se vide et se remplit avec la mer. Toi, tu es un voyageur venu découvrir la ville.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                texte: "<p><strong>Bienvenue à La Rochelle, en 1880 !</strong></p><p>Je suis {personnage}, pêcheur breton. J'ai navigué depuis l'île de Groix, en Bretagne, jusqu'à La Rochelle. Ici, le port se vide et se remplit avec la mer. Toi, tu es un voyageur venu découvrir la ville.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
                 zooms:
                   - {element: progression, legende: "En bas : un segment par mission"}
                   - {element: xp, legende: XP et médailles}
@@ -1188,9 +1196,9 @@ parcours:
               pnj:
                 - emplacement: la-rochelle/quai-duperre
                   nom: Mathurin
-                  metier: pêcheur de l'île de Groix
+                  metier: pêcheur breton
                   apparence: passeur
-                  replique: "Je viens de Groix, en Bretagne. Tu vois mon bateau ? Il est couché dans la vase, et moi, j'attends la mer."
+                  replique: "Je viens de l'île de Groix, en Bretagne. J'ai navigué plus de 200 kilomètres pour arriver ici ! Tu vois mon bateau ? Il est couché dans la vase, et moi, j'attends la mer."
                   choix: ["Tu es loin de chez toi !", 'Il est cassé, ton bateau ?']
                   reponses:
                     - "Je ne suis pas le seul ! Des pêcheurs viennent aussi des Sables et de Noirmoutier. Quand le temps est mauvais, on se serre tous ici."
@@ -1292,15 +1300,16 @@ parcours:
                       explication: "C'est la marée basse. L'eau est partie et les bateaux se posent sur la vase : on dit qu'ils échouent. Leur coque est faite pour cela. Quand la mer remonte, ils flottent de nouveau."
                     - type: collecte
                       consigne: Rapporte à Mathurin le registre des marées
+                      aChercher: le registre des marées
                       ouChercher: la-rochelle/registre-des-marees
                       replique: "Là-bas, c'est plein d'eau… Passe devant, je te suis. De loin."
                       texte: "Alors, tu as trouvé où l'on note la hauteur de l'eau ?"
                       reaction: "Ça ne me dira pas quand la mer remonte !"
                       solution: [la-rochelle/registre-des-marees]
                       indices:
-                        - Célestin garde les portes du bassin, à côté du vieux port.
-                        - C'est un gros cahier.
-                        - Il est posé près des portes du bassin.
+                        - "Va au bassin à flot : Célestin en garde les portes."
+                        - "Il est près des portes, de l'autre côté du passage."
+                        - "C'est un gros cahier."
                       explication: "Ici, la mer monte et descend beaucoup : plus de cinq mètres aux plus grandes marées. Un pêcheur doit connaître l'heure de la marée haute pour pouvoir partir."
                     - type: quiz
                       consigne: Compare le vieux port et le bassin, puis réponds à Mathurin
@@ -1363,15 +1372,16 @@ parcours:
                       explication: "Les navires grandissent, et le chenal du vieux port est étroit et plein de vase. Depuis dix ans, la Chambre de commerce demande un nouveau bassin."
                     - type: collecte
                       consigne: Rapporte à Armand la carte des fonds
+                      aChercher: la carte des fonds
                       ouChercher: la-rochelle/carte-des-fonds
                       replique: "Une carte du fond de la mer ? Brrr. Je préfère le papier à l'eau."
                       texte: "Tu as la carte de l'ingénieur ?"
                       reaction: "Avec ça, je ne saurai pas où l'eau est profonde."
                       solution: [la-rochelle/carte-des-fonds]
                       indices:
-                        - La Chambre de commerce étudie le projet.
-                        - Gustave y travaille. Il est descendu au port avec ses plans.
-                        - Cherche un plan au pied de la Grosse Horloge.
+                        - "Va vers la Grosse Horloge, au bord du vieux port."
+                        - "Gustave y est descendu avec ses plans."
+                        - "Cherche sur une caisse, au pied de l'horloge."
                       explication: "Avant de bâtir, il faut mesurer. En 1876, Anatole Bouquet de La Grye étudie les fonds autour de la ville. Son travail aide à choisir le lieu du nouveau port."
                     - type: quiz
                       consigne: Lis la carte des fonds, puis choisis le lieu
@@ -1435,15 +1445,16 @@ parcours:
                       explication: "Il possédait une sucrerie à Saint-Domingue, l'actuelle Haïti. Des hommes et des femmes réduits en esclavage y travaillaient, sans être libres et sans être payés. Le sucre partait ensuite vers l'Europe."
                     - type: collecte
                       consigne: Rapporte à Adèle la liste de navires
+                      aChercher: la liste de navires
                       ouChercher: la-rochelle/liste-des-navires
                       replique: "Allons-y. Je reste près de toi."
                       texte: "As-tu trouvé la liste ?"
                       reaction: "Ce n'est pas cette page. Cherche la liste de navires."
                       solution: [la-rochelle/liste-des-navires]
                       indices:
-                        - Les négociants de la ville avaient un lieu de réunion.
-                        - Va rue du Palais, vers l'hôtel de la Bourse.
-                        - Ce sont des feuilles, posées près de l'entrée.
+                        - "Va rue du Palais, vers l'hôtel de la Bourse."
+                        - "Les négociants de la ville s'y réunissaient."
+                        - "Ce sont des feuilles, posées près de l'entrée."
                       explication: "La traite, c'est l'achat et la vente d'êtres humains. Au XVIIIe siècle, La Rochelle est l'un des premiers ports de traite de France, derrière Nantes. Beaucoup de captifs sont morts pendant le voyage."
                     - type: quiz
                       consigne: Réponds à la dernière question d'Adèle
@@ -1488,15 +1499,16 @@ parcours:
                       explication: "Par la terre, l'armée du roi bloque les routes. Par la mer, la digue arrête les secours venus d'Angleterre. Au milieu, un passage laisse circuler la marée. Les navires anglais essaient de passer, mais ils échouent."
                     - type: collecte
                       consigne: Rapporte à Samuel le récit du siège
+                      aChercher: le récit du siège
                       ouChercher: la-rochelle/recit-du-siege
                       replique: "Je crois que ce livre-là va me serrer le cœur."
                       texte: "Tu as trouvé le récit ?"
                       reaction: "Non, ces pages ne parlent pas du siège."
                       solution: [la-rochelle/recit-du-siege]
                       indices:
-                        - Il est près du lieu où les protestants se réunissent.
-                        - Cherche devant le temple.
-                        - Ce sont quelques feuilles, rue Saint-Michel.
+                        - "Va rue Saint-Michel, vers le temple."
+                        - "Les protestants s'y réunissent."
+                        - "Ce sont quelques feuilles, devant le temple."
                       explication: "La ville résiste plus d'un an. C'est la faim qui la fait céder, le 28 octobre 1628. Il reste environ 5 000 habitants. Les historiens ne sont pas d'accord sur le nombre d'avant : de 18 000 à 28 000."
                     - type: quiz
                       consigne: Relis le récit, puis réponds à Samuel

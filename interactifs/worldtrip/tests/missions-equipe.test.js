@@ -6,8 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-    DELAI_FORCER, RienAEcrire, VOYAGE, avecProposition, compteDesPrets, consignesDeLEquipe, departSiTousPrets,
-    lireVoyageCommun, marquerPret, missionDuGroupe, nomsPresents, partirEnsemble, sansProposition, texteDesPrets,
+    DELAI_FORCER, RienAEcrire, VOYAGE, avecProposition, compteDesPrets, consignesDeLEquipe, departSiTousPrets, finManquee,
+    lireVoyageCommun, marquerPret, missionDuGroupe, nomsPresents, partirEnsemble, propositionALEquipe, sansProposition, texteDesPrets,
 } from '../src/logique/equipe.js';
 import { cleEpreuve, texteDeLaReponse } from '../src/logique/missions.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -134,67 +134,82 @@ test('proposition de mission : écrite une fois, retirée au lancement', () => {
     assert.equal(partirEnsemble(p, 0, 2).proposition, undefined);
 });
 
-test('consignes du HUD : proposition (Lancer pour le leader), « prêts » (Je suis prêt, Partir maintenant)', () => {
+test('mission proposée (#769) : au leader de décider, les autres savent qui l’on attend ; mission inconnue ou déjà en cours : rien', () => {
     const titre = (id) => (id === 'sardines' ? 'Les sardines' : null);
-    const lea = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Tom', moi: false, leader: false, statut: 'present' }];
+    const lea = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Tom', moi: false, leader: false, statut: 'present' }, { nom: 'Zoé', statut: 'parti' }];
     const tom = lea.map((m) => ({ ...m, moi: m.nom === 'Tom' }));
     const commun = lireVoyageCommun({ proposition: { mission: 'sardines', par: 'Tom' } }, 2);
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: null, maintenant: 0, titre }),
-        [{ texte: 'Tom propose la mission « Les sardines ».', actions: ['lancer', 'refuser'] }]);
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: null, maintenant: 0, titre }),
-        [{ texte: 'Tu proposes la mission « Les sardines » : Léa va la lancer.', actions: [] }]);
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: { fini: false }, maintenant: 0, titre }), [], 'une mission est déjà en cours');
-    assert.deepEqual(consignesDeLEquipe({ commun: lireVoyageCommun({ proposition: { mission: 'autre', par: 'Tom' } }, 2), membres: lea, mission: null, maintenant: 0, titre }), []);
+    const proposition = (plus) => propositionALEquipe({ commun, membres: lea, mission: null, titre, ...plus });
+    assert.deepEqual(proposition(), { mission: 'sardines', par: 'Tom', moi: false, lancer: true, leader: 'Léa', presents: 2 });
+    assert.deepEqual(proposition({ membres: tom }), { mission: 'sardines', par: 'Tom', moi: true, lancer: false, leader: 'Léa', presents: 2 });
+    assert.equal(proposition({ mission: { fini: false } }), null, 'une mission est déjà en cours');
+    assert.equal(proposition({ mission: { fini: true } })?.mission, 'sardines');
+    assert.equal(proposition({ commun: lireVoyageCommun({ proposition: { mission: 'autre', par: 'Tom' } }, 2) }), null);
+    assert.equal(proposition({ commun: lireVoyageCommun({}, 2) }), null, 'refusée : plus de carte');
+});
 
+test('retour de veille (#769) : la fin d’une mission pas vue est retrouvée, une seule fois', () => {
+    const avant = missionDuGroupe(voyage, partie({ resolus: [], rang: 1 }));
+    const apres = { ...avant, rang: 2 };
+    const manquee = finManquee(avant, apres, new Set());
+    assert.deepEqual([manquee.mission.id, manquee.rang, manquee.fini, manquee.etape], [avant.mission.id, 1, true, avant.mission.etapes.length]);
+    assert.equal(finManquee(avant, apres, new Set([1])), null, 'déjà traitée');
+    assert.equal(finManquee({ ...avant, fini: true }, apres, new Set()), null);
+    assert.equal(finManquee(avant, { ...avant, etape: 1 }, new Set()), null, 'même mission');
+    assert.equal(finManquee(avant, null, new Set()), null, 'plus de mission');
+    assert.equal(finManquee(null, apres, new Set()), null, 'page rechargée');
+});
+
+test('consignes du HUD : « prêts » (Je suis prêt, Partir maintenant)', () => {
+    const lea = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Tom', moi: false, leader: false, statut: 'present' }];
+    const tom = lea.map((m) => ({ ...m, moi: m.nom === 'Tom' }));
     const prets = lireVoyageCommun({ prets: { depuis: 0, noms: ['Tom'], a: 0 } }, 2);
-    assert.deepEqual(consignesDeLEquipe({ commun: prets, membres: lea, mission: null, maintenant: 10000, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun: prets, membres: lea, mission: null, maintenant: 10000 }),
         [{ texte: 'Destination suivante : 1/2 prêt (pas toi) · départ forcé possible dans 20 s.', actions: ['pret'] }]);
-    assert.deepEqual(consignesDeLEquipe({ commun: prets, membres: lea, mission: null, maintenant: DELAI_FORCER, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun: prets, membres: lea, mission: null, maintenant: DELAI_FORCER }),
         [{ texte: 'Destination suivante : 1/2 prêt (pas toi).', actions: ['pret', 'forcer'] }]);
-    assert.deepEqual(consignesDeLEquipe({ commun: prets, membres: tom, mission: null, maintenant: DELAI_FORCER, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun: prets, membres: tom, mission: null, maintenant: DELAI_FORCER }),
         [{ texte: 'Destination suivante : 1/2 prêt.', actions: [] }]);
 });
 
 test('consignes du HUD : indice de la mission de l’équipe, pour chacun, montré à tous avec qui l’a demandé (#530)', () => {
-    const titre = () => 'Les sardines';
     const lea = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Tom', moi: false, leader: false, statut: 'present' }];
     const tom = lea.map((m) => ({ ...m, moi: m.nom === 'Tom' }));
     const commun = lireVoyageCommun({}, 2);
     const sans = missionDuGroupe(voyage, partie({ resolus: [] }));
     const offre = [{ texte: 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.', actions: ['indice'], aide: true }];
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: sans, maintenant: 0, titre }), offre, 'pas seulement le leader');
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: sans, maintenant: 0, titre }), offre);
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: sans, maintenant: 0 }), offre, 'pas seulement le leader');
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: sans, maintenant: 0 }), offre);
 
     const avec = missionDuGroupe(voyage, partie({ resolus: [], indices: { 0: [{ texte: 'Vague.', joueur: 'Tom', a: 1 }, { texte: 'Le sel.', joueur: 'Tom', a: 2 }] } }));
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: avec, maintenant: 0, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: avec, maintenant: 0 }),
         [{ texte: 'Indice de Tom : Le sel.', actions: ['indice'], aide: true }], 'le dernier indice, chez Léa');
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: avec, maintenant: 0, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: avec, maintenant: 0 }),
         [{ texte: 'Ton indice : Le sel.', actions: ['indice'], aide: true }], 'chez Tom, qui l’a demandé');
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: avec, maintenant: 0, titre, sansIndice: true }),
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: avec, maintenant: 0, sansIndice: true }),
         [{ texte: 'Ton indice : Le sel. (plus d’autre indice)', actions: [], aide: true }], 'plus d’indice : plus de bouton');
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: sans, maintenant: 0, titre, sansIndice: true }),
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: sans, maintenant: 0, sansIndice: true }),
         [{ texte: 'Pas d’indice pour cette étape.', actions: [], aide: true }]);
 
     const finie = missionDuGroupe(voyage, partie({ resolus: [], fin: 1 }));
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: finie, maintenant: 0, titre }), [], 'mission finie : rien');
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: null, maintenant: 0, titre }), [], 'pas de mission : rien');
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: finie, maintenant: 0 }), [], 'mission finie : rien');
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: null, maintenant: 0 }), [], 'pas de mission : rien');
 });
 
 test('consignes du HUD : le dernier indice pris par un coéquipier retire le bouton chez tous, sans attendre leur clic', () => {
-    const titre = () => 'Les sardines';
     const lea = [{ nom: 'Léa', moi: true, leader: true, statut: 'present' }, { nom: 'Tom', moi: false, leader: false, statut: 'present' }];
     const tom = lea.map((m) => ({ ...m, moi: m.nom === 'Tom' }));
     const commun = lireVoyageCommun({}, 2);
     const encore = missionDuGroupe(voyage, partie({ resolus: [], indices: { 0: [{ texte: 'Vague.', joueur: 'Tom', a: 1, reste: 1 }] } }));
     assert.equal(encore.plusDIndice, false);
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: encore, maintenant: 0, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: encore, maintenant: 0 }),
         [{ texte: 'Indice de Tom : Vague.', actions: ['indice'], aide: true }], 'il en reste : bouton gardé');
 
     const dernier = missionDuGroupe(voyage, partie({ resolus: [], indices: { 0: [{ texte: 'Vague.', joueur: 'Tom', a: 1, reste: 1 }, { texte: 'Le sel.', joueur: 'Tom', a: 2, reste: 0 }] } }));
     assert.equal(dernier.plusDIndice, true, 'reste 0 publié dans l’état de la partie');
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: dernier, maintenant: 0, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: lea, mission: dernier, maintenant: 0 }),
         [{ texte: 'Indice de Tom : Le sel. (plus d’autre indice)', actions: [], aide: true }], 'chez Léa, qui n’a rien cliqué');
-    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: dernier, maintenant: 0, titre }),
+    assert.deepEqual(consignesDeLEquipe({ commun, membres: tom, mission: dernier, maintenant: 0 }),
         [{ texte: 'Ton indice : Le sel. (plus d’autre indice)', actions: [], aide: true }], 'chez Tom aussi');
 
     const ancien = missionDuGroupe(voyage, partie({ resolus: [], indices: { 0: [{ texte: 'Vague.', joueur: 'Tom', a: 1 }] } }));

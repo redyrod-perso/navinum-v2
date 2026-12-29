@@ -3,6 +3,7 @@
    Règles « Smartphones » du kit : la page ne défile pas pendant l'exploration (100dvh), zones de toucher de 44 px. L'en-tête
    commun de Navinum (#704) est en haut : le jeu ne pose rien dessous (--nv-entete-place). */
 :root {
+    --wt-bordure: 3px; /* seule épaisseur des blocs, panneaux et bulles du jeu (#766) ; les filets intérieurs restent à 1 px */
     --wt-compagnon: var(--nv-turquoise); /* compagnon de voyage (#484) : veste, bord du chapeau, bulle (modèle : main.js) */
     --wt-duree-gain: 600ms; /* « +1 » d'un compteur qui augmente (#513) : seule source, lue aussi par exploration.js (#525) */
 }
@@ -23,7 +24,7 @@
     box-sizing: border-box;
 }
 /* Derrière l'écran de chargement (#689) : la ville à sa taille, encore invisible ; puis l'écran s'efface sur elle */
-.wt-app--chargement > .wt-jeu { position: fixed; inset: 0; visibility: hidden; }
+.wt-app--chargement > .wt-jeu { visibility: hidden; }
 .wt-voile { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: var(--nv-fond); transition: opacity 250ms; }
 .wt-voile--parti { opacity: 0; }
 .wt-chargement { width: min(36rem, 100%); box-sizing: border-box; }
@@ -97,9 +98,10 @@
 /* « Entrer » reste à portée quand les cartes dépassent l'écran */
 .wt-chargement--niveaux .wt-chargement__pied { position: sticky; bottom: 0; padding-block: var(--nv-esp-2); background: var(--nv-fond); }
 
-/* Exploration : la scène occupe tout l'écran ; HUD sur fond sombre semi-opaque */
-.wt-jeu { position: relative; height: 100dvh; overflow: hidden; background: var(--nv-fond-profond); }
-body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; }
+/* Exploration : la scène occupe tout l'écran ; HUD sur fond sombre semi-opaque. Fixe, comme l'en-tête commun : une page restée défilée
+   ne glisse pas le haut du HUD dessous (#765). La page n'est plus haute que l'écran : sur iPhone, les 100vh du thème le sont */
+.wt-jeu { position: fixed; top: 0; left: 0; width: 100%; height: 100dvh; overflow: hidden; background: var(--nv-fond-profond); }
+body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; min-height: 0; }
 .wt-scene { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
 .wt-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 /* Rappel des touches (ordinateur, #513) : bouton « Touches » en bas, la liste se déplie au-dessus */
@@ -187,8 +189,9 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 }
 .wt-avis[hidden] { display: none; }
 .wt-avis:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
-.wt-avis { border: 2px solid var(--nv-or); background: var(--nv-surface-haute); animation: wt-avis-entree var(--nv-duree) var(--nv-courbe-rebond); }
-.wt-avis:disabled { cursor: default; opacity: 1; }
+.wt-avis { border: var(--wt-bordure) solid var(--nv-or); background: var(--nv-surface-haute); animation: wt-avis-entree var(--nv-duree) var(--nv-courbe-rebond); }
+/* Notification : ce qu'a fait un coéquipier (#769), à sa couleur */
+.wt-avis--joueur { border-color: var(--wt-couleur); font-size: 0.9375rem; }
 .wt-avis__signe { display: flex; color: var(--nv-or); }
 .wt-avis__textes { display: grid; min-width: 0; }
 .wt-avis__detail { color: var(--nv-texte-doux); }
@@ -349,7 +352,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
     width: min(22rem, calc(100% - 2 * var(--nv-esp-3)));
     box-sizing: border-box;
     padding: var(--nv-esp-2) var(--nv-esp-3);
-    border: 1px solid var(--nv-corail);
+    border: var(--wt-bordure) solid var(--nv-corail);
     box-shadow: var(--nv-ombre);
 }
 .wt-ferme, .wt-quartier, .wt-traversee { background: var(--nv-fond-profond); color: var(--nv-texte); }
@@ -498,7 +501,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
     margin: auto auto 0;
     padding: 0;
     overflow: hidden;
-    border: 2px solid var(--nv-or);
+    border: var(--wt-bordure) solid var(--nv-or);
     border-bottom: 0;
     border-radius: var(--nv-rayon-grand) var(--nv-rayon-grand) 0 0;
     background: var(--nv-fond);
@@ -519,6 +522,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
     justify-content: space-between;
     gap: var(--nv-esp-2);
     padding: var(--nv-esp-1) var(--nv-esp-1) var(--nv-esp-1) var(--nv-esp-4);
+    border-bottom: var(--wt-bordure) solid var(--nv-or);
     background: var(--nv-surface);
 }
 .wt-panneau__titre { margin: 0; padding-block: var(--nv-esp-1); font-size: 1.1875rem; line-height: 1.2; }
@@ -536,7 +540,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
         height: 100dvh;
         max-height: none;
         margin: 0 0 0 auto;
-        border-bottom: 2px solid var(--nv-or);
+        border-bottom: var(--wt-bordure) solid var(--nv-or);
         border-right: 0;
         border-radius: var(--nv-rayon-grand) 0 0 var(--nv-rayon-grand);
         animation-name: wt-volet-droite;
@@ -547,7 +551,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 .wt-panneau--grand {
     max-height: calc(100dvh - 2 * var(--nv-esp-3));
     margin: auto;
-    border-bottom: 2px solid var(--nv-or);
+    border-bottom: var(--wt-bordure) solid var(--nv-or);
     border-radius: var(--nv-rayon-grand);
     animation: none;
 }
@@ -636,7 +640,7 @@ label.wt-menu__ligne { cursor: pointer; }
    scène (hors d'elle : le toucher sur le joystick ne tourne pas la caméra) */
 .wt-jeu .wt-joystick { position: absolute; z-index: 1; }
 
-/* Zoom de la caméra (#517) : deux boutons discrets à droite, à mi-hauteur (hors du joystick, en bas, et des boutons
+/* Zoom de la caméra (#517), à la souris seulement (#765) : deux boutons discrets à droite, à mi-hauteur (hors du joystick, en bas, et des boutons
    du HUD, en haut), assez grands pour le doigt (44 px) */
 .wt-zooms {
     position: absolute;
@@ -663,8 +667,8 @@ label.wt-menu__ligne { cursor: pointer; }
     flex: none;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: var(--wt-pastille-taille, 28px);
+    height: var(--wt-pastille-taille, 28px);
     overflow: hidden;
     border-radius: 50%;
     border: 3px solid var(--wt-couleur);
@@ -676,13 +680,75 @@ label.wt-menu__ligne { cursor: pointer; }
 .wt-equipe__statut { color: var(--nv-texte-doux); }
 .wt-equipe__membre--parti { opacity: 0.6; }
 
-/* Consignes d'équipe (#406, partie 2) : mission proposée, « 2/3 prêts », sous l'équipe */
+/* Mission proposée à l'équipe (#769), à la couleur de celui qui la propose. Le leader : une carte par-dessus le jeu, en bas quand l'écran est
+   debout, à droite quand il est couché, la scène assombrie derrière ; les autres : sous « À faire », rien ne les arrête */
+.wt-proposition {
+    position: absolute;
+    z-index: 4;
+    inset: auto max(var(--nv-esp-2), env(safe-area-inset-right)) max(var(--nv-esp-2), env(safe-area-inset-bottom)) max(var(--nv-esp-2), env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: var(--nv-esp-2);
+    box-sizing: border-box;
+    max-width: 27rem;
+    max-height: calc(100dvh - var(--nv-entete-place) - 2 * var(--nv-esp-2));
+    margin-inline: auto;
+    padding: var(--nv-esp-3);
+    border: var(--wt-bordure) solid var(--wt-couleur);
+    border-radius: var(--nv-rayon-grand);
+    background: var(--nv-fond);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--nv-fond-profond) 45%, transparent);
+    color: var(--nv-texte);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    animation: wt-arrivee var(--nv-duree) var(--nv-courbe-rebond);
+}
+.wt-proposition[hidden] { display: none; }
+.wt-proposition__textes { min-height: 0; overflow: auto; }
+.wt-proposition__textes > p { margin: 0; }
+.wt-proposition__qui { display: flex; align-items: center; gap: var(--nv-esp-2); font-weight: var(--nv-graisse-forte); }
+.wt-proposition .wt-proposition__titre { margin-block: var(--nv-esp-1) 0; font-family: var(--nv-police-titre); font-size: 1.3125rem; font-weight: var(--nv-graisse-forte); line-height: 1.2; }
+.wt-proposition .wt-proposition__suite { margin-top: var(--nv-esp-1); }
+.wt-proposition__actions { flex: none; display: flex; gap: var(--nv-esp-2); }
+.wt-proposition__actions > .nv-bouton { min-height: 48px; }
+.wt-proposition__actions > .nv-bouton--principal { flex: 1; }
+.wt-proposition[aria-busy="true"] .nv-bouton { opacity: 0.55; }
+.wt-proposition--attente { position: static; width: 100%; max-width: 22rem; margin: 0; padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon); box-shadow: var(--nv-ombre); font-size: var(--nv-taille-petite); pointer-events: auto; }
+.wt-proposition--attente .wt-proposition__titre { font-size: 1rem; }
+.wt-proposition--attente .wt-proposition__resume { display: none; }
+@keyframes wt-arrivee { from { scale: 0.92; opacity: 0; } }
+@media (orientation: landscape) {
+    .wt-proposition:not(.wt-proposition--attente) { inset: calc(var(--nv-entete-place) + var(--nv-esp-2)) max(var(--nv-esp-2), env(safe-area-inset-right)) auto auto; width: min(27rem, 60vw); }
+}
+/* Bandeau « Nouvelle mission » (#769) : au milieu, d'un bord à l'autre, quelques secondes */
+.wt-nouvelle {
+    position: absolute;
+    z-index: 4;
+    inset: 34% 0 auto;
+    padding: var(--nv-esp-3) var(--nv-esp-4);
+    background: var(--nv-or);
+    box-shadow: var(--nv-ombre);
+    color: var(--nv-fond-profond);
+    text-align: center;
+    line-height: 1.3;
+    cursor: pointer;
+    animation: wt-arrivee var(--nv-duree) var(--nv-courbe-rebond);
+}
+.wt-nouvelle[hidden], .wt-nouvelle > p:empty { display: none; }
+.wt-nouvelle > p { margin: 0; }
+.wt-nouvelle__etiquette, .wt-nouvelle__objectif { font-weight: var(--nv-graisse-forte); }
+.wt-nouvelle > .wt-nouvelle__titre { margin-block: 2px var(--nv-esp-1); font-family: var(--nv-police-titre); font-size: 1.75rem; font-weight: var(--nv-graisse-forte); line-height: 1.1; }
+@media (orientation: landscape) and (max-height: 500px) { .wt-nouvelle { inset-block-start: 30%; padding-block: var(--nv-esp-2); } }
+.wt-jeu--reduit :is(.wt-proposition, .wt-nouvelle) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wt-proposition, .wt-nouvelle { animation: none; } }
+
+/* Consignes d'équipe (#406, partie 2) : « 2/3 prêts », sous l'équipe */
 .wt-consignes { width: 100%; max-width: 22rem; display: grid; gap: var(--nv-esp-1); margin-top: var(--nv-esp-1); }
 .wt-consignes[hidden] { display: none; }
 .wt-consignes__ligne {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--nv-esp-1);
     padding: var(--nv-esp-1) var(--nv-esp-2); border-radius: var(--nv-rayon); background: var(--nv-fond-profond);
-    pointer-events: auto; /* le HUD laisse passer le pointeur : sans cela, « Lancer » ne répond pas (#575) */
+    pointer-events: auto; /* le HUD laisse passer le pointeur : sans cela, leurs boutons ne répondent pas (#575) */
 }
 .wt-consignes__texte { margin: 0; flex: 1 1 10rem; }
 .wt-consignes__bouton { min-height: 44px; }
@@ -693,9 +759,7 @@ label.wt-menu__ligne { cursor: pointer; }
 .wt-consignes__aide { justify-self: start; pointer-events: auto; }
 
 /* Messages vocaux (#528) : boutons rangés dans .wt-hud__boutons (icônes 44 px sur téléphone), « Léa parle… » avec
-   les infos du HUD ; bulle barrée quand les voix des autres sont coupées */
-.wt-voix__son .wt-voix__icone-coupe, .wt-voix__son[aria-pressed="true"] .wt-voix__icone-son { display: none; }
-.wt-voix__son[aria-pressed="true"] .wt-voix__icone-coupe { display: block; }
+   les infos du HUD */
 /* Sons du jeu (#676) : haut-parleur, barré quand ils sont coupés */
 .wt-sons .wt-sons__icone-coupes, .wt-sons--coupes .wt-sons__icone { display: none; }
 .wt-sons--coupes .wt-sons__icone-coupes { display: block; }
@@ -708,7 +772,7 @@ label.wt-menu__ligne { cursor: pointer; }
    voix passent sur une seconde ligne, sous les autres */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
     .wt-hud__boutons:has(.wt-voix__parler:not([hidden])) { flex-wrap: wrap; max-width: calc(4 * 44px + 3 * var(--nv-esp-1)); row-gap: var(--nv-esp-1); }
-    .wt-hud__boutons .wt-voix__parler, .wt-hud__boutons .wt-voix__son, .wt-hud__boutons .wt-voix__ecouter { order: 1; }
+    .wt-hud__boutons .wt-voix__parler, .wt-hud__boutons .wt-voix__ecouter { order: 1; }
 }
 .wt-nom { position: absolute; top: 0; left: 0; will-change: transform; }
 .wt-nom[hidden] { display: none; }
@@ -738,73 +802,109 @@ label.wt-menu__ligne { cursor: pointer; }
 }
 .wt-nom--estompe { opacity: 0.5; }
 
-/* Ligne « À faire » (#690) : pastille, quoi faire, distance et flèche ; la mission en liste dépliée dessous */
-.wt-mission { position: relative; width: 100%; max-width: 36rem; margin: 0; }
+/* Bloc « À faire » (#690, #766) : la boussole, quoi faire et où, la distance en grand ; la mission en liste dépliée dessous, dans le même
+   cadre. Le chevron est à cheval sur la bordure du bas */
+.wt-mission {
+    --wt-cadran: 72px;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 32rem;
+    margin: 0 0 var(--nv-esp-2);
+    border: var(--wt-bordure) solid var(--nv-or);
+    border-radius: var(--nv-rayon);
+    background: color-mix(in srgb, var(--nv-fond-profond) 92%, transparent);
+    box-shadow: var(--nv-ombre);
+    color: var(--nv-texte);
+}
 .wt-mission__pastille {
     display: flex;
     align-items: center;
-    gap: var(--nv-esp-2);
+    gap: var(--nv-esp-3);
     width: 100%;
-    min-height: 44px;
-    padding: var(--nv-esp-1) var(--nv-esp-2) var(--nv-esp-1) var(--nv-esp-1);
-    border: 2px solid var(--nv-or);
-    border-radius: var(--nv-rayon);
-    background: var(--wt-fond-hud);
-    box-shadow: var(--nv-ombre);
-    color: var(--nv-texte);
+    padding: var(--nv-esp-1) var(--nv-esp-3) var(--nv-esp-1) var(--nv-esp-1);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
     font: inherit;
     text-align: start;
     pointer-events: auto;
     cursor: pointer;
 }
 .wt-mission__pastille:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
-.wt-mission__signe {
+/* Cadran : huit graduations sur le bord, l'aiguille (ou, sans direction, le signe de l'objectif) au milieu */
+.wt-mission__boussole {
     flex: none;
+    position: relative;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    box-sizing: border-box;
+    width: var(--wt-cadran);
+    height: var(--wt-cadran);
+    border: 3px solid var(--nv-or);
+    border-radius: 50%;
+    background: radial-gradient(var(--nv-surface) 58%, var(--nv-fond-profond) 60%);
+}
+.wt-mission__boussole::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -1.5deg, var(--nv-or) 0 3deg, transparent 3deg 45deg);
+    mask: radial-gradient(closest-side, transparent 84%, currentColor 86%);
+}
+.wt-mission__fleche { position: relative; display: flex; }
+.wt-mission__fleche[hidden], .wt-mission__fleche:not([hidden]) + .wt-mission__signe { display: none; }
+.wt-mission__fleche .wt-icone { width: calc(var(--wt-cadran) * 0.68); height: calc(var(--wt-cadran) * 0.68); overflow: visible; color: var(--nv-corail); }
+.wt-mission__fleche path { stroke: var(--nv-sable-50); stroke-width: 1.4; stroke-linejoin: round; }
+.wt-mission__signe {
+    position: relative;
+    display: grid;
+    place-items: center;
+    color: var(--nv-or);
+    font-size: 1.25rem;
+    font-weight: var(--nv-graisse-forte);
+}
+.wt-mission__signe .wt-icone { width: 28px; height: 28px; }
+/* Quoi faire, et où dessous : jamais coupé (LIGNE_MAX de src/logique/objectif.js) */
+.wt-mission__ligne { flex: 1; min-width: 0; line-height: 1.25; font-weight: var(--nv-graisse-forte); overflow-wrap: break-word; }
+.wt-mission__etiquette, .wt-mission__point { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wt-mission__lieu { display: block; font-size: var(--nv-taille-petite); font-weight: normal; color: var(--nv-texte-doux); }
+.wt-mission__metres { flex: none; color: var(--nv-or); font-size: 1.375rem; font-weight: var(--nv-graisse-forte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wt-mission__metres[hidden] { display: none; }
+.wt-mission--nouveau { animation: wt-mission-nouveau 0.7s var(--nv-courbe) 2; }
+@keyframes wt-mission-nouveau { 40% { scale: 1.03; background: var(--nv-surface-haute); border-color: var(--nv-corail); } }
+.wt-jeu--reduit .wt-mission--nouveau { animation: none; }
+.wt-mission__detail p { margin: 0; }
+.wt-mission__chevron {
+    position: absolute;
+    bottom: calc(-12px - var(--wt-bordure) / 2);
+    left: calc(50% - 12px);
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    padding: 3px;
     border-radius: 50%;
     background: var(--nv-or);
     color: var(--nv-nuit-900);
-    font-weight: var(--nv-graisse-forte);
+    pointer-events: none;
+    transition: rotate var(--nv-duree) var(--nv-courbe);
 }
-/* Quoi faire et où, sur deux lignes au plus (LIGNE_MAX de src/logique/objectif.js : jamais coupé en pratique) */
-.wt-mission__ligne {
-    flex: 1;
-    min-width: 0;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    line-height: 1.25;
-    font-size: var(--nv-taille-petite);
-    font-weight: var(--nv-graisse-forte);
-}
-.wt-mission__etiquette { color: var(--nv-texte-doux); font-weight: normal; }
-.wt-mission__signe .wt-icone { width: 18px; height: 18px; }
-.wt-mission__vers { flex: none; display: flex; align-items: center; gap: 2px; color: var(--nv-or); font-size: var(--nv-taille-petite); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wt-mission__vers[hidden], .wt-mission__fleche[hidden] { display: none; }
-.wt-mission__fleche { display: flex; }
-.wt-mission--nouveau .wt-mission__pastille { animation: wt-mission-nouveau 0.7s var(--nv-courbe) 2; }
-@keyframes wt-mission-nouveau { 40% { scale: 1.04; background: var(--nv-surface-haute); border-color: var(--nv-corail); } }
-.wt-jeu--reduit .wt-mission--nouveau .wt-mission__pastille { animation: none; }
-.wt-mission__detail p { margin: 0; }
-.wt-mission__chevron { flex: none; width: 20px; height: 20px; transition: rotate var(--nv-duree) var(--nv-courbe); }
 .wt-mission--ouvert .wt-mission__chevron { rotate: 180deg; }
 .wt-jeu--reduit .wt-mission__chevron { transition: none; }
 .wt-mission__detail {
-    margin-top: var(--nv-esp-1);
-    padding: var(--nv-esp-2) var(--nv-esp-3);
-    border-radius: var(--nv-rayon);
-    background: color-mix(in srgb, var(--nv-fond-profond) 94%, transparent);
-    color: var(--nv-texte);
-    max-height: min(22rem, 100dvh - 9rem);
+    margin-bottom: 12px; /* le chevron ne couvre pas la dernière ligne */
+    padding: var(--nv-esp-2) var(--nv-esp-3) var(--nv-esp-1);
+    border-top: 1px solid var(--nv-bordure);
+    max-height: min(22rem, 100dvh - var(--nv-entete-place) - 16rem);
     overflow: auto;
     overscroll-behavior: contain;
     pointer-events: auto;
 }
 .wt-mission:not(.wt-mission--ouvert) .wt-mission__detail { display: none; }
+/* À l'arrivée, le nom de la ville d'abord (4 s) : ils se recouvriraient */
+.wt-jeu:has(.wt-titre:not(.wt-titre--cache)) .wt-mission__detail { display: none; }
 .wt-mission__titre { margin: 0; font-weight: var(--nv-graisse-forte); }
 .wt-mission__consigne { margin: 0; }
 .wt-mission__liste { list-style: none; display: grid; gap: var(--nv-esp-1); margin: var(--nv-esp-1) 0 0; padding: 0; }
@@ -847,6 +947,53 @@ label.wt-menu__ligne { cursor: pointer; }
 .wt-etape__fiche summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: var(--nv-graisse-forte); }
 .wt-etape__fiche summary::before { content: '▸'; margin-inline-end: var(--nv-esp-1); }
 .wt-etape__fiche[open] summary::before { content: '▾'; }
+/* Mission réussie (#769) : une fête par-dessus la scène, en plein écran */
+.wt-panneau--reussite.wt-panneau--grand {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: var(--nv-entete-place) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(color-mix(in srgb, var(--nv-fond-profond) 50%, transparent), color-mix(in srgb, var(--nv-fond-profond) 80%, transparent));
+    box-shadow: none;
+    text-align: center;
+    justify-content: center;
+}
+.wt-panneau--reussite::backdrop { background: none; }
+/* Rien d'autre à lire derrière : la scène et l'en-tête seulement */
+#app:has(> .wt-panneau--reussite) :is(.wt-reperes, .wt-jeu > :not(.wt-scene)) { visibility: hidden; }
+body:has(.wt-panneau--reussite) .nv-celebration { visibility: hidden; } /* la médaille est déjà dans la fête */
+.wt-fete__qui { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--nv-esp-2) var(--nv-esp-3); }
+.wt-panneau--reussite > .wt-panneau__tete { justify-content: center; padding: var(--nv-esp-2) var(--nv-esp-3) 0; border: 0; background: none; }
+.wt-panneau--reussite .wt-panneau__croix { display: none; } /* son bouton est toujours visible */
+.wt-panneau--reussite .wt-panneau__titre { color: var(--nv-or); font-size: 2.25rem; line-height: 1.05; text-shadow: 0 2px 10px var(--nv-fond-profond); }
+.wt-panneau--reussite:not(.wt-panneau--sobre) .wt-panneau__titre { animation: wt-arrivee 450ms var(--nv-courbe-rebond); }
+.wt-panneau--sobre .wt-panneau__titre { color: var(--nv-texte); font-size: 1.75rem; }
+.wt-panneau--reussite > .wt-panneau__corps { overflow: visible; width: min(100%, 26rem); margin-inline: auto; box-sizing: border-box; }
+.wt-panneau--reussite .wt-defile, .wt-fete__gagne, .wt-fete__ensuite { display: grid; gap: var(--nv-esp-3); align-content: start; }
+.wt-fete__equipe { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-1); }
+.wt-fete__mission { display: grid; margin: 0; font-size: 1.0625rem; text-shadow: 0 1px 6px var(--nv-fond-profond); }
+.wt-panneau--reussite .wt-reussite__gains { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-2); margin: 0; }
+.wt-panneau--reussite .wt-etape__lou { margin: 0; justify-content: center; text-align: start; }
+.wt-fete__suite { padding: var(--nv-esp-2) var(--nv-esp-3); border: 1px solid var(--nv-bordure); border-radius: var(--nv-rayon); background: var(--nv-fond); text-align: start; }
+.wt-fete__suite > p { margin: 0; }
+.wt-fete__suite > .wt-fete__prochaine { font-size: 1.125rem; font-weight: var(--nv-graisse-forte); line-height: 1.25; }
+.wt-fete__appris { border-radius: var(--nv-rayon); background: color-mix(in srgb, var(--nv-fond) 80%, transparent); text-align: start; padding-inline: var(--nv-esp-3); }
+.wt-fete__appris summary { min-height: 44px; align-content: center; cursor: pointer; }
+.wt-panneau--reussite .wt-panneau__actions { justify-content: center; background: none; }
+.wt-panneau--reussite .wt-panneau__actions > .nv-bouton { min-height: 48px; flex: 0 1 auto; }
+.wt-panneau--reussite .wt-panneau__actions > .nv-bouton:not(.nv-bouton--principal) { background: var(--nv-fond); }
+.wt-fete__confettis { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.wt-fete__confettis > i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; background: var(--nv-or); opacity: 0; animation: wt-confetti 2.6s ease-in 2; }
+.wt-fete__confettis > i:nth-child(4n + 1) { background: var(--nv-corail); }
+.wt-fete__confettis > i:nth-child(4n + 2) { background: var(--nv-turquoise); }
+.wt-fete__confettis > i:nth-child(4n + 3) { background: var(--nv-texte); }
+@keyframes wt-confetti { from { opacity: 1; } to { opacity: 0.9; transform: translateY(105dvh) rotate(540deg); } }
+#app:has(> .wt-jeu--reduit) .wt-fete__confettis { display: none; }
+#app:has(> .wt-jeu--reduit) .wt-panneau--reussite .wt-panneau__titre { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wt-fete__confettis { display: none; } #app .wt-panneau--reussite .wt-panneau__titre { animation: none; } }
 .wt-reussite__bilan { margin-block: 0 var(--nv-esp-2); color: var(--nv-texte-doux); }
 /* Collecte : « Donner… » les objets portés, dessin et nom */
 .wt-etape__donner { margin: 0; }
@@ -859,9 +1006,10 @@ label.wt-menu__ligne { cursor: pointer; }
 .wt-reussite__gains:empty { display: none; }
 .wt-reussite__gains { margin-bottom: var(--nv-esp-2); }
 .wt-reussite__gains p { margin: 0; }
-.wt-reussite__xp { font-family: var(--nv-police-chiffres); font-size: var(--nv-taille-titre-3); font-weight: var(--nv-graisse-forte); color: var(--nv-recompense); }
-.wt-reussite__medailles { list-style: none; margin: var(--nv-esp-1) 0 0; padding: 0; display: grid; gap: var(--nv-esp-1); }
-.wt-reussite__medailles li { display: flex; align-items: center; gap: var(--nv-esp-2); }
+.wt-reussite__xp, .wt-reussite__medailles li { padding: 6px var(--nv-esp-3); border-radius: var(--nv-rayon-rond); font-weight: var(--nv-graisse-forte); }
+.wt-reussite__xp { font-family: var(--nv-police-chiffres); font-size: 1.25rem; background: var(--nv-or); color: var(--nv-fond-profond); }
+.wt-reussite__medailles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-2); }
+.wt-reussite__medailles li { display: flex; align-items: center; gap: var(--nv-esp-2); border: 2px solid var(--nv-or); background: var(--nv-surface); }
 .wt-reussite__medaille {
     flex: none;
     width: 1.6rem;
@@ -871,6 +1019,16 @@ label.wt-menu__ligne { cursor: pointer; }
     border: 3px solid var(--nv-medaille-liseret, var(--nv-or-fonce));
     box-sizing: border-box;
 }
+/* Mission réussie sur un petit écran : médailles serrées à côté des XP, sans le mot « Médaille » (gardé pour les lecteurs d'écran) */
+@media (max-height: 700px) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+    .wt-panneau--reussite .wt-reussite__gains { gap: var(--nv-esp-1); }
+    .wt-panneau--reussite .wt-reussite__medailles { display: contents; }
+    .wt-reussite__mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wt-panneau--reussite .wt-reussite__medailles li { padding: 1px var(--nv-esp-2); gap: var(--nv-esp-1); font-size: var(--nv-taille-petite); }
+    .wt-panneau--reussite .wt-reussite__medaille { width: 1rem; height: 1rem; border-width: 2px; }
+    .wt-panneau--reussite .wt-reussite__xp { padding-block: 2px; }
+}
+@media (orientation: portrait) and (max-height: 700px) { .wt-panneau--reussite .wt-defile, .wt-fete__gagne, .wt-fete__ensuite { gap: var(--nv-esp-2); } }
 /* Carnet : onglets « Objets » et « Missions n/N » (seule la liste de l'onglet choisi défile) */
 .wt-onglets { display: flex; gap: var(--nv-esp-1); margin-bottom: var(--nv-esp-2); border-bottom: 1px solid var(--nv-bordure); }
 .wt-onglet {
@@ -934,14 +1092,9 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
     .wt-progression__detail { display: none; }
     .wt-jeu:has(.wt-action:not([hidden])) .wt-progression__etiquette { visibility: hidden; }
-    .wt-hud__libelle, .wt-compagnon__nom, .wt-mission__etiquette { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wt-hud__libelle, .wt-compagnon__nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .wt-hud__boutons .wt-hud__bouton { width: 44px; padding: 0; }
-    /* Ligne « À faire » (#690) : flèche au-dessus de la distance, le texte garde la largeur */
-    .wt-mission__pastille { gap: 6px; }
-    .wt-mission__ligne { font-weight: normal; }
-    .wt-mission__vers { flex-direction: column; gap: 0; line-height: 1.1; }
-    .wt-mission__fleche .wt-icone { width: 18px; height: 18px; }
-    .wt-mission__chevron { width: 14px; height: 14px; }
+    .wt-mission__pastille { gap: var(--nv-esp-2); padding-inline-end: var(--nv-esp-2); }
     .wt-score__compteur { padding: 0 6px; }
     .wt-score__nombre { font-size: calc(var(--nv-taille) * 1.125); }
     .wt-titre { font-size: var(--nv-taille-titre-2); }
@@ -958,21 +1111,30 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-hud__boutons { flex-direction: column; }
     .wt-hud__infos { justify-self: stretch; justify-items: stretch; width: auto; }
     .wt-titre { font-size: var(--nv-taille-titre-3); }
-    /* Ligne « À faire » (#690) : le chevron passe sur le bord du bas, le texte prend sa place */
-    .wt-mission__pastille { position: relative; }
-    .wt-mission__signe { width: 26px; height: 26px; }
-    .wt-mission__chevron { position: absolute; bottom: -8px; left: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--nv-or); color: var(--nv-nuit-900); }
 }
 @media (orientation: portrait) and (max-width: 400px) {
-    .wt-mission__ligne { font-size: 0.8125rem; }
+    .wt-mission { --wt-cadran: 64px; }
+    .wt-mission__ligne { font-size: 0.9375rem; }
+    .wt-mission__metres { font-size: 1.1875rem; }
 }
-/* La colonne des boutons descend jusqu'au zoom : à plusieurs (la voix, et Lou depuis #691), ou sur un petit écran. Le zoom passe en
+/* Fenêtre étroite sur ordinateur : la colonne des boutons descend jusqu'au zoom, à plusieurs (la voix, et Lou depuis #691), ou sur un petit écran. Le zoom passe en
    ligne, juste au-dessus du joystick, sinon « Menu » est dessous */
 @media (orientation: portrait) and (max-width: 600px) {
     .wt-jeu:has(.wt-voix__parler:not([hidden])) .wt-zooms { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); translate: none; grid-auto-flow: column; }
 }
 @media (orientation: portrait) and (max-width: 600px) and (max-height: 700px) {
     .wt-jeu .wt-zooms { top: auto; bottom: calc(150px + env(safe-area-inset-bottom)); translate: none; grid-auto-flow: column; }
+    /* « À faire » déplié : les pastilles de l'équipe, poussées, toucheraient le joystick */
+    .wt-jeu:has(.wt-mission--ouvert) .wt-equipe { visibility: hidden; }
+}
+/* Petit écran : la bulle qui présente la boussole d'abord, puis le bloc se déplie ; les deux ne tiennent pas */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 700px), (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
+    .wt-jeu:has(.wt-conseil[data-moment="boussole"]:not([hidden])) .wt-mission__detail { display: none; }
+}
+
+/* La carte d'attente d'une proposition, ou un avis, passe avant le détail de « À faire » : sur un petit écran, les deux ne tiennent pas (#769) */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 700px), (orientation: landscape) and (max-height: 500px) {
+    .wt-jeu:has(:is(.wt-avis, .wt-proposition--attente):not([hidden])) .wt-mission__detail { display: none; }
 }
 
 /* Téléphone en portrait */
@@ -984,21 +1146,23 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 /* Téléphone en paysage : la hauteur manque */
 @media (orientation: landscape) and (max-height: 500px) {
     .wt-app--chargement { padding: calc(var(--nv-entete-place) + var(--nv-esp-1)) max(var(--nv-esp-2), env(safe-area-inset-right)) var(--nv-esp-2) max(var(--nv-esp-2), env(safe-area-inset-left)); }
-    /* En jeu (#704) : « À faire », capsule et boutons sur une ligne sous l'en-tête ; pastilles de l'équipe sous les boutons */
+    /* En jeu (#704, #766) : « À faire » à gauche ; à droite les boutons, la capsule dessous, puis les pastilles de l'équipe : le bloc
+       déplié ne pousse rien de ce côté */
     .wt-hud {
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        grid-template-areas: "infos score boutons" "infos equipe equipe";
-        grid-template-rows: auto 1fr;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "infos boutons" "infos score" "infos equipe";
+        grid-template-rows: auto auto 1fr;
     }
+    .wt-score { justify-self: end; }
     .wt-avis { min-width: min(16rem, 45vw); } /* sous la mission : plus large qu'elle, comme les consignes */
-    /* Avec les consignes d'équipe : à leur droite, sinon elle les pousserait sous la mini-carte */
-    .wt-hud__infos { position: relative; }
-    .wt-hud__infos:has(.wt-consignes:not([hidden])) .wt-avis { position: absolute; top: calc(44px + var(--nv-esp-1)); left: calc(min(16rem, 45vw) + var(--nv-esp-2)); width: min(16rem, 45vw); }
+    /* Avec les consignes d'équipe : après elles, sinon elle les pousserait sous la mini-carte */
+    .wt-hud__infos .wt-avis { order: 1; }
     .wt-hud__infos { justify-self: stretch; justify-items: start; width: auto; }
     .wt-consignes { width: min(16rem, 45vw); } /* plus large que la mission, sous la capsule : moins haut sur la scène (#592) */
-    .wt-mission { max-width: 22rem; min-width: min(22rem, 52vw); } /* plus large que sa colonne sur un petit écran */
+    .wt-mission { --wt-cadran: 60px; max-width: 25rem; }
+    .wt-mission__liste { grid-template-columns: 1fr 1fr; column-gap: var(--nv-esp-3); }
     /* Dépliée, elle va jusqu'en bas : la mini-carte et l'étiquette de progression lui laissent la place */
-    .wt-mission__detail { max-height: calc(100dvh - var(--nv-entete-place) - 5rem); }
+    .wt-mission__detail { max-height: calc(100dvh - var(--nv-entete-place) - 8rem); }
     .wt-jeu:has(.wt-mission--ouvert) :is(.wt-mini, .wt-progression__etiquette) { visibility: hidden; }
     .wt-titre { max-width: calc(100% - 2 * (44px + 2 * var(--nv-esp-2))); } /* hors des boutons de zoom */
     .wt-chargement { padding: var(--nv-esp-3); width: min(44rem, 100%); }
@@ -1026,6 +1190,15 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-niveau__choix { padding-block: var(--nv-esp-1) 0; }
     .wt-niveau__texte { margin-top: 0; line-height: 1.3; }
     .wt-panneau--grand { max-height: calc(100dvh - 2 * var(--nv-esp-2)); }
+    /* Mission réussie : le gagné à gauche, la suite à droite */
+    .wt-panneau--reussite .wt-panneau__titre { font-size: 1.75rem; }
+    .wt-panneau--reussite > .wt-panneau__corps { width: min(100%, 50rem); }
+    .wt-panneau--reussite .wt-defile { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--nv-esp-1) var(--nv-esp-4); }
+    .wt-panneau--reussite .wt-fete__ensuite { grid-area: 1 / 2 / 3; }
+    .wt-panneau--reussite .wt-fete__appris { grid-area: 2 / 1; }
+    .wt-panneau--reussite .wt-fete__gagne { gap: var(--nv-esp-1); }
+    .wt-panneau--reussite .wt-fete__ensuite { gap: var(--nv-esp-2); }
+    .wt-panneau--reussite .wt-panneau__actions { margin-top: var(--nv-esp-1); }
     .wt-panneau__titre { font-size: 1.0625rem; }
     .wt-panneau__corps { padding: var(--nv-esp-2) var(--nv-esp-3) max(var(--nv-esp-3), env(safe-area-inset-bottom)); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
@@ -1041,13 +1214,10 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-etape__donne .wt-etape__objet { width: 32px; height: 24px; }
     .wt-etape__encart, .wt-etape__savais { padding: var(--nv-esp-1) var(--nv-esp-2); }
 }
-/* À plusieurs, en paysage étroit : boutons sur deux rangées (la voix), pastilles de l'équipe à gauche de la capsule
-   (dessous : sur la ligne « À faire » ou sur le zoom) */
+/* À plusieurs, en paysage étroit : boutons sur deux rangées (la voix) ; les pastilles de l'équipe passent à gauche, sous « À faire »
+   (à droite, elles toucheraient le joystick) */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
-    /* Petit écran : la ligne « À faire » (#690) a besoin de la largeur, la capsule passe dessous */
-    .wt-hud { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "infos boutons" "score boutons" "equipe equipe"; grid-template-rows: auto auto 1fr; }
-    .wt-score { justify-self: start; }
-    .wt-hud:has(.wt-voix__parler:not([hidden])) { grid-template-areas: "infos boutons" "score boutons" "equipe boutons"; }
+    .wt-hud { grid-template-areas: "infos boutons" "infos score" "equipe score"; }
     .wt-equipe { justify-self: start; }
 }
 
@@ -1067,7 +1237,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     translate: -50% -100%;
     max-width: min(18rem, 70vw);
     padding: var(--nv-esp-1) var(--nv-esp-2);
-    border: 2px solid var(--wt-compagnon);
+    border: var(--wt-bordure) solid var(--wt-compagnon);
     border-radius: var(--nv-rayon);
     background: var(--nv-surface-haute);
     color: var(--nv-texte);
@@ -1104,7 +1274,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     position: relative;
     margin: 0;
     padding: var(--nv-esp-1) var(--nv-esp-2);
-    border: 2px solid var(--wt-compagnon);
+    border: var(--wt-bordure) solid var(--wt-compagnon);
     border-radius: var(--nv-rayon);
     background: var(--nv-surface-haute);
     font-size: var(--nv-taille-petite);
@@ -1124,7 +1294,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-app--reduit .wt-etape__bulle { animation: none; }
 @media (prefers-reduced-motion: reduce) {
     .wt-titre, .wt-titre--cache, .wt-mission__chevron { transition: none; }
-    .wt-mission--nouveau .wt-mission__pastille { animation: none; }
+    .wt-mission--nouveau { animation: none; }
     .wt-score__compteur--gagne .wt-score__gain { display: none; }
     .wt-bulle--entree, .wt-etape__bulle { animation: none; }
     .wt-chargement__barre::-webkit-progress-value { transition: none; }
@@ -1214,8 +1384,11 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-carte__lieu--repere { fill: var(--nv-sable-50); }
 .wt-carte__lieu--a-decouvrir { fill: var(--nv-sable-50); stroke-dasharray: 3 2; }
 .wt-carte__nom--a-decouvrir { font-weight: normal; font-style: italic; }
-.wt-carte__coequipier circle { fill: var(--wt-couleur); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; }
-.wt-carte__coequipier text { fill: var(--nv-sable-50); font-weight: var(--nv-graisse-forte); paint-order: stroke; stroke: var(--nv-nuit-900); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+/* Joueurs (#766) : la couleur de chacun, comme sa pastille et son nom, avec son initiale ; la mienne a un bec vers où je regarde */
+.wt-carte__coequipier :is(circle, path) { fill: var(--wt-couleur); stroke: var(--nv-sable-50); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.wt-carte__fond-nom { fill: color-mix(in srgb, var(--nv-sable-50) 88%, transparent); }
+.wt-carte__nom-joueur { fill: var(--nv-nuit-900); font-weight: var(--nv-graisse-forte); }
+.wt-carte__initiale { fill: var(--nv-fond-profond); font-weight: var(--nv-graisse-forte); }
 .wt-carte__coequipier--loin circle { stroke-dasharray: 4 3; }
 .wt-carte__but { fill: none; stroke: var(--nv-corail); stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .wt-carte__hachure-fond { fill: color-mix(in srgb, var(--nv-nuit-800) 55%, transparent); }
@@ -1326,7 +1499,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-carte__rejoindre:disabled { opacity: 0.6; cursor: not-allowed; }
 .wt-carte__pastille {
     flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
-    background: var(--wt-couleur); color: var(--nv-sable-50); border: 2px solid var(--nv-sable-50); font-weight: var(--nv-graisse-forte);
+    background: var(--wt-couleur); color: var(--nv-fond-profond); border: 2px solid var(--nv-sable-50); font-weight: var(--nv-graisse-forte);
 }
 /* Fondu de la téléportation près d'un coéquipier (#529) ; aucun avec les mouvements réduits (main.js) */
 .wt-fondu { position: fixed; inset: 0; background: var(--nv-nuit-900); opacity: 0; pointer-events: none; transition: opacity 180ms ease; z-index: 5; }
@@ -1514,12 +1687,16 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     width: max-content;
     max-width: min(20rem, calc(100% - 44px - 4 * var(--nv-esp-2))); /* laisse libre la colonne de boutons d'un téléphone en portrait */
     padding: var(--nv-esp-2) var(--nv-esp-3);
-    border: 2px solid var(--nv-accent);
+    border: var(--wt-bordure) solid var(--nv-accent);
     border-radius: var(--nv-rayon);
     background: var(--nv-surface-haute);
     color: var(--nv-texte);
     box-shadow: var(--nv-ombre);
 }
+/* Dit par le compagnon (#766) : sa tête à gauche, son trait */
+.wt-conseil--compagnon, .wt-conseil--compagnon .wt-conseil__fleche { border-color: var(--wt-compagnon); }
+.wt-conseil--compagnon .wt-conseil__texte { position: relative; padding-inline-start: 40px; min-height: 36px; }
+.wt-conseil--compagnon .wt-tete { position: absolute; left: -4px; top: 0; width: 36px; height: 36px; }
 .wt-conseil[hidden], .wt-conseil__fleche[hidden] { display: none; }
 .wt-conseil .wt-conseil__texte > * { margin: 0 0 var(--nv-esp-1); } /* l'emporte sur la marge des paragraphes du thème */
 .wt-conseil__texte :is(ul, ol) { padding-inline-start: var(--nv-esp-4); }
@@ -1527,10 +1704,10 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-conseil__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-3); }
 .wt-conseil__compris { min-height: 44px; }
 .wt-conseil__couper { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--nv-taille-petite); color: var(--nv-lien); text-decoration: underline; cursor: pointer; }
-.wt-conseil__fleche { position: absolute; width: 14px; height: 14px; rotate: 45deg; background: inherit; border: 2px solid var(--nv-accent); }
-:is(.wt-conseil, .wt-lou)[data-cote="dessus"] .wt-conseil__fleche { bottom: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 0 2px 2px 0; }
-:is(.wt-conseil, .wt-lou)[data-cote="dessous"] .wt-conseil__fleche { top: -9px; left: calc(var(--wt-fleche) - 9px); border-width: 2px 0 0 2px; }
-:is(.wt-conseil, .wt-lou)[data-cote="gauche"] .wt-conseil__fleche { right: -9px; top: calc(var(--wt-fleche) - 9px); border-width: 2px 2px 0 0; }
+.wt-conseil__fleche { position: absolute; width: 14px; height: 14px; rotate: 45deg; background: inherit; border: var(--wt-bordure) solid var(--nv-accent); }
+:is(.wt-conseil, .wt-lou)[data-cote="dessus"] .wt-conseil__fleche { bottom: calc(-7px - var(--wt-bordure)); left: calc(var(--wt-fleche) - 7px - var(--wt-bordure)); border-width: 0 var(--wt-bordure) var(--wt-bordure) 0; }
+:is(.wt-conseil, .wt-lou)[data-cote="dessous"] .wt-conseil__fleche { top: calc(-7px - var(--wt-bordure)); left: calc(var(--wt-fleche) - 7px - var(--wt-bordure)); border-width: var(--wt-bordure) 0 0 var(--wt-bordure); }
+:is(.wt-conseil, .wt-lou)[data-cote="gauche"] .wt-conseil__fleche { right: calc(-7px - var(--wt-bordure)); top: calc(var(--wt-fleche) - 7px - var(--wt-bordure)); border-width: var(--wt-bordure) var(--wt-bordure) 0 0; }
 .wt-halo { outline: 3px solid var(--nv-accent); outline-offset: 2px; animation: wt-tutoriel-halo 1.6s infinite; }
 /* Barre collée au bas de l'écran : son contour serait dehors, le halo monte au-dessus d'elle */
 .wt-progression.wt-halo { outline-offset: 0; box-shadow: 0 -2px 14px 5px var(--nv-accent); }
@@ -1552,7 +1729,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     width: min(19rem, calc(100% - 44px - 4 * var(--nv-esp-2)));
     max-height: min(26rem, calc(100dvh - var(--nv-entete-place) - 44px - 5 * var(--nv-esp-2)));
     padding: var(--nv-esp-2);
-    border: 2px solid var(--wt-compagnon);
+    border: var(--wt-bordure) solid var(--wt-compagnon);
     border-radius: var(--nv-rayon);
     background: var(--nv-surface-haute);
     color: var(--nv-texte);
@@ -1568,6 +1745,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-lou > .wt-lou__lieux[hidden] { display: none; }
 .wt-lou :is(.wt-lou__lieu, .wt-lou__indice) { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--nv-esp-2); padding: var(--nv-esp-1) var(--nv-esp-2); text-align: start; font-size: var(--nv-taille-petite); }
 .wt-lou .wt-lou__indice[hidden] { display: none; }
+.wt-lou__note { padding: var(--nv-esp-1) var(--nv-esp-2); border-inline-start: 3px solid var(--wt-compagnon); font-size: var(--nv-taille-petite); line-height: 1.35; overflow-wrap: anywhere; }
 .wt-lou .wt-lou__arret { min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); white-space: nowrap; }
 .wt-lou__metres { flex: none; white-space: nowrap; color: var(--nv-texte-doux); font-variant-numeric: tabular-nums; }
 .wt-lou__mission { color: var(--nv-corail-clair); font-weight: var(--nv-graisse-forte); }
@@ -1593,7 +1771,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     gap: var(--nv-esp-2);
     width: max-content;
     padding: var(--nv-esp-1) var(--nv-esp-3);
-    border: 2px solid var(--nv-accent);
+    border: var(--wt-bordure) solid var(--nv-accent);
     border-radius: var(--nv-rayon);
     background: var(--nv-surface-haute);
     color: var(--nv-texte);
@@ -1627,7 +1805,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-panneau--sequence { position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; touch-action: none; user-select: none; }
 .wt-panneau--sequence::backdrop { background: none; }
 .wt-panneau--sequence > * { padding: 0; }
-.wt-panneau--sequence .wt-panneau__tete { background: none; }
+.wt-panneau--sequence .wt-panneau__tete { border: 0; background: none; }
 .wt-panneau--sequence .wt-panneau__titre { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wt-panneau--sequence .wt-sequence__passer {
     position: absolute;

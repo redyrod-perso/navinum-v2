@@ -1,6 +1,6 @@
 /*
- * Boutons des messages vocaux dans l'écran d'exploration (#528) : à plusieurs, « Parler » et « Couper les voix »
- * flottaient au milieu de l'écran (zone .wt-voix à part, placée en absolu au-dessus du joystick) depuis la disposition
+ * Boutons des messages vocaux dans l'écran d'exploration (#528) : à plusieurs, « Parler »
+ * flottait au milieu de l'écran (zone .wt-voix à part, placée en absolu au-dessus du joystick) depuis la disposition
  * arcade de #513. Ils sont rangés avec les boutons d'action du HUD (icône + libellé, icône seule sur téléphone) et
  * restent cachés tant que la voix n'est pas disponible (seul, mode borne). Faux DOM minimal : pas de navigateur ici.
  */
@@ -45,13 +45,14 @@ globalThis.document = {
 // etat.js crée la librairie à l'import : fausse librairie, page sans paramètres
 globalThis.window = { location: { search: '' }, NavinumAPI: class { constructor() { this.voix = null; } static erreurs = {}; } };
 const { ecranExploration } = await import('../src/ecrans/exploration.js');
+const { etatLocal } = await import('../src/etat.js');
 
 const destination = { titre: 'Marché', scene: { texte: 'Un marché' } };
 const ecran = () => ecranExploration({}, destination);
 
 test('les boutons de la voix sont rangés avec les boutons d’action du HUD, pas dans une zone flottante', () => {
     const { voix } = ecran();
-    for (const nom of ['parler', 'son', 'ecouter']) {
+    for (const nom of ['parler', 'ecouter']) {
         assert.ok(voix[nom].ancetre('wt-hud__boutons'), `${nom} dans .wt-hud__boutons`);
         assert.equal(voix[nom].ancetre('wt-voix'), null, `${nom} hors d'une zone .wt-voix flottante`);
     }
@@ -59,27 +60,26 @@ test('les boutons de la voix sont rangés avec les boutons d’action du HUD, pa
 
 test('icône 44 px sur téléphone : une icône et un libellé (nom accessible) comme les autres boutons', () => {
     const { voix } = ecran();
-    for (const nom of ['parler', 'son', 'ecouter']) {
+    for (const nom of ['parler', 'ecouter']) {
         assert.ok(voix[nom].tous('wt-icone').length >= 1, `${nom} : une icône`);
         assert.equal(voix[nom].tous('wt-hud__libelle').length, 1, `${nom} : un libellé`);
     }
 });
 
-test('cachés seul, visibles à plusieurs ; le libellé suit l’état (micro, son coupé)', () => {
+test('cachés seul, visibles à plusieurs ; le libellé suit l’état du micro ; rien ne coupe les voix (#769)', () => {
     const e = ecran();
-    assert.ok(e.voix.parler.hidden && e.voix.son.hidden && e.voix.ecouter.hidden);
-    e.parole({ disponible: true, micro: false, sonCoupe: false });
+    assert.ok(e.voix.parler.hidden && e.voix.ecouter.hidden);
+    e.parole({ disponible: true, micro: false });
     assert.equal(e.voix.parler.hidden, false);
-    assert.equal(e.voix.son.hidden, false);
-    assert.equal(e.voix.son.tous('wt-hud__libelle')[0].textContent, 'Couper les voix');
-    e.parole({ disponible: true, micro: true, restant: 4200, sonCoupe: true, parle: 'Léa' });
+    assert.doesNotMatch(e.racine.textContent, /les voix/);
+    e.parole({ disponible: true, micro: true, restant: 4200, parle: 'Léa' });
     assert.equal(e.voix.parler.tous('wt-hud__libelle')[0].textContent, 'Parler · 5 s');
-    assert.equal(e.voix.son.tous('wt-hud__libelle')[0].textContent, 'Remettre les voix');
-    assert.equal(e.voix.son.getAttribute('aria-pressed'), 'true');
     assert.equal(e.voix.parle.textContent, 'Léa parle…');
     assert.ok(e.voix.parle.ancetre('wt-hud__infos'), '« Léa parle… » avec les infos du HUD');
-    e.parole({ disponible: false, micro: false, sonCoupe: false });
-    assert.ok(e.voix.parler.hidden && e.voix.son.hidden);
+    e.parole({ disponible: true, micro: false, lectureBloquee: true });
+    assert.equal(e.voix.ecouter.hidden, false, '« Écouter », si le navigateur bloque la lecture');
+    e.parole({ disponible: false, micro: false });
+    assert.ok(e.voix.parler.hidden);
 });
 
 test('styles : plus de zone .wt-voix placée en absolu au milieu de la scène', () => {
@@ -92,7 +92,7 @@ test('styles : un bouton caché du HUD reste caché malgré son display (sinon �
     assert.match(css, /\.wt-hud__boutons \.wt-hud__bouton\[hidden\]\s*\{\s*display:\s*none/);
 });
 
-test('sons du jeu (#676) : bouton toujours là, distinct de celui des voix, son nom dit l’état', () => {
+test('sons du jeu (#676) : bouton toujours là, son nom dit l’état', () => {
     let appuis = 0;
     const e = ecranExploration({ sons: () => { appuis += 1; } }, destination, null, null, { sons: false });
     const [bouton] = e.racine.tous('wt-sons');
@@ -102,8 +102,6 @@ test('sons du jeu (#676) : bouton toujours là, distinct de celui des voix, son 
     e.sons(true);
     assert.equal(bouton.textContent, 'Sons du jeu : activés');
     assert.equal(bouton.classList.contains('wt-sons--coupes'), false);
-    const dessins = (n) => n.tous('wt-icone').map((i) => i.enfants[0].getAttribute('d'));
-    assert.equal(dessins(bouton).some((d) => dessins(e.voix.son).includes(d)), false, 'icônes différentes');
     assert.equal(appuis, 0);
 });
 
@@ -125,9 +123,19 @@ test('barre du trajet (#676) : « Passer » visible, nommé, sans « Continuer �
     assert.ok(barre.hidden);
 });
 
-test('téléphone en portrait, à plusieurs : le zoom quitte la colonne des boutons, sinon il couvre « Menu » (#691)', () => {
+test('fenêtre étroite sur ordinateur, à plusieurs : le zoom quitte la colonne des boutons, sinon il couvre « Menu » (#691)', () => {
     const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
     const regle = css.match(/@media \(orientation: portrait\) and \(max-width: 600px\) \{\s*\.wt-jeu:has\(\.wt-voix__parler:not\(\[hidden\]\)\) \.wt-zooms \{([^}]*)\}/)?.[1] ?? '';
     assert.match(regle, /top: auto; bottom:/);
     assert.match(regle, /grid-auto-flow: column/);
+});
+
+test('écran tactile (#765) : pas de boutons + et −, on pince ; à la souris, ils restent', () => {
+    assert.equal(ecran().racine.tous('wt-zooms__bouton').length, 2);
+    etatLocal.mobile = true;
+    try {
+        assert.equal(ecran().racine.tous('wt-zooms').length, 0);
+    } finally {
+        etatLocal.mobile = false;
+    }
 });

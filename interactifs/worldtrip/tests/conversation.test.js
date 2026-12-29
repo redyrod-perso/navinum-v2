@@ -222,8 +222,8 @@ test('le même volet du début à la fin : titre, focus, second toucher ignoré,
     ouvrirFiche(points[3], { dans: panneau, surPrendre: () => journal.push('pris'), surFermer: () => journal.push('fiche fermée') });
     cliquer('Mettre dans le carnet');
     assert.ok(panneau.racine.open);
-    const reussite = ouvrirReussite(feu, points[0], { dans: panneau, explications: [], indices: 0, surFermer: () => journal.push('réussite fermée') });
-    assert.deepEqual(boutons(), ['Fermer', 'Continuer le voyage'], 'l’autre mission attend la fin de celle-ci');
+    const reussite = ouvrirReussite(feu, points[0], { dans: panneau, explications: [], indices: 0, suite: { etiquette: 'Prochaine mission', titre: 'La carte', texte: '' }, surFermer: () => journal.push('réussite fermée') });
+    assert.deepEqual(boutons(), ['Fermer', 'En route'], 'l’autre mission attend la fin de celle-ci');
     reussite.gains(null, 45, () => journal.push('autre'));
     cliquer('Une autre mission');
     fermerPanneau();

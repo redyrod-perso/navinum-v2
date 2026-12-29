@@ -308,6 +308,16 @@ export function missionLancee(brut, finie = null) {
     return reste;
 }
 
+/**
+ * Mission dont la fin n'a pas été vue (#769) : page en veille pendant que l'équipe la terminait et en lançait une autre. `avant`, `apres` :
+ * missionDuGroupe() avant et après ; `finies` : rangs des épreuves dont la fin a été traitée. Le leader ne lance la suivante qu'une fois la
+ * précédente finie : elle l'est. Rend la mission finie, ou null.
+ */
+export function finManquee(avant, apres, finies) {
+    if (!avant || avant.fini || !apres || apres.rang <= avant.rang || finies.has(avant.rang)) return null;
+    return { ...avant, fini: true, etape: avant.mission.etapes.length };
+}
+
 /** Missions déjà faites par l'équipe dans cette partie : celles de l'état partagé, et celle qui vient de finir (`mission`). */
 export const missionsDeLEquipe = (commun, mission) => [...new Set([...commun.faites, ...(mission?.fini ? [mission.mission.id] : [])])];
 
@@ -464,17 +474,21 @@ export function texteEvenement({ type, nom }) {
 }
 
 /**
- * Ligne « indice » d'une mission de l'équipe (#530) : le dernier indice révélé de l'étape en cours et qui l'a demandé,
+ * De qui vient un indice de l'équipe : « Ton indice », « Indice de Léa », ou « Indice » (joueur inconnu). `moi` : mon nom.
+ */
+export const titreDeLIndice = ({ joueur }, moi) => (joueur && joueur === moi ? 'Ton indice' : joueur ? `Indice de ${joueur}` : 'Indice');
+
+/**
+ * Ligne « indice » d'une mission de l'équipe (#530), dans une ville sans compagnon (#765) : le dernier indice révélé de l'étape en cours et qui l'a demandé,
  * sinon l'offre ; bouton `indice` tant que le serveur en a encore : dès qu'un coéquipier a pris le dernier
  * (`plusDIndice`, lu dans l'état publié), le bouton disparaît chez tous les joueurs, sans attendre leur clic. Le coût (−5 XP) vaut pour chacun : la règle de la
  * mission compte les indices de l'équipe (`indicesEquipe`), chacun une fois.
  */
-function ligneIndice(mission, moi, sansIndiceSignale, compagnon) {
+function ligneIndice(mission, moi, sansIndiceSignale) {
     const sansIndice = sansIndiceSignale || mission.plusDIndice === true;
     const dernier = mission.indicesPar?.at(-1);
-    const qui = dernier && (dernier.joueur === moi ? 'Ton indice' : dernier.joueur ? `Indice de ${dernier.joueur}` : 'Indice');
-    const texte = dernier ? `${qui} : ${dernier.texte}${sansIndice ? ' (plus d’autre indice)' : ''}`
-        : sansIndice ? 'Pas d’indice pour cette étape.' : `Besoin d’aide ? ${compagnon ? `${compagnon} a un indice` : 'Un indice'} pour l’équipe\u00a0: −5 XP chacun.`;
+    const texte = dernier ? `${titreDeLIndice(dernier, moi)} : ${dernier.texte}${sansIndice ? ' (plus d’autre indice)' : ''}`
+        : sansIndice ? 'Pas d’indice pour cette étape.' : 'Besoin d’aide ? Un indice pour l’équipe\u00a0: −5 XP chacun.';
     return { texte, actions: sansIndice ? [] : ['indice'], aide: true };
 }
 
@@ -500,26 +514,32 @@ export function suivreAide(aide, mission, moi) {
 }
 
 /**
+ * Mission proposée à l'équipe (#769) : { mission (identifiant), par, moi (je la propose), lancer (à moi de décider), leader (nom, ou null), presents
+ * (nombre) }, ou null : rien de proposé, mission inconnue, ou une autre est en cours. Paramètres : ceux de consignesDeLEquipe().
+ */
+export function propositionALEquipe({ commun, membres, mission, titre }) {
+    const p = commun.proposition;
+    if (!p || !titre(p.mission) || (mission && !mission.fini)) return null;
+    const moi = membres.find((m) => m.moi);
+    return {
+        mission: p.mission, par: p.par, moi: p.par === moi?.nom, lancer: Boolean(moi?.leader),
+        leader: membres.find((m) => m.leader)?.nom ?? null, presents: nomsPresents(membres).length,
+    };
+}
+
+/**
  * Consignes d'équipe du HUD : [{ texte, actions, aide }] (vide : rien à afficher). `aide` : ligne que le joueur peut
  * replier (l'indice, #592) ; les autres demandent une action et restent. `actions` : boutons à montrer, parmi
- * `lancer` et `refuser` (leader, mission proposée), `pret` (pas encore prêt), `forcer` (leader, délai passé) et
+ * `pret` (pas encore prêt), `forcer` (leader, délai passé) et
  * `indice` (#530 : mission de l'équipe en cours, tout joueur peut demander l'indice suivant de l'étape, montré à toute
  * l'équipe avec qui l'a demandé). `commun` : état partagé relu ; `membres` : liste de l'équipe ; `mission` :
- * `missionDuGroupe()` ou null ; `titre(id)` : titre d'une mission du voyage (ou null : plus dans la configuration) ;
- * `sansIndice` : le serveur n'a plus d'indice pour l'étape en cours ; `compagnon` : nom de celui qui donne les indices (#691), ou null.
+ * `missionDuGroupe()` ou null (la mission proposée a sa carte : propositionALEquipe()) ;
+ * `sansIndice` : le serveur n'a plus d'indice pour l'étape en cours ; `compagnon` : il y en a un, l'indice
+ * se demande et se retrouve auprès de lui (#765), pas ici.
  */
-export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre, sansIndice = false, compagnon = null }) {
+export function consignesDeLEquipe({ commun, membres, mission, maintenant, sansIndice = false, compagnon = false }) {
     const lignes = [];
     const moi = membres.find((m) => m.moi);
-    const leader = membres.find((m) => m.leader);
-    const p = commun.proposition;
-    const nomMission = p ? titre(p.mission) : null;
-    if (p && nomMission && (!mission || mission.fini)) {
-        const qui = p.par === moi?.nom ? 'Tu proposes' : `${p.par} propose`;
-        lignes.push(moi?.leader
-            ? { texte: `${qui} la mission « ${nomMission} ».`, actions: ['lancer', 'refuser'] }
-            : { texte: `${qui} la mission « ${nomMission} » : ${leader ? `${leader.nom} va la lancer` : 'en attente du leader'}.`, actions: [] });
-    }
     const prets = compteDesPrets(commun, membres, maintenant);
     if (prets) {
         const attente = moi?.leader && !prets.forcer ? ` · départ forcé possible dans ${Math.ceil(prets.attente / 1000)} s` : '';
@@ -528,7 +548,7 @@ export function consignesDeLEquipe({ commun, membres, mission, maintenant, titre
             actions: [...(prets.moiPret ? [] : ['pret']), ...(prets.forcer ? ['forcer'] : [])],
         });
     }
-    if (mission?.mission && !mission.fini) lignes.push(ligneIndice(mission, moi?.nom, sansIndice, compagnon));
+    if (mission?.mission && !mission.fini && !compagnon) lignes.push(ligneIndice(mission, moi?.nom, sansIndice));
     return lignes;
 }
 
