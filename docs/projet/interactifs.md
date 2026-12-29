@@ -1921,6 +1921,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Suivre un lead, essai (#781, étape 1)** : éteint par défaut ; avec `?suivre` dans l'adresse du leader, les autres joueurs marchent dans ses pas (`suivre` dans
   l'état partagé, `src/logique/suite.js`), tournent leur vue librement, écoutent et lisent, sans mission ni objet. Lead parti ou silencieux 10 s : ils
   sont libres. Marche à suivre sur trois appareils : README du jeu. Tests : `tests/suite.test.js`. Manifeste 0.135.0. **Socle : rien.**
+- **Retours de La Rochelle (#783)** : « Mission réussie » sur deux colonnes dès que l'écran est couché, seule la suite défile ; la bulle de Lou se ferme quand le
+  joueur marche ; un but en vue devant lui est « devant nous » ; à une collecte, la consigne renvoie au carnet si l'objet y est peut-être déjà ; dans une
+  étape, le personnage parle dans une bulle claire avec son visage. Tests : `tests/bulle-claire.test.js`. Manifeste 0.136.0. **Socle : rien.**
 - **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
   partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
   doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,

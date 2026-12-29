@@ -3173,6 +3173,9 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
+7. Un personnage ne dit pas « mon », « ma » ou « mes » pour un lieu qui n'est pas à lui : « Regarde le port », pas « mon port » (#783).
+8. Étape de collecte : la réplique et la question du personnage conviennent aussi quand l'objet est déjà dans le carnet (« Tu as trouvé le récit ? »).
+   La consigne, elle, change toute seule (`consigneDeLEtape()`).
 7. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
    (#712). Ne pas écrire « reviens me voir » si la suite se passe ici. `npm test` vérifie qu'aucune mission ne fait toucher deux fois de suite
    le même personnage ou objet sans avoir à bouger.
@@ -4108,3 +4111,22 @@ partagé (`suivre: true`) ; les autres n'ont rien à régler. Ni choix des group
 - **Jamais bloqué** : lead parti, ou sans position reçue depuis 10 s (téléphone en veille), le joueur retrouve le joystick et tout le jeu normal. Le nouveau
   leader de la partie prend la suite ; le lead revenu, on le suit de nouveau. Lead à bord sans lui, ou pas encore dans la ville : il marche librement.
 - **Tests** : `tests/suite.test.js`. Manifeste **0.135.1**. Jeu de données, ressources, socle et librairie : rien.
+
+## Retours de La Rochelle (#783)
+
+Retours du porteur (29/12, seul, ordinateur). Vaut pour toutes les villes, sans réglage.
+
+- **« Mission réussie »** (`ouvrirReussite()`) : titre, bravo, XP, médailles, Lou (`.wt-fete__gagne`) et le bouton restent à l'écran ; seuls la prochaine mission et
+  « Le mot de… » défilent (`.wt-defile`), quand ils sont dépliés. Écran couché : deux colonnes, ordinateur compris. Petit téléphone couché : textes serrés.
+- **Bulle du bouton de Lou** : « Ne me guide plus » (avant : « Arrête-toi », pris pour une phrase de Lou). Elle se ferme quand le joueur se remet à marcher, comme le
+  bloc « À faire » (`marcher()`, `src/logique/repli.js`) ; ouverte en marchant, elle reste jusqu'au départ suivant. Le guide continue.
+- **De quel côté** (`coteDuBut()`, `src/logique/compagnon.js`) : le long d'un mur, un chemin commence souvent par un pas de côté ou en arrière, et Lou disait
+  « derrière nous » d'un personnage devant le joueur. But à moins de 40 m (`EN_VUE`), devant la caméra et non caché par un bâtiment : « devant nous ».
+  Sinon, le vrai chemin (#779). Un but en vue de l'autre côté d'un bassin est aussi « devant nous » ; la boussole, elle, montre le chemin.
+- **Objet peut-être déjà au carnet** (`consigneDeLEtape()`) : à une collecte, la consigne devient « Regarde dans ton carnet : tu l'as peut-être déjà. » si le joueur
+  avait un objet possible avant l'étape, ou si un coéquipier l'a trouvé. Elle ne dit pas lequel. Dans la fenêtre de l'étape, le détail de « À faire » et le
+  carnet. Objet refusé, ou ramassé pour cette étape : la consigne de la configuration.
+- **Bulle claire** (`parole()`) : chez un personnage, sa question et sa réaction à une réponse fausse, avec son visage et son nom, comme « Nouvelle mission »
+  (#780). Devant un objet : le texte simple.
+- **Tests** : `tests/bulle-claire.test.js`, `tests/bulle-lou.test.js`, `tests/compagnon.test.js`. Manifeste **0.136.0**. Jeu de données : une réplique (à recharger).
+  Ressources, socle et librairie : rien.

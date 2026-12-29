@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
     AIDE, A_COTE, CADENCE, CADENCE_GUIDE, COMPAGNON_PAR_DEFAUT, DUREE_REGARD, ERREURS_AVANT_INDICE, GESTES, IMMOBILE, SUIVI, arreterGuide, cadenceParoles, choisirCible, compagnonPresent, dureeBulle,
     faireGeste, guider, lireCompagnon, nouveauCompagnon, pasCompagnon, placerBulle, pointDeReapparition, reactionAuVerdict,
-    direCote, ecarterBulle, montrerDirection, suiviAide, veilleImmobile,
+    EN_VUE, coteDuBut, direCote, ecarterBulle, montrerDirection, suiviAide, veilleImmobile,
 } from '../src/logique/compagnon.js';
 import { obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, distance } from '../src/logique/proximite.js';
@@ -436,4 +436,21 @@ test('derrière le joueur dans une rue étroite, elle règle son pas sur le sien
         assert.equal(c.allure, allureJoueur);
         assert.ok(distance(c, joueur) < SUIVI.loin + 0.5);
     }
+});
+
+test('but en vue devant le joueur (#783) : « devant nous », même si son chemin commence par un pas en arrière', () => {
+    // Mesuré à La Rochelle, le long d'un mur : but à 8 m devant, premier point du chemin à 134°
+    const but = { x: 0, z: 12 };
+    const prochain = { x: -0.72, z: -0.69 };
+    const cote = (plus = {}) => coteDuBut({ position: { x: 0, z: 0 }, lacet: 0, prochain, but, cache: () => false, ...plus });
+    assert.equal(direCote({ x: 0, z: 0 }, 0, prochain, but), 'à droite', 'le chemin seul se trompe');
+    assert.deepEqual(cote(), { cote: 'devant nous', vers: but }, 'Lou regarde aussi le but');
+    // Sinon, le vrai chemin (#779) : but caché, trop loin, ou pas devant la caméra
+    assert.deepEqual(cote({ cache: (b) => b === but }), { cote: 'à droite', vers: prochain });
+    assert.equal(cote({ but: { x: 0, z: EN_VUE + 1 } }).vers, prochain);
+    assert.equal(cote({ but: { x: 12, z: 0 } }).vers, prochain);
+    assert.equal(cote({ but: { x: 0, z: 1 } }).cote, 'juste ici');
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    assert.match(main, /coteVers\(guidage\?\.prochain \?\? o\.cible, o\.cible\)/, 'la parole de l’objectif');
+    assert.match(main, /coteVers\(regard, point\)/, 'celle du guide');
 });

@@ -115,3 +115,27 @@ test('à plusieurs (#765) : les indices déjà pris sont en tête de la liste, m
     sans.suivre(false, []);
     assert.equal(sans.bulle.noeud.tous.find((e) => e.nom === 'ul').hidden, true);
 });
+
+test('le joueur se remet à marcher (#783) : la bulle se ferme, le guide continue ; ouverte en marchant, elle attend le départ suivant', () => {
+    const { bulle, ouvrir, fait } = preparer();
+    const vraie = performance.now;
+    const j = { x: 0, z: 0, t: 1000 };
+    performance.now = () => j.t;
+    const avancer = (v, duree) => { for (const fin = j.t + duree; j.t < fin;) { j.t += 1000 / 60; j.x += v / 60; bulle.marcher(j); } };
+    try {
+        ouvrir();
+        avancer(0, 5000);
+        assert.equal(bulle.ouverte, true, 'arrêté : elle reste');
+        avancer(3, 1000);
+        assert.equal(bulle.ouverte, false);
+        assert.ok(!fait.includes('arret'), 'le guide continue');
+        ouvrir();
+        avancer(3, 10000);
+        assert.equal(bulle.ouverte, true, 'ouverte en marchant');
+        avancer(0, 1000);
+        assert.equal(bulle.ouverte, true);
+        avancer(3, 1000);
+        assert.equal(bulle.ouverte, false);
+    } finally { performance.now = vraie; }
+    assert.match(main, /function suivreLaBulle\(\) \{\n\s+const \{ lou \} = jeu\.ecran;\n\s+lou\.marcher\(jeu\.monde\.etat\);/, 'à chaque image');
+});

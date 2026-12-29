@@ -20,7 +20,8 @@ function visage({ apparence }) {
     const rond = el('div', { class: 'wt-parole__visage', 'aria-hidden': 'true' }, icone('personnage'));
     if (!apparence) return rond;
     const image = chargerImage(portraitLivre(apparence));
-    const poser = () => rond.replaceChildren(image.noeud);
+    // Son propre élément : l'image gardée ne se pose qu'à un endroit, et le personnage peut avoir deux bulles (question, réaction)
+    const poser = () => rond.replaceChildren(el('img', { alt: '', src: portraitLivre(apparence) }));
     if (image.etat === 'prete') poser();
     else image.fin.then((la) => { if (la) poser(); });
     return rond;
