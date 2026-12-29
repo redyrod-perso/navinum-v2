@@ -10,7 +10,7 @@ import { repliEnMarche } from '../logique/repli.js';
 
 const LUS = { faite: 'Fait : ', 'en-cours': 'Maintenant : ', suivante: 'Ensuite : ' };
 
-/** `quitter()` : rend le focus à la scène. Rend { noeud, ligne, annonce, montrer(objectif), distance(texte, angle), annoncer(texte), marcher(position) }. */
+/** `quitter()` : rend le focus à la scène. Rend { noeud, ligne, annonce, ouvert, montrer(objectif), distance(texte, angle), annoncer(texte), marcher(position) }. */
 export function ligneAFaire({ quitter }) {
     const signe = el('span', { class: 'wt-mission__signe', 'aria-hidden': 'true' });
     const etape = el('span', { class: 'sr-only' });
@@ -39,6 +39,8 @@ export function ligneAFaire({ quitter }) {
         noeud,
         ligne,
         annonce,
+        /** Le bloc est déplié. */
+        get ouvert() { return ouvert(); },
         /**
          * `o` = { texte, etape ([2, 3] ou null), icone (sans étape ; « ! » par défaut), detail (detailDeLObjectif()), actions : [{ texte, faire(),
          * principal }] }.

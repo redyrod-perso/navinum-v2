@@ -9,9 +9,9 @@ import { parse } from 'yaml';
 import { decouvertsDe, decouvrir } from '../src/logique/carnet.js';
 import { lieuxDecouverts, lireLieux } from '../src/logique/carte.js';
 import { lireSuivi, marquesDeMission, missionAcceptee, missionAuPoint, missionReussie, etapeReussie, suiviDesOffres } from '../src/logique/missions.js';
-import { LIGNE_MAX, aQui, choisirMonument, detailDeLObjectif, monumentsRestants, objectifCourant, paroleDeLObjectif } from '../src/logique/objectif.js';
+import { LIGNE_MAX, aQui, choisirMonument, detailDeLObjectif, monumentsRestants, objectifCourant, paroleDeLObjectif, paroleDuPartage, parleDeLObjectif } from '../src/logique/objectif.js';
 import { lireQuartiers, quartiersFermes } from '../src/logique/quartiers.js';
-import { REPLIQUES } from '../src/logique/repliques.js';
+import { REPLIQUES, tireur } from '../src/logique/repliques.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -166,11 +166,43 @@ test('configuration d’avant #690, sans `aChercher` ni `aVoir` : la ligne se li
     assert.equal(p.objectif().texte, 'Lis le billet de tramway, puis réponds à Jules');
     p.suivi = missionAcceptee(p.suivi, d.missions[1]);
     assert.match(p.objectif().texte, /^Cherche ce que Pierrot demande/);
+    // Élision (#767)
+    const lignePour = (nom) => {
+        p.suivi = missionAcceptee(lireSuivi(null, [d]), d.missions[1]);
+        const points = d.points.map((x) => (x.id === d.missions[1].pnj ? { ...x, donnees: { ...x.donnees, nom } } : x));
+        return objectifCourant({ destination: { ...d, points }, suivi: p.suivi, marques: p.marques() }).texte;
+    };
+    assert.deepEqual(['Armand', 'Honoré', 'Le passeur', "L'officier de santé"].map(lignePour),
+        ['Cherche ce qu’Armand demande', 'Cherche ce qu’Honoré demande', 'Cherche ce que le passeur demande', "Cherche ce que l'officier de santé demande"]);
     const dits = [];
     config.destinations.find((x) => x.scene === 'bordeaux').missions.find((m) => m.niveaux?.includes('decouverte')).etapes[0].aVoir = 'bordeaux/gare-d-orleans';
     lireVoyage(config, SCENES, { niveau: 'decouverte', signaler: (m) => dits.push(m) });
     assert.ok(dits.some((m) => m.includes('gare-d-orleans')), dits.join(' ; '));
     assert.deepEqual(["L'officier de santé", 'Le passeur', 'Les pêcheurs', 'Rosa', 'La marchande'].map(aQui), ["à l'officier de santé", 'au passeur', 'aux pêcheurs', 'à Rosa', 'à la marchande']);
+});
+
+test('toutes les villes (#767) : une étape de recherche nomme l’objet et dit où aller (flèche), à tous les niveaux', () => {
+    for (const { nom, d } of parcours) for (const m of d.missions) for (const [i, e] of m.etapes.entries()) {
+        if (e.type !== 'collecte' && !e.ouChercher && !e.aChercher) continue;
+        assert.ok(e.aChercher && e.ouChercher, `${nom}, ${m.id}, étape ${i + 1}`);
+    }
+});
+
+test('se répartir la recherche (#767) : à plusieurs, une fois par mission, selon les monuments restants et le ton', () => {
+    const o = { type: 'recherche', mission: { id: 'cartes' }, quoi: 'la carte des fonds' };
+    const dire = (objectif, plus, sobre) => {
+        const p = paroleDuPartage(objectif, plus);
+        return p && tireur().dire(p.situation, p.valeurs, { sobre });
+    };
+    assert.equal(dire(o, { presents: 2, monuments: true }), 'On se partage le travail ? Qui cherche la carte des fonds ? Qui va voir les monuments ?');
+    assert.equal(dire(o, { presents: 8 }), 'Partez chacun de votre côté : le premier qui trouve la carte des fonds aide toute l’équipe !');
+    for (const monuments of [true, false]) assert.equal(dire(o, { presents: 3, monuments }, true), 'Vous pouvez vous partager les recherches. Ce que l’un trouve compte pour tous.');
+    assert.equal(dire({ ...o, quoi: null }, { presents: 2, monuments: true }), 'On se partage le travail ? Qui cherche ce qu’on nous demande ? Qui va voir les monuments ?');
+    assert.equal(paroleDuPartage(o, { presents: 1 }), null, 'seul, ou resté seul');
+    assert.equal(paroleDuPartage(o, { presents: 2, propose: 'cartes' }), null, 'déjà proposé pour cette mission');
+    assert.ok(paroleDuPartage(o, { presents: 2, propose: 'autre' }));
+    for (const type of ['voir', 'etape', 'rapport', 'offre', 'monument']) assert.equal(paroleDuPartage({ ...o, type }, { presents: 2 }), null, type);
+    assert.ok(parleDeLObjectif('partageObjet'), 'la bulle part avec l’objectif');
 });
 
 test('branchements : une seule source, l’objectif courant ; annoncé une fois ; Lou se tait si on le lui demande', () => {
@@ -179,6 +211,7 @@ test('branchements : une seule source, l’objectif courant ; annoncé une fois 
     assert.match(main, /choisirCible\(\{[^}]*objectif: jeu\.objectif/, '« Où aller ? »');
     assert.match(main, /principal: p\.id === but\?\.id/, 'repère');
     assert.equal(main.match(/nouvelObjectif\(/g).length, 1);
+    assert.match(main, /if \(partage && jeu\.ecran\.aFaireOuvert\) return;/, 'le bloc déplié couvrirait la bulle (#767)');
     assert.match(main, /direCompagnon\(parole\.situation,.*spontanee: true, cadence: false/);
     assert.ok(!/annoncer\([^)]*consigne/.test(main), 'la consigne n’est plus annoncée à part');
     assert.match(lire('../src/styles.css'), /\.wt-jeu--reduit \.wt-mission--nouveau \{ animation: none; \}/);

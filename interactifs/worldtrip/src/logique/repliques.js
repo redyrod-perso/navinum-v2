@@ -35,6 +35,14 @@ export const REPLIQUES = {
         'À nous de trouver {quoi} ! Regarde aussi dans ton carnet.',
         'Cherchons bien : il nous faut {quoi}.',
     ],
+    /** À plusieurs, une fois par mission (#767) : se partager la recherche. Textes validés par le porteur, de 2 à 8 joueurs. Il reste des monuments : */
+    partageMonuments: [
+        'On se partage le travail ? Qui cherche {quoi} ? Qui va voir les monuments ?',
+    ],
+    /** Plus de monument à voir. */
+    partageObjet: [
+        'Partez chacun de votre côté : le premier qui trouve {quoi} aide toute l’équipe !',
+    ],
     /** L'objet est peut-être le bon : le montrer au personnage. */
     objectifRapport: [
         'Allons montrer notre trouvaille : {pnj}, c’est {cote}.',
@@ -257,6 +265,12 @@ export const REPLIQUES = {
         '{avoir} vu {quoi}.',
         'C’est fait : {avoir} vu {quoi}.',
         'Voilà, {avoir} vu {quoi}.',
+    ],
+    partageMonumentsSobre: [
+        'Vous pouvez vous partager les recherches. Ce que l’un trouve compte pour tous.',
+    ],
+    partageObjetSobre: [
+        'Vous pouvez vous partager les recherches. Ce que l’un trouve compte pour tous.',
     ],
     /** Plus d'indice pour l'étape en cours. */
     plusIndice: [

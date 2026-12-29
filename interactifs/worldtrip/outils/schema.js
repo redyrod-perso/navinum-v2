@@ -177,7 +177,7 @@ export const ECRANS_PAR_DEFAUT = [
     }),
     ecranTutoriel({
         titre: 'À plusieurs', modele: 'grande-image', aPlusieurs: true, image: 'images/tutoriel/equipe.webp',
-        texte: enForme([], ['<strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.', '<strong>Missions d\'équipe</strong> : chacun apporte sa part, la barre avance pour tous.']),
+        texte: enForme([], ['<strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.', '<strong>Missions d\'équipe</strong> : partagez-vous le travail. Ce que l\'un trouve compte pour tous.']),
         texteVoix: enForme([], ['<strong>La voix</strong> : maintiens le bouton micro.']),
     }),
 ];

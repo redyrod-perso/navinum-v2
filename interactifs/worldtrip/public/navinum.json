@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.130.0",
+  "version": "0.131.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -3458,7 +3458,7 @@
             {
               "titre": "À plusieurs",
               "modele": "grande-image",
-              "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : chacun apporte sa part, la barre avance pour tous.</li></ul>",
+              "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : partagez-vous le travail. Ce que l'un trouve compte pour tous.</li></ul>",
               "texteVoix": "<ul><li><strong>La voix</strong> : maintiens le bouton micro.</li></ul>",
               "image": "images/tutoriel/equipe.webp",
               "reperes": [],
@@ -3584,7 +3584,7 @@
               {
                 "titre": "À plusieurs",
                 "modele": "grande-image",
-                "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : chacun apporte sa part, la barre avance pour tous.</li></ul>",
+                "texte": "<ul><li><strong>Ton équipe</strong> est en haut à droite ; la carte montre où chacun se trouve.</li><li><strong>Missions d'équipe</strong> : partagez-vous le travail. Ce que l'un trouve compte pour tous.</li></ul>",
                 "texteVoix": "<ul><li><strong>La voix</strong> : maintiens le bouton micro.</li></ul>",
                 "image": "images/tutoriel/equipe.webp",
                 "reperes": [],

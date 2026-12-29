@@ -36,7 +36,7 @@ export const DUREE_TITRE = 4000;
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
- * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), aFaireOuvert, marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
@@ -366,6 +366,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         objectif: aFaire.montrer,
         distance: aFaire.distance,
         nouvelObjectif: aFaire.annoncer,
+        get aFaireOuvert() { return aFaire.ouvert; },
         /** À chaque image, la position du joueur : le bloc « À faire » se replie quand il marche (#766). */
         marcher: aFaire.marcher,
         /**

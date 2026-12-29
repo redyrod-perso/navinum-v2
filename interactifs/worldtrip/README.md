@@ -289,10 +289,8 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   étape et ramassés à moins de `RAYON_RECHERCHE` (15 m) de l'endroit ; dès qu'il y en a un, le repère revient au personnage. Un
   objet pris ailleurs, ou refusé, n'y ramène pas. Sans ce champ : pas de repère, et Lou dit que l'objet reste à trouver, jusqu'à ce
   que le joueur ramasse un objet pendant l'étape (0.116.0, `objetsAvantLEtape()` : ceux qu'il avait déjà ne comptent pas, sinon Lou l'enverrait au
-  personnage les mains vides ; elle lui dit de regarder aussi dans son carnet). Champ **public** : à remplir seulement si le texte de la mission donne déjà le lieu ;
-  de préférence un emplacement voisin (le vendeur) plutôt que celui de l'objet. Laissé vide dans le jeu de données : l'amphore de
-  Rosa (devinette), le filet de Marco (« quelque part sur le port »), le registre de la Consigne (lieu non dit), le cordage du
-  Panier (lire les plaques est l'exercice), le merrain (le quai est donné par un indice payant).
+  personnage les mains vides ; elle lui dit de regarder aussi dans son carnet). Champ **public**. Depuis #767, rempli dans toutes les étapes de
+  recherche du jeu de données, à tous les niveaux ; de préférence un emplacement voisin (le vendeur) quand il y en a un, sinon celui de l'objet.
 - **Repères de mission** (`marquesDeMission()`) : « ! » corail au-dessus des PNJ qui ont une mission à confier (sans
   mission en cours : une à la fois) ; la cible de l'étape en cours (objet ou PNJ, celui de la mission si l'objet a été
   ramassé) en corail (les objets restent en or). La liste des lieux proches
@@ -3133,6 +3131,7 @@ le départ, après un rechargement, et reste quand le groupe s'arrête.
   (`aVoir`) ou l'objet refusé par le personnage est partagé : `trouve: { rang, etape, objets: [{ id, par }], lieu, refuses }` dans l'état de la
   partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet. Le carnet
   reste personnel. Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
+- **Se répartir** (#767) : Lou propose de se partager la recherche, voir tout en bas.
 - **Ce qui a changé** : une notification à la couleur du joueur (« Léa a trouvé le billet ! », #769), puis Lou dit où aller, vu de ce joueur.
 - **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
   la ville, ni bravo, ni `replique`, ni joueur immobile. Elle se tait pendant un message vocal (joué ou enregistré), un départ à confirmer ou
@@ -3160,13 +3159,15 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 
 | Champ | Étape | Effet |
 |---|---|---|
-| `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » |
-| `ouChercher` | les mêmes | repère et Lou y mènent ; vide : l'objet reste à trouver, sans lieu |
+| `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » (« ce qu'Armand ») |
+| `ouChercher` | les mêmes | repère, flèche et Lou y mènent ; vide : l'objet reste à trouver, sans lieu, et rien n'est partagé avec l'équipe |
 | `aVoir` (lieu de la carte) | quiz, dialogue | « Va voir les colonnes », puis « Réponds à Jules » une fois le lieu découvert |
 
 1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
 2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
-3. Collecte : `aChercher`, sauf devinette ; `ouChercher` seulement si le texte dit déjà l'endroit.
+3. Étape de recherche (collecte, ou objet à ramasser avant de répondre) : **toujours `aChercher` et `ouChercher`**, à tous les niveaux (décision du
+   porteur, #767, vérifiée par `npm test` et PHPUnit). **Le premier indice dit où aller** (« Va rue du Palais, vers l'hôtel de la Bourse. ») : il
+   coûte 5 XP à chacun. Les suivants précisent l'endroit, puis à quoi ressemble l'objet. `aChercher` se lit après « Qui cherche… ».
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
@@ -3991,3 +3992,26 @@ explication. Maquette et textes validés le 28/12. Vaut pour toutes les villes, 
 - **La Rochelle** : textes de Mathurin (« pêcheur breton », venu de l'île de Groix). Une exposition déjà enregistrée garde les siens.
 - **Tutoriel** : capture `equipe.webp` refaite. **Tests** : `tests/annonces.test.js`, `tests/missions-equipe.test.js`, `tests/voix-hud.test.js`. Manifeste
   **0.130.0**. Ressources, socle et librairie : rien.
+
+## Se répartir la recherche, et des indices qui disent où aller (#767)
+
+Même essai à deux (28/12) : les deux joueurs cherchaient le même objet côte à côte, et un indice payé ne disait pas où aller. Vaut pour toutes les
+villes ; textes validés par le porteur le 28/12.
+
+- **Lou propose** (`paroleDuPartage()`), une fois par mission, à la première étape où il faut trouver un objet, s'il y a au moins deux joueurs présents.
+  Rien d'imposé, rien d'envoyé : chacun l'entend de sa Lou.
+
+| Quand | Phrase (`src/logique/repliques.js`) |
+|---|---|
+| Il lui reste des monuments à voir | « On se partage le travail ? Qui cherche la carte des fonds ? Qui va voir les monuments ? » |
+| Plus de monument, ou seulement dans un quartier fermé | « Partez chacun de votre côté : le premier qui trouve la carte des fonds aide toute l'équipe ! » |
+| Mission `sobre` | « Vous pouvez vous partager les recherches. Ce que l'un trouve compte pour tous. » |
+
+- **Elle attend que le bloc « À faire » se replie** (le joueur marche, ou le ferme) : déplié sur un téléphone, il couvrirait la bulle. La phrase est aussi
+  annoncée aux lecteurs d'écran. Coupée par un message vocal, elle est redite. Page rechargée pendant la recherche : redite une fois.
+- **Trouvaille d'un coéquipier** : la notification à sa couleur (#769), « Léa a trouvé le registre des marées ! Ça compte pour vous deux. »
+- **Indices** : le premier dit où aller, dans douze étapes de Bordeaux, Nantes et La Rochelle. **Flèche** sur toutes les étapes de recherche, aussi au niveau 2.
+- **La Rochelle** : la ligne nomme l'objet. Sans `aChercher`, elle dit « ce qu'Armand demande ».
+- **Tutoriel « À plusieurs »** : « partagez-vous le travail. Ce que l'un trouve compte pour tous. »
+- **Une exposition déjà enregistrée garde ses textes et ses étapes sans flèche** : recharger le jeu de données.
+- **Tests** : `tests/a-faire.test.js`, `tests/lou-sait.test.js`, `JeuWorldTripMissionsTest`. Manifeste **0.131.0**. Ressources, socle et librairie : rien.

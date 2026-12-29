@@ -106,7 +106,7 @@ import {
 } from './logique/quartiers.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import {
-    choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif,
+    choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuPartage,
     apportDeLaNouvelle, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
 } from './logique/objectif.js';
 import { avisDuMonument, suiviAvis } from './logique/avis.js';
@@ -251,7 +251,7 @@ const jeu = {
      * l'étape en cours quand le serveur les a dits ({ id, rang, reste } ou null).
      */
     compagnon: {
-        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'autre' ou null */ spontanee: null, /** Objectif dont parle la bulle (sujetDeLObjectif()), ou null */ sujet: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
+        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'partage', 'autre' ou null */ spontanee: null, /** Mission où il a proposé de se répartir la recherche (#767), ou null */ partage: null, /** Objectif dont parle la bulle (sujetDeLObjectif()), ou null */ sujet: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
         veille: veilleImmobile(), detour: veilleDetour(), aide: suiviAide(), reste: null,
     },
 };
@@ -1542,14 +1542,23 @@ function annoncerObjectif(libre, conseil) {
     }
     // Pas pendant le tour de drone : « à gauche » ne vaudrait pas pour ce qu'on voit (#713)
     if (!jeu.aDire || monde.tour || !monde.compagnon || conseil || jeu.revoila || jeu.avisMontre || jeu.avis.premier?.joueur || jeu.ecran.bulle.visible || compagnonSeTait()) return;
+    if (o.rang === undefined) jeu.compagnon.partage = null; // entre deux missions : la suivante, ou la même rejouée, aura sa proposition
+    // À plusieurs, une fois par mission : se répartir la recherche (#767)
+    const partage = enGroupe() ? paroleDuPartage(o, { presents: presentsDeLEquipe().length, monuments: Boolean(jeu.monument?.monument), propose: jeu.compagnon.partage }) : null;
+    if (partage && jeu.ecran.aFaireOuvert) return; // sur un téléphone, le bloc déplié couvrirait la bulle : elle attend que le joueur marche
     // Ce qui est déjà fait pour cette étape (#708)
     const avant = paroleDuFait(o, { equipe: enGroupe() });
     jeu.aDire = null;
-    const parole = paroleDeLObjectif(o);
+    const parole = partage ?? paroleDeLObjectif(o);
     if (!parole || jeu.compagnon.guide) return;
     const cote = o.cible ? { cote: direCote(monde.etat, jeu.commandes.camera.etat().lacet, o.cible) } : {};
-    if (direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant }) && o.cible) monde.compagnon.montrer(o.cible);
-    if (jeu.compagnon.spontanee) jeu.compagnon.spontanee = 'objectif';
+    const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant });
+    if (dite && o.cible) monde.compagnon.montrer(o.cible);
+    if (dite && partage) {
+        jeu.compagnon.partage = o.mission.id;
+        annoncer(dite); // la ligne « À faire » ne le dit pas
+    }
+    if (jeu.compagnon.spontanee) jeu.compagnon.spontanee = partage ? 'partage' : 'objectif';
 }
 
 /**
@@ -1832,7 +1841,8 @@ function placerCompagnon() {
     if (!lou) return;
     if (jeu.ecran.bulle.visible && jeu.compagnon.spontanee && compagnonSeTait()) {
         jeu.ecran.bulle.cacher();
-        if (jeu.compagnon.spontanee === 'objectif') jeu.aDire = true; // il le redira après
+        if (['objectif', 'partage'].includes(jeu.compagnon.spontanee)) jeu.aDire = true; // il le redira après
+        if (jeu.compagnon.spontanee === 'partage') jeu.compagnon.partage = null;
     }
     jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille());
 }

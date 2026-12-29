@@ -228,13 +228,12 @@ class JeuWorldTripMissionsTest extends WebTestCase
 
     /**
      * « Où chercher » (#673) de toutes les collectes du jeu de données : un emplacement de la scène, à 15 m au plus de
-     * chaque objet accepté (RAYON_RECHERCHE du jeu : sinon le bon objet ramassé ne ramènerait pas au personnage). Sans
-     * ce champ : seulement les missions où trouver l'endroit fait partie du jeu.
+     * chaque objet accepté (RAYON_RECHERCHE du jeu : sinon le bon objet ramassé ne ramènerait pas au personnage).
+     * Dans toute ville, à tout niveau, la flèche mène à l'objet et la ligne « À faire » le nomme (#767).
      */
     public function testLEndroitOuChercherEstPresDeLObjet(): void
     {
         $racine = static::getContainer()->getParameter('kernel.project_dir');
-        $sans = [];
         $avec = 0;
         $avant = 0;
         foreach (Yaml::parseFile("$racine/".self::JEU)['parcours'] as $parcours) {
@@ -247,16 +246,16 @@ class JeuWorldTripMissionsTest extends WebTestCase
                 foreach ($destination['missions'] ?? [] as $mission) {
                     foreach ($mission['etapes'] as $k => $etape) {
                         $ici = "{$mission['id']}, étape ".($k + 1);
+                        if ('collecte' === $etape['type'] || isset($etape['ouChercher']) || isset($etape['aChercher'])) {
+                            $this->assertNotEmpty($etape['ouChercher'] ?? null, "$ici : ouChercher");
+                            $this->assertNotEmpty($etape['aChercher'] ?? null, "$ici : aChercher");
+                        }
                         if ('collecte' !== $etape['type']) {
                             // Objet à ramasser avant de répondre (#690) : posé là
                             if (isset($etape['ouChercher'])) {
                                 ++$avant;
                                 $this->assertContains($etape['ouChercher'], array_column($destination['objets'], 'emplacement'), $ici);
                             }
-                            continue;
-                        }
-                        if (!isset($etape['ouChercher'])) {
-                            $sans[] = $ici;
                             continue;
                         }
                         ++$avec;
@@ -269,18 +268,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
                 }
             }
         }
-        $this->assertSame(8, $avec);
+        $this->assertSame(16, $avec);
         $this->assertSame(2, $avant);
-        $this->assertEqualsCanonicalizing([
-            'patente-de-sante, étape 3', // le texte ne dit pas où est le registre
-            'adresse-dans-le-panier, étape 2', // trouver l'adresse en lisant les plaques est l'exercice
-            'chai-du-negociant, étape 2', // « par le fleuve » seulement ; le quai est donné par un indice payant
-            // Nantes (#667) : l'endroit n'est dit que par les indices payants, jamais par la mission
-            'boite-de-sardines, étape 2',
-            'boite-de-sardines, étape 3',
-            'visages-de-pierre, étape 2',
-            'chantier-de-la-cathedrale, étape 2',
-            'ile-au-milieu-de-la-ville, étape 2',
-        ], $sans);
     }
 }

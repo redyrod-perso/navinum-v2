@@ -1541,7 +1541,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   solution ; à plusieurs, chacun le sien (#691). Aucun changement du socle. Tests : `tests/compagnon.test.js`, `tests/repliques.test.js`.
 - **Lou mène à l'objet demandé (#673, manifeste 0.84.0)** : champ public et facultatif `ouChercher` d'une collecte (un emplacement de
   la scène, à 15 m au plus de l'objet) : Lou et le repère de mission y mènent, puis au personnage une fois un objet ramassé là et pas
-  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver. Cible dans
+  encore refusé par le serveur ; la solution reste secrète. Sans ce champ, Lou dit que l'objet reste à trouver
+  (rempli partout depuis #767). Cible dans
   le dos : flèche de la ligne « À faire » (#690). Le jeu de données `worldtrip` est à recharger après
   l'import du manifeste. Test des données : `JeuWorldTripMissionsTest::testLEndroitOuChercherEstPresDeLObjet`.
 - **Lot 5, partie 2/2 (#484)** : Lou accompagne les missions : sa tête et sa bulle en haut des panneaux
@@ -1906,6 +1907,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   proposée (« Lancer pour l'équipe », « Plus tard » chez le leader ; les autres voient qui ils attendent), bandeau « Nouvelle mission » chez tous. Joueur
   occupé ou page en veille : dans l'ordre, une fois l'écran libre. Mission `sobre` : sans fête. Ce que fait un coéquipier est une notification à
   sa couleur, qu'un toucher ferme. Bouton « Couper les voix » supprimé. Tests : `tests/annonces.test.js`. Manifeste 0.130.0. **Socle : rien.**
+- **Se répartir la recherche (#767)** : à plusieurs, Lou propose une fois par mission de se partager le travail (un cherche l'objet, un autre va voir les
+  monuments). Dans toutes les villes et à tous les niveaux, une étape de recherche a `aChercher` et `ouChercher` (la flèche y mène), et son premier
+  indice dit où aller. Jeu de données à recharger ; README du jeu, « Recette d'une ville ». Tests : `tests/a-faire.test.js`,
+  `JeuWorldTripMissionsTest`. Manifeste 0.131.0. **Socle : rien.**
 - **Un décor plus clair (#593)** : à Marseille et à Bordeaux, la vue porte à 1 120 m en « haute » (480 avant) et à 700 m en « basse »
   (240 avant), et la brume ne commence qu'à la moitié. Fluidité gardée en bornant le reflet de l'eau (400 m) et l'occlusion à l'écran
   (300 m) ; pied de la colline de Notre-Dame-de-la-Garde fondu dans l'horizon. Mesures : README du jeu. Manifeste 0.63.0. **Socle : rien.**
