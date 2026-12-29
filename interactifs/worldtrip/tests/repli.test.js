@@ -62,7 +62,7 @@ test('voyage rapide : un saut n’est pas de la marche', () => {
 test('styles : blocs, panneaux et bulles ont tous la même bordure', () => {
     const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
     assert.match(css, /--wt-bordure: 3px;/);
-    for (const bloc of ['wt-mission', 'wt-panneau', 'wt-bulle', 'wt-etape__bulle', 'wt-conseil', 'wt-lou', 'wt-direction', 'wt-avis']) {
+    for (const bloc of ['wt-mission', 'wt-panneau', 'wt-bulle', 'wt-etape__bulle', 'wt-conseil', 'wt-lou', 'wt-avis']) {
         const regles = [...css.matchAll(new RegExp(`^\\.${bloc} \\{([^}]*)\\}`, 'gm'))].map((m) => m[1]).join(' ');
         assert.match(regles, /border: var\(--wt-bordure\) solid/, bloc);
     }

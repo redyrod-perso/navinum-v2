@@ -37,9 +37,8 @@ const TRACES = {
     sonCoupe: 'M3 9h4l5-4.5v15L7 15H3V9Zm13.3-.7 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.3 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-1.4-1.4 2.2-2.2-2.2-2.3 1.4-1.4Z',
     // Lecture (écouter un message bloqué par le navigateur)
     ecouter: 'M7 4v16l13-8L7 4Z',
-    // Flèche vers la droite, et demi-tour (bulle de direction, #675)
-    fleche: 'M12.5 3.5 21 12l-8.5 8.5-2.1-2.1 4.9-4.9H3v-3h12.3l-4.9-4.9 2.1-2.1Z',
-    demiTour: 'M19 21h-2.5V10a4.5 4.5 0 0 0-9 0v4H11l-4.8 5.5L1.5 14H5v-4a7 7 0 0 1 14 0v11Z',
+    // Chevron vers la droite (de quel côté tourner, #779)
+    tourner: 'M4 1.5h7L20 12l-9 10.5H4L13 12 4 1.5Z',
     // Aiguille de la boussole « À faire » (#766), vers le haut
     aiguille: 'M12 1.5 18.6 21 12 16.8 5.4 21Z',
     // Clavier (rappel des touches)

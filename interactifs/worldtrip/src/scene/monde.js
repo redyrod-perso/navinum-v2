@@ -1497,6 +1497,8 @@ export async function creerMonde(canvas, {
          * (terrains des quartiers compris) et les PNJ et objets encore là ; null si c'est impossible.
          */
         cheminVers: (cible, portee) => chemin(etat, cible, { obstacles, limites: plan.limites, portee }),
+        /** Ce qu'il faut au guide (#779, src/logique/guidage.js) ; `version` change avec la scène (objet ramassé, quartier ouvert), pas avec une voiture à l'arrêt. */
+        get passages() { return { obstacles, limites: plan.limites, version: obstaclesFixes }; },
         /** Hauteur du sol (m) en { x, z } : relief d'une grande scène, 0 sur une petite (plaques de rue, #492). */
         sol: (x, z) => sol(x, z),
         /**

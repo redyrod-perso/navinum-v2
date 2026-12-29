@@ -524,7 +524,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (`reculLibre()`) ne testent que les obstacles des cases voisines, plus la mer (sans emprise, toujours testée). Une
   liste sans grille donne le même résultat, plus lentement (petites scènes, listes filtrées).
 - **Trajets** : `chemin()` cherche dans la boîte qui englobe le départ et la cible, élargie de `DETOUR` (40 m), avec
-  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (240 m, #724 : un bassin à contourner), sauf si des murs l'ont arrêté de tous côtés (#731) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
+  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (360 m, #724 et #779 : un bassin ou un port à contourner), sauf si des murs l'ont arrêté de tous côtés (#731) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
 - **Lieux proches** limités à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
   le trajet est calculé par le monde (`cheminVers()`), donc avec les bâtiments et la mer des terrains.
 - **Bornes** : `LIMITES` de `voyage.js` passent à 16 PNJ et 24 objets (grande scène) ; mémoire du pire cas (3
@@ -1490,6 +1490,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
+  guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
+  direction.js    chevrons au bord de l'écran, 2 secondes avant un virage ou pour se retourner (#779)
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (toutes versions), par ville (#694), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
@@ -2729,13 +2731,10 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Le cap est gardé** tant que le joystick ou la touche ne changent pas, même en repassant à la marche sans lâcher.
 - **Si le joueur tourne la caméra**, elle lui obéit jusqu'à la course ou à la super course suivante. Un arrêt de moins de 0,5 s
   (`FIN_COURSE` : coin de mur frôlé) ne compte pas comme une nouvelle course.
-- **Bulle de direction**, en super course : « C’est à gauche », « C’est à droite » ou « Fais demi-tour », avec une flèche, part du bouton
-  de Lou et reste 2,5 s. Elle montre le côté, vu de la caméra, de la cible de « Où aller ? » (`choisirCible()`).
-- **Pas de bulle** si un point utile (étape, mission à confier, objet, lieu pas encore vu) est devant, à 45° de chaque côté et jusqu'à 80 m ;
-  si la cible est déjà dans cette direction, même plus loin ; avec un panneau ou une autre bulle ; moins de 20 s après la précédente.
-- **Mouvements réduits** : la caméra ne tourne pas seule, la bulle s'affiche sans animation. Elle est lue une fois aux lecteurs d'écran.
-- **Code** : `src/logique/direction.js` (pur), `src/ecrans/direction.js`, `majDirection()` dans `main.js`. **Tests** : `tests/direction.test.js`
-  (toutes les villes), `tests/drone.test.js`. Manifeste **0.86.0**. Socle et librairie : rien.
+- **Bulle de direction** : remplacée par les chevrons au bord de l'écran, à toutes les vitesses (#779, « Le vrai chemin »).
+- **Mouvements réduits** : la caméra ne tourne pas seule.
+- **Code** : `src/logique/direction.js` (pur), `src/ecrans/direction.js`, `majDirection()` dans `main.js`. **Tests** : `tests/direction.test.js`,
+  `tests/drone.test.js`. Manifeste **0.86.0**. Socle et librairie : rien.
 
 ## Trajet en véhicule : barre fine, « Passer » accéléré, bouton des sons (#676)
 
@@ -3113,8 +3112,8 @@ Le joueur sait à tout moment quoi faire et où, seul ou à plusieurs, avec ou s
   carte le plus proche (150 m au plus), distance et flèche (`LIGNE_MAX`, 50 caractères). Présentation : une boussole depuis #766.
   Dépliée : la mission en liste, « Lou, montre-moi », « Voir sur la carte ». Autre objectif : courte animation et une seule annonce.
 - **Repères** : un seul principal, sur la scène et sur les cartes ; les autres « ! » restent, plus discrets.
-- **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers la cible (« c'est à gauche », vu de la caméra). Il
-  propose son aide au joueur immobile, qui s'éloigne de 30 m ou marche 60 m sans se rapprocher (`veilleDetour()`) : une fois par minute au
+- **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers le chemin (« c'est à gauche », vu de la caméra). Il
+  propose son aide au joueur immobile, ou qui s'éloigne (#779) : une fois par minute au
   plus, puis deux, quatre et huit minutes après chaque refus (`suiviAide()`). « Le compagnon parle de lui-même » décoché : il se tait, la
   ligne reste. Sa bulle s'écarte des boutons et de la ligne (`ecarterBulle()`).
 - **À plusieurs** : la ligne suit la mission de l'équipe (Lou : #691, ci-dessous) ; le niveau suivant se lance chez le leader seulement.
@@ -3170,6 +3169,9 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
    coûte 5 XP à chacun. Les suivants précisent l'endroit, puis à quoi ressemble l'objet. `aChercher` se lit après « Qui cherche… ».
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
+6. Chaque endroit d'une mission et chaque monument s'atteint **à pied** depuis le précédent, à moins de `GRAND_DETOUR` (360 m) de la ligne droite :
+   boussole, chevrons et Lou suivent ce chemin (#779). `tests/guidage-villes.test.js` marche tous les trajets de la ville, à tous les niveaux, et nomme
+   celui qui n'a pas de chemin.
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
@@ -3443,7 +3445,7 @@ Cran « basse », 812 × 375, densité 3 (30 images par seconde au plus) : 29,4 
 - **Elle se ferme** en touchant ailleurs, avec Échap (qui n'ouvre alors pas le menu), en rappuyant, quand un panneau s'ouvre ou quand
   l'objectif change. Le guide continue : seul « Arrête-toi » l'arrête. À bord d'un véhicule, le bouton ne fait rien.
 - **Liste vivante** : l'ordre de l'ouverture est gardé (rien ne bouge sous le doigt), les distances suivent, un objet ramassé disparaît.
-- **Une seule bulle** : ouverte, elle porte aussi les paroles de Lou ; conseils, cartes d'avis et bulle de direction attendent.
+- **Une seule bulle** : ouverte, elle porte aussi les paroles de Lou ; conseils, cartes d'avis et les chevrons de direction, sans texte, restent.
 - **Clavier et lecteurs d'écran** : bouton avec `aria-expanded`, liste nommée « Lieux proches » ; Tab, ou Entrée sur le bouton, y mène le focus ; il
   revient à la scène à la fermeture. Tab, bulle déjà ouverte par C, y entre.
 - **Compagnon désactivé** : le même bouton montre une boussole (« Lieux proches ») et n'ouvre que la liste.
@@ -4036,3 +4038,33 @@ Vaut pour toutes les villes, à plusieurs seulement ; seul, rien ne change.
 - **Limite** : comme toute découverte, le serveur croit le jeu quand il dit « trouvé » ; il contrôle l'endroit, la partie, l'ordre et le nombre de fois.
 - **Tests** : `tests/carnet-equipe.test.js`, `JeuWorldTripVoyageAPlusieursTest`, `DecouvertesTest`. Manifeste **0.132.0**, **à importer** (règle d'XP et
   déclaration) ; jeu de données : rien à recharger. Socle : option `premier`. Librairie : rien à changer dans le code.
+
+## Le vrai chemin : boussole, chevrons et Lou (#779)
+
+Retours du porteur (29/12, La Rochelle, seul) : tout le guidage mesurait à vol d'oiseau, à travers l'eau et les murs. Textes et maquette validés. Vaut
+pour toutes les villes, sans réglage.
+
+- **Un seul guide** (`suiviChemin()`, `src/logique/guidage.js`) : le chemin de `trajet.js` jusqu'à l'objectif, lu par la boussole, les chevrons et Lou. La
+  flèche vise le prochain point du chemin, les mètres sont ceux qui restent à marcher (du bassin à flot au cours Richard : 510 m, et non 202).
+- **Quand il est refait** : autre but, objet ramassé ou quartier ouvert, voyage rapide, joueur à plus de 3 m du chemin sans voir l'étape, ou 10 m de plus à
+  marcher ; une fois par seconde au plus. Une étape est passée dès que la suivante est en vue : couper par une place ne change rien.
+- **Calcul en plusieurs images** : 4 ms par image. L'ancien chemin reste affiché en attendant ; vers un nouveau but, la boussole patiente 1,5 s, puis
+  montre la ligne droite. La recherche ne remplit plus ses tableaux d'avance : c'était l'image la plus longue (jusqu'à 43 ms sur l'ordinateur).
+- **Aucun chemin**, ou en véhicule : la flèche vise le but à vol d'oiseau, et Lou ne dit rien de la distance.
+- **Chevrons** (`src/logique/direction.js`, `src/ecrans/direction.js`) : trois, sans texte, au bord de l'écran du côté où tourner, 2 secondes avant un vrai
+  virage à la vitesse du moment (35° au moins, mesurés sur 12 m avant et après). Ils partent quand le joueur a tourné ou passé le virage. Virages rapprochés :
+  l'un après l'autre. Dans le mauvais sens : du côté le plus court pour se retourner. Jamais sur un bouton. Rien à moins de 8 m du but, avec une fenêtre, ou
+  arrêté depuis 5 s. Lecteurs d'écran : « C'est à gauche. », « Fais demi-tour. ». Mouvements réduits : fixes.
+- **Lou** (`suiviParoles()`), chaque phrase une fois par but, à sa cadence habituelle (20 s entre deux paroles : arrivé vite, on n'entend pas tout) :
+
+| Situation | Phrase |
+|---|---|
+| 30 m de plus à marcher | « On s'éloigne. Appuie sur mon bouton, je te montre le chemin. » |
+| 15 m plus loin à vol d'oiseau, 10 m de moins à marcher | « Il faut faire le tour : c'est le bon chemin ! » |
+| Moins de 60 m à marcher | « On approche ! » |
+| Moins de 25 m | « On y est presque ! » ou « C'est tout près, regarde autour de toi. » |
+| Devant le personnage ou l'objet | « C'est ici ! » |
+
+- **Bloc « À faire »** : le chevron est un vrai bouton de 44 px (`.wt-mission__bascule`), qui ouvre et ferme, au doigt et au clavier.
+- **Tests** : `tests/guidage.test.js`, `tests/direction.test.js`, `tests/guidage-villes.test.js` et `-2` (tous les trajets de toutes les villes). Manifeste
+  **0.133.0**. Jeu de données, ressources, socle et librairie : rien.

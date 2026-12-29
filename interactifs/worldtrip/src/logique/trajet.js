@@ -15,14 +15,14 @@ export const PAS = 0.5;
 const MARGE = 0.35;
 /** Écart (m) au-delà duquel la recherche ne cherche plus de détour autour de la boîte départ-cible. */
 export const DETOUR = 40;
-/** Écart (m) de la seconde recherche, quand la première ne trouve rien. */
-export const GRAND_DETOUR = 240;
+/** Écart (m) de la seconde recherche, quand la première ne trouve rien : de quoi faire le tour d'un port de 300 m (#779). */
+export const GRAND_DETOUR = 360;
 
 /** Premier écart (en points de 10 cm, une puissance de 2) entre les points contrôlés par premierObstacle(). */
 const PREMIER_ECART = 32;
 /** Cases explorées, et lignes droites essayées, entre deux pauses possibles de la recherche (poursuivre()) : moins de 1 ms. */
 const CASES_PAR_FOIS = 128;
-const LIGNES_PAR_FOIS = 32;
+const LIGNES_PAR_FOIS = 4;
 /** Autour d'un départ collé à un mur, où chercher la première case libre (m). */
 const PORTEE_DEPART = 1.5;
 /** Le point d'un cercle de rayon 1 le plus loin de son centre, en pas dans 8 directions. */
@@ -139,9 +139,10 @@ function* rechercher(depart, cible, { obstacles, limites, portee }, detour) {
     };
 
     const [i0, j0] = caseDe(depart);
-    const cout = new Float64Array(cases).fill(Infinity);
-    cout[cle(i0, j0)] = 0;
-    const venuDe = new Int32Array(cases).fill(-1);
+    // Zéro : case jamais atteinte (coûts comptés à partir de 1, cases à partir de 1) : remplir ces tableaux figerait l'image (#779)
+    const cout = new Float64Array(cases);
+    cout[cle(i0, j0)] = 1;
+    const venuDe = new Int32Array(cases);
     const ouverts = new Tas();
     ouverts.ajouter(cle(i0, j0), 0);
     const fermes = new Uint8Array(cases);
@@ -164,9 +165,9 @@ function* rechercher(depart, cible, { obstacles, limites, portee }, detour) {
             if (di && dj && (!estLibre(i + di, j) || !estLibre(i, j + dj))) continue; // pas de coin coupé
             const nk = cle(ni, nj);
             const g = cout[k] + (di && dj ? Math.SQRT2 : 1) * PAS;
-            if (g >= cout[nk]) continue;
+            if (cout[nk] && g >= cout[nk]) continue;
             cout[nk] = g;
-            venuDe[nk] = k;
+            venuDe[nk] = k + 1;
             ouverts.ajouter(nk, g + estimation(limites.minX + (ni + 0.5) * PAS, limites.minZ + (nj + 0.5) * PAS));
         }
     }
@@ -218,7 +219,7 @@ class Tas {
 
 function reconstruire(venuDe, fin, centreDe) {
     const etapes = [];
-    for (let k = fin; k !== -1; k = venuDe[k]) etapes.push(centreDe(k));
+    for (let k = fin; k !== -1; k = venuDe[k] - 1) etapes.push(centreDe(k));
     return etapes.reverse();
 }
 

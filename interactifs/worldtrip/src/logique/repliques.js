@@ -121,11 +121,28 @@ export const REPLIQUES = {
         'C’est déjà ça de fait pour cette mission.',
         'On a pris de l’avance sur cette mission.',
     ],
-    /** Le joueur s'éloigne de l'objectif, ou tourne sans s'en approcher (#690). */
+    /**
+     * Selon le vrai chemin (#779, src/logique/guidage.js), une seule fois par but. Textes validés par le porteur. La distance à marcher augmente :
+     */
     detour: [
-        'On s’éloigne, je crois. Appuie sur mon bouton, je te montre le chemin.',
-        'Je peux marcher devant, si tu veux. Appuie sur mon bouton !',
-        'On tourne en rond ? Appuie sur mon bouton, je connais le chemin.',
+        'On s’éloigne. Appuie sur mon bouton, je te montre le chemin.',
+    ],
+    /** Bon chemin, qui éloigne d'abord du but (un bassin à contourner). */
+    contourner: [
+        'Il faut faire le tour : c’est le bon chemin !',
+    ],
+    /** Moins de 60 m à marcher. */
+    approche: [
+        'On approche !',
+    ],
+    /** Moins de 25 m. */
+    presque: [
+        'On y est presque !',
+        'C’est tout près, regarde autour de toi.',
+    ],
+    /** Devant le personnage ou l'objet. */
+    devant: [
+        'C’est ici !',
     ],
     /** Un objet vient d'entrer dans le carnet. */
     objet: [

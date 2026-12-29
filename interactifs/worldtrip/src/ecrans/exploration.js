@@ -23,7 +23,7 @@ import { bulleLou } from './bulle-lou.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
 import { blocConsignes } from './consignes.js';
-import { bulleDirection } from './direction.js';
+import { chevronsDirection } from './direction.js';
 import { pastilleJoueur } from './pastille.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
@@ -186,7 +186,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
     const elementsPoses = () => [capsule, bandeau, proposition.noeud, proposition.attente, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
-    const direction = bulleDirection({ ancre: boutonLou, obstacles: elementsPoses });
+    const direction = chevronsDirection({ obstacles: elementsPoses });
     const lou = bulleLou({ ancre: boutonLou, obstacles: elementsPoses, quitter: () => zone.focus({ preventScroll: true }) });
     const conseil = bulleConseil({
         cibles: {
@@ -480,7 +480,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         traversee: afficherTraversee,
         /** Bulle de conseil (#582) : { cle, moment, contenu() } (nœuds du texte), à chaque image ; null : cachée. */
         conseil: conseil.montrer,
-        /** Bulle de direction (#675), à chaque image : 'gauche', 'droite', 'demi-tour', ou null (cachée). */
+        /** Chevrons (#779), à chaque image : { cote: 'gauche' | 'droite', type: 'virage' | 'demi-tour' }, ou null (cachés). */
         direction: direction.montrer,
         /** Bouton « Passer » (le focus y va au départ du véhicule). */
         boutonPasser,

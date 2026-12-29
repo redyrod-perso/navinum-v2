@@ -1869,7 +1869,11 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
-  la fonction qui traduit le joystick. Attendez une réponse stable (0,3 s) avant de l'afficher, puis ne la changez plus : elle clignoterait.
+  la fonction qui traduit le joystick. Attendez une réponse stable avant de l'afficher, et gardez-la un moment (0,7 s) : elle clignoterait.
+- **Guider par le chemin qu'on marche, pas à vol d'oiseau** (WorldTrip, #779) : flèche, mètres, annonces de virage et phrases du compagnon lisent **le même**
+  chemin, sinon ils se contredisent devant un bassin. Cherchez-le en plusieurs images (4 ms chacune), refaites-le seulement quand le joueur le quitte ou que
+  la scène change, et gardez l'ancien en attendant. Un grand tableau rempli d'un coup (`fill()`) fige une image à lui seul : partez de zéros. Un test
+  marche tous les trajets de tous les niveaux et vérifie qu'on n'entend jamais « on s'éloigne » en suivant la flèche.
 - **Donner un fond à ses `<dialog>`** (WorldTrip, #710) : sans `background`, le navigateur met le sien, noir ou blanc, hors du thème. Une seule
   fonction ouvre toutes les fenêtres, une seule règle CSS les habille, et un test le vérifie. Volet collé en bas avec un champ de saisie : le
   clavier du téléphone le couvre, le remonter avec `visualViewport`.

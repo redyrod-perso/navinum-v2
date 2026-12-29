@@ -304,7 +304,7 @@ export function dejaFaitPour(destination, mission, { ramasses = [], decouverts =
 }
 
 /** Une bulle de cette situation parle de l'objectif courant : elle disparaît avec lui. */
-export const parleDeLObjectif = (situation) => /^(objectif|guide|partage)[A-Z]|^(detour|immobile|attente|rechercheSansLieu|arriveRecherche)$/.test(situation);
+export const parleDeLObjectif = (situation) => /^(objectif|guide|partage)[A-Z]|^(detour|contourner|approche|presque|devant|immobile|attente|rechercheSansLieu|arriveRecherche)$/.test(situation);
 
 /** Ce dont parle une bulle d'objectif : la clé de l'objectif et le monument montré (la clé seule ne change pas de l'un à l'autre). */
 export const sujetDeLObjectif = (objectif) => (objectif ? `${objectif.cle}|${objectif.cible?.monument ?? ''}` : null);

@@ -881,10 +881,24 @@ label.wt-menu__ligne { cursor: pointer; }
 @keyframes wt-mission-nouveau { 40% { scale: 1.03; background: var(--nv-surface-haute); border-color: var(--nv-corail); } }
 .wt-jeu--reduit .wt-mission--nouveau { animation: none; }
 .wt-mission__detail p { margin: 0; }
-.wt-mission__chevron {
+/* 44 px au toucher, presque tout dans le bloc : dessous viennent les cartes d'avis (#779) */
+.wt-mission__bascule {
     position: absolute;
     bottom: calc(-12px - var(--wt-bordure) / 2);
-    left: calc(50% - 12px);
+    left: calc(50% - 22px);
+    display: grid;
+    place-items: end center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+}
+.wt-mission__bascule:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: 2px; }
+.wt-mission__chevron {
     box-sizing: border-box;
     width: 24px;
     height: 24px;
@@ -892,13 +906,12 @@ label.wt-menu__ligne { cursor: pointer; }
     border-radius: 50%;
     background: var(--nv-or);
     color: var(--nv-nuit-900);
-    pointer-events: none;
     transition: rotate var(--nv-duree) var(--nv-courbe);
 }
 .wt-mission--ouvert .wt-mission__chevron { rotate: 180deg; }
 .wt-jeu--reduit .wt-mission__chevron { transition: none; }
 .wt-mission__detail {
-    margin-bottom: 12px; /* le chevron ne couvre pas la dernière ligne */
+    margin-bottom: 30px; /* le bouton du chevron ne couvre ni la dernière ligne ni un bouton */
     padding: var(--nv-esp-2) var(--nv-esp-3) var(--nv-esp-1);
     border-top: 1px solid var(--nv-bordure);
     max-height: min(22rem, 100dvh - var(--nv-entete-place) - 16rem);
@@ -1738,7 +1751,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     background: var(--nv-surface-haute);
     color: var(--nv-texte);
     box-shadow: var(--nv-ombre);
-    animation: wt-direction-entree var(--nv-duree) var(--nv-courbe-rebond);
+    animation: wt-lou-entree var(--nv-duree) var(--nv-courbe-rebond);
 }
 .wt-lou[hidden], .wt-lou > [hidden] { display: none; }
 .wt-lou > * { flex: none; }
@@ -1753,6 +1766,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 .wt-lou .wt-lou__arret { min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-2); white-space: nowrap; }
 .wt-lou__metres { flex: none; white-space: nowrap; color: var(--nv-texte-doux); font-variant-numeric: tabular-nums; }
 .wt-lou__mission { color: var(--nv-corail-clair); font-weight: var(--nv-graisse-forte); }
+@keyframes wt-lou-entree { from { scale: 0.1; opacity: 0; } to { scale: 1; opacity: 1; } }
 .wt-jeu--reduit .wt-lou { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wt-lou { animation: none; } }
 /* Téléphone en paysage : « Arrête-toi » et l'indice côte à côte, la liste garde la hauteur */
@@ -1766,31 +1780,18 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
     .wt-jeu:has(.wt-consignes:not([hidden])) .wt-lou { width: 14.5rem; }
 }
-/* Bulle de direction (#675) : part du bouton de Lou (place et origine : src/ecrans/direction.js) */
-.wt-direction {
-    position: absolute;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: var(--nv-esp-2);
-    width: max-content;
-    padding: var(--nv-esp-1) var(--nv-esp-3);
-    border: var(--wt-bordure) solid var(--nv-accent);
-    border-radius: var(--nv-rayon);
-    background: var(--nv-surface-haute);
-    color: var(--nv-texte);
-    font-weight: var(--nv-graisse-forte);
-    box-shadow: var(--nv-ombre);
-    pointer-events: none;
-    animation: wt-direction-entree var(--nv-duree) var(--nv-courbe-rebond);
-}
+/* Chevrons de direction (#779) : au bord de l'écran, du côté où tourner (place : src/ecrans/direction.js) ; ils s'allument l'un après l'autre */
+.wt-direction { position: absolute; z-index: 2; display: flex; pointer-events: none; color: var(--nv-corail); filter: drop-shadow(0 2px 4px var(--nv-fond-profond)); }
 .wt-direction[hidden] { display: none; }
-.wt-direction__signe { display: flex; color: var(--nv-accent); }
-.wt-direction__signe .wt-icone { width: 1.75rem; height: 1.75rem; }
-.wt-direction[data-cote="gauche"] .wt-direction__signe { scale: -1 1; }
-@keyframes wt-direction-entree { from { scale: 0.1; opacity: 0; } to { scale: 1; opacity: 1; } }
-.wt-jeu--reduit .wt-direction { animation: none; }
-@media (prefers-reduced-motion: reduce) { .wt-direction { animation: none; } }
+.wt-direction[data-cote="gauche"] { scale: -1 1; }
+.wt-direction .wt-icone { width: 48px; height: 48px; overflow: visible; animation: wt-direction-signe 0.9s linear infinite; }
+.wt-direction .wt-icone + .wt-icone { margin-inline-start: -22px; animation-delay: 0.15s; }
+.wt-direction .wt-icone + .wt-icone + .wt-icone { animation-delay: 0.3s; }
+.wt-direction path { stroke: var(--nv-sable-50); stroke-width: 0.8; stroke-linejoin: round; }
+@keyframes wt-direction-signe { 0%, 100% { opacity: 0.25; } 30%, 60% { opacity: 1; } }
+@media (orientation: landscape) and (max-height: 500px) { .wt-direction .wt-icone { width: 40px; height: 40px; } }
+.wt-jeu--reduit .wt-direction .wt-icone { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wt-direction .wt-icone { animation: none; } }
 
 /* Aperçu du tutoriel dans l'admin (#580, apercu.html) : le panneau affiché sans être modal garde sa place ; les repères se
    posent et se déplacent sur l'image */
