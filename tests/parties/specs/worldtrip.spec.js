@@ -420,7 +420,7 @@ async function allerVoir({ page }, id) {
 
 /** Rosa confie sa mission à `joueur`, qui l'accepte ; `equipe` : tous ceux qui voient la mission commencer. */
 async function accepter(joueur, equipe = [joueur]) {
-    await (await allerVoir(joueur, 'etal-poissons')).getByRole('button', { name: 'Accepter' }).click();
+    await (await allerVoir(joueur, 'etal-poissons')).getByRole('button', { name: /^(Accepter|Lancer)/ }).click();
     for (const j of equipe) await expect.poll(() => j.page.evaluate(() => window.worldtrip.jeu.missions.enCours?.id), { message: `mission en cours chez ${j.pseudo}` }).toBe('etal-de-rosa');
 }
 

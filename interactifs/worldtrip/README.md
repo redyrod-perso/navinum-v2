@@ -4086,4 +4086,5 @@ Retours du porteur (29/12, seul, téléphone en portrait), maquette validée. Va
   ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Nom lu : « Carnet : 1 objet sur
   3, 1 monument sur 3, 0 mission sur 2 » (`nomDuCarnet()`).
 - **XP** : l'étoile est partie. L'en-tête commun montre le total du joueur, tous jeux confondus, et chaque gain (« +40 XP ») au moment où il arrive.
+- **Tutoriel** : ses images sont refaites avec le nouvel affichage, et les repères replacés (`ECRANS_PAR_DEFAUT`, `outils/schema.js`).
 - **Tests** : `tests/bouton-action.test.js`, `tests/score.test.js`. Manifeste **0.134.0**. Jeu de données, ressources, socle et librairie : rien.

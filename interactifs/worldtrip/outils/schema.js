@@ -167,12 +167,12 @@ export const ECRANS_PAR_DEFAUT = [
     }),
     ecranTutoriel({
         titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'toucher', image: 'images/tutoriel/reperes-toucher.webp',
-        reperes: [{ x: 29, y: 86 }, { x: 5, y: 76 }, { x: 79, y: 25 }, { x: 95, y: 25 }],
+        reperes: [{ x: 61, y: 75 }, { x: 5, y: 76 }, { x: 63, y: 29 }, { x: 95, y: 17 }],
         texte: enForme([], ['<strong>« Parler »</strong> près d\'un habitant.', '<strong>Mini-carte</strong> : la carte en grand.', '<strong>Carnet</strong> : objets, missions, monuments.', '<strong>Menu</strong> : réglages, aide.'], 'ol') + '<p><strong>Perdu ?</strong> Le bouton au chapeau te montre le chemin et les lieux proches.</p>',
     }),
     ecranTutoriel({
         titre: 'Parler, carte et carnet', modele: 'zoom', appareil: 'clavier', image: 'images/tutoriel/reperes-clavier.webp',
-        reperes: [{ x: 80, y: 90 }, { x: 12, y: 69 }, { x: 69, y: 19 }, { x: 94, y: 19 }],
+        reperes: [{ x: 90, y: 86 }, { x: 12, y: 69 }, { x: 60, y: 18 }, { x: 94, y: 18 }],
         texte: enForme([], [
             '<strong>Près d\'un habitant</strong> : E ou Entrée.', '<strong>Carte</strong> : M ou clic sur la mini-carte.',
             '<strong>Carnet</strong> : J ; objets, missions, monuments.', '<strong>Menu</strong> : Échap ; réglages, aide.',
