@@ -4150,7 +4150,14 @@ Le joueur traversait les passants, les fiacres et les charrettes. Il les contour
 - Ces mobiles ne sont ni dans la grille des obstacles, ni dans le calcul des chemins (#779), ni dans le recul de la caméra.
 - **Bordeaux** : le trajet `place-de-la-bourse` passait sur l'emplacement du même nom ; il le contourne à 3 m.
 
-@@MESURES@@
+Coût (Bordeaux, place de la Bourse, joueur qui marche dans la foule, Chrome, carte intégrée, deux passages chacun) :
+
+| Réglage | Processeur par image, avant | après | Images par seconde |
+|---|---|---|---|
+| « haute », 1920 × 1080 | 9,9 et 11,3 ms | 9,8 et 9,7 ms | 67 à 78, sans différence |
+| « minimale », 812 × 375 | 4,2 et 4,4 ms | 4,4 et 4,3 ms | 32 (le plafond) |
+
+Le calcul seul, avec 42 mobiles serrés autour du joueur : 0,02 ms par image, 0,1 ms dans le pire centième. Aucun dessin de plus. **Aucun vrai téléphone n'a été essayé.**
 
 - **Tests** : `tests/mobiles.test.js` (cas un par un, puis des foules tirées au hasard), `tests/foule-villes.test.js` et `foule-villes-2.test.js` (toutes les villes : trajets, puis
   toutes les missions à pied dans la foule). Manifeste **0.137.0**. Ressources, socle et librairie : rien.
