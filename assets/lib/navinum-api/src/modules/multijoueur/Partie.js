@@ -158,6 +158,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  *           délai de retour (téléphone en veille…), elle n'existe plus sur le serveur. Les écrans communs le disent
  * @property {boolean} ailleurs - Le jeu est ouvert pour ce joueur dans un autre onglet de ce navigateur (#540, étape `hors`) :
  *           entrée refusée (`JEU_OUVERT_AILLEURS`), ou un autre onglet a pris la main ({@link Partie#jouerIci})
+ * @property {boolean} enReserve - Partie mise de côté pendant que le joueur en choisit une autre (0.117.0,
+ *           {@link Partie#mettreEnReserve}) : les écrans communs montrent le choix
  * @property {string|null} moi - Nom du joueur de cette page
  * @property {JoueurPartie[]} joueurs - Joueurs (après la fin : figés, y compris ceux partis)
  * @property {boolean} leader - Le joueur de cette page est le leader (l'hôte)
@@ -271,7 +273,7 @@ export const DELAI_CONDUITE = 15000;
 
 const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], ouverte: false, options: {}, difficulte: null, exclu: false, fermee: false,
-    ailleurs: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
+    ailleurs: false, enReserve: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
     partages: [], enchainement: false, epreuves: [], reprise: false,
 });
@@ -518,7 +520,7 @@ export class Partie {
         if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (!g) throw erreurs.creer('VALIDATION', 'Choisis ou crée un groupe.');
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer.');
-        if (this.courant.etape !== 'hors') await this.quitter();
+        await this.quitterPour({ garderFinie: false });
 
         return this.dansCetOnglet(async () => {
             const entree = this.entree(n);
@@ -945,7 +947,7 @@ export class Partie {
         if (!n) throw erreurs.creer('VALIDATION', 'Entre ton nom.');
         if (!id) throw erreurs.creer('INVITATION_INTROUVABLE');
         if (!this.jeton()) throw erreurs.creer('NON_IDENTIFIE', 'Identifie-toi pour jouer.');
-        if (this.courant.etape !== 'hors') await this.quitter();
+        await this.quitterPour({ garderFinie: false });
 
         return this.dansCetOnglet(async () => {
             const data = await this.versSonEtape(`invitation:${id}`, () => this.api.sessions.accepterInvitation(id, this.entree(n), { visiteurToken: this.jeton() }));
@@ -2080,27 +2082,54 @@ export class Partie {
     }
 
     /**
+     * Met de côté la partie en cours pendant que le joueur en choisit une autre (0.117.0), par exemple une mission jouée seul
+     * quand il demande à jouer à plusieurs. Elle continue sur le serveur, page rechargée comprise ({@link Partie#reprendre}) ;
+     * les écrans communs ({@link Entree}) montrent le choix comme sans partie. Elle n'est quittée qu'une fois le joueur entré
+     * dans une autre : une création refusée, un code faux ou un groupe complet ne la font pas perdre.
+     * Sans effet hors d'une partie. `etat.enReserve` le dit.
+     * @param {boolean} [oui=true] - false : le joueur y revient
+     * @returns {boolean} Une partie est-elle en réserve ?
+     *
+     * @example
+     * partie.mettreEnReserve();
+     * const entree = api.multijoueur.entree(partie, {
+     *     seulChoisi: () => {
+     *         partie.mettreEnReserve(false);
+     *         if (partie.etat().etape === 'en_cours') reprendreLaMission();
+     *         else commencer(); // entré dans une autre partie, puis ressorti : la mission est perdue
+     *     },
+     * });
+     * entree.afficher(element);
+     */
+    mettreEnReserve(oui = true) {
+        const enReserve = oui && this.courant.etape !== 'hors';
+        if (enReserve !== this.courant.enReserve) this.changer({ ...this.courant, enReserve });
+        return enReserve;
+    }
+
+    /**
      * Avant d'entrer dans une autre partie : quitte celle où l'on est. Une partie **finie** peut n'être quittée qu'une
      * fois l'entrée réussie ({@link Partie#quitterFinie}) : refusée (partie complète, réseau…), le jeu reste sur son
-     * écran de fin, où le joueur lit pourquoi et choisit autre chose (#503).
+     * écran de fin, où le joueur lit pourquoi et choisit autre chose (#503). De même pour une partie mise en réserve
+     * ({@link Partie#mettreEnReserve}).
      * @param {{garderFinie: boolean}} options
      * @returns {Promise<void>}
      * @private
      */
     async quitterPour({ garderFinie }) {
-        const { etape } = this.courant;
-        if (etape === 'hors' || (garderFinie && etape === 'terminee')) return;
+        const { etape, enReserve } = this.courant;
+        if (etape === 'hors' || enReserve || (garderFinie && etape === 'terminee')) return;
         await this.quitter();
     }
 
     /**
-     * Entrée réussie dans le groupe `suivant` depuis une partie finie : elle est quittée (étape `hors`, puis `lobby` sans
+     * Entrée réussie dans le groupe `suivant` depuis une partie finie ou en réserve : elle est quittée (étape `hors`, puis `lobby` sans
      * attente entre les deux). Le verrou « un seul onglet » reste pris : la page ne quitte pas le jeu.
      * @param {string} suivant
      * @private
      */
     quitterFinie(suivant) {
-        if (this.courant.etape !== 'terminee') return;
+        if (this.courant.etape !== 'terminee' && !this.courant.enReserve) return;
         const verrou = this.liberationOnglet;
         this.liberationOnglet = null;
         if (suivant === this.courant.groupe) this.sortir(); // même groupe : le joueur vient d'y reprendre sa place

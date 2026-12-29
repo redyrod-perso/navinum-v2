@@ -153,7 +153,7 @@ test('main.js (#698) : ville effacée, rien n’est réécrit avant que le jeu s
     assert.match(corps('remettreANeuf'), /villeNeuve\(jeu\), \{\s+remise: false/);
     assert.match(corps('villeRecommencee'), /remettreANeuf\(\);/);
     // « Nouvelle partie » à l'entrée efface vraiment : objets et missions compris, pas seulement la position
-    assert.match(corps('nouvellePartie'), /demanderARecommencer[\s\S]*remettreANeuf\(\);[\s\S]*entrerAuNiveau\(\);/);
+    assert.match(corps('recommencerSeul'), /demanderARecommencer[\s\S]*remettreANeuf\(\);[\s\S]*entrerAuNiveau\(\);/);
     assert.match(corps('demanderARecommencer'), /effacer: effacerLaVille/);
 });
 

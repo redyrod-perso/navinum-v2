@@ -5,9 +5,10 @@
  * l'affichage est dans src/scene/monde.js (modèle) et src/ecrans/compagnon.js (bouton, bulle, panneau).
  *
  * Repère du jeu : voir deplacement.js. Le compagnon n'est jamais un obstacle pour le joueur (il n'est pas dans ses
- * obstacles) ; lui contourne les obstacles de la scène (trajet.js).
+ * obstacles) ; lui contourne les obstacles de la scène (trajet.js), les passants, les attelages et le joueur (mobiles.js, #784).
  */
 import { VITESSE_COURSE, VITESSE_MARCHE, allure, avancer, ecartAngle, tournerVers } from './deplacement.js';
+import { avancerParmi, ecarter, mobileJoueur, mobilesPres, toucheMobile } from './mobiles.js';
 import { PORTEE, angleVers, distance } from './proximite.js';
 import { chercherChemin, commandeVers, ligneLibre, nouveauTrajet, poursuivre, suivreTrajet } from './trajet.js';
 
@@ -129,15 +130,17 @@ export function pointDeReapparition(joueur, { obstacles, limites, visible = () =
 
 /**
  * Place { x, z, cote } à côté du joueur (A_COTE), pour une caméra tournée vers `lacet` : du côté `cote` (1 : à droite de l'écran), sinon de
- * l'autre, sinon plus près de lui (PLACES) ; null si des murs ou des coéquipiers prennent tout.
+ * l'autre, sinon plus près de lui (PLACES) ; null si des murs, des coéquipiers ou des passants immobiles prennent tout.
  */
-export function placeACote(joueur, lacet, { obstacles, limites, voisins = [], cote = 1 }) {
+export function placeACote(joueur, lacet, { obstacles, limites, voisins = [], mobiles = [], cote = 1 }) {
     for (const [large, devant] of PLACES) for (const c of [cote, -cote]) {
         const p = {
             x: joueur.x - Math.cos(lacet) * c * large + Math.sin(lacet) * devant,
             z: joueur.z + Math.sin(lacet) * c * large + Math.cos(lacet) * devant,
             cote: c,
         };
+        // Un passant qui passe ne l'en chasse pas ; un passant immobile (mouvements réduits) garde sa place
+        if (mobiles.some((m) => !m.vitesse && !m.joueur && toucheMobile(m, p.x, p.z, RAYON))) continue;
         if (voisins.every((v) => distance(v, p) >= SUIVI.gene) && ligneLibre(joueur, p, obstacles, limites, MARGE_PLACE)) return p;
     }
     return null;
@@ -172,6 +175,11 @@ export function nouveauCompagnon(joueur, contexte) {
         guide: null,
         /** Dernier « attend » émis (ms) : pas deux paroles d'attente à moins de CADENCE_GUIDE ms (#673). */
         attenteDite: -Infinity,
+        /** Parmi les passants (#784) : l'un d'eux le gêne, côté par où il le contourne, côtés où il s'en écarte (ecarter()), sa vitesse { x, z } à l'image d'avant (m/s). */
+        gene: false,
+        tour: null,
+        cotes: undefined,
+        allant: { x: 0, z: 0 },
         /** Geste en cours : { nom, jusqua } */
         geste: null,
         /** Point où il se pousse, pour ne pas rester sur un coéquipier (#691) : { x, z, jusqua } */
@@ -245,12 +253,15 @@ function avancerRecherche(c, calcul = CALCUL) {
 }
 
 /** Un pas vers `etape` à `vitesse` m/s : avance (collisions, rayon du compagnon) et se tourne. */
-function marcherVers(c, etape, vitesse, dt, { obstacles, limites }) {
+function marcherVers(c, etape, vitesse, dt, { obstacles, limites, mobiles = [] }) {
     const commande = commandeVers(c, etape);
     if (!commande.intensite) return 0;
     const ux = -commande.x;
     const uz = -commande.y;
-    const arrivee = avancer(c, { x: ux * vitesse * dt, z: uz * vitesse * dt }, obstacles, limites, RAYON);
+    const pas = { x: ux * vitesse * dt, z: uz * vitesse * dt };
+    const arrivee = mobiles.length ? avancerParmi(c, pas, { mobiles, obstacles, limites, rayon: RAYON, dt }, c.cotes, c.tour) : avancer(c, pas, obstacles, limites, RAYON);
+    c.gene = Boolean(arrivee.gene);
+    c.tour = arrivee.tour ?? null;
     const v = dt > 0 ? Math.hypot(arrivee.x - c.x, arrivee.z - c.z) / dt : 0;
     c.x = arrivee.x;
     c.z = arrivee.z;
@@ -262,19 +273,19 @@ function marcherVers(c, etape, vitesse, dt, { obstacles, limites }) {
  * Suit le trajet en cours vers `vers` (recalculé si `vers` a bougé de plus de 1 m) ; rend la vitesse (m/s), ou null
  * si le trajet est fini (arrivé ou coincé : `c.trajet` vaut alors null).
  */
-function avancerSurTrajet(c, vers, portee, vitesse, { dt, maintenant, obstacles, limites, calcul }) {
+function avancerSurTrajet(c, vers, portee, vitesse, { dt, maintenant, obstacles, limites, calcul, mobiles = [] }) {
     if (!c.trajet || !c.vers || distance(c.vers, vers) > 1) {
         const trajet = trajetVers(c, vers, portee, { obstacles, limites, calcul }, maintenant);
         if (trajet !== undefined) c.trajet = trajet;
         else if (!c.trajet) return 0; // il cherche encore : il attend sur place
         if (!c.trajet) return null;
     }
-    const suite = suivreTrajet(c.trajet, c, maintenant);
+    const suite = suivreTrajet(c.trajet, c, maintenant, { mobiles, obstacles, limites, rayon: RAYON, gene: c.gene });
     if (!suite.etape) {
         c.trajet = null;
         return null;
     }
-    return marcherVers(c, suite.etape, vitesse, dt, { obstacles, limites });
+    return marcherVers(c, suite.etape, vitesse, dt, { obstacles, limites, mobiles });
 }
 
 /** Le joueur, arrêté, l'a dans son dos (vu de la caméra, où l'écran le coupe) depuis `delai` ms ? */
@@ -453,12 +464,28 @@ function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
 
 /**
  * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure, elan? (super course : il suit au même rythme) } ; `contexte` : { dt (s), maintenant (ms),
- * obstacles, limites, calcul (ms de recherche de chemin par image, CALCUL par défaut), visible(point), voisins (coéquipiers arrêtés, [{ x, z }]), lacet (de la caméra : il se tient à côté du joueur, #713) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
+ * obstacles, limites, calcul (ms de recherche de chemin par image, CALCUL par défaut), visible(point), voisins (coéquipiers arrêtés, [{ x, z }]), mobiles (passants et attelages affichés, mobiles.js ; absent : il ne s'écarte pas non plus du joueur), lacet (de la caméra : il se tient à côté du joueur, #713) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
  * resté loin, en montrant le chemin : une fois toutes les CADENCE_GUIDE ms au plus, son geste suffit entre-temps), 'tourne' (le chemin n'est pas du
  * côté que regarde le joueur : il le lui dit, resté à côté de lui), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
  * est fini), 'perdu' (cible devenue inaccessible).
  */
 export function pasCompagnon(c, joueur, contexte) {
+    if (!contexte.mobiles) return unPas(c, joueur, contexte);
+    const dt = Math.min(Math.max(contexte.dt ?? 0, 0), 0.1);
+    const depart = { x: c.x, z: c.z };
+    // Le joueur ne le contourne jamais : c'est lui qui s'écarte du joueur, comme d'un passant
+    const mobiles = [...mobilesPres(contexte.mobiles, c), { ...mobileJoueur(joueur), joueur: true }];
+    const { x, z, cotes } = ecarter(c, { mobiles, obstacles: contexte.obstacles, limites: contexte.limites, rayon: RAYON, dt, allant: c.allant });
+    Object.assign(c, { x, z, cotes });
+    const pousse = dt > 0 ? Math.hypot(x - depart.x, z - depart.z) / dt : 0;
+    const evenements = unPas(c, joueur, { ...contexte, mobiles });
+    const reapparu = evenements.includes('reapparu');
+    c.allant = dt > 0 && !reapparu ? { x: (c.x - depart.x) / dt, z: (c.z - depart.z) / dt } : { x: 0, z: 0 };
+    if (pousse > 0.2 && !reapparu && !['marche', 'course'].includes(c.allure)) c.allure = allure(pousse);
+    return evenements;
+}
+
+function unPas(c, joueur, contexte) {
     const { maintenant } = contexte;
     const dt = Math.min(Math.max(contexte.dt ?? 0, 0), 0.1);
     const evenements = [];
@@ -556,7 +583,7 @@ export function guider(c, cible, { obstacles, limites, maintenant, calcul }) {
     return true;
 }
 
-/** Fin du guide sans arriver (« Arrête-toi », panneau de mission, autre destination). */
+/** Fin du guide sans arriver (« Ne me guide plus », panneau de mission, autre destination). */
 export function arreterGuide(c) {
     if (c.mode !== 'guider') return;
     c.mode = 'suivre';
@@ -595,6 +622,20 @@ export function direCote(position, lacet, point, but = point) {
     if (Math.abs(ecart) <= Math.PI / 4) return 'devant nous';
     if (Math.abs(ecart) >= (3 * Math.PI) / 4) return 'derrière nous';
     return ecart > 0 ? 'à gauche' : 'à droite'; // la droite de l'écran est à −90° de la vue (deplacement.js directionMonde())
+}
+
+/** Distance (m) à laquelle on reconnaît un personnage ou un objet devant soi. */
+export const EN_VUE = 40;
+
+/**
+ * Côté à dire pour aller au `but`, par le point `prochain` de son chemin (#779), et vers où regarder : { cote, vers }. But en vue devant le
+ * joueur (#783) : « devant nous », même si le chemin commence par un pas de côté (le long d'un mur, il part d'abord au large).
+ * `cache(but)` : un bâtiment le cache-t-il à la caméra ?
+ */
+export function coteDuBut({ position, lacet, prochain, but, cache }) {
+    const enVue = distance(position, but) <= EN_VUE && Math.abs(ecartAngle(lacet, angleVers(position, but))) <= Math.PI / 4 && !cache(but);
+    const vers = enVue ? but : prochain;
+    return { cote: direCote(position, lacet, vers, but), vers };
 }
 
 /* ------------------------------------------------------------------------------------------------------------

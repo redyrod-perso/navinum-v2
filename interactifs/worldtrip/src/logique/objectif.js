@@ -198,15 +198,16 @@ function ligneDe({ action, cible, type }, lieux) {
 
 /**
  * Ce que montre la ligne « À faire » dépliée : { titre, note, liste: [{ texte, etat: 'faite' | 'en-cours' | 'suivante' }] }. Mission en
- * cours : ses étapes ; sinon les missions de la ville, dans l'ordre conseillé, s'il en reste.
+ * cours : ses étapes ; sinon les missions de la ville, dans l'ordre conseillé, s'il en reste. `consigne` : celle de l'étape en cours
+ * (consigneDeLEtape()) ; null : celle de la configuration.
  */
-export function detailDeLObjectif(objectif, destination, suivi, monument = null) {
+export function detailDeLObjectif(objectif, destination, suivi, monument = null, consigne = null) {
     if (objectif.rang !== undefined) {
         const { titre, etapes } = objectif.mission;
         return {
             titre: `${titre} · étape ${objectif.rang + 1} sur ${etapes.length}`,
             note: '',
-            liste: etapes.map((e, i) => ({ texte: e.consigne, etat: i < objectif.rang ? 'faite' : i === objectif.rang ? 'en-cours' : 'suivante' })),
+            liste: etapes.map((e, i) => ({ texte: (i === objectif.rang && consigne) || e.consigne, etat: i < objectif.rang ? 'faite' : i === objectif.rang ? 'en-cours' : 'suivante' })),
         };
     }
     const reussies = suivi.reussies.map((r) => r.id);

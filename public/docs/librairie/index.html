@@ -1346,6 +1346,12 @@ si votre jeu n'a pas de retour. Refusée entre-temps (partie complète, lancée�
 page.</p>
 </li>
 <li>
+<p><strong>Partie en réserve</strong> (0.117.0, #786) : <code>partie.mettreEnReserve()</code> met de côté la partie en cours (une mission jouée seul, par exemple)
+pendant que le joueur en choisit une autre. Les écrans communs montrent le choix, <code>etat.enReserve</code> est vrai, et la partie continue sur le
+serveur (page rechargée : <code>reprendre()</code> y revient). Elle n'est quittée qu'une fois le joueur entré ailleurs : création refusée, code faux ou
+groupe complet ne la font pas perdre. <code>partie.mettreEnReserve(false)</code> : le joueur y revient. Sans effet hors d'une partie.</p>
+</li>
+<li>
 <p><code>rejoindre(nom, joueur)</code> reste le chemin des groupes <strong>publics</strong> désignés par leur nom (borne, classe au musée).</p>
 </li>
 <li>

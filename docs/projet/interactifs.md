@@ -1424,7 +1424,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   volet déjà ouvert ; sinon « J'y vais » le ferme et Lou part devant (`src/logique/conversation.js`, détails : README du jeu).
 - **Fenêtres en volet (0.112.0, #710)** : toutes passent par `ouvrirPanneau()` ; fond du thème, trait doré, volet du bas (écran debout) ou de la
   droite (écran couché, ordinateur) ; carte, photo et tutoriel en grand. À l'écran, la croix est la seule façon de fermer.
-- **Un seul bouton pour Lou (0.111.0, #709)** : un appui la fait partir vers l'objectif et ouvre une bulle sans couper le jeu (« Arrête-toi », lieux
+- **Un seul bouton pour Lou (0.111.0, #709)** : un appui la fait partir vers l'objectif et ouvre une bulle sans couper le jeu (« Ne me guide plus », lieux
   proches, indice) ; « Autour de moi » est retiré. La distance n'est plus que dans la ligne « À faire » (détails : README du jeu).
 - **Session expirée (0.88.0, #671)** : reprise en silence par la librairie ; si elle ne peut plus l'être, le voyage attend dans l'onglet et le
   joueur se reconnecte ou continue sans joueur (`sessionPerdue()`, `continuerSansJoueur()`).
@@ -1921,6 +1921,15 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Suivre un lead, essai (#781, étape 1)** : éteint par défaut ; avec `?suivre` dans l'adresse du leader, les autres joueurs marchent dans ses pas (`suivre` dans
   l'état partagé, `src/logique/suite.js`), tournent leur vue librement, écoutent et lisent, sans mission ni objet. Lead parti ou silencieux 10 s : ils
   sont libres. Marche à suivre sur trois appareils : README du jeu. Tests : `tests/suite.test.js`. Manifeste 0.135.0. **Socle : rien.**
+- **Retours de La Rochelle (#783)** : « Mission réussie » sur deux colonnes dès que l'écran est couché, seule la suite défile ; la bulle de Lou se ferme quand le
+  joueur marche ; un but en vue devant lui est « devant nous » ; à une collecte, la consigne renvoie au carnet si l'objet y est peut-être déjà ; dans une
+  étape, le personnage parle dans une bulle claire avec son visage. Tests : `tests/bulle-claire.test.js`. Manifeste 0.136.0. **Socle : rien.**
+- **« Nouvelle partie », seul ou à plusieurs (#786)** : à l'entrée d'une ville commencée, « Jouer à plusieurs » ouvre les écrans communs sans rien effacer.
+  Une mission en cours attend tant qu'aucune partie n'est créée ou rejointe. Pas de choix sans joueur, sur une borne ou un appareil partagé. Tests :
+  `tests/nouvelle-partie.test.js`. Manifeste 0.138.0. **Librairie 0.117.0** : `partie.mettreEnReserve()` (kit, « Quitter une partie en cours pour une autre »).
+- **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
+  mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
+  ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**
 - **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
   partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
   doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,

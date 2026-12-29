@@ -148,6 +148,9 @@ export function lancable(etat) {
     return n >= min || (n === 1 && etat.seul === true);
 }
 
+/** Le joueur n'est dans aucune partie, ou la sienne est mise de côté pendant qu'il choisit ({@link Partie#mettreEnReserve}). @private */
+const auChoix = (etat) => etat.etape === 'hors' || etat.enReserve === true;
+
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 /** Au-delà de ce nombre de joueurs disponibles, l'écran « Inviter » passe à la recherche par pseudo (porteur, 12/12). */
@@ -384,7 +387,7 @@ export class Entree {
     modele() {
         const etat = this.partie.etat();
         const base = { jeu: this.jeu(), erreur: this.erreur, occupe: this.occupe || this.departSeul };
-        if (etat.etape === 'hors') {
+        if (auChoix(etat)) {
             // Un seul onglet actif par joueur et par partie (#540) : le message de l'écran remplace l'erreur
             if (etat.ailleurs) return { ...base, ecran: 'ailleurs', erreur: this.erreur === MESSAGE_AILLEURS ? null : this.erreur };
             const reprise = this.ecranLocal === 'choix' ? this.partie.repriseEnAttente?.() : null;
@@ -585,7 +588,7 @@ export class Entree {
             const nouvelles = this.recuesLues ? liste.filter(i => !this.recues.some(r => r.id === i.id) && !this.ignorees.has(i.id)) : [];
             this.recues = liste;
             this.recuesLues = true;
-            if (!this.ouverte && nouvelles.length && this.partie.etat().etape === 'hors') this.ouverte = nouvelles[0].id;
+            if (!this.ouverte && nouvelles.length && auChoix(this.partie.etat())) this.ouverte = nouvelles[0].id;
             this.cadencer();
             this.notifier();
         });
@@ -1007,7 +1010,7 @@ export class Entree {
     }
 
     /**
-     * Quitte la partie éventuelle (attendu 2 s au plus : jamais bloquant sur un réseau lent), puis retour au portail. À appeler aussi
+     * Quitte la partie éventuelle, sauf si elle est en réserve : elle se reprendra (attendu 2 s au plus : jamais bloquant sur un réseau lent), puis retour au portail. À appeler aussi
      * depuis un écran du jeu ouvert par « Jouer seul » (choix du niveau…) : la salle d'attente n'y a pas de sens.
      * @returns {Promise<void>}
      *
@@ -1017,7 +1020,7 @@ export class Entree {
      * bouton.onclick = () => (texte ? entree.versPortail() : partie.quitter());
      */
     async versPortail() {
-        if (this.partie.etat().etape !== 'hors') {
+        if (!auChoix(this.partie.etat())) {
             await Promise.race([Promise.resolve().then(() => this.partie.quitter()).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
         }
         return this.api.bandeau.retourPortail();

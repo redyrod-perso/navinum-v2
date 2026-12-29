@@ -414,7 +414,7 @@ Ce n'est pas un bot Navinum : un personnage du jeu animé par la page, sans aucu
   (ruelle, mur, coéquipiers), il suit derrière : il repart quand le joueur est à plus de 3 m, s'arrête à 1,5 m, marche ou
   court comme lui (un peu plus vite, pour le rattraper), contourne les obstacles (ligne droite si elle est libre,
   sinon la recherche de `trajet.js`, étalée sur plusieurs images depuis #731). À plus de 15 m, ou coincé 3 s, il réapparaît derrière le joueur, de préférence
-  hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur.
+  hors du champ de la caméra. Il n'est **jamais un obstacle** pour le joueur : c'est lui qui s'en écarte (#784).
 - **Lou reste à l'écran quand elle guide** (0.116.0, `montrerLeCote()`) : si le chemin n'est pas du côté que regarde la caméra, elle se tient à côté
   du joueur, tournée vers le chemin, et dit « C'est à gauche ! » ; il se tourne, elle passe devant. À un coin de rue, elle attend avant de
   sortir de l'écran. Une parole toutes les 45 s au plus (`CADENCE_GUIDE`), une seule par attente.
@@ -828,8 +828,8 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Passants** : aller-retour sur leur trajet, plus lents que le joueur (1 à 1,4 m/s), en costumes de 1880 (portefaix,
   poissonnière, officier, cordier, marchande). Une **silhouette** par costume : copie du personnage dont les pièces
   sont fusionnées en un maillage caché, son squelette joue la marche à la vitesse de ses passants (pas de pied qui
-  glisse) ; chaque passant en est une **instance** (un maillage par passant). Ils traversent le joueur (ce ne sont pas
-  des obstacles) et ne parlent pas.
+  glisse) ; chaque passant en est une **instance** (un maillage par passant). Ils ne parlent pas ; le joueur les contourne
+  depuis #784 (plus bas, « Contourner les passants et les attelages »).
 - **Nombre selon le cran de qualité** (`FOULE`) : passants 32 / 20 / 12 / 6 et mouettes 10 / 6 / 4 / 0 en « haute »,
   « moyenne », « basse », « minimale ». Une baisse de cran retire des passants sans déplacer les autres.
 - **Décor vivant** : barques et voiliers des modèles des quartiers (nœuds `q<n>-barque-…`, `q<n>-voilier-…` de
@@ -1486,6 +1486,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   voyage.js       configuration du voyage revérifiée : destinations, PNJ et objets sur les emplacements, sortie, obstacles ;
                   formes et apparences
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
+  mobiles.js      passants et attelages (#784) : glisser autour, être écarté, étape d'un trajet recouverte
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
@@ -2186,7 +2187,7 @@ scène ; aucun nom de Bordeaux dans le moteur. **Marseille ne change pas** : san
   et `voilier` (`FORMES_CIRCUIT`). Le véhicule suit la ligne à droite, fait demi-tour au bout et revient de l'autre côté, à
   `largeur` m. Au plus 10 / 7 / 4 / 2 à la fois selon le cran, les plus proches. Bordeaux : 9 circuits à terre (fiacres sur les
   quais, le pont, l'esplanade, La Bastide et Saint-André ; charrettes de barriques aux Chartrons, aux Salinières et à la Monnaie),
-  3 sur le fleuve. Comme les passants, ils traversent le joueur et ne lui parlent pas.
+  3 sur le fleuve. Comme les passants, ils ne parlent pas au joueur, qui les contourne depuis #784.
 - **Navires à quai** : `vie.amarres` (`{ nom, ampleur, mat }`) fait tanguer ceux que pose le lanceur de la ville (gabares,
   trois-mâts), comme les barques et voiliers ; `mat` met une flamme en haut du grand mât. Un vapeur est au mouillage.
 - **Tramway sans joueur** (`src/logique/ronde.js`) : il va d'arrêt en arrêt et marque une pause à chacun (`vehicule.pause`, 14 s par
@@ -2935,7 +2936,7 @@ La vie de Bordeaux (#558), en données du plan (`vie`, `vehicule.voyageurs`), av
 - **`vie.postes`**, nouveau : `[{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }]`, petits groupes
   **immobiles**. `pose` : `debout` ou `ouvrage` (mains devant soi) ; `forme` : `etal`, `paniers` ou `sacs` ; `contenu` : `legume`, `fruit` ou
   `poisson`. 8 personnes et 4 objets au plus par groupe ; 4 / 3 / 2 / 1 groupes à la fois selon le cran, les plus proches. Ils **arrêtent le joueur**
-  (`obstaclesDesPostes()`), au contraire des passants. Affichage : `src/scene/postes.js`. Nantes : trois étals et la cale à la
+  (`obstaclesDesPostes()`), et n'en bougent pas. Affichage : `src/scene/postes.js`. Nantes : trois étals et la cale à la
   Petite-Hollande, tailleurs et manœuvres dans le chantier de la cathédrale, portefaix au quai de la Fosse, place du Commerce.
 - **Voyageurs** : six habitants assis dans le tramway ; les places des joueurs restent libres. Il circule d'arrêt en arrêt, sans joueur.
 - **Matières figées** : celles de la vie de la ville et des voyageurs rejoignent les matières figées du décor. Le moteur les revérifiait à
@@ -3170,15 +3171,18 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 6. Chaque endroit d'une mission et chaque monument s'atteint **à pied** depuis le précédent, à moins de `GRAND_DETOUR` (360 m) de la ligne droite :
    boussole, chevrons et Lou suivent ce chemin (#779). `tests/guidage-villes.test.js` marche tous les trajets de la ville, à tous les niveaux, et nomme
    celui qui n'a pas de chemin.
-6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
+7. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
-7. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
+8. Un personnage ne dit pas « mon », « ma » ou « mes » pour un lieu qui n'est pas à lui : « Regarde le port », pas « mon port » (#783).
+9. Étape de collecte : la réplique et la question du personnage conviennent aussi quand l'objet est déjà dans le carnet (« Tu as trouvé le récit ? »).
+   La consigne, elle, change toute seule (`consigneDeLEtape()`).
+10. Deux étapes au même endroit, ou « Accepter » puis une question du même personnage : rien à régler, la conversation continue dans le volet
    (#712). Ne pas écrire « reviens me voir » si la suite se passe ici. `npm test` vérifie qu'aucune mission ne fait toucher deux fois de suite
    le même personnage ou objet sans avoir à bouger.
-8. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
+11. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
    personnage lisibles à la suite (« Va voir Armand, pilote du port »), et `sobre` pour une mission grave.
-9. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
+12. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
 ### Lou sait ce qui est fait (#708)
@@ -3253,7 +3257,7 @@ portail ou une page rechargée. `src/logique/position.js` (sans DOM), branché d
 - **Écrite** avec chaque sauvegarde, toutes les 15 s au plus si le joueur a bougé d'un mètre, et quand la page est cachée ou quittée
   (`api.memoire.ecrire(etat, { keepalive: true })`, librairie 0.110.0). Sans joueur : dans l'attente de l'onglet.
 - **À l'entrée** (0.116.0) : « Continuer », puis « Nouvelle partie », dès qu'il reste quelque chose de la ville (`villeCommencee()` : visite, objet,
-  monument, mission ou position) ; sinon « Entrer ». « Nouvelle partie » demande confirmation, efface la ville comme « Recommencer cette ville »
+  monument, mission ou position) ; sinon « Entrer ». « Nouvelle partie » propose seul ou à plusieurs (#786, plus bas) ; seul, elle demande confirmation, efface la ville comme « Recommencer cette ville »
   (XP et médailles gardées), puis y entre. L'ancien « Repartir du début » ne remettait que la position : les objets restaient au carnet. Au retour d'une connexion demandée par le jeu, rien n'est demandé
   (`connexion: true` dans l'attente de l'onglet, ou dans la mémoire d'un invité).
 - **Replacé** : ni tour de drone, ni titre, ni présentation ; « Te revoilà : Porte Cailhau » (lieu nommé le plus proche), puis Lou redit l'objectif.
@@ -3436,12 +3440,12 @@ Cran « basse », 812 × 375, densité 3 (30 images par seconde au plus) : 29,4 
 « Lou » et « Autour de moi » faisaient doublon. Il reste le bouton de Lou (**C**, ou **Tab** pour choisir au clavier).
 
 - **Un appui** (`boutonDeLou()`, `main.js`) : Lou part aussitôt vers l'objectif courant, et une bulle s'ouvre près du bouton **sans couper le
-  jeu** (`src/ecrans/bulle-lou.js`). Elle contient ce que dit Lou, « Arrête-toi » tant qu'elle guide, les lieux à moins de 60 m, et l'indice
+  jeu** (`src/ecrans/bulle-lou.js`). Elle contient ce que dit Lou, « Ne me guide plus » tant qu'elle guide, les lieux à moins de 60 m, et l'indice
   pendant une étape (−5 XP ; « chacun » en équipe).
 - **Choisir un lieu** : le personnage y marche seul, toute commande l'arrête ; Lou cesse de guider ailleurs et l'accompagne.
 - **Endroit inconnu** (objet à trouver sans `ouChercher`), ou tout vu : Lou le dit, ne part pas, et la bulle propose les lieux proches.
 - **Elle se ferme** en touchant ailleurs, avec Échap (qui n'ouvre alors pas le menu), en rappuyant, quand un panneau s'ouvre ou quand
-  l'objectif change. Le guide continue : seul « Arrête-toi » l'arrête. À bord d'un véhicule, le bouton ne fait rien.
+  l'objectif change. Le guide continue : seul « Ne me guide plus » l'arrête. À bord d'un véhicule, le bouton ne fait rien.
 - **Liste vivante** : l'ordre de l'ouverture est gardé (rien ne bouge sous le doigt), les distances suivent, un objet ramassé disparaît.
 - **Une seule bulle** : ouverte, elle porte aussi les paroles de Lou ; conseils, cartes d'avis et les chevrons de direction, sans texte, restent.
 - **Clavier et lecteurs d'écran** : bouton avec `aria-expanded`, liste nommée « Lieux proches » ; Tab, ou Entrée sur le bouton, y mène le focus ; il
@@ -4108,3 +4112,79 @@ partagé (`suivre: true`) ; les autres n'ont rien à régler. Ni choix des group
 - **Jamais bloqué** : lead parti, ou sans position reçue depuis 10 s (téléphone en veille), le joueur retrouve le joystick et tout le jeu normal. Le nouveau
   leader de la partie prend la suite ; le lead revenu, on le suit de nouveau. Lead à bord sans lui, ou pas encore dans la ville : il marche librement.
 - **Tests** : `tests/suite.test.js`. Manifeste **0.135.1**. Jeu de données, ressources, socle et librairie : rien.
+
+## Retours de La Rochelle (#783)
+
+Retours du porteur (29/12, seul, ordinateur). Vaut pour toutes les villes, sans réglage.
+
+- **« Mission réussie »** (`ouvrirReussite()`) : titre, bravo, XP, médailles, Lou (`.wt-fete__gagne`) et le bouton restent à l'écran ; seuls la prochaine mission et
+  « Le mot de… » défilent (`.wt-defile`), quand ils sont dépliés. Écran couché : deux colonnes, ordinateur compris. Petit téléphone couché : textes serrés.
+- **Bulle du bouton de Lou** : « Ne me guide plus » (avant : « Arrête-toi », pris pour une phrase de Lou). Elle se ferme quand le joueur se remet à marcher, comme le
+  bloc « À faire » (`marcher()`, `src/logique/repli.js`) ; ouverte en marchant, elle reste jusqu'au départ suivant. Le guide continue.
+- **De quel côté** (`coteDuBut()`, `src/logique/compagnon.js`) : le long d'un mur, un chemin commence souvent par un pas de côté ou en arrière, et Lou disait
+  « derrière nous » d'un personnage devant le joueur. But à moins de 40 m (`EN_VUE`), devant la caméra et non caché par un bâtiment : « devant nous ».
+  Sinon, le vrai chemin (#779). Un but en vue de l'autre côté d'un bassin est aussi « devant nous » ; la boussole, elle, montre le chemin.
+- **Objet peut-être déjà au carnet** (`consigneDeLEtape()`) : à une collecte, la consigne devient « Regarde dans ton carnet : tu l'as peut-être déjà. » si le joueur
+  avait un objet possible avant l'étape, ou si un coéquipier l'a trouvé. Elle ne dit pas lequel. Dans la fenêtre de l'étape, le détail de « À faire » et le
+  carnet. Objet refusé, ou ramassé pour cette étape : la consigne de la configuration.
+- **Bulle claire** (`parole()`) : chez un personnage, sa question et sa réaction à une réponse fausse, avec son visage et son nom, comme « Nouvelle mission »
+  (#780). Devant un objet : le texte simple.
+- **Tests** : `tests/bulle-claire.test.js`, `tests/bulle-lou.test.js`, `tests/compagnon.test.js`. Manifeste **0.136.0**. Jeu de données : une réplique (à recharger).
+  Ressources, socle et librairie : rien.
+
+## Contourner les passants et les attelages (#784)
+
+Le joueur traversait les passants, les fiacres et les charrettes. Il les contourne maintenant, comme un lampadaire. Vaut pour toutes les villes, sans réglage.
+
+- **Ce qui compte** (`src/logique/mobiles.js`) : les passants (un cercle de 30 cm) et les attelages à terre (`emprise` de `FORMES_CIRCUIT`, tournée avec eux)
+  **affichés**, à moins de 9 m (`autour()` de `src/scene/vie.js`). Ils ne dévient pas et ne s'arrêtent pas. Le tramway en route n'en fait pas partie.
+- **Joueur qui marche** (`avancerParmi()`) : il glisse autour, par le côté libre le plus court, et passe derrière quelqu'un qui traverse. Autour d'un mobile arrêté,
+  il garde le côté choisi.
+- **Mobile qui arrive sur lui** (`ecarter()`) : il est écarté de côté, à 2,6 m/s au plus, un peu avant le choc ; jamais devant, un cheval le pousserait tout le long
+  de la rue. Les murs, l'eau, les quartiers fermés et les limites l'arrêtent toujours.
+- **Jamais coincé** : sans place d'aucun côté (entre une calèche et un mur), il traverse. Gêné 4 s sans sortir d'un cercle de 3 m, il traverse aussi.
+- **Lou** contourne passants, attelages et joueur, sans recalculer son chemin. Entre elle et lui, c'est elle qui s'écarte.
+- **Marche automatique** (`suivreTrajet()`) : une étape sous un passant arrêté est remplacée par une place à côté ; gênée, elle patiente jusqu'à 8 s au lieu de 1,5 s.
+- **Rien ne change** à bord, pendant le tour d'arrivée, un dialogue ou la photo : le joueur y reste où il est, et un passant peut encore le traverser.
+  À plusieurs, chacun a sa propre foule : un coéquipier peut sembler traverser un passant qu'il ne voit pas.
+- Ces mobiles ne sont ni dans la grille des obstacles, ni dans le calcul des chemins (#779), ni dans le recul de la caméra.
+- **Bordeaux** : le trajet `place-de-la-bourse` passait sur l'emplacement du même nom ; il le contourne à 3 m.
+
+Coût (Bordeaux, place de la Bourse, joueur qui marche dans la foule, Chrome, carte intégrée, deux passages chacun) :
+
+| Réglage | Processeur par image, avant | après | Images par seconde |
+|---|---|---|---|
+| « haute », 1920 × 1080 | 9,9 et 11,3 ms | 9,8 et 9,7 ms | 67 à 78, sans différence |
+| « minimale », 812 × 375 | 4,2 et 4,4 ms | 4,4 et 4,3 ms | 32 (le plafond) |
+
+Le calcul seul, avec 42 mobiles serrés autour du joueur : 0,02 ms par image, 0,1 ms dans le pire centième. Aucun dessin de plus. **Aucun vrai téléphone n'a été essayé.**
+
+- **Tests** : `tests/mobiles.test.js` (cas un par un, puis des foules tirées au hasard), `tests/foule-villes.test.js` et `foule-villes-2.test.js` (toutes les villes : trajets, puis
+  toutes les missions à pied dans la foule). Manifeste **0.137.0**. Ressources, socle et librairie : rien.
+
+### Recette d'une ville : les passants et les attelages
+
+1. Aucun trajet (`vie.trajets`, `vie.circuits`) ne bouche un passage étroit : à côté de chaque passant ou attelage, il reste 70 cm libres, d'un côté au moins.
+2. Aucun ne passe sur le départ, la sortie, un emplacement, un personnage, un objet ou un arrêt.
+3. `npm test` le vérifie pour toute ville nouvelle, sans rien régler, avec ses missions jouées à pied dans la foule, en mouvement et immobile.
+
+## « Nouvelle partie », seul ou à plusieurs (#786)
+
+Sur l'écran d'entrée d'une ville commencée, « Nouvelle partie » ouvre un choix (`src/ecrans/nouvelle-partie.js`), dans toutes les villes :
+
+| Choix | Effet |
+|---|---|
+| **Jouer seul** | Comme avant : confirmation, ville effacée, on recommence |
+| **Jouer à plusieurs** | Écrans communs (créer, rejoindre avec un code, salle d'attente) ; rien n'est effacé |
+| **Annuler**, croix, Échap | Retour à l'écran d'entrée |
+
+- **Sans joueur, sur une borne ou un appareil partagé** (`plusieursPossible()`) : pas de choix, directement la confirmation.
+- **Mission en cours** : son titre est dans le choix. Sa partie attend, en réserve (`partie.mettreEnReserve()`, librairie 0.117.0), tant que le joueur n'est
+  pas entré dans une autre. « Jouer seul », page rechargée, code faux, partie complète ou réseau coupé : il retrouve la même étape.
+- **Une fois la partie créée ou rejointe**, celle de la mission est quittée : ressorti de la salle d'attente, le joueur reprend la mission au début. Missions
+  réussies, objets et monuments restent.
+- **Niveau** : l'hôte le choisit de nouveau, comme dans toute partie à plusieurs.
+- **Décor préparé derrière l'écran de chargement** (`quitterLeChargement()`) : arrêté et libéré, qu'il soit prêt ou non ; la ville suivante attend que ce soit fait.
+- Un lien d'invitation (`?nvgroupe=`) qui avait ouvert la page n'est pas relu depuis ce choix.
+
+Tests : `tests/nouvelle-partie.test.js`, et `tests/ouvertes.test.cjs` de la librairie. Manifeste **0.138.0**. Jeu de données et ressources : rien.

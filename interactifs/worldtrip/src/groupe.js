@@ -25,7 +25,7 @@ import { lireTenue, quiPose } from './logique/photo.js';
 import { avecSuite, leadDe, suiteActive } from './logique/suite.js';
 import { RIEN_TROUVE, avecTrouvailles, lireTrouvailles, lireTrouves, nouvelleTrouvaille } from './logique/trouvailles.js';
 import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
-import { demanderIndice, preparerPartie } from './partie.js';
+import { demanderIndice, mettreEnReserve, preparerPartie } from './partie.js';
 
 /** Hauteur des noms au-dessus des personnages (m). */
 const HAUTEUR_NOM = 2.05;
@@ -265,17 +265,23 @@ export function reprendreGroupe(etat) {
 /**
  * Écrans communs d'entrée en partie (créer, rejoindre, jouer seul, salle d'attente), en pleine page, avec la
  * présentation du voyage dessous au premier choix. `seul()` : « Jouer seul » (le voyage solo, sans partie).
+ * `depuisLeJeu` : demandés par le joueur depuis son voyage (#786), une mission en cours attend, et le lien qui a pu ouvrir la page ne compte plus.
  */
-export function afficherEntree(seul = groupe.jeu.seul) {
+export function afficherEntree({ seul = groupe.jeu.seul, depuisLeJeu = false } = {}) {
     groupe.entree ??= api.multijoueur.entree(groupe.partie, {
         // « Lancer la partie » (créateur) : la partie de voyage, sans épreuve (missions à plusieurs : partie 2)
         lancer: (p) => p.demarrer(VOYAGE),
         seulChoisi: () => {
             retirerEntree();
+            mettreEnReserve(false);
             seul();
         },
     });
     retirerEntree();
+    if (depuisLeJeu) {
+        mettreEnReserve(true);
+        groupe.entree.retour(); // le choix, sans le message d'un essai d'avant
+    }
     const zone = el('div', { class: 'wt-entree' });
     const presentation = el('section', { class: 'nv-panneau wt-entree__presentation' },
         el('p', {}, 'Voyage seul, ou à plusieurs (jusqu’à 8), chacun sur son appareil : les voyageurs se voient explorer et partent ensemble vers la destination suivante.'));
@@ -287,7 +293,7 @@ export function afficherEntree(seul = groupe.jeu.seul) {
     suivre(groupe.entree.modele());
     groupe.retirerEntree = () => { retirerVue(); arret(); app.classList.remove('wt-app--entree'); };
     // Lien partagé (`?nvgroupe=<code>`) : directement dans la salle d'attente
-    groupe.entree.demarrer().catch((e) => console.warn('Entrée par le lien :', e));
+    if (!depuisLeJeu) groupe.entree.demarrer().catch((e) => console.warn('Entrée par le lien :', e));
 }
 
 function retirerEntree() {

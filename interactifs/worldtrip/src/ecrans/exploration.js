@@ -310,7 +310,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         voix,
         /** Bulle du compagnon (src/ecrans/compagnon.js), ou null. */
         bulle,
-        /** Bulle du bouton de Lou (src/ecrans/bulle-lou.js, #709) : « Arrête-toi », lieux proches, indice. */
+        /** Bulle du bouton de Lou (src/ecrans/bulle-lou.js, #709) : « Ne me guide plus », lieux proches, indice. */
         lou,
         /** Taille du calque des repères (bulle collée au bord quand le compagnon est hors champ). */
         taille() {

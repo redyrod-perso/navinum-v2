@@ -57,6 +57,11 @@
 .wt-chargement__nouvelle { min-height: 44px; }
 .wt-chargement__pied > :disabled:not([aria-busy="true"]) { opacity: 0.5; cursor: default; }
 
+/* « Nouvelle partie » (#786) : un grand bouton par choix, avec ce qu'il fait */
+.wt-nouvelle__choix { width: 100%; box-sizing: border-box; padding: var(--nv-esp-3); flex-direction: column; align-items: flex-start; gap: var(--nv-esp-1); text-align: start; }
+.wt-nouvelle__choix + .wt-nouvelle__choix { margin-top: var(--nv-esp-2); }
+.wt-nouvelle__choix > span { font-weight: normal; line-height: 1.4; }
+
 /* Niveau de difficulté (#574) : une carte par niveau, ou une ligne quand il n'y a rien à choisir */
 .wt-niveaux { margin-top: var(--nv-esp-3); display: grid; gap: var(--nv-esp-2); }
 .wt-niveaux[hidden] { display: none; }
@@ -1025,6 +1030,7 @@ label.wt-menu__ligne { cursor: pointer; }
 .wt-etape__fiche summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: var(--nv-graisse-forte); }
 .wt-etape__fiche summary::before { content: '▸'; margin-inline-end: var(--nv-esp-1); }
 .wt-etape__fiche[open] summary::before { content: '▾'; }
+.wt-panneau--etape .wt-parole { margin-bottom: var(--nv-esp-2); }
 /* Mission réussie (#769) : une fête par-dessus la scène, en plein écran */
 .wt-panneau--reussite.wt-panneau--grand {
     width: 100%;
@@ -1050,7 +1056,11 @@ body:has(.wt-panneau--reussite) .nv-celebration { visibility: hidden; } /* la m�
 .wt-panneau--reussite:not(.wt-panneau--sobre) .wt-panneau__titre { animation: wt-arrivee 450ms var(--nv-courbe-rebond); }
 .wt-panneau--sobre .wt-panneau__titre { color: var(--nv-texte); font-size: 1.75rem; }
 .wt-panneau--reussite > .wt-panneau__corps { overflow: visible; width: min(100%, 26rem); margin-inline: auto; box-sizing: border-box; }
-.wt-panneau--reussite .wt-defile, .wt-fete__gagne, .wt-fete__ensuite { display: grid; gap: var(--nv-esp-3); align-content: start; }
+/* Bravo, gains et compagnon toujours visibles (#783) : seule la suite défile ; le gagné ne cède (en défilant aussi) qu'en tout dernier recours */
+.wt-fete { display: flex; flex-direction: column; gap: var(--nv-esp-3); min-height: 0; }
+.wt-fete__gagne, .wt-fete__ensuite { display: grid; gap: var(--nv-esp-3); align-content: start; }
+.wt-fete__gagne { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.wt-fete__ensuite { flex: 0 1000 auto; min-height: 5.5rem; }
 .wt-fete__equipe { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-1); }
 .wt-fete__mission { display: grid; margin: 0; font-size: 1.0625rem; text-shadow: 0 1px 6px var(--nv-fond-profond); }
 .wt-panneau--reussite .wt-reussite__gains { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--nv-esp-2); margin: 0; }
@@ -1106,7 +1116,13 @@ body:has(.wt-panneau--reussite) .nv-celebration { visibility: hidden; } /* la m�
     .wt-panneau--reussite .wt-reussite__medaille { width: 1rem; height: 1rem; border-width: 2px; }
     .wt-panneau--reussite .wt-reussite__xp { padding-block: 2px; }
 }
-@media (orientation: portrait) and (max-height: 700px) { .wt-panneau--reussite .wt-defile, .wt-fete__gagne, .wt-fete__ensuite { gap: var(--nv-esp-2); } }
+@media (orientation: portrait) and (max-height: 700px) { .wt-fete, .wt-fete__gagne, .wt-fete__ensuite { gap: var(--nv-esp-2); } }
+/* Écran couché (ordinateur, téléphone) : le gagné à gauche, la suite à droite */
+@media (orientation: landscape) {
+    .wt-panneau--reussite > .wt-panneau__corps { width: min(100%, 56rem); }
+    .wt-fete { display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr; align-items: center; gap: var(--nv-esp-5); }
+    .wt-fete__gagne, .wt-fete__ensuite { max-height: 100%; min-height: 0; box-sizing: border-box; }
+}
 /* Carnet : onglets « Objets » et « Missions n/N » (seule la liste de l'onglet choisi défile) */
 .wt-onglets { display: flex; gap: var(--nv-esp-1); margin-bottom: var(--nv-esp-2); border-bottom: 1px solid var(--nv-bordure); }
 .wt-onglet {
@@ -1274,24 +1290,33 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-niveau__choix { padding-block: var(--nv-esp-1) 0; }
     .wt-niveau__texte { margin-top: 0; line-height: 1.3; }
     .wt-panneau--grand { max-height: calc(100dvh - 2 * var(--nv-esp-2)); }
-    /* Mission réussie : le gagné à gauche, la suite à droite */
     .wt-panneau--reussite .wt-panneau__titre { font-size: 1.75rem; }
-    .wt-panneau--reussite > .wt-panneau__corps { width: min(100%, 50rem); }
-    .wt-panneau--reussite .wt-defile { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--nv-esp-1) var(--nv-esp-4); }
-    .wt-panneau--reussite .wt-fete__ensuite { grid-area: 1 / 2 / 3; }
-    .wt-panneau--reussite .wt-fete__appris { grid-area: 2 / 1; }
-    .wt-panneau--reussite .wt-fete__gagne { gap: var(--nv-esp-1); }
-    .wt-panneau--reussite .wt-fete__ensuite { gap: var(--nv-esp-2); }
+    .wt-fete { gap: var(--nv-esp-4); }
+    .wt-fete__gagne { gap: var(--nv-esp-1); }
+    .wt-fete__mission { display: block; line-height: 1.3; }
+    .wt-fete__equipe { zoom: 0.65; }
+    .wt-fete__qui { row-gap: 0; }
+    .wt-panneau--reussite > .wt-panneau__corps { padding-top: 0; }
+    .wt-fete__mission > strong { margin-inline-end: var(--nv-esp-1); }
+    .wt-panneau--reussite .wt-reussite__gains { margin: 0; }
+    .wt-panneau--reussite .wt-etape__bulle { padding-block: 2px; font-size: var(--nv-taille-petite); line-height: 1.3; }
+    .wt-fete__ensuite { gap: var(--nv-esp-2); }
     .wt-panneau--reussite .wt-panneau__actions { margin-top: var(--nv-esp-1); }
     .wt-panneau__titre { font-size: 1.0625rem; }
     .wt-panneau__corps { padding: var(--nv-esp-2) var(--nv-esp-3) max(var(--nv-esp-3), env(safe-area-inset-bottom)); }
     .wt-fiche__dessin { width: 112px; max-height: 84px; }
+    .wt-panneau.wt-panneau--nouvelle { width: min(30rem, 76vw); }
+    .wt-nouvelle__choix { padding-block: var(--nv-esp-2); }
+    .wt-nouvelle__choix > span { line-height: 1.3; }
+    .wt-panneau--nouvelle .wt-panneau__actions { margin-top: var(--nv-esp-2); }
     /* Étape : volet plus large sur deux colonnes, les textes à gauche, les réponses à droite, visibles sans défiler ; chacune défile */
     .wt-panneau.wt-panneau--etape:not(.wt-panneau--grand) { width: min(40rem, 76vw); }
     .wt-panneau--etape > .wt-panneau__corps { flex: 1; display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr; gap: var(--nv-esp-3); overflow: hidden; }
     .wt-panneau--etape > .wt-panneau__corps:has(.wt-etape__choix:empty) { grid-template-columns: 1fr auto; } /* réussie : l'explication prend la place */
     .wt-etape__textes, .wt-etape__commandes { overflow: auto; min-height: 0; overscroll-behavior: contain; }
     .wt-etape__choix--objets { grid-template-columns: 1fr; }
+    .wt-panneau--etape .wt-parole { grid-template-columns: 40px minmax(0, 1fr); gap: var(--nv-esp-2); }
+    .wt-panneau--etape .wt-parole__visage { width: 40px; height: 40px; }
     .wt-etape__lou .wt-tete--grande { width: 40px; height: 40px; }
     .wt-etape__lou { margin-bottom: var(--nv-esp-1); }
     .wt-etape__donne .wt-etape__objet { width: 32px; height: 24px; }
@@ -1834,7 +1859,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 @keyframes wt-lou-entree { from { scale: 0.1; opacity: 0; } to { scale: 1; opacity: 1; } }
 .wt-jeu--reduit .wt-lou { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wt-lou { animation: none; } }
-/* Téléphone en paysage : « Arrête-toi » et l'indice côte à côte, la liste garde la hauteur */
+/* Téléphone en paysage : « Ne me guide plus » et l'indice côte à côte, la liste garde la hauteur */
 @media (orientation: landscape) and (max-height: 500px) {
     .wt-lou { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr) auto; width: min(21rem, 47.5vw); max-height: calc(100dvh - var(--nv-entete-place) - 7.5rem); } /* au-dessus du bouton d'action */
     .wt-lou > * { grid-column: 1 / -1; }

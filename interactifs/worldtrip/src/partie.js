@@ -108,6 +108,15 @@ export async function signalerTrouvaille(objet) {
     return api.gamification.evenement('objet.trouve', { groupe: etat.groupe, objet }).catch(() => null);
 }
 
+/** La partie est-elle commencée ? Seul : la mission en cours a toujours la sienne. */
+export const partieEnCours = () => partie?.etat().etape === 'en_cours';
+
+/**
+ * La partie de la mission en cours attend pendant que le joueur choisit s'il joue à plusieurs (#786) : quittée seulement une fois entré dans
+ * une autre. `mettreEnReserve(false)` : il y revient.
+ */
+export const mettreEnReserve = (oui) => partie?.mettreEnReserve(oui) ?? false;
+
 /** Quitte la partie (mission finie ou abandonnée) : plus de reprise possible. Sans erreur. */
 export async function quitterPartie() {
     if (!partie || partie.etat().etape === 'hors') return;

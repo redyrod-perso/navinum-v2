@@ -633,6 +633,60 @@ test('depuis une partie finie (#503) : refus → l’écran de fin et le message
     assert.equal(p.partie.etat().groupe, '#K7P2');
 });
 
+/** Joueur au milieu d'une partie jouée seul, mise en réserve, devant les écrans communs. */
+async function enReserve(s) {
+    const p = page(s, 'Nour');
+    await p.partie.creer('Nour');
+    p.partie.changer({ ...p.partie.courant, etape: 'en_cours', groupe: '#SEUL', code: 'SEUL' });
+    assert.equal(p.partie.mettreEnReserve(), true);
+    const entree = entreeDe(p);
+    const etapes = [];
+    p.partie.onChange((e, avant) => { if (e.etape !== avant.etape) etapes.push(e.etape); });
+    const departs = () => s.appels.filter((a) => a.chemin.endsWith('/leave')).map((a) => a.chemin);
+    return { ...p, entree, etapes, departs };
+}
+
+test('partie en réserve (#786) : les écrans montrent le choix ; création refusée, code faux ou groupe complet, elle continue', async () => {
+    const s = serveur();
+    const { partie, entree, etapes, departs } = await enReserve(s);
+    assert.deepEqual([entree.modele().ecran, partie.etat().enReserve], ['choix', true]);
+    s.session = null;
+    entree.choisirRejoindre();
+    entree.saisir('ZZZZ');
+    await entree.rejoindre();
+    assert.match(entree.modele().erreur, /Aucune partie en attente/);
+    s.refus = { status: 409, body: { error: 'Partie complète', code: 'GROUPE_COMPLET' } };
+    await entree.rejoindre();
+    assert.equal(entree.modele().ecran, 'rejoindre');
+    entree.retour();
+    partie.api.sessions.create = async () => { throw NavinumAPI.erreurs.creer('RESEAU'); };
+    await entree.creer();
+    assert.ok(entree.modele().erreur);
+    await assert.rejects(partie.rejoindre('Classe', 'Nour'));
+    await assert.rejects(partie.accepterInvitation('inv-1', 'Nour'));
+    assert.deepEqual([partie.etat().etape, partie.etat().groupe, etapes, departs()], ['en_cours', '#SEUL', [], []]);
+
+    assert.equal(partie.mettreEnReserve(false), false);
+    assert.deepEqual([entree.modele().ecran, partie.etat().etape], [null, 'en_cours'], 'le joueur y revient');
+});
+
+test('partie en réserve (#786) : quittée une fois entré dans une autre, qui n’est pas en réserve ; « Autres jeux » ne la quitte pas', async () => {
+    const s = serveur();
+    const { partie, entree, etapes, departs } = await enReserve(s);
+    partie.api.bandeau.retourPortail = () => 'portail';
+    assert.equal(await entree.versPortail(), 'portail');
+    assert.deepEqual(departs(), []);
+    await entree.creer();
+    await flush();
+    assert.deepEqual([etapes, departs()], [['hors', 'lobby'], ['/api/session/#SEUL/leave']]);
+    assert.deepEqual([partie.etat().groupe, partie.etat().enReserve, entree.modele().ecran], ['#K7P2', false, 'salle']);
+    const appels = s.appels.map((a) => a.chemin);
+    assert.ok(appels.lastIndexOf('/api/session/create') < appels.indexOf('/api/session/#SEUL/leave'));
+    await partie.quitter();
+    assert.equal(partie.mettreEnReserve(), false, 'hors d’une partie : sans effet');
+    assert.equal(partie.etat().enReserve, false);
+});
+
 test('équipe : joueeSeul() ne compte pas les bots ; faux à plusieurs et hors d’une partie', () => {
     const { joueeSeul } = NavinumAPI.equipe;
     const [moi, bot, autre] = [{ nom: 'Nour' }, { nom: 'Pixel', bot: true }, { nom: 'Tom', parti: true }];

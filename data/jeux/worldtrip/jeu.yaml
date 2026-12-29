@@ -1278,7 +1278,7 @@ parcours:
                   niveaux: [decouverte]
                   pnj: la-rochelle/quai-duperre
                   titre: Le port qui se vide
-                  introduction: "Regarde mon port : presque plus d'eau ! Aide-moi à comprendre comment il marche. Tu iras voir Célestin, l'éclusier, près du bassin."
+                  introduction: "Regarde le port : presque plus d'eau ! Aide-moi à comprendre comment il marche. Tu iras voir Célestin, l'éclusier, près du bassin."
                   conclusion: "Voilà, tu connais le port aussi bien que moi ! Va voir Armand, le pilote, sur le cours Richard. Il a une grande nouvelle, et elle ne plaît pas à tout le monde."
                   etapes:
                     - type: dialogue

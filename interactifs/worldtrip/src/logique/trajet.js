@@ -9,6 +9,7 @@
  * #724), une seconde recherche s'éloigne jusqu'à GRAND_DETOUR m, sauf si la première a buté sur des murs de tous côtés (#731).
  */
 import { RAYON, libre as cercleLibre } from './deplacement.js';
+import { etapeDegagee } from './mobiles.js';
 import { distance } from './proximite.js';
 
 export const PAS = 0.5;
@@ -247,6 +248,8 @@ function* raccourcir(depart, etapes, obstacles, limites) {
 export const ATTEINT = 0.3;
 /** Temps sans se rapprocher de l'étape (ms) au bout duquel un trajet est abandonné (personnage coincé). */
 export const TRAJET_BLOQUE = 1500;
+/** Contourner un passant ou un attelage éloigne un moment de l'étape : on patiente jusqu'à TRAJET_GENE ms sans s'en rapprocher (#784). */
+export const TRAJET_GENE = 8000;
 
 /** Nouveau trajet : `etapes` de chemin(), parcourues dans l'ordre. */
 export function nouveauTrajet(etapes, maintenant) {
@@ -257,19 +260,28 @@ export function nouveauTrajet(etapes, maintenant) {
  * Une image d'un trajet en cours (`trajet` modifié) : { etape } vers laquelle marcher, ou { fin: true } (arrivé),
  * ou { fin: false } (coincé : on ne s'est pas rapproché de l'étape depuis TRAJET_BLOQUE ms). Le suivi de la
  * progression repart à chaque étape atteinte (#387 : sans cela, tout trajet de plusieurs étapes était abandonné
- * 1,5 s après la première).
+ * 1,5 s après la première). `parmi` (#784) : { mobiles, obstacles, limites, rayon, gene } ; une étape sous un passant ou un attelage est
+ * remplacée par une place à côté de lui, et l'on patiente plus longtemps quand l'un d'eux gêne le passage (`gene`).
  */
-export function suivreTrajet(trajet, position, maintenant) {
+export function suivreTrajet(trajet, position, maintenant, parmi = null) {
     let atteinte = false;
-    while (trajet.etapes.length && distance(position, trajet.etapes[0]) < ATTEINT) {
+    const viser = () => (parmi?.mobiles.length ? etapeDegagee(trajet.etapes[0], trajet.etapes[1] ?? null, position, parmi) : trajet.etapes[0]);
+    let etape = null;
+    while (trajet.etapes.length) {
+        etape = viser();
+        if (distance(position, etape) >= ATTEINT && distance(position, trajet.etapes[0]) >= ATTEINT) break;
         trajet.etapes.shift();
         atteinte = true;
     }
     if (!trajet.etapes.length) return { fin: true };
-    const d = distance(position, trajet.etapes[0]);
-    if (atteinte || d < trajet.progres.distance - 0.05) trajet.progres = { distance: d, depuis: maintenant };
-    else if (maintenant - trajet.progres.depuis > TRAJET_BLOQUE) return { fin: false };
-    return { etape: trajet.etapes[0] };
+    const { progres } = trajet;
+    const cote = etape !== trajet.etapes[0]; // à côté de l'étape recouverte, puis l'étape elle-même : la distance ne se compare plus
+    const d = distance(position, etape);
+    if (atteinte || d < progres.distance - 0.05) trajet.progres = { distance: d, depuis: maintenant, debut: maintenant, cote };
+    else if (parmi && (parmi.gene || cote || progres.cote) && maintenant - (progres.debut ?? maintenant) < TRAJET_GENE) {
+        Object.assign(progres, { depuis: maintenant, cote, distance: cote === Boolean(progres.cote) ? progres.distance : d });
+    } else if (maintenant - progres.depuis > TRAJET_BLOQUE) return { fin: false };
+    return { etape };
 }
 
 /**

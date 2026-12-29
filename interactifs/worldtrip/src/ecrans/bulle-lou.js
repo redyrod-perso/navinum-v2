@@ -1,11 +1,12 @@
 /*
- * Bulle du bouton de Lou (#709) : une petite fenêtre posée près du bouton, sans couper le jeu. En haut ce que dit Lou, « Arrête-toi »
+ * Bulle du bouton de Lou (#709) : une petite fenêtre posée près du bouton, sans couper le jeu. En haut ce que dit Lou, « Ne me guide plus »
  * tant qu'elle montre le chemin, les indices déjà pris par l'équipe (#765), puis les lieux proches (en choisir un y mène) et, pendant une question, « Un indice ». Sans compagnon, le
- * même bouton n'ouvre que la liste. Elle se ferme en touchant ailleurs, avec Échap ou en rappuyant ; le guide, lui, continue. Ce
- * qu'elle propose : main.js.
+ * même bouton n'ouvre que la liste. Elle se ferme en touchant ailleurs, avec Échap, en rappuyant, ou quand le joueur se
+ * remet à marcher (src/logique/repli.js) ; le guide, lui, continue. Ce qu'elle propose : main.js.
  */
 import { el } from '../affichage/dom.js';
 import { placerConseil } from '../logique/conseils.js';
+import { repliEnMarche } from '../logique/repli.js';
 import { RAYON_AUTOUR, texteDistance } from '../logique/proximite.js';
 
 /** Temps entre deux mises à jour (ms) : distances, et place (écran tourné, liste plus courte). */
@@ -13,11 +14,11 @@ const MISE_A_JOUR = 250;
 
 /**
  * `ancre` : le bouton ; `obstacles()` : éléments à ne pas recouvrir ; `quitter()` : le focus était dans la bulle qui se ferme. Rend
- * { noeud, ouverte, ouvrir(choix), dire(phrase), suivre(lire), focus(), fermer() }.
+ * { noeud, ouverte, ouvrir(choix), dire(phrase), suivre(lire), marcher(position), focus(), fermer() }.
  */
 export function bulleLou({ ancre, obstacles, quitter }) {
     const parole = el('p', { class: 'wt-lou__parole' });
-    const arret = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal wt-lou__arret' }, 'Arrête-toi');
+    const arret = el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal wt-lou__arret' }, 'Ne me guide plus');
     const vide = el('p', { class: 'wt-lou__vide nv-petit' }, `Personne ni rien à examiner à moins de ${RAYON_AUTOUR} m : explore les environs.`);
     const liste = el('ul', { class: 'wt-lou__lieux', 'aria-label': 'Lieux proches' });
     const indice = el('button', { type: 'button', class: 'nv-bouton wt-lou__indice' });
@@ -33,6 +34,7 @@ export function bulleLou({ ancre, obstacles, quitter }) {
         vide.hidden = lignes.length > 0;
     };
     let derniere = 0;
+    const repli = repliEnMarche();
 
     const dehors = (e) => { if (!noeud.contains(e.target) && !ancre.contains(e.target)) fermer(); };
     const premier = () => [arret, ...lignes.map((l) => l.bouton), indice].find((b) => !b.hidden);
@@ -63,7 +65,7 @@ export function bulleLou({ ancre, obstacles, quitter }) {
     }
     /** Une action de la bulle la ferme d'abord. */
     const choisir = (action) => () => { fermer(); action(); };
-    /** Ce qui part (lieu ramassé, « Arrête-toi » une fois arrivé) ne garde pas le focus : il va au premier choix. */
+    /** Ce qui part (lieu ramassé, « Ne me guide plus » une fois arrivé) ne garde pas le focus : il va au premier choix. */
     function retirer(element, faire) {
         const focus = element === document.activeElement;
         faire();
@@ -99,6 +101,7 @@ export function bulleLou({ ancre, obstacles, quitter }) {
                 indice.onclick = choisir(aide.demander);
             }
             noeud.hidden = false;
+            repli.ouvrir(performance.now(), { seul: false });
             liste.scrollTop = 0;
             derniere = 0;
             ancre.setAttribute('aria-expanded', 'true');
@@ -125,6 +128,10 @@ export function bulleLou({ ancre, obstacles, quitter }) {
             for (const ligne of partis) retirer(ligne.bouton, () => ligne.noeud.remove());
             majListe();
             placer();
+        },
+        /** À chaque image, bulle fermée aussi : le joueur est en { x, z } ; il se met en marche, elle se ferme. Ouverte en marchant, elle reste jusqu'au départ suivant. */
+        marcher(position) {
+            if (repli.pas(position, performance.now())) fermer();
         },
         focus() { premier()?.focus(); },
         fermer,
