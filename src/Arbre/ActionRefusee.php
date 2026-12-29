@@ -17,7 +17,7 @@ final class ActionRefusee extends \RuntimeException
         return new self($message, 'VALIDATION', 422, $details);
     }
 
-    public static function droit(string $message = 'Vous n\'avez pas le droit de faire cette action.'): self
+    public static function droit(string $message = 'Tu n\'as pas le droit de faire cette action.'): self
     {
         return new self($message, 'NON_AUTORISE', 403);
     }
@@ -25,6 +25,6 @@ final class ActionRefusee extends \RuntimeException
     /** Quelqu'un d'autre a changé l'élément ou sa place : l'arbre à jour est renvoyé avec la réponse. */
     public static function conflit(): self
     {
-        return new self('L\'arbre a changé : quelqu\'un d\'autre vient de le modifier. Vérifiez, puis recommencez.', 'CONFLIT', 409);
+        return new self('L\'arbre a changé : quelqu\'un d\'autre vient de le modifier. Vérifie, puis recommence.', 'CONFLIT', 409);
     }
 }

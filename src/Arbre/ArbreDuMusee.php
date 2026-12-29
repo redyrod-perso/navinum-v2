@@ -205,7 +205,7 @@ final class ArbreDuMusee
                 $this->valider($exposition, 'mode');
             }
             if (\in_array($champ, ['debut', 'fin'], true) && null !== $exposition->getStartAt() && null !== $exposition->getEndAt() && $exposition->getEndAt() < $exposition->getStartAt()) {
-                throw ActionRefusee::regle('La fin est avant le début : changez d\'abord l\'autre date.');
+                throw ActionRefusee::regle('La fin est avant le début : change d\'abord l\'autre date.');
             }
 
             return $exposition;
@@ -356,21 +356,21 @@ final class ArbreDuMusee
                 throw ActionRefusee::regle('Choix de suppression inconnu.');
             }
             if ($bilan['partage'] && null === $portee) {
-                throw ActionRefusee::regle('Ce parcours est aussi utilisé ailleurs : choisissez « Retirer de cette exposition seulement » ou « Supprimer partout ».', ['bilan' => $bilan]);
+                throw ActionRefusee::regle('Ce parcours est aussi utilisé ailleurs : choisis « Retirer de cette exposition seulement » ou « Supprimer partout ».', ['bilan' => $bilan]);
             }
             if (self::PORTEE_EXPOSITION === $portee) {
                 if (!$bilan['partage'] || null === $depuis) {
-                    throw ActionRefusee::regle('Ce parcours n\'est dans aucune autre exposition : supprimez-le, ou déplacez-le.');
+                    throw ActionRefusee::regle('Ce parcours n\'est dans aucune autre exposition : supprime-le, ou déplace-le.');
                 }
                 $parcours->removeExposition($depuis);
 
                 return null;
             }
             if (!$perimetre->supprimeParcours($parcours)) {
-                throw ActionRefusee::droit('Ce parcours est aussi utilisé dans une exposition qui n\'est pas à vous : vous pouvez seulement le retirer de la vôtre.');
+                throw ActionRefusee::droit('Ce parcours est aussi utilisé dans une exposition qui n\'est pas à toi : tu peux seulement le retirer de la tienne.');
             }
             if ($bilan['partage'] && !$confirme) {
-                throw ActionRefusee::regle('Confirmez la suppression : ce parcours disparaîtra aussi des autres expositions.', ['bilan' => $bilan]);
+                throw ActionRefusee::regle('Confirme la suppression : ce parcours disparaîtra aussi des autres expositions.', ['bilan' => $bilan]);
             }
             $this->em->remove($parcours);
 
@@ -588,7 +588,7 @@ final class ArbreDuMusee
     private static function refuserPleine(Exposition $exposition): void
     {
         if (self::pleine($exposition)) {
-            throw ActionRefusee::regle(\sprintf('L\'exposition « %s » a déjà %d parcours, le maximum : retirez-en un d\'abord.', $exposition->getLibelle(), Exposition::PARCOURS_MAX));
+            throw ActionRefusee::regle(\sprintf('L\'exposition « %s » a déjà %d parcours, le maximum : retires-en un d\'abord.', $exposition->getLibelle(), Exposition::PARCOURS_MAX));
         }
     }
 

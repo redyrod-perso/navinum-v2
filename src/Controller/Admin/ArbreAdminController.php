@@ -77,7 +77,7 @@ final class ArbreAdminController extends AbstractController
         return $this->agir($request, $type, function () use ($request, $type, $id): string {
             $position = filter_var(self::champ($request, 'position'), \FILTER_VALIDATE_INT);
             if (false === $position) {
-                throw ActionRefusee::regle('Indiquez la place voulue.');
+                throw ActionRefusee::regle('Indique la place voulue.');
             }
             $etat = self::champ($request, 'etat');
 
@@ -124,7 +124,7 @@ final class ArbreAdminController extends AbstractController
     {
         try {
             if (!$this->isCsrfTokenValid('arbre', self::champ($request, '_token'))) {
-                throw ActionRefusee::droit('Jeton de sécurité invalide : rechargez la page.');
+                throw ActionRefusee::droit('Jeton de sécurité invalide : recharge la page.');
             }
             $id = $action();
         } catch (ActionRefusee $e) {
