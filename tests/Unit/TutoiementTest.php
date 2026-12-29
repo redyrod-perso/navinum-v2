@@ -34,9 +34,9 @@ final class TutoiementTest extends TestCase
         'src/Partie/Difficultes.php',
     ];
 
-    /** Ce qui ne s'adresse pas au visiteur : un crieur de journaux à la foule, le nom « rendez-vous » (#501). */
+    /** Ce qui ne s'adresse pas au visiteur : un crieur de journaux à la foule, le nom « rendez-vous » (#501), deux joueurs ensemble (#769). */
     private const PERMISES = [
-        'Demandez le journal !', 'Demandez Le Phare de la Loire ! Et ne cherchez pas le spectacle de ce soir ici', 'rendez-vous', 'Rendez-vous',
+        'Demandez le journal !', 'Demandez Le Phare de la Loire ! Et ne cherchez pas le spectacle de ce soir ici', 'rendez-vous', 'Rendez-vous', 'vous deux',
     ];
 
     /** Répliques du joueur : il peut vouvoyer un personnage. */

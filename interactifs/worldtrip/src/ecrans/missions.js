@@ -316,7 +316,7 @@ export function ouvrirReussite(mission, pnj, { explications, indices, surFermer,
     const actions = el('div', { class: 'wt-panneau__actions' }, continuer);
     const etapes = mission.etapes.length;
     const titre = sobre ? 'Mission terminée' : 'Mission réussie !';
-    const bravo = sobre ? (equipe.length > 1 ? 'Vous l’avez menée ensemble' : '') : equipe.length > 1 ? 'Bravo à l’équipe !' : 'Bravo !';
+    const bravo = sobre ? (equipe.length > 1 ? 'Menée ensemble, en équipe' : '') : equipe.length > 1 ? 'Bravo à l’équipe !' : 'Bravo !';
     panneau = ouvrirPanneau({
         titre,
         classe: `wt-panneau--reussite wt-panneau--grand wt-panneau--defile${sobre ? ' wt-panneau--sobre' : ''}`,
