@@ -322,7 +322,7 @@
   - Tests : `tests/Functional/ModeBorneTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
-  ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
+  ce qui a été créé, même déplacé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
   transaction. `--dry-run` vaut pour `charger` et `retirer` (transaction annulée, aucun fichier touché) ; `retirer`
   demande une confirmation (`-n` pour un script). Un `jeu.yaml` mal formé donne un message avec la ligne de l'erreur
   (`JeuInvalide`, #226), pour `lister` comme pour `charger`. **Contrôles du chargement (#483)**, aussi en
@@ -335,6 +335,11 @@
   ne dépasse pas 5 parcours, ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
   `rangement-voyage` avec ses deux thèmes, `worldtrip`) plus `demo-musee` (dev, prod), `passion-cuisine`, `passion-faune-marine` et `passion-peintres` (un thème décliné sur plusieurs jeux, #409, #738, #739) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
+  **Rechargement et arbre du musée (#778)** : place, ordre, noms et adresses changés dans l'admin sont gardés, un élément supprimé ne
+  revient pas, une étape garde son identifiant ; contenu et réglages reviennent au fichier. `JeuDonneesElement::rangement` retient ce que le
+  fichier donnait : une valeur différente en base vient de l'admin. Option `--remettre` pour revenir au fichier. Étapes suivies une par une
+  (`etape:<parcours>/<clé>`) ; celles d'un jeu chargé avant ce suivi sont reconnues au premier rechargement (`reconnaitre()`). Tests :
+  `JeuxDeDonneesRangementTest`.
   **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur
   ne lance un interactif que depuis une étape de parcours (configuration du musée, adresse du portail, QR code, jeton
   `?nv=`). `retirer` supprime ce que le jeu a créé (médailles gagnées pour ses médailles comprises, et l'XP d'une
@@ -428,7 +433,7 @@ non compté.
   pour ses expositions. Migration `Version20261225010000` : les expositions existantes ont pris le mode du portail. Effet pour
   le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Exposition dans le portail (#598)** : la liste suit l'ordre du portail (colonne « Ordre », puis la plus récente d'abord).
-  L'`ordre` d'un jeu de données n'est qu'une valeur par défaut : recharger le jeu garde celui choisi ici. « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
+  Recharger un jeu de données garde l'ordre choisi ici (#778). « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
   (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
 - **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte
   `App\Validator\ExpositionsNonPleines`), puisque le lien se règle dans son formulaire ; le message nomme l'exposition

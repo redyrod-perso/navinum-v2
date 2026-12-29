@@ -6,7 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Suivi des jeux de données (#84) : chaque ligne relie un élément d'un jeu (`exposition:impressionnistes`) à
+ * Suivi des jeux de données (#84) : chaque ligne relie un élément d'un jeu (`exposition:impressionnistes`, `etape:lumiere/accueil`) à
  * l'entité qu'il a créée. Le chargement ne modifie que ces entités, et le retrait les supprime toutes, rien d'autre.
  */
 #[ORM\Entity]
@@ -16,6 +16,15 @@ use Symfony\Component\Uid\Uuid;
 class JeuDonneesElement
 {
     use EntityTrait;
+
+    /**
+     * Nom, ordre, adresse et expositions que le fichier donnait au dernier chargement (#778). Une valeur différente en base a
+     * été changée dans l'admin : le rechargement la garde. Null : élément sans rangement, ou chargé avant ce suivi.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $rangement = null;
 
     public function __construct(
         #[ORM\Column(length: 60)]
@@ -37,4 +46,15 @@ class JeuDonneesElement
     /** @return class-string */
     public function getClasse(): string { return $this->classe; }
     public function getEntiteId(): Uuid { return $this->entiteId; }
+
+    /** @return array<string, mixed>|null */
+    public function getRangement(): ?array { return $this->rangement; }
+
+    /** @param array<string, mixed>|null $rangement */
+    public function setRangement(?array $rangement): self
+    {
+        $this->rangement = $rangement;
+
+        return $this;
+    }
 }

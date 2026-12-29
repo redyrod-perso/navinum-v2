@@ -73,6 +73,19 @@ class AncienneAdresseRepository extends ServiceEntityRepository
         return null;
     }
 
+    /**
+     * Étapes qui ont quitté cette adresse d'un parcours, quelle que soit l'exposition ; la dernière partie d'abord.
+     *
+     * @return list<string> identifiants
+     */
+    public function etapesParties(string $parcours, string $etape): array
+    {
+        return array_values(array_unique($this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT etape_id FROM ancienne_adresse WHERE etape_id IS NOT NULL AND chemin LIKE ? ORDER BY id DESC',
+            ['%/'.addcslashes($parcours.'/'.$etape, '%_\\')],
+        )));
+    }
+
     /** Vrai si un élément porte cette adresse aujourd'hui, montré ou non par le portail (exposition terminée). */
     public function estActuelle(string $exposition, ?string $parcours = null, ?string $etape = null): bool
     {
