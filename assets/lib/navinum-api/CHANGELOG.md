@@ -7,6 +7,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.116.2] - 2026-12-29
+
+### Changed
+- Bundle construit avec webpack 5.114.4 ; tests sous jsdom 31. Aucun changement de code.
+
 ## [0.116.1] - 2026-12-27
 
 ### Changed
