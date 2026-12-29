@@ -28,6 +28,9 @@ import { CONSIGNE, PLANS } from '../src/logique/sequence.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
 import { fiches } from './fiches.js';
 
+/** Bonus du premier de l'équipe qui trouve un objet cherché (#770) : l'endroit où une étape le fait chercher, une fois par partie à plusieurs. */
+const DECOUVERTES = { 'objet.trouve': { champ: 'objet', parmi: '/destinations/*/missions/*/etapes/*/ouChercher', premier: true } };
+
 const racine = new URL('../', import.meta.url);
 const dossier = new URL('src/scenes/', racine);
 // Marseille d'abord (#493) : la scène proposée par défaut à une nouvelle destination
@@ -797,7 +800,7 @@ export function schema({ ressources } = {}) {
         // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
         // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie) ; onglet « Compagnon » (#484 : tout
         // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php) ; niveaux de difficulté (#573)
-        'x-navinum': { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] }, apercu: { page: 'apercu.html', onglets: ['tutoriel', 'destinations'] }, difficultes: DIFFICULTES, fiche: fiches(plans, DIFFICULTES.niveaux.map((n) => n.id)) },
+        'x-navinum': { decouvertes: DECOUVERTES, joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] }, apercu: { page: 'apercu.html', onglets: ['tutoriel', 'destinations'] }, difficultes: DIFFICULTES, fiche: fiches(plans, DIFFICULTES.niveaux.map((n) => n.id)) },
         properties: {
             destinations: {
                 title: 'Destinations',
