@@ -330,6 +330,45 @@
   `bin/deployer`), les comptes et le journal des visites. Démo et
   tests, pas encore de contenu réel. Détail et exemple : `data/jeux/README.md`, « À quoi sert un jeu de données ».
 
+### Arbre du musée : les actions du serveur (#774)
+
+Expositions, parcours et étapes en un seul arbre, dans l'ordre du portail : `App\Arbre\ArbreDuMusee` (service) et
+`ArbreAdminController` (`/admin/arbre`, réponses JSON). La page viendra avec #776 et #777.
+
+| Route | Paramètres (formulaire, plus `_token` : jeton CSRF `arbre`) |
+|---|---|
+| `GET /admin/arbre` | l'arbre que voit le compte ; `sans_exposition` pour l'administrateur seulement |
+| `POST …/exposition` | `nom`, `place` (celle de l'arbre) |
+| `POST …/exposition/{id}/parcours` | `nom`, `place` (celle de l'exposition) |
+| `POST …/parcours/{id}/etape` | `interactif`, `place` (celle du parcours) |
+| `POST …/{type}/{id}/renommer` | `nom`, `etat` ; une étape au nom vide reprend le titre du jeu |
+| `POST …/exposition/{id}/deplacer` | `position`, `etat`, `place` |
+| `POST …/parcours/{id}/deplacer` | `depuis`, `vers` (expositions), `position`, `etat`, `place_depart`, `place_arrivee` |
+| `POST …/etape/{id}/deplacer` | `vers` (parcours), `position`, `etat`, `place_depart`, `place_arrivee` |
+| `GET …/{type}/{id}/bilan` | parcours : `?exposition=` d'où on le supprime |
+| `POST …/{type}/{id}/supprimer` | `etat` **du bilan** ; parcours : `exposition`, `portee`, `confirme` |
+
+`{type}` : `exposition`, `parcours` ou `etape`. `position` : rang voulu dans la liste d'arrivée, à partir de 0, l'élément déplacé
+non compté.
+
+- **Réponse** : `{ element: { type, id }, arbre }` (201 pour une création). Refus : `{ error, code }`, 422 (règle), 403 (droit
+  ou jeton) ou 409. Rien n'est modifié.
+- **Deux personnes en même temps** : chaque élément de l'arbre a un `etat`, chaque liste une `place` (ses éléments et leur ordre).
+  L'action renvoie ceux qu'elle connaît ; s'ils ont changé, ou si l'élément n'existe plus : 409 `CONFLIT`, « L'arbre a changé »,
+  avec l'arbre à jour. Les actions de l'arbre passent une par une (verrou PostgreSQL).
+- **`Parcours.ordre` est commun à toutes ses expositions** : ranger un parcours partagé peut changer son rang dans les autres.
+  D'où l'arbre entier renvoyé après chaque action. Un rangement redistribue les numéros existants ; il ne renumérote la liste que s'il
+  en manque ou s'il y a des égalités.
+- **Expositions d'un organisateur** : il range les siennes entre elles ; celles des autres gardent leur rang.
+- **Déplacer** : une étape garde son identifiant (réglages, scène, scores, rendez-vous, écrans et parties en cours la suivent) ;
+  adresse déjà prise à l'arrivée : `-2`, `-3`… Un écran du musée réglé sur une étape sortie de son exposition ouvre la page de
+  l'exposition. Un parcours partagé ne quitte que l'exposition de départ. Refus : exposition pleine (5 parcours), parcours déjà
+  présent. `vers` vide (« dans aucune exposition ») : administrateur seulement.
+- **Supprimer** : le bilan dit ce qui part (parcours, jeux placés, rendez-vous, écrans), ce qui est gardé et où. Un parcours utilisé
+  ailleurs demande `portee=exposition` (le retirer d'ici) ou `portee=partout` avec `confirme=1`. Les expositions et les écrans d'un
+  autre organisateur sont comptés (`expositions_masquees`, `ecrans_masques`), jamais nommés. Scores et journal des visites gardés.
+- Tests : `tests/Functional/ArbreDuMuseeTest.php`. Une nouvelle route qui reçoit un élément a son cas dans `actionsChezUnAutre()`.
+
 ### Rôles de l'admin
 
 - `ROLE_ADMIN` : tout. `ROLE_ORGANISATEUR` : expositions de son organisateur (éditeur ou diffuseur) et leurs parcours.
@@ -352,6 +391,13 @@
   pleine. Seul un **nouveau** lien est refusé : une exposition à 5 parcours, ou qui en avait déjà plus avant la règle, et
   ses parcours restent modifiables. Expositions au-dessus du maximum :
   `SELECT e.libelle, COUNT(*) FROM exposition e JOIN exposition_parcours ep ON ep.exposition_id = e.id GROUP BY e.id HAVING COUNT(*) > 5;`
+- **Périmètre d'un compte** : `App\Arbre\Perimetre` (ce qu'il gère, ce qu'il supprime), utilisé par `OrganisateurScopeTrait`
+  comme par l'arbre du musée. Une règle de droits sur une exposition ou un parcours s'écrit là, une seule fois.
+- **Supprimer une exposition supprime aussi ses parcours utilisés nulle part ailleurs (#774)**, avec leurs étapes ; ceux d'une
+  autre exposition sont seulement détachés. La confirmation de la liste les compte (`autresPertes()`). L'API d'administration
+  (`DELETE /api/expositions/{id}`) et le retrait d'un jeu de données ne suivent pas cette règle.
+- **Supprimer un parcours (#774)** : un organisateur ne le peut pas s'il est aussi dans l'exposition d'un autre (403, pas de
+  bouton) ; il le retire de la sienne.
 - **Suppression d'une exposition (#475)** : le diffuseur gère l'exposition (modification, parcours, étapes) mais ne
   la supprime pas ; seuls son éditeur et l'admin la suppriment. Point d'extension générique du CRUD :
   `canDelete()` (`AbstractCrudController`, vrai par défaut) refuse la suppression (403) et retire le bouton de la liste.
@@ -362,7 +408,7 @@
 - Règles vérifiées par `tests/Functional/AdminReglesDeGestionTest.php`.
 - **Cloisonnement vérifié par test (#228)** : `tests/Functional/AdminCloisonnementTest.php` lit toutes les routes
   `admin_*` (et `/admin/*`) du routeur ; chacune doit avoir une règle dans `REGLES` (`admin`, `ressource`, `liste`,
-  `creation`, `commun`), sinon le test échoue. Une route qui n'accepte que POST déclare l'identifiant de son jeton CSRF
+  `creation`, `commun`, `arbre`), sinon le test échoue. Une route qui n'accepte que POST déclare l'identifiant de son jeton CSRF
   dans `JETONS` : les requêtes portent un jeton valide, c'est donc le périmètre qui refuse. **Nouvelle route de
   l'admin → lui donner sa règle.**
 - Comptes en base (`admin_user`) ; plus d'utilisateur en mémoire.

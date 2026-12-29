@@ -2,7 +2,9 @@
 
 namespace App\Controller\Admin;
 
+use App\Arbre\ArbreDuMusee;
 use App\Entity\Exposition;
+use App\Entity\Parcours;
 use App\Entity\Poste;
 use App\Form\ExpositionType;
 use App\Portail\Reglages;
@@ -24,7 +26,7 @@ final class ExpositionAdminController extends AbstractCrudController
     use OrganisateurScopeTrait;
     use SceneAdminTrait;
 
-    public function __construct(EntityManagerInterface $em, private readonly Reglages $reglages)
+    public function __construct(EntityManagerInterface $em, private readonly Reglages $reglages, private readonly ArbreDuMusee $arbre)
     {
         parent::__construct($em);
     }
@@ -106,18 +108,28 @@ final class ExpositionAdminController extends AbstractCrudController
     protected function canDelete(object $entity): bool
     {
         /** @var Exposition $entity */
-        if ($this->isFullAdmin()) {
-            return true;
-        }
-        $org = $this->currentOrganisateur();
+        return $this->perimetre()->supprime($entity);
+    }
 
-        return null !== $org && $entity->getOrganisateurEditeur() === $org;
+    /** Ses parcours utilisés nulle part ailleurs partent avec elle (#774), comme dans l'arbre du musée. */
+    protected function beforeDelete(object $entity): void
+    {
+        /** @var Exposition $entity */
+        $this->arbre->retirerParcours($entity);
     }
 
     /** Supprimé en cascade avec l'exposition : chiffré dans la confirmation de suppression (#227). */
     protected function cascades(): array
     {
         return [[Poste::class, 'exposition', 'poste', 'postes']];
+    }
+
+    protected function autresPertes(object $entity): array
+    {
+        /** @var Exposition $entity */
+        $n = $entity->getParcours()->filter(static fn (Parcours $p): bool => 1 === $p->getExpositions()->count())->count();
+
+        return 0 === $n ? [] : [$n.' parcours et '.(1 === $n ? 'ses' : 'leurs').' étapes'];
     }
 
     protected function formOptions(object $entity): array
