@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.117.1] - 2026-12-29
+
+### Fixed
+- **Code refusé : un autre se saisit tout de suite** (#790), sur les écrans d'entrée et dans « Rejouer avec d'autres ». Les quatre cases étaient
+  pleines, chaque caractère tapé en trop s'ajoutait sans se voir dans le champ invisible, et il fallait l'effacer autant de fois. Le code refusé reste
+  affiché avec l'erreur ; le premier caractère tapé en commence un nouveau, « effacer » retire le dernier.
+- Le champ ne garde que ce que montrent les cases, et son curseur reste à la fin, même si le joueur touche la gauche des cases.
+- Un code collé en entier remplace celui qui est là. Après un refus, le focus revient au champ (`aria-invalid`) et la première case est montrée.
+- « Rejoindre une partie » rouvre une saisie vide.
+
 ## [0.117.0] - 2026-12-29
 
 ### Added

@@ -693,3 +693,141 @@ test('équipe : joueeSeul() ne compte pas les bots ; faux à plusieurs et hors d
     assert.deepEqual([[moi], [moi, bot], [moi, autre], []].map((joueurs) => joueeSeul({ joueurs })), [true, true, false, false]);
     assert.equal(joueeSeul(null), false);
 });
+
+// --- Code refusé : en saisir un autre (#790) ---------------------------------------------------------
+
+/** Champ du code manié comme par un navigateur : au curseur, sans dépasser `maxlength`, touche avant la saisie. */
+function clavier(dom, champ) {
+    const { Event, KeyboardEvent } = dom.window;
+    const annoncer = () => champ.dispatchEvent(new Event('beforeinput', { bubbles: true, cancelable: true }));
+    const inserer = (texte) => {
+        annoncer();
+        const [debut, fin] = [champ.selectionStart, champ.selectionEnd];
+        const place = Number(champ.getAttribute('maxlength')) - (champ.value.length - (fin - debut));
+        champ.setRangeText(texte.slice(0, Math.max(0, place)), debut, fin, 'end');
+        champ.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const touche = (key) => champ.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    return {
+        coller: inserer,
+        reecrire: (valeur) => {
+            annoncer();
+            champ.value = valeur;
+            champ.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        taper: (texte) => [...texte].forEach((c) => { touche(c); inserer(c); }),
+        effacer: () => {
+            touche('Backspace');
+            const [debut, fin] = [champ.selectionStart, champ.selectionEnd];
+            if (debut === fin && debut === 0) return;
+            annoncer();
+            champ.setRangeText('', debut === fin ? debut - 1 : debut, fin, 'end');
+            champ.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        toucher: (position) => {
+            champ.focus();
+            champ.setSelectionRange(position, position);
+            champ.click();
+        },
+    };
+}
+
+/** La saisie du code, ouverte : écrans d'entrée, écrans d'entrée avec une partie en réserve (#786), ou panneau. */
+const SAISIES = {
+    'écrans d’entrée': async (s) => {
+        const p = page(s, 'Nour');
+        return ouvrirEntree(entreeDe(p));
+    },
+    'écrans d’entrée, partie en réserve': async (s) => ouvrirEntree((await enReserve(s)).entree),
+    'panneau « Rejouer avec d’autres »': async (s) => {
+        const { element, dom, bouton } = panneau(page(s, 'Nour'));
+        await flush();
+        bouton('par-code').click();
+        return { element, dom, rouvrir: () => { bouton('annuler-code').click(); bouton('par-code').click(); } };
+    },
+};
+function ouvrirEntree(entree) {
+    const dom = new JSDOM('<div id="e"></div>');
+    const element = dom.window.document.querySelector('#e');
+    aFermer.push(entree.afficher(element));
+    entree.choisirRejoindre();
+    return { element, dom, rouvrir: () => { entree.retour(); entree.choisirRejoindre(); } };
+}
+
+for (const [ou, ouvrir] of Object.entries(SAISIES)) {
+    test(`code refusé (#790), ${ou} : un autre se saisit tout de suite, au clavier ou collé`, async () => {
+        const s = serveur();
+        const { element, dom, rouvrir } = await ouvrir(s);
+        s.session = null; // aucun code n'est bon
+        const champ = element.querySelector('[data-cle="code"]');
+        const k = clavier(dom, champ);
+        const cases = () => [...element.querySelectorAll('.nv-entree__case')].map((c) => c.textContent).join('');
+        const active = () => [...element.querySelectorAll('.nv-entree__case')].findIndex((c) => c.classList.contains('nv-entree__case--active'));
+        const etat = () => element.querySelector('[role=status].nv-entree__etat').textContent;
+        const vu = (code, message) => {
+            assert.deepEqual([cases(), champ.value], [code, code], 'le champ ne garde que ce que montrent les cases');
+            assert.equal(champ.selectionStart, champ.value.length, 'curseur à la fin');
+            assert.match(etat(), message);
+        };
+        const refuser = async () => {
+            const valider = element.querySelector('[data-cle="valider"]');
+            valider.focus();
+            element.querySelector('form').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+            valider.blur(); // bouton désactivé pendant l'appel : le navigateur lui retire le focus
+            await flush();
+            assert.match(etat(), /Aucune partie en attente/);
+        };
+        const refus = /Aucune partie en attente/;
+
+        k.taper('ZZZZ');
+        k.taper('KKKKKK');
+        vu('ZZZZ', /^$/); // en trop avant l'envoi : rien ne s'accumule, un seul effacement suffit
+        k.effacer();
+        vu('ZZZ', /Encore 1 caractère\./);
+        k.taper('Z');
+
+        await refuser();
+        vu('ZZZZ', refus);
+        assert.equal(dom.window.document.activeElement, champ, 'le focus revient au champ');
+        assert.equal(active(), 0, 'la case du prochain caractère est montrée');
+        k.taper('0');
+        vu('ZZZZ', refus); // caractère qui n'existe pas dans un code
+        k.taper('k');
+        vu('K', /Encore 3 caractères/);
+        assert.equal(active(), 1);
+        k.taper('7qm');
+        vu('K7QM', /^$/);
+
+        await refuser();
+        k.toucher(0); // toucher la gauche des cases
+        k.effacer();
+        vu('K7Q', /Encore 1 caractère\./);
+        k.taper('M');
+
+        for (const position of [4, 0, 2]) {
+            await refuser();
+            champ.setSelectionRange(position, position); // appui long : pas de clic
+            k.coller(' ab-23 ');
+            vu('AB23', /^$/);
+            k.coller('K7QM');
+            vu('K7QM', /^$/);
+        }
+        await refuser();
+        champ.select();
+        k.taper('B');
+        vu('B', /Encore 3 caractères/);
+        k.taper('BBB');
+        await refuser();
+        // Clavier Android : la composition réécrit tout le mot, sélection comprise
+        champ.setSelectionRange(0, 4);
+        k.reecrire('BBBBm');
+        vu('M', /Encore 3 caractères/);
+        k.effacer();
+        k.taper('B');
+
+        k.taper('BBB');
+        await refuser();
+        rouvrir();
+        assert.deepEqual([cases(), element.querySelector('[data-cle="code"]').value], ['', ''], 'saisie rouverte : vide');
+    });
+}

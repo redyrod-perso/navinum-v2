@@ -372,7 +372,8 @@ boutons sous ses yeux), hors borne si votre jeu y déconnecte le joueur à la fi
   refaire avec les autres, sinon il n'a plus rien à jouer (WorldTrip, `suiviDesOffres()`).
 
 Le panneau a aussi « Rejoindre avec un code » (0.88.0) : la saisie se fait dans le panneau, votre jeu n'a rien à prévoir de plus
-que `rejointe`. Ne coupez pas le clavier pendant qu'il est affiché (raccourcis du jeu).
+que `rejointe`. Ne coupez pas le clavier pendant qu'il est affiché (raccourcis du jeu). Code refusé (0.117.1, #790), ici comme sur les écrans
+d'entrée : il reste affiché avec l'erreur, le premier caractère tapé ou un code collé en commence un nouveau.
 
 Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`, `interactifs/worldtrip/src/ecrans/fin.js`
 (panneau modal, partie à plusieurs après un voyage seul). Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre

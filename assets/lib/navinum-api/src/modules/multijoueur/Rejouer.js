@@ -5,7 +5,7 @@
  * @module multijoueur/Rejouer
  */
 import { erreurs } from '../erreurs/Erreurs.js';
-import { CODE_INCONNU, LONGUEUR_CODE, modeleCode, nettoyerCode } from './Entree.js';
+import { CODE_INCONNU, LONGUEUR_CODE, modeleCode, nettoyerCode } from './Code.js';
 import { VueRejouer } from './VueRejouer.js';
 
 /** Parties affichées au plus (les plus récentes) ; au-delà, le panneau dit combien il en reste. */
