@@ -378,6 +378,18 @@ class Exposition
         return null !== $this->end_at && $this->end_at < $aujourdhui;
     }
 
+    /** Au moins un jeu dans un de ses parcours (#775) : sans jeu, elle n'est pas montrée aux visiteurs. */
+    public function aDesJeux(): bool
+    {
+        return $this->parcours->exists(static fn (int|string $i, Parcours $p): bool => $p->aDesJeux());
+    }
+
+    /** Montrée aux visiteurs : ni terminée, ni sans jeu. Même règle en base : `ExpositionRepository::avecJeu()`. */
+    public function estDansLePortail(): bool
+    {
+        return !$this->estTerminee() && $this->aDesJeux();
+    }
+
     public function isTosync(): bool
     {
         return $this->is_tosync;

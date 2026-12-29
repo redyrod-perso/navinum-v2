@@ -8,12 +8,14 @@ use App\Entity\LaunchToken;
 use App\Entity\LogVisite;
 use App\Entity\Media;
 use App\Entity\MemoireJoueur;
+use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurMedaille;
 use App\Entity\Xp;
 use App\Partie\Places;
+use App\Repository\ExpositionRepository;
 use App\Service\AdressesMedias;
 use App\Service\LaunchService;
 use App\Service\ParcoursSchema;
@@ -40,8 +42,8 @@ final class Portail
     }
 
     /**
-     * Expositions en cours ou à venir (les terminées sont masquées), dans l'ordre du portail ; leurs parcours, étapes et
-     * interactifs sont déjà chargés.
+     * Expositions en cours ou à venir qui ont au moins un jeu (terminées et sans jeu masquées, #775), dans l'ordre du portail ;
+     * leurs parcours (sans jeu compris), étapes et interactifs sont déjà chargés.
      *
      * @return list<Exposition>
      */
@@ -53,13 +55,14 @@ final class Portail
             ->leftJoin('pi.interactif', 'i')->addSelect('i')
             ->where('e.end_at IS NULL OR e.end_at >= :aujourdhui')
             ->setParameter('aujourdhui', new \DateTimeImmutable('today'))
+            ->andWhere(ExpositionRepository::avecJeu('e'))
             // Sans ordre (#598) ou sans date : en dernier (PostgreSQL range les valeurs vides à la fin)
             ->orderBy('e.ordre', \SortDirection::Ascending)->addOrderBy('e.start_at', \SortDirection::Ascending)->addOrderBy('e.libelle', \SortDirection::Ascending)
             ->getQuery()->getResult();
     }
 
     /**
-     * Les mêmes expositions, leurs parcours et leurs étapes, pour l'affichage.
+     * Les mêmes expositions, leurs parcours qui ont un jeu et leurs étapes, pour l'affichage.
      *
      * @return array{expositions: list<array<string, mixed>>}
      */
@@ -132,7 +135,7 @@ final class Portail
      */
     private function parcours(Exposition $exposition, array $textes): array
     {
-        $parcours = $exposition->getParcours()->toArray();
+        $parcours = array_filter($exposition->getParcours()->toArray(), static fn (Parcours $p): bool => $p->aDesJeux());
         usort($parcours, static fn ($a, $b) => [$a->getOrdre() ?? PHP_INT_MAX, $a->getLibelle()] <=> [$b->getOrdre() ?? PHP_INT_MAX, $b->getLibelle()]);
 
         return array_map(function ($p) use ($textes) {

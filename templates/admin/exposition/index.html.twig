@@ -1,0 +1,3 @@
+{% extends 'admin/crud/index.html.twig' %}
+{# Une exposition sans jeu n'est pas montrée aux visiteurs (#775) #}
+{% block apres_valeur %}{% if field == 'libelle' and not item.aDesJeux %}<div class="small text-secondary">Pas encore dans le portail : ajoute un jeu</div>{% endif %}{% endblock %}

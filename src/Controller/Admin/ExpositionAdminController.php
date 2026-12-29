@@ -91,6 +91,17 @@ final class ExpositionAdminController extends AbstractCrudController
         return parent::redirectAfterSave($entity);
     }
 
+    /** Parcours et jeux de la page, en une requête : la liste dit lesquelles ne sont pas encore dans le portail (#775). */
+    protected function preparerListe(array $items): void
+    {
+        if ([] !== $items) {
+            $this->em->createQueryBuilder()->select('e', 'p', 'pi')->from(Exposition::class, 'e')
+                ->leftJoin('e.parcours', 'p')->leftJoin('p.parcoursInteractifs', 'pi')
+                ->where('e IN (:items)')->setParameter('items', array_map(static fn (Exposition $e): string => $e->getId()->toRfc4122(), $items))
+                ->getQuery()->getResult();
+        }
+    }
+
     protected function listQueryBuilder(): QueryBuilder
     {
         return $this->scopeExpositions(parent::listQueryBuilder(), 'e');

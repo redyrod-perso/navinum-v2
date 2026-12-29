@@ -59,9 +59,8 @@ class AccueilTest extends WebTestCase
         $this->assertSame(['hidden', 'hidden'], $scene->filter('button')->each(static fn ($b) => null === $b->attr('hidden') ? 'visible' : 'hidden'), '« Reprendre » et la partie ouverte (#500) : seulement s\'il y en a une');
         $this->assertCount(1, $scene->filter('button.portail-greffe[data-action="portail--accueil#rejoindre"]'));
 
-        // Exposition sans jeu ; texte de l'admin échappé
+        // Texte de l'admin échappé
         $autre = $this->scene($crawler, 'Autre exposition <b>de test</b>');
-        $this->assertStringContainsString('Jeux à venir', $autre->text());
         $this->assertCount(0, $autre->filter('b'));
 
         // « Liste » : les mêmes expositions en texte, dans le même ordre
@@ -160,14 +159,23 @@ class AccueilTest extends WebTestCase
     private function autreExposition(): void
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->persist((new Exposition())->setLibelle(self::AUTRE));
+        $expo = (new Exposition())->setLibelle(self::AUTRE);
+        $parcours = (new Parcours())->setLibelle(self::AUTRE)->addExposition($expo);
+        $parcours->addInteractif($em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours découverte (test)'])->getParcoursInteractifs()->first()->getInteractif());
+        $em->persist($expo);
+        $em->persist($parcours);
         $em->flush();
     }
 
     private function retirerAutreExposition(): void
     {
-        static::getContainer()->get(EntityManagerInterface::class)
-            ->createQuery('DELETE FROM '.Exposition::class.' e WHERE e.libelle = :libelle')->execute(['libelle' => self::AUTRE]);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        foreach ([Parcours::class, Exposition::class] as $classe) {
+            foreach ($em->getRepository($classe)->findBy(['libelle' => self::AUTRE]) as $entite) {
+                $em->remove($entite);
+            }
+            $em->flush();
+        }
     }
 
     /** @param list<string> $libelles seules expositions ouvertes pendant `$essai` ; les autres sont terminées, puis remises */
@@ -387,34 +395,6 @@ class AccueilTest extends WebTestCase
         });
     }
 
-    /** Parcours sans jeu (#601) : son nom reste, sans lien ; exposition sans parcours : un message. */
-    public function testParcoursSansJeu(): void
-    {
-        $this->autreExposition();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
-        $crawler = $this->client->request('GET', '/expositions/'.$this->slugDe(self::AUTRE));
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('main', 'Les parcours de cette exposition arrivent bientôt.');
-        $this->assertCount(0, $crawler->filter('canvas'));
-
-        $expo = $em->getRepository(Exposition::class)->findOneBy(['libelle' => self::AUTRE]);
-        $vide = (new Parcours())->setLibelle('Parcours vide <i>de test</i>');
-        $vide->addExposition($expo);
-        $em->persist($vide);
-        $em->flush();
-        try {
-            $crawler = $this->client->request('GET', '/expositions/'.$this->slugDe(self::AUTRE));
-            $nom = $crawler->filter('.portail-voie');
-            $this->assertStringContainsString('Parcours vide <i>de test</i>', $nom->text(), 'texte échappé');
-            $this->assertStringContainsString('Jeux à venir', $nom->text());
-            $this->assertCount(0, $nom->filter('a, i'));
-        } finally {
-            $em->clear();
-            $em->remove($em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Parcours vide <i>de test</i>']));
-            $em->flush();
-        }
-    }
-
     /** Change le parcours de test (ou son jeu) pendant `$essai`, puis remet les valeurs d'avant. */
     private function reglerParcours(callable $changer, callable $essai): void
     {
@@ -435,13 +415,6 @@ class AccueilTest extends WebTestCase
                 $connexion->update($table, $ligne, ['id' => $ligne['id']]);
             }
         }
-    }
-
-    private function slugDe(string $exposition): string
-    {
-        $scene = $this->scene($this->client->request('GET', '/'), $exposition);
-
-        return basename((string) $scene->filter('a')->attr('href'));
     }
 
     public function testEcranDeConnexion(): void

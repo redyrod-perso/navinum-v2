@@ -106,7 +106,7 @@ final class AccueilController extends AbstractController
         }
         foreach ($expo['parcours'] ?? [] as $p) {
             if ($p['slug'] === $parcours) {
-                return $this->rediriger($request, $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]), $p['etapes'] ? '#jeu-'.$p['etapes'][0]['id'] : '');
+                return $this->rediriger($request, $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]), '#jeu-'.$p['etapes'][0]['id']);
             }
         }
 

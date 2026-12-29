@@ -93,6 +93,7 @@ final class ArbreDuMuseeTest extends WebTestCase
         $this->organisateur('org1');
         $this->assertSame(['A', 'B'], array_map(fn (array $e) => $this->nom($e['libelle']), $this->arbre['expositions']));
         $this->assertSame([], $this->arbre['sans_exposition']);
+        $this->assertSame([true, false], array_column($this->arbre['expositions'], 'dans_le_portail'), 'B n\'a pas de jeu (#775)');
         $this->assertStringNotContainsString("C $this->s", (string) $this->client->getResponse()->getContent());
     }
 

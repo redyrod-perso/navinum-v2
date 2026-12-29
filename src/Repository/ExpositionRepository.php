@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Exposition;
 use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -12,6 +13,12 @@ class ExpositionRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Exposition::class);
+    }
+
+    /** Condition DQL : l'exposition de cet alias a au moins un jeu ({@see Exposition::aDesJeux()}, #775). */
+    public static function avecJeu(string $alias): string
+    {
+        return 'EXISTS (SELECT 1 FROM '.ParcoursInteractif::class.' jeu JOIN jeu.parcours jeu_p JOIN jeu_p.expositions jeu_e WHERE jeu_e.id = '.$alias.'.id)';
     }
 
     /**

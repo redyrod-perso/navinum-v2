@@ -253,6 +253,7 @@ class AnciennesAdressesTest extends WebTestCase
     public function testExpositionTermineeNonMontree(): void
     {
         $this->p1->removeExposition($this->a)->addExposition($this->b);
+        $this->p2->addInteractif($this->jeu); // A garde un jeu : sinon elle n'est plus montrée (#775)
         $this->b->setEndAt(new \DateTimeImmutable('-2 days'));
         $this->enregistrer();
         $this->assertCode(404, 'a/p1', 'la cible n\'est pas visible');

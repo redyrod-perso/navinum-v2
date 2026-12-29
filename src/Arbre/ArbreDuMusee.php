@@ -76,6 +76,8 @@ final class ArbreDuMusee
                 'debut' => $e->getStartAt()?->format('Y-m-d'),
                 'fin' => $e->getEndAt()?->format('Y-m-d'),
                 'terminee' => $e->estTerminee(),
+                // Faux : terminée, ou aucun jeu (#775)
+                'dans_le_portail' => $e->estDansLePortail(),
                 'supprimable' => $perimetre->supprime($e),
                 'pleine' => self::pleine($e),
                 'etat' => self::etat($e),
