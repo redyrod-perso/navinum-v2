@@ -43,6 +43,8 @@ final class ArbreDuMuseeTest extends WebTestCase
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
+        // Tout est annulé à la fin : ranger les expositions peut renuméroter aussi celles des autres tests
+        $this->em()->getConnection()->beginTransaction();
         $this->s = bin2hex(random_bytes(4));
         $jeu = (new Interactif())->setLibelle("Jeu $this->s");
         $org1 = (new Organisateur())->setLibelle("Org1 $this->s");
@@ -67,12 +69,10 @@ final class ArbreDuMuseeTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        $this->em()->clear();
-        foreach ([Parcours::class, Exposition::class, Interactif::class] as $classe) {
-            foreach ($this->em()->getRepository($classe)->createQueryBuilder('x')->where('x.libelle LIKE :s')->setParameter('s', '%'.$this->s)->getQuery()->getResult() as $entite) {
-                $this->em()->remove($entite);
-            }
-            $this->em()->flush();
+        $this->arbre = []; // PHPUnit garde les tests en mémoire jusqu'à la fin
+        $connexion = $this->em()->getConnection();
+        while ($connexion->isTransactionActive()) {
+            $connexion->rollBack();
         }
         parent::tearDown();
     }
