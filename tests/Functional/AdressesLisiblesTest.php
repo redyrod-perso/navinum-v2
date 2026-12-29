@@ -213,7 +213,7 @@ class AdressesLisiblesTest extends WebTestCase
         $this->client->request('GET', self::EXPO.'/parcours-decouverte-test/mon-quiz');
         $this->assertResponseIsSuccessful();
         $this->client->request('GET', self::ETAPE);
-        $this->assertResponseStatusCodeSame(404, 'l\'ancienne adresse ne mène plus à l\'étape');
+        $this->assertResponseRedirects(self::EXPO.'/parcours-decouverte-test/mon-quiz', 302, 'l\'ancienne adresse mène à l\'étape (#773)');
 
         $this->client->submit($formulaire, ['slug' => '']);
         $this->em()->clear();

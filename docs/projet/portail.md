@@ -153,12 +153,26 @@
   **Stable** : changer le libellé ne change pas l'adresse (liens partagés, QR codes imprimés) ; seule une saisie dans
   l'admin la change (formulaires de l'exposition et du parcours, « Adresse de l'étape dans le portail » sur la page
   de configuration d'une étape ; format contrôlé ; vidée, elle est recalculée). Jeux de données : clé `slug`
-  facultative (`data/jeux/README.md`). Les anciennes adresses (`/etapes/{id}`) ne sont pas redirigées (pas encore
-  de visiteurs) : refaire les QR codes déjà imprimés. Seule exception : `/expositions/<identifiant>` renvoie vers
+  facultative (`data/jeux/README.md`). Les adresses d'avant #399 (`/etapes/{id}`) ne sont pas
+  redirigées. Seul identifiant accepté : `/expositions/<identifiant>` renvoie vers
   l'adresse lisible, car le bouton « portail » du bandeau des jeux (`api.bandeau.urlPortail()`) part de l'identifiant
   du contexte de lancement. 404 sur un slug inconnu, un parcours hors de cette exposition ou une étape hors de ce
-  parcours. **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
+  parcours, sauf ancienne adresse (ci-dessous). **L'API garde les identifiants** (lancement, progression) ; le catalogue ajoute `slug` à chaque exposition,
   parcours et étape.
+  **Anciennes adresses (#773)** : une étape qui change de parcours (`ParcoursInteractif::deplacerVers()`, qui garde
+  l'identifiant), un parcours qui quitte une exposition ou une adresse modifiée laissent leur ancienne adresse en service
+  (QR codes imprimés, liens partagés). `App\Portail\AnciennesAdresses` (écouteur Doctrine `onFlush`) garde dans la table
+  `ancienne_adresse` les adresses **entières** quittées par l'élément et par son contenu (renommer l'adresse d'une exposition
+  garde celles de ses parcours et de leurs étapes). Chacune désigne **l'élément**, pas sa nouvelle adresse : elle suit tous les déplacements,
+  même si le parcours ou l'exposition d'origine est supprimé, et part avec l'élément (404 ensuite). Règles :
+  - l'adresse **actuelle** d'un élément l'emporte toujours, même s'il n'est pas montré (exposition terminée : 404) ; entre deux
+    anciens porteurs, le dernier à l'avoir quittée ;
+  - redirection **302** (l'élément peut revenir), paramètres gardés (`?nvgroupe=`…), aussi sur la redirection d'un parcours et
+    d'un identifiant d'exposition ;
+  - la cible est cherchée dans le catalogue du portail : un élément non montré répond 404 ;
+  - parcours dans plusieurs expositions : celle de l'ancienne adresse d'abord, sinon la première dans l'ordre du portail ;
+  - une écriture en SQL ou en DQL (`UPDATE`) ne passe pas par l'écouteur : déplacer et renommer par les entités.
+
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir → parcours → étapes, images
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, et sa `fiche`, #705, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
