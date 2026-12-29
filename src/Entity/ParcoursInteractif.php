@@ -97,6 +97,30 @@ class ParcoursInteractif
         return $this->parcours;
     }
 
+    /**
+     * Déplace l'étape, qui garde son identifiant et ses réglages (#773). Adresse déjà prise à l'arrivée : `-2`, `-3`… ;
+     * l'ancienne reste valable (`App\Portail\AnciennesAdresses`).
+     */
+    public function deplacerVers(Parcours $parcours): self
+    {
+        if ($parcours === $this->parcours) {
+            return $this;
+        }
+        $pris = [];
+        foreach ($parcours->getParcoursInteractifs() as $autre) {
+            $pris[] = (string) $autre->getSlug();
+        }
+        if (null !== $this->slug) {
+            $this->slug = Slugs::unique($this->slug, $pris);
+        }
+        $this->parcours->removeParcoursInteractif($this);
+        $this->parcours = $parcours;
+        // Après le retrait : l'ajout annule la suppression prévue par `orphanRemoval`
+        $parcours->getParcoursInteractifs()->add($this);
+
+        return $this;
+    }
+
     public function getInteractif(): Interactif
     {
         return $this->interactif;

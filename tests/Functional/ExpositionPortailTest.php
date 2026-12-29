@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
+use App\Entity\Interactif;
 use App\Entity\Parcours;
 use App\Tests\Traits\DatabaseTestTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,7 +29,7 @@ final class ExpositionPortailTest extends WebTestCase
     {
         $em = $this->em();
         $em->clear();
-        foreach ([Parcours::class, Exposition::class] as $classe) {
+        foreach ([Parcours::class, Exposition::class, Interactif::class] as $classe) {
             foreach ($em->getRepository($classe)->createQueryBuilder('e')->where('e.libelle LIKE :s')->setParameter('s', '%'.$this->s)->getQuery()->getResult() as $entite) {
                 $em->remove($entite);
             }
@@ -42,12 +43,16 @@ final class ExpositionPortailTest extends WebTestCase
         return static::getContainer()->get(EntityManagerInterface::class);
     }
 
-    private function exposition(string $nom, ?int $ordre = null, ?string $debut = null, int $parcours = 0): Exposition
+    private function exposition(string $nom, ?int $ordre = null, ?string $debut = null, int $parcours = 1): Exposition
     {
         $e = (new Exposition())->setLibelle("$nom {$this->s}")->setOrdre($ordre)->setStartAt(null === $debut ? null : new \DateTimeImmutable($debut));
         $this->em()->persist($e);
+        // Sans jeu, l'exposition ne serait pas dans le catalogue (#775)
+        $this->em()->persist($jeu = (new Interactif())->setLibelle("$nom jeu {$this->s}"));
         for ($i = 1; $i <= $parcours; ++$i) {
-            $this->em()->persist((new Parcours())->setLibelle("$nom parcours $i {$this->s}")->addExposition($e));
+            $p = (new Parcours())->setLibelle("$nom parcours $i {$this->s}")->addExposition($e);
+            $p->addInteractif($jeu);
+            $this->em()->persist($p);
         }
         $this->em()->flush();
 

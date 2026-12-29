@@ -2,6 +2,18 @@
 
 > Médiathèque, santé, jeux de données, rôles de l'admin, nettoyage de l'héritage V1. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **Interface (#776, reprise de #621), « L'établi »** : habillage de Bootstrap par ses variables, sans changer ses composants
+  (`assets/styles/admin.css`). Tout écran d'admin suit ces règles :
+  - **Couleurs** : variables `--adm-*` seulement, jamais une couleur en dur dans un gabarit. Turquoise : agir ; or : attention ; corail :
+    vous êtes ici. Clair ou sombre d'après le système, ou le choix fait par le bouton du haut (gardé sur l'appareil). Contrastes AA
+    dans les deux. `bin/verifier-pr.sh` n'accepte de couleur que dans les définitions `--adm-*` de cette feuille.
+  - **Police** : Atkinson Hyperlegible Next (licence OFL 1.1, `@fontsource-variable`, par `importmap.php`), servie par Navinum.
+  - **Menu** (`App\Admin\Menu`, `templates/admin/_menu.html.twig`), court et fixe : ni exposition, ni parcours, ni jeu. Une section
+    s'ajoute à `Menu::GROUPES`, une seule fois, avec son rôle et ses mots de recherche. Le rôle montre ou cache l'entrée ; le
+    contrôle reste `#[IsGranted]` du contrôleur. Les listes « Expositions » et « Parcours » s'ouvrent depuis « Le musée ».
+  - **Recherche rapide** « Aller à… » (Ctrl+K ou « / ») : `/admin/aller`, `assets/admin/aller.js`. Pages, expositions, parcours, jeux
+    placés que le compte gère, et catalogue (admin) ; jamais de visiteur ni de donnée personnelle.
+  - Sans JavaScript : menu, listes et pages complètes marchent ; manquent la page « Le musée », la recherche et le choix du thème.
 - **Sans CDN (#224)** : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et
   json-editor 2.15.1 sont servis par Navinum via AssetMapper (`importmap.php`, point d'entrée `assets/admin.js`,
   `{{ importmap('admin') }}` dans `templates/admin/layout.html.twig`). L'admin garde donc sa mise en page sans accès à
@@ -209,7 +221,7 @@
   publiques et `base.html.twig`. `Peripherique` et `Flotte` (adresse MAC, adresse IP) sont remplacés par les postes (#128). Restent à
   traiter à part : champs `is_tosync`, `Visite`.
 
-- **Postes (#128)** : Admin › Matériel › Postes (`/admin/postes`, `PosteAdminController`, entité `Poste`, service
+- **Postes (#128)** : Admin › Matériel › Écrans du musée (`/admin/postes`, `PosteAdminController`, entité `Poste`, service
   `App\Service\Postes`). Un poste est un écran du musée : nom, exposition (obligatoire) et **destination**, ce qu'il
   ouvre : le portail, la page de l'exposition, ou une étape de cette exposition. Son mode, en ligne ou sur place, est celui
   de son exposition (#313) : rien à régler sur le poste.
@@ -244,8 +256,8 @@
   seul suit la présence, les parties abandonnées et les rendez-vous), file d'envoi, envois en
   échec (file `failed` : réessayer ou supprimer depuis l'admin), webhooks en échec, espace disque, réglages de
   production (secrets propres au serveur, en `prod` seulement, #474, `App\Sante\ReglagesProduction`), ressources
-  lourdes déclarées par les interactifs (en ligne, bonne taille, CORS, #485, `App\Service\RessourcesLourdes`). Alerte sur le
-  tableau de bord (échecs, worker arrêté ou sans temps réel).
+  lourdes déclarées par les interactifs (en ligne, bonne taille, CORS, #485, `App\Service\RessourcesLourdes`). Alerte sur la
+  page « Le musée » (échecs, worker arrêté ou sans temps réel).
   - **Chronologie d'une partie (#448)** : Admin › Santé › « Chronologie d'une partie » (`/admin/sante/chronologie`,
     ROLE_ADMIN). Un champ « code de partie » (code des joueurs, clé du topic ou début de clé) ; sans code, les parties
     actives depuis 24 h (`Parties::recentes()` : code, groupe, nombre de joueurs, dernière activité) mènent chacune à
@@ -281,7 +293,7 @@
     « Rendez-vous programmés ».
 - **Essayer un jeu à badges sans lecteur (#619)** : Interactifs › « Aperçu » (triangle vert) ; le jeu montre « Simuler un badge »
   tant qu'il en attend un. « Lancer » depuis un parcours montre le jeu comme un visiteur le voit, sans ces boutons.
-- **Badges (#5)** : Admin › Matériel › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
+- **Badges (#5)** : Admin › Visiteurs › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
   saisit ou se lit (lecteur USB) mais ne s'affiche jamais : le champ « Repère » (« Badge 12 ») sert à le reconnaître.
   **« Enregistrer des badges »** : choisir le groupe, puis passer les badges l'un après l'autre ; chacun reçoit le repère suivant
   (« Badge 12 », puis « Badge 13 »). Un badge déjà connu est signalé, sans rien changer. Seuls les badges enregistrés ici, ou remis
@@ -310,7 +322,7 @@
   - Tests : `tests/Functional/ModeBorneTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
-  ce qui a été créé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
+  ce qui a été créé, même déplacé ; interactif et typologie existants partagés sans modification ; conflit de nom refusé ;
   transaction. `--dry-run` vaut pour `charger` et `retirer` (transaction annulée, aucun fichier touché) ; `retirer`
   demande une confirmation (`-n` pour un script). Un `jeu.yaml` mal formé donne un message avec la ligne de l'erreur
   (`JeuInvalide`, #226), pour `lister` comme pour `charger`. **Contrôles du chargement (#483)**, aussi en
@@ -323,12 +335,88 @@
   ne dépasse pas 5 parcours, ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
   `rangement-voyage` avec ses deux thèmes, `worldtrip`) plus `demo-musee` (dev, prod), `passion-cuisine`, `passion-faune-marine` et `passion-peintres` (un thème décliné sur plusieurs jeux, #409, #738, #739) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
+  **Rechargement et arbre du musée (#778)** : place, ordre, noms et adresses changés dans l'admin sont gardés, un élément supprimé ne
+  revient pas, une étape garde son identifiant ; contenu et réglages reviennent au fichier. `JeuDonneesElement::rangement` retient ce que le
+  fichier donnait : une valeur différente en base vient de l'admin. Option `--remettre` pour revenir au fichier. Étapes suivies une par une
+  (`etape:<parcours>/<clé>`) ; celles d'un jeu chargé avant ce suivi sont reconnues au premier rechargement (`reconnaitre()`). Tests :
+  `JeuxDeDonneesRangementTest`.
   **Rôle (#446)** : installer un contenu jouable d'un coup. Il crée une exposition et un parcours parce qu'un visiteur
   ne lance un interactif que depuis une étape de parcours (configuration du musée, adresse du portail, QR code, jeton
   `?nv=`). `retirer` supprime ce que le jeu a créé (médailles gagnées pour ses médailles comprises, et l'XP d'une
   typologie qu'il a créée), garde un interactif ou une typologie déjà présents (en prod, interactifs importés par
   `bin/deployer`), les comptes et le journal des visites. Démo et
   tests, pas encore de contenu réel. Détail et exemple : `data/jeux/README.md`, « À quoi sert un jeu de données ».
+
+### Arbre du musée : les actions du serveur (#774)
+
+Expositions, parcours et étapes en un seul arbre, dans l'ordre du portail : `App\Arbre\ArbreDuMusee` (service) et
+`ArbreAdminController` (`/admin/arbre`, réponses JSON).
+
+**La page « Le musée » (#776)**, accueil de l'admin (`/admin`, `templates/admin/musee.html.twig`, `assets/admin/musee.js`), s'en sert :
+créer (exposition, parcours, jeu du catalogue) et renommer sur place (crayon ou F2 ; Entrée valide, Échap annule), et un panneau
+pour le reste : dates, présentation (`synopsis`), mode, liens vers les réglages, la scène, les QR codes et le portail. Les chiffres et les
+dernières sessions, qui étaient à l'accueil, sont dans Visiteurs › Activité (`/admin/activite`, admin seulement).
+
+- Enregistrement immédiat, une action à la fois, chacune avec l'état laissé par la précédente. La page redessine l'arbre renvoyé
+  par le serveur. Refus ou réseau coupé : l'ancienne valeur revient, message près du champ ; une création refusée garde la saisie.
+- Un lien suivi pendant un enregistrement attend la réponse : la page suivante montre la nouvelle valeur.
+- Adresse d'un élément : `/admin#<exposition>[/<parcours>[/<étape>]]` (`-` : dans aucune exposition) ; elle le déplie et l'ouvre.
+- Écran étroit (moins de 1200 px) : le panneau passe par-dessus, en bas sur un téléphone debout. Au téléphone, seule la première
+  exposition est dépliée.
+- **Déplacer (#777)** : par la poignée, à la souris ou au doigt (SortableJS, MIT, par `importmap.php`, chargé sur cette page seulement ; sans lui,
+  le reste marche) ; aux flèches sur la poignée ; dans le panneau, « Monter » / « Descendre » (« Avancer » / « Reculer » pour un jeu) et
+  « Dans l'exposition » / « Dans le parcours » (à la fin de la liste choisie). Au doigt, il faut un appui court sur la poignée : un
+  balayage fait défiler la page. Pendant le geste, une exposition pleine ou qui a déjà le parcours est en rouge (dépôt refusé, avec la raison),
+  une exposition repliée s'ouvre quand on reste dessus, et les expositions qu'on range sont montrées sans leurs parcours. Un parcours dans
+  aucune exposition n'a pas de rang : on peut seulement le ranger dans une exposition.
+- **Supprimer (#777)** : la corbeille (toujours visible sur une exposition et un parcours, sur un jeu quand il est choisi) ouvre le bilan
+  du serveur et la confirmation dans le panneau. Bilan relu si l'arbre a changé entre-temps. Pas de corbeille pour un diffuseur (`supprimable`).
+- **Annuler (#777)** : bouton du message pendant 8 secondes, ou Ctrl+Z hors d'un champ ; la dernière action seulement. Déplacement, nom et
+  création : déjà enregistrés, l'action inverse part au serveur (une création où quelqu'un a déjà ajouté quelque chose est gardée).
+  **Suppression : l'élément est seulement caché**, et envoyée à la fin du délai, à l'action suivante (ouvrir un autre bilan compte), ou en
+  quittant la page (`pagehide`, requête `keepalive`). Refusée ou perdue : l'élément est encore là. Les champs du panneau (dates, présentation,
+  mode) ne s'annulent pas.
+- Messages dans la barre du haut (juste dessous au téléphone), cachés pendant un geste ; ils annoncent la nouvelle place aux lecteurs d'écran.
+- Tests : `AdminMuseeTest`, `musee-admin.test.cjs` (tests de la librairie).
+
+| Route | Paramètres (formulaire, plus `_token` : jeton CSRF `arbre`) |
+|---|---|
+| `GET /admin/arbre` | l'arbre que voit le compte ; `sans_exposition` pour l'administrateur seulement |
+| `POST …/exposition` | `nom`, `place` (celle de l'arbre) |
+| `POST …/exposition/{id}/parcours` | `nom`, `place` (celle de l'exposition) |
+| `POST …/parcours/{id}/etape` | `interactif`, `place` (celle du parcours) |
+| `POST …/{type}/{id}/renommer` | `nom`, `etat` ; une étape au nom vide reprend le titre du jeu |
+| `POST …/exposition/{id}/modifier` | `champ` (`synopsis`, `mode`, `debut`, `fin`), `valeur` (dates : AAAA-MM-JJ, vide pour aucune), `etat` |
+| `POST …/exposition/{id}/deplacer` | `position`, `etat`, `place` |
+| `POST …/parcours/{id}/deplacer` | `depuis`, `vers` (expositions), `position`, `etat`, `place_depart`, `place_arrivee` |
+| `POST …/etape/{id}/deplacer` | `vers` (parcours), `position`, `etat`, `place_depart`, `place_arrivee` |
+| `GET …/{type}/{id}/bilan` | parcours : `?exposition=` d'où on le supprime |
+| `POST …/{type}/{id}/supprimer` | `etat` **du bilan** ; parcours : `exposition`, `portee`, `confirme` |
+
+`{type}` : `exposition`, `parcours` ou `etape`. `position` : rang voulu dans la liste d'arrivée, à partir de 0, l'élément déplacé
+non compté.
+
+- **Réponse** : `{ element: { type, id }, arbre }` (201 pour une création). Refus : `{ error, code }`, 422 (règle), 403 (droit
+  ou jeton) ou 409. Rien n'est modifié.
+- **Deux personnes en même temps** : chaque élément de l'arbre a un `etat`, chaque liste une `place` (ses éléments et leur ordre).
+  L'action renvoie ceux qu'elle connaît ; s'ils ont changé, ou si l'élément n'existe plus : 409 `CONFLIT`, « L'arbre a changé »,
+  avec l'arbre à jour. Les actions de l'arbre passent une par une (verrou PostgreSQL).
+- **`Parcours.ordre` est commun à toutes ses expositions** : ranger un parcours partagé peut changer son rang dans les autres.
+  D'où l'arbre entier renvoyé après chaque action. Un rangement redistribue les numéros existants ; il ne renumérote la liste que s'il
+  en manque ou s'il y a des égalités.
+- **Dates (#776)** : depuis l'arbre, une fin avant le début est refusée. La page complète, elle, ne le contrôle pas.
+- **Expositions d'un organisateur** : il range les siennes entre elles ; celles des autres gardent leur rang.
+- **Déplacer** : une étape garde son identifiant (réglages, scène, scores, rendez-vous, écrans et parties en cours la suivent) ;
+  adresse déjà prise à l'arrivée : `-2`, `-3`… Un écran du musée réglé sur une étape sortie de son exposition ouvre la page de
+  l'exposition. Un parcours partagé ne quitte que l'exposition de départ. Refus : exposition pleine (5 parcours), parcours déjà
+  présent. `vers` vide (« dans aucune exposition ») : administrateur seulement.
+- **Supprimer** : le bilan dit ce qui part (parcours, jeux placés, rendez-vous, écrans), ce qui est gardé et où. Un parcours utilisé
+  ailleurs demande `portee=exposition` (le retirer d'ici) ou `portee=partout` avec `confirme=1`. Les expositions et les écrans d'un
+  autre organisateur sont comptés (`expositions_masquees`, `ecrans_masques`), jamais nommés. Scores et journal des visites gardés.
+- **Dans le portail ou non (#775)** : `dans_le_portail` de chaque exposition ; faux si elle est `terminee` ou n'a aucun jeu. La liste et
+  la fiche des expositions disent alors « Pas encore dans le portail : ajoute un jeu », et « Voir dans le portail » (fiche) est
+  désactivé. Un parcours sans jeu porte la même mention sur sa page.
+- Tests : `tests/Functional/ArbreDuMuseeTest.php`. Une nouvelle route qui reçoit un élément a son cas dans `actionsChezUnAutre()`.
 
 ### Rôles de l'admin
 
@@ -345,13 +433,20 @@
   pour ses expositions. Migration `Version20261225010000` : les expositions existantes ont pris le mode du portail. Effet pour
   le visiteur : `portail.md`, « Mode et textes de présence ».
 - **Exposition dans le portail (#598)** : la liste suit l'ordre du portail (colonne « Ordre », puis la plus récente d'abord).
-  L'`ordre` d'un jeu de données n'est qu'une valeur par défaut : recharger le jeu garde celui choisi ici. « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
+  Recharger un jeu de données garde l'ordre choisi ici (#778). « Ordre dans le portail », « Question à découvrir » et « Réponse à la question »
   (la question sans la réponse, ou l'inverse, est refusée) ; détail dans `portail.md`.
 - **5 parcours au plus par exposition (#598)** : le contrôle est sur le parcours (contrainte
   `App\Validator\ExpositionsNonPleines`), puisque le lien se règle dans son formulaire ; le message nomme l'exposition
   pleine. Seul un **nouveau** lien est refusé : une exposition à 5 parcours, ou qui en avait déjà plus avant la règle, et
   ses parcours restent modifiables. Expositions au-dessus du maximum :
   `SELECT e.libelle, COUNT(*) FROM exposition e JOIN exposition_parcours ep ON ep.exposition_id = e.id GROUP BY e.id HAVING COUNT(*) > 5;`
+- **Périmètre d'un compte** : `App\Arbre\Perimetre` (ce qu'il gère, ce qu'il supprime), utilisé par `OrganisateurScopeTrait`
+  comme par l'arbre du musée. Une règle de droits sur une exposition ou un parcours s'écrit là, une seule fois.
+- **Supprimer une exposition supprime aussi ses parcours utilisés nulle part ailleurs (#774)**, avec leurs étapes ; ceux d'une
+  autre exposition sont seulement détachés. La confirmation de la liste les compte (`autresPertes()`). L'API d'administration
+  (`DELETE /api/expositions/{id}`) et le retrait d'un jeu de données ne suivent pas cette règle.
+- **Supprimer un parcours (#774)** : un organisateur ne le peut pas s'il est aussi dans l'exposition d'un autre (403, pas de
+  bouton) ; il le retire de la sienne.
 - **Suppression d'une exposition (#475)** : le diffuseur gère l'exposition (modification, parcours, étapes) mais ne
   la supprime pas ; seuls son éditeur et l'admin la suppriment. Point d'extension générique du CRUD :
   `canDelete()` (`AbstractCrudController`, vrai par défaut) refuse la suppression (403) et retire le bouton de la liste.
@@ -362,7 +457,7 @@
 - Règles vérifiées par `tests/Functional/AdminReglesDeGestionTest.php`.
 - **Cloisonnement vérifié par test (#228)** : `tests/Functional/AdminCloisonnementTest.php` lit toutes les routes
   `admin_*` (et `/admin/*`) du routeur ; chacune doit avoir une règle dans `REGLES` (`admin`, `ressource`, `liste`,
-  `creation`, `commun`), sinon le test échoue. Une route qui n'accepte que POST déclare l'identifiant de son jeton CSRF
+  `creation`, `commun`, `arbre`), sinon le test échoue. Une route qui n'accepte que POST déclare l'identifiant de son jeton CSRF
   dans `JETONS` : les requêtes portent un jeton valide, c'est donc le périmètre qui refuse. **Nouvelle route de
   l'admin → lui donner sa règle.**
 - Comptes en base (`admin_user`) ; plus d'utilisateur en mémoire.

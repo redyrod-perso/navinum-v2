@@ -37,7 +37,7 @@ class ParcoursType extends AbstractType
             ->add('slug', TextType::class, [
                 'label' => 'Adresse dans le portail',
                 'required' => false,
-                'help' => 'Minuscules sans accent, chiffres et tirets (ex. « parcours-famille »). Vide : calculée depuis le libellé. Changer le libellé ne la change pas ; la changer rend invalides les liens partagés et les QR codes déjà imprimés.',
+                'help' => 'Minuscules sans accent, chiffres et tirets (ex. « parcours-famille »). Vide : calculée depuis le libellé. Changer le libellé ne la change pas ; si vous la changez, les liens partagés et les QR codes déjà imprimés mènent à la nouvelle.',
                 'attr' => ['class' => 'form-control', 'maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*'],
             ])
             ->add('image', ImageMediaType::class, [

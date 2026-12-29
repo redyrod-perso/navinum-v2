@@ -110,7 +110,7 @@ class AdminCrudTest extends WebTestCase
         $em->flush();
 
         $lignes = fn (string $url) => array_values(array_filter(array_map(
-            fn (string $texte) => preg_match('/'.$prefixe.'(\w+)/', $texte, $m) ? $m[1] : null,
+            fn (string $texte) => preg_match('/'.$prefixe.'([A-Z][a-z]+)/', $texte, $m) ? $m[1] : null,
             $client->request('GET', $url.'?q='.$prefixe)->filter('table tbody tr')->each(fn ($tr) => $tr->text()),
         )));
         $this->assertSame(['Premiere', 'Recente', 'Moyenne', 'Ancienne'], $lignes('/admin/expositions'));
@@ -123,7 +123,7 @@ class AdminCrudTest extends WebTestCase
         $this->login($client);
         $crawler = $client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
-        foreach (['/admin/expositions', '/admin/parcours', '/admin/interactifs', '/admin/visiteurs', '/admin/rfid', '/admin/comptes'] as $href) {
+        foreach (['/admin/interactifs', '/admin/visiteurs', '/admin/rfid', '/admin/comptes'] as $href) {
             $this->assertCount(1, $crawler->filter('nav a[href="'.$href.'"]'), "Lien de menu manquant : $href");
         }
     }

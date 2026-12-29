@@ -1,0 +1,17 @@
+{# Colonne de gauche (#776), court et fixe : App\Admin\Menu. Sans script : des liens et des <details> ; sur un écran étroit, la
+   colonne s'ouvre par le bouton « Menu » (offcanvas de Bootstrap). #}
+{% macro entree(e, page) %}
+<li><a class="adm-lien" href="{{ e.adresse }}" {% if e.ici %}aria-current="{{ e.adresse == page ? 'page' : 'true' }}"{% endif %}>{{ e.libelle }}</a></li>
+{% endmacro %}
+<nav class="adm-menu" aria-label="Menu de l'administration">
+    {% for groupe in menu_admin(app.request.attributes.get('_route') ?? '') %}
+    {% if groupe.titre %}
+    <details class="adm-groupe" {{ groupe.ouvert ? 'open' }}>
+        <summary>{{ groupe.titre }}</summary>
+        <ul>{% for e in groupe.entrees %}{{ _self.entree(e, app.request.pathInfo) }}{% endfor %}</ul>
+    </details>
+    {% else %}
+    <ul>{% for e in groupe.entrees %}{{ _self.entree(e, app.request.pathInfo) }}{% endfor %}</ul>
+    {% endif %}
+    {% endfor %}
+</nav>

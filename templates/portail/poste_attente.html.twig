@@ -1,0 +1,12 @@
+{% extends 'portail/_layout.html.twig' %}
+{# Écran du musée dont l'exposition n'a pas encore de jeu (#775) ; il ouvre sa destination dès qu'il y en a un #}
+{% block title %}{{ exposition.libelle }} · Navinum{% endblock %}
+{% block contenu %}
+<div class="portail-page" data-controller="portail--attente">
+    <h1>{{ exposition.libelle }}</h1>
+    <article class="nv-carte portail-texte">
+        <p>Les jeux de cette exposition arrivent bientôt.</p>
+        <p class="nv-doux">Cet écran s'ouvrira tout seul dès que le premier sera prêt.</p>
+    </article>
+</div>
+{% endblock %}

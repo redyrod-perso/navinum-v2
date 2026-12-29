@@ -208,6 +208,8 @@ final class PosteEcranTest extends WebTestCase
         $relu = $this->relu($poste);
         $expo = '/expositions/'.$relu->getExposition()->getSlug();
         $etape = $relu->getEtape();
+        $etape->getParcours()->addInteractif($etape->getInteractif()); // il reste un jeu après le retrait de l'étape (#775)
+        $this->em()->flush();
         $this->assertSame($adresse = $expo.'/'.$etape->getParcours()->getSlug().'/'.$etape->getSlug(), $this->ouvre());
         $this->client->request('GET', $adresse);
         $this->assertResponseIsSuccessful();

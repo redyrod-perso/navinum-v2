@@ -3,6 +3,7 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
+use App\Entity\Interactif;
 use App\Entity\Parcours;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -58,6 +59,9 @@ class ApiSecurityTest extends WebTestCase
         $em = $client->getContainer()->get(EntityManagerInterface::class);
         $expo = (new Exposition())->setLibelle('Expo circulaire '.bin2hex(random_bytes(3)));
         $parcours = (new Parcours())->setLibelle('Parcours circulaire '.bin2hex(random_bytes(3)))->addExposition($expo);
+        $jeu = (new Interactif())->setLibelle('Jeu circulaire '.bin2hex(random_bytes(3)));
+        $parcours->addInteractif($jeu);
+        $em->persist($jeu);
         $em->persist($expo);
         $em->persist($parcours);
         $em->flush();

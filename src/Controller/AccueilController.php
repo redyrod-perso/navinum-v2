@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\PageLegale;
+use App\Portail\AnciennesAdresses;
 use App\Portail\Portail;
 use App\Portail\RendezVousAVenir;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class AccueilController extends AbstractController
 {
-    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous)
+    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous, private readonly AnciennesAdresses $anciennes)
     {
     }
 
@@ -49,14 +50,17 @@ final class AccueilController extends AbstractController
 
     /** Une exposition (#601) : un carrefour, une ligne par parcours et ses jeux (dessinés par portail--exposition). */
     #[Route('/expositions/{exposition}', name: 'portail_exposition', requirements: ['exposition' => Slugs::FORMAT], methods: ['GET'])]
-    public function exposition(string $exposition): Response
+    public function exposition(Request $request, string $exposition): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
         $expo = $this->trouver($expositions, $exposition);
+        if (null === $expo) {
+            return $this->ancienne($request, $expositions, $exposition);
+        }
         if ($expo['slug'] !== $exposition) {
             // Désignée par son identifiant (retour au portail depuis le bandeau d'un jeu, contexte de lancement) :
             // renvoyée vers son adresse lisible
-            return new RedirectResponse($this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]));
+            return $this->rediriger($request, $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]));
         }
 
         return $this->pageExposition($expositions, $expo);
@@ -91,32 +95,59 @@ final class AccueilController extends AbstractController
      * (`Slugs::RESERVES_PARCOURS`), était l'adresse de leur liste, remplacée par cette page (#606).
      */
     #[Route('/expositions/{exposition}/{parcours}', name: 'portail_parcours', requirements: ['exposition' => Slugs::FORMAT, 'parcours' => Slugs::FORMAT], methods: ['GET'])]
-    public function parcours(string $exposition, string $parcours): Response
+    public function parcours(Request $request, string $exposition, string $parcours): Response
     {
-        $expo = $this->trouverParSlug($this->portail->catalogue()['expositions'], $exposition);
-        $adresse = $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]);
+        $expositions = $this->portail->catalogue()['expositions'];
+        $expo = $this->trouverParSlug($expositions, $exposition);
         if (\in_array($parcours, Slugs::RESERVES_PARCOURS, true)) {
-            return new RedirectResponse($adresse);
+            return null === $expo
+                ? $this->ancienne($request, $expositions, $exposition)
+                : $this->rediriger($request, $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]));
         }
-        foreach ($expo['parcours'] as $p) {
+        foreach ($expo['parcours'] ?? [] as $p) {
             if ($p['slug'] === $parcours) {
-                return new RedirectResponse($adresse.($p['etapes'] ? '#jeu-'.$p['etapes'][0]['id'] : ''));
+                return $this->rediriger($request, $this->generateUrl('portail_exposition', ['exposition' => $expo['slug']]), '#jeu-'.$p['etapes'][0]['id']);
             }
         }
-        throw new NotFoundHttpException('Parcours introuvable dans cette exposition.');
+
+        return $this->ancienne($request, $expositions, $exposition, $parcours);
+    }
+
+    /**
+     * Ancienne adresse (#773) : redirection temporaire, l'élément pouvant revenir à sa place ; sinon 404.
+     *
+     * @param list<array<string, mixed>> $expositions
+     */
+    private function ancienne(Request $request, array $expositions, string $exposition, ?string $parcours = null, ?string $etape = null): RedirectResponse
+    {
+        $cible = $this->anciennes->cible($expositions, $exposition, $parcours, $etape)
+            ?? throw new NotFoundHttpException('Page introuvable (exposition terminée, élément retiré ou adresse inconnue).');
+
+        return $this->rediriger($request, $this->generateUrl(match (\count($cible)) {
+            1 => 'portail_exposition',
+            2 => 'portail_parcours',
+            default => 'portail_etape',
+        }, $cible));
+    }
+
+    /** Redirection temporaire (302) qui garde les paramètres de l'adresse demandée. */
+    private function rediriger(Request $request, string $adresse, string $ancre = ''): RedirectResponse
+    {
+        $parametres = $request->getQueryString();
+
+        return new RedirectResponse($adresse.(null === $parametres ? '' : '?'.$parametres).$ancre);
     }
 
     /** Exposition du catalogue par son slug, ou par son identifiant (redirigé vers le slug). */
-    private function trouver(array $expositions, string $slugOuId): array
+    private function trouver(array $expositions, string $slugOuId): ?array
     {
-        return current(array_filter($expositions, static fn ($e) => $e['slug'] === $slugOuId))
-            ?: current(array_filter($expositions, static fn ($e) => $e['id'] === $slugOuId))
-            ?: throw new NotFoundHttpException('Exposition introuvable.');
+        return $this->trouverParSlug($expositions, $slugOuId)
+            ?? (current(array_filter($expositions, static fn ($e) => $e['id'] === $slugOuId)) ?: null);
     }
 
-    private function trouverParSlug(array $expositions, string $slug): array
+    private function trouverParSlug(array $expositions, string $slug): ?array
     {
-        return current(array_filter($expositions, static fn ($e) => $e['slug'] === $slug)) ?: throw new NotFoundHttpException('Exposition introuvable.');
+        return current(array_filter($expositions, static fn ($e) => $e['slug'] === $slug)) ?: null;
     }
 
     /** @return list<string> */
@@ -245,22 +276,23 @@ final class AccueilController extends AbstractController
 
     /**
      * Adresse permanente d'une étape (#94, lisible depuis #399), celle des QR codes : la page de son exposition, la
-     * présentation du jeu ouverte (#602) ; « Jouer » crée le lancement. 404 si l'étape n'est pas dans ce parcours, ou le
-     * parcours dans cette exposition.
+     * présentation du jeu ouverte (#602) ; « Jouer » crée le lancement. Si l'étape n'est pas dans ce parcours, ou le
+     * parcours dans cette exposition : ancienne adresse (#773), sinon 404.
      */
     #[Route('/expositions/{exposition}/{parcours}/{etape}', name: 'portail_etape', requirements: ['exposition' => Slugs::FORMAT, 'parcours' => Slugs::FORMAT, 'etape' => Slugs::FORMAT], methods: ['GET'])]
-    public function etape(string $exposition, string $parcours, string $etape): Response
+    public function etape(Request $request, string $exposition, string $parcours, string $etape): Response
     {
         $expositions = $this->portail->catalogue()['expositions'];
         $expo = $this->trouverParSlug($expositions, $exposition);
-        foreach ($expo['parcours'] as $p) {
+        foreach ($expo['parcours'] ?? [] as $p) {
             foreach ($p['slug'] === $parcours ? $p['etapes'] : [] as $e) {
                 if ($e['slug'] === $etape) {
                     return $this->pageExposition($expositions, $expo, $e['id']);
                 }
             }
         }
-        throw new NotFoundHttpException('Étape introuvable (exposition terminée ou étape retirée).');
+
+        return $this->ancienne($request, $expositions, $exposition, $parcours, $etape);
     }
 
     /**

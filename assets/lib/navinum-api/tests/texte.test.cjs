@@ -31,7 +31,10 @@ for (const { nom, entree, attendu } of cas) {
         const { bulle, document } = page();
         assert.equal(api().texte.afficher(bulle, entree), bulle);
         // À l'affichage, l'identifiant de l'image devient son adresse ; le reste est ce que garde le serveur
-        assert.equal(bulle.innerHTML, attendu.replaceAll(`data-media="${ID}"`, `src="${ADRESSE}"`));
+        // Relu par le même DOM : « < » dans un attribut s'écrit « < » ou « &lt; » selon la version de jsdom ou du navigateur
+        const modele = document.createElement('div');
+        modele.innerHTML = attendu.replaceAll(`data-media="${ID}"`, `src="${ADRESSE}"`);
+        assert.equal(bulle.innerHTML, modele.innerHTML);
         assert.equal(document.querySelectorAll('script, svg, iframe, a, style').length, 0);
         for (const e of bulle.querySelectorAll('*')) {
             for (const { name } of e.attributes) assert.ok(e.localName === 'img' && ['src', 'alt'].includes(name), name);
