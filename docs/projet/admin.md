@@ -2,6 +2,18 @@
 
 > Médiathèque, santé, jeux de données, rôles de l'admin, nettoyage de l'héritage V1. Index et règles communes : `CLAUDE.md`. À tenir à jour avec le code.
 
+- **Interface (#776, reprise de #621), « L'établi »** : habillage de Bootstrap par ses variables, sans changer ses composants
+  (`assets/styles/admin.css`). Tout écran d'admin suit ces règles :
+  - **Couleurs** : variables `--adm-*` seulement, jamais une couleur en dur dans un gabarit. Turquoise : agir ; or : attention ; corail :
+    vous êtes ici. Clair ou sombre d'après le système, ou le choix fait par le bouton du haut (gardé sur l'appareil). Contrastes AA
+    dans les deux. `bin/verifier-pr.sh` n'accepte de couleur que dans les définitions `--adm-*` de cette feuille.
+  - **Police** : Atkinson Hyperlegible Next (licence OFL 1.1, `@fontsource-variable`, par `importmap.php`), servie par Navinum.
+  - **Menu** (`App\Admin\Menu`, `templates/admin/_menu.html.twig`), court et fixe : ni exposition, ni parcours, ni jeu. Une section
+    s'ajoute à `Menu::GROUPES`, une seule fois, avec son rôle et ses mots de recherche. Le rôle montre ou cache l'entrée ; le
+    contrôle reste `#[IsGranted]` du contrôleur. Les listes « Expositions » et « Parcours » s'ouvrent depuis « Le musée ».
+  - **Recherche rapide** « Aller à… » (Ctrl+K ou « / ») : `/admin/aller`, `assets/admin/aller.js`. Pages, expositions, parcours, jeux
+    placés que le compte gère, et catalogue (admin) ; jamais de visiteur ni de donnée personnelle.
+  - Sans JavaScript : menu, listes et pages complètes marchent ; manquent la page « Le musée », la recherche et le choix du thème.
 - **Sans CDN (#224)** : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et
   json-editor 2.15.1 sont servis par Navinum via AssetMapper (`importmap.php`, point d'entrée `assets/admin.js`,
   `{{ importmap('admin') }}` dans `templates/admin/layout.html.twig`). L'admin garde donc sa mise en page sans accès à
@@ -209,7 +221,7 @@
   publiques et `base.html.twig`. `Peripherique` et `Flotte` (adresse MAC, adresse IP) sont remplacés par les postes (#128). Restent à
   traiter à part : champs `is_tosync`, `Visite`.
 
-- **Postes (#128)** : Admin › Matériel › Postes (`/admin/postes`, `PosteAdminController`, entité `Poste`, service
+- **Postes (#128)** : Admin › Matériel › Écrans du musée (`/admin/postes`, `PosteAdminController`, entité `Poste`, service
   `App\Service\Postes`). Un poste est un écran du musée : nom, exposition (obligatoire) et **destination**, ce qu'il
   ouvre : le portail, la page de l'exposition, ou une étape de cette exposition. Son mode, en ligne ou sur place, est celui
   de son exposition (#313) : rien à régler sur le poste.
@@ -244,8 +256,8 @@
   seul suit la présence, les parties abandonnées et les rendez-vous), file d'envoi, envois en
   échec (file `failed` : réessayer ou supprimer depuis l'admin), webhooks en échec, espace disque, réglages de
   production (secrets propres au serveur, en `prod` seulement, #474, `App\Sante\ReglagesProduction`), ressources
-  lourdes déclarées par les interactifs (en ligne, bonne taille, CORS, #485, `App\Service\RessourcesLourdes`). Alerte sur le
-  tableau de bord (échecs, worker arrêté ou sans temps réel).
+  lourdes déclarées par les interactifs (en ligne, bonne taille, CORS, #485, `App\Service\RessourcesLourdes`). Alerte sur la
+  page « Le musée » (échecs, worker arrêté ou sans temps réel).
   - **Chronologie d'une partie (#448)** : Admin › Santé › « Chronologie d'une partie » (`/admin/sante/chronologie`,
     ROLE_ADMIN). Un champ « code de partie » (code des joueurs, clé du topic ou début de clé) ; sans code, les parties
     actives depuis 24 h (`Parties::recentes()` : code, groupe, nombre de joueurs, dernière activité) mènent chacune à
@@ -281,7 +293,7 @@
     « Rendez-vous programmés ».
 - **Essayer un jeu à badges sans lecteur (#619)** : Interactifs › « Aperçu » (triangle vert) ; le jeu montre « Simuler un badge »
   tant qu'il en attend un. « Lancer » depuis un parcours montre le jeu comme un visiteur le voit, sans ces boutons.
-- **Badges (#5)** : Admin › Matériel › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
+- **Badges (#5)** : Admin › Visiteurs › « Badges RFID » et « Groupes de badges » (admin seulement). Le numéro d'un badge se
   saisit ou se lit (lecteur USB) mais ne s'affiche jamais : le champ « Repère » (« Badge 12 ») sert à le reconnaître.
   **« Enregistrer des badges »** : choisir le groupe, puis passer les badges l'un après l'autre ; chacun reçoit le repère suivant
   (« Badge 12 », puis « Badge 13 »). Un badge déjà connu est signalé, sans rien changer. Seuls les badges enregistrés ici, ou remis
@@ -333,7 +345,20 @@
 ### Arbre du musée : les actions du serveur (#774)
 
 Expositions, parcours et étapes en un seul arbre, dans l'ordre du portail : `App\Arbre\ArbreDuMusee` (service) et
-`ArbreAdminController` (`/admin/arbre`, réponses JSON). La page viendra avec #776 et #777.
+`ArbreAdminController` (`/admin/arbre`, réponses JSON).
+
+**La page « Le musée » (#776)**, accueil de l'admin (`/admin`, `templates/admin/musee.html.twig`, `assets/admin/musee.js`), s'en sert :
+créer (exposition, parcours, jeu du catalogue) et renommer sur place (crayon ou F2 ; Entrée valide, Échap annule), et un panneau
+pour le reste : dates, présentation (`synopsis`), mode, liens vers les réglages, la scène, les QR codes et le portail. Les chiffres et les
+dernières sessions, qui étaient à l'accueil, sont dans Visiteurs › Activité (`/admin/activite`, admin seulement).
+
+- Enregistrement immédiat, une action à la fois, chacune avec l'état laissé par la précédente. La page redessine l'arbre renvoyé
+  par le serveur. Refus ou réseau coupé : l'ancienne valeur revient, message près du champ ; une création refusée garde la saisie.
+- Un lien suivi pendant un enregistrement attend la réponse : la page suivante montre la nouvelle valeur.
+- Adresse d'un élément : `/admin#<exposition>[/<parcours>[/<étape>]]` (`-` : dans aucune exposition) ; elle le déplie et l'ouvre.
+- Écran étroit (moins de 1200 px) : le panneau passe par-dessus, en bas sur un téléphone debout. Au téléphone, seule la première
+  exposition est dépliée.
+- Tests : `AdminMuseeTest`, `musee-admin.test.cjs` (tests de la librairie).
 
 | Route | Paramètres (formulaire, plus `_token` : jeton CSRF `arbre`) |
 |---|---|
@@ -342,6 +367,7 @@ Expositions, parcours et étapes en un seul arbre, dans l'ordre du portail : `Ap
 | `POST …/exposition/{id}/parcours` | `nom`, `place` (celle de l'exposition) |
 | `POST …/parcours/{id}/etape` | `interactif`, `place` (celle du parcours) |
 | `POST …/{type}/{id}/renommer` | `nom`, `etat` ; une étape au nom vide reprend le titre du jeu |
+| `POST …/exposition/{id}/modifier` | `champ` (`synopsis`, `mode`, `debut`, `fin`), `valeur` (dates : AAAA-MM-JJ, vide pour aucune), `etat` |
 | `POST …/exposition/{id}/deplacer` | `position`, `etat`, `place` |
 | `POST …/parcours/{id}/deplacer` | `depuis`, `vers` (expositions), `position`, `etat`, `place_depart`, `place_arrivee` |
 | `POST …/etape/{id}/deplacer` | `vers` (parcours), `position`, `etat`, `place_depart`, `place_arrivee` |
@@ -359,6 +385,7 @@ non compté.
 - **`Parcours.ordre` est commun à toutes ses expositions** : ranger un parcours partagé peut changer son rang dans les autres.
   D'où l'arbre entier renvoyé après chaque action. Un rangement redistribue les numéros existants ; il ne renumérote la liste que s'il
   en manque ou s'il y a des égalités.
+- **Dates (#776)** : depuis l'arbre, une fin avant le début est refusée. La page complète, elle, ne le contrôle pas.
 - **Expositions d'un organisateur** : il range les siennes entre elles ; celles des autres gardent leur rang.
 - **Déplacer** : une étape garde son identifiant (réglages, scène, scores, rendez-vous, écrans et parties en cours la suivent) ;
   adresse déjà prise à l'arrivée : `-2`, `-3`… Un écran du musée réglé sur une étape sortie de son exposition ouvre la page de

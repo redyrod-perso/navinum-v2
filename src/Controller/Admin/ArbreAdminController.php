@@ -62,6 +62,14 @@ final class ArbreAdminController extends AbstractController
             $this->perimetre(), $type, $id, self::champ($request, 'nom'), self::champ($request, 'etat')));
     }
 
+    /** `champ` : `synopsis`, `mode`, `debut` ou `fin` ; `valeur` ; `etat`. */
+    #[Route('/exposition/{id}/modifier', name: 'modifier', requirements: ['id' => self::ID], methods: ['POST'])]
+    public function modifier(Request $request, string $id): JsonResponse
+    {
+        return $this->agir($request, ArbreDuMusee::EXPOSITION, fn (): string => $this->arbre->modifierExposition(
+            $this->perimetre(), $id, self::champ($request, 'champ'), self::champ($request, 'valeur'), self::champ($request, 'etat')));
+    }
+
     /** `position` : rang voulu à l'arrivée, à partir de 0. `vers` et `depuis` : vides pour « dans aucune exposition ». */
     #[Route('/{type}/{id}/deplacer', name: 'deplacer', requirements: ['type' => self::TYPE, 'id' => self::ID], methods: ['POST'])]
     public function deplacer(Request $request, string $type, string $id): JsonResponse

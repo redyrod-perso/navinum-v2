@@ -493,6 +493,7 @@ final class ArbreDuMuseeTest extends WebTestCase
             yield "supprimer $type" => ['admin_arbre_supprimer', "/$type/{{$nom}}/supprimer", ['exposition' => '{C}', 'portee' => 'partout', 'confirme' => '1']];
             yield "bilan $type" => ['admin_arbre_bilan', "/$type/{{$nom}}/bilan", []];
         }
+        yield 'modifier son exposition' => ['admin_arbre_modifier', '/exposition/{C}/modifier', ['champ' => 'synopsis', 'valeur' => 'x']];
         yield 'déplacer son exposition' => ['admin_arbre_deplacer', '/exposition/{C}/deplacer', ['position' => '0']];
         yield 'prendre un parcours' => ['admin_arbre_deplacer', '/parcours/{P4}/deplacer', ['position' => '0', 'depuis' => '{C}', 'vers' => '{A}']];
         yield 'donner un parcours' => ['admin_arbre_deplacer', '/parcours/{P1}/deplacer', ['position' => '0', 'depuis' => '{A}', 'vers' => '{C}']];
@@ -536,6 +537,43 @@ final class ArbreDuMuseeTest extends WebTestCase
         }
         $this->assertNotSame([], $avecElement);
         $this->assertSame([], array_values(array_diff($avecElement, array_column(iterator_to_array(self::actionsChezUnAutre()), 0))));
+    }
+
+    // --- Modifier (panneau, #776) ------------------------------------------------------------------------------------
+
+    public function testModifierUneExposition(): void
+    {
+        $this->organisateur('org1');
+        $modifier = fn (string $champ, string $valeur, int $statut = 200): array => $this->agir('/exposition/'.$this->id['A'].'/modifier', ['champ' => $champ, 'valeur' => $valeur, 'etat' => $this->noeud('A')['etat']], $statut);
+        foreach (['synopsis' => ' Une phrase ', 'debut' => '2026-03-01', 'fin' => '2030-04-30', 'mode' => 'sur_place'] as $champ => $valeur) {
+            $modifier($champ, $valeur);
+        }
+        $a = $this->noeud('A');
+        $this->assertSame(['Une phrase', '2026-03-01', '2030-04-30', 'sur_place'], [$a['synopsis'], $a['debut'], $a['fin'], $a['mode']]);
+        $this->assertSame(["Jeu $this->s"], $a['sans_borne'], 'sur place : le jeu qui ne sait pas tourner sur une borne est signalé');
+
+        foreach ([['fin', '2026-02-28', 'avant le début'], ['debut', '2030-05-01', 'avant le début'], ['debut', '2026-02-31', 'n\'existe pas'], ['debut', '0002-01-01', 'n\'existe pas'],
+            ['fin', 'demain', 'n\'existe pas'], ['mode', '', 'Mode'], ['mode', 'ailleurs', 'Mode'], ['organisateurEditeur', 'x', 'ne se modifie pas ici']] as [$champ, $valeur, $message]) {
+            $this->assertStringContainsString($message, $modifier($champ, $valeur, 422)['error'], "$champ : $valeur");
+        }
+        $this->lire();
+        $this->assertSame(['2026-03-01', '2030-04-30', 'sur_place'], [$this->noeud('A')['debut'], $this->noeud('A')['fin'], $this->noeud('A')['mode']], 'un refus ne change rien');
+
+        foreach (['synopsis', 'debut', 'fin'] as $champ) {
+            $modifier($champ, '');
+            $this->assertNull($this->noeud('A')[$champ]);
+        }
+    }
+
+    public function testModifierAvecUnEtatDepasse(): void
+    {
+        $this->organisateur('org1');
+        $ancien = $this->noeud('A')['etat'];
+        $this->agir('/exposition/'.$this->id['A'].'/modifier', ['champ' => 'synopsis', 'valeur' => 'Un', 'etat' => $ancien]);
+        // Dans la même seconde aussi
+        $refus = $this->agir('/exposition/'.$this->id['A'].'/modifier', ['champ' => 'synopsis', 'valeur' => 'Deux', 'etat' => $ancien], 409);
+        $this->assertSame('CONFLIT', $refus['code']);
+        $this->assertSame('Un', $this->noeud('A')['synopsis']);
     }
 
     public function testJetonObligatoire(): void

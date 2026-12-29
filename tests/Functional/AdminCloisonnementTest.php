@@ -41,10 +41,13 @@ final class AdminCloisonnementTest extends WebTestCase
 
     private const REGLES = [
         'admin_dashboard' => 'commun',
+        'admin_activite' => 'admin',
+        'admin_aller' => 'commun',
         'admin_arbre_lire' => 'arbre',
         'admin_arbre_creer_exposition' => 'arbre',
         'admin_arbre_creer_parcours' => 'arbre',
         'admin_arbre_creer_etape' => 'arbre',
+        'admin_arbre_modifier' => 'arbre',
         'admin_arbre_renommer' => 'arbre',
         'admin_arbre_deplacer' => 'arbre',
         'admin_arbre_bilan' => 'arbre',
@@ -388,14 +391,14 @@ final class AdminCloisonnementTest extends WebTestCase
         $this->assertResponseIsSuccessful('identifiant invalide : filtre ignoré');
     }
 
-    /** Tableau de bord : ouvert à l'organisateur, sans les chiffres réservés à l'admin (visiteurs, visites). */
+    /** Accueil : ouvert à l'organisateur, sans les sections réservées à l'admin. */
     public function testTableauDeBordDeLOrganisateur(): void
     {
         $this->login($this->client, User::ROLE_ORGANISATEUR, $this->organisateur('Org'));
         $this->client->request('GET', '/admin');
         $this->assertResponseIsSuccessful();
         $page = (string) $this->client->getResponse()->getContent();
-        foreach (['/admin/visiteurs', '/admin/interactifs', '/admin/comptes', '/admin/sante', '/admin/organisateurs', '/admin/rfid'] as $lien) {
+        foreach (['/admin/visiteurs', '/admin/interactifs', '/admin/comptes', '/admin/sante', '/admin/organisateurs', '/admin/rfid', '/admin/activite'] as $lien) {
             $this->assertStringNotContainsString('href="'.$lien.'"', $page, "lien vers $lien réservé à l'admin");
         }
         $this->assertStringContainsString('href="/admin/expositions"', $page);

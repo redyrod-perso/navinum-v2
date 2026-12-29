@@ -93,7 +93,9 @@ cdn_nouveau_moteur="$(grep -v '^$' <<<"$cdn_nouveau_moteur" | sort -u || true)"
     avert "nouveau bundle vendor-* : vérifier qu'aucune de ces adresses n'est chargée"; }
 
 titre "Thème : couleurs en dur"
-couleurs_css="$(ajouts 'interactifs/*.css' 'templates/*.twig' 'assets/*.css' 'public/theme/*.css' ':!public/theme/navinum.css' \
+# Seule exception : les définitions des variables `--adm-*` de l'admin, dans leur feuille (#776)
+couleurs_css="$({ ajouts 'interactifs/*.css' 'templates/*.twig' 'assets/*.css' 'public/theme/*.css' ':!public/theme/navinum.css' ':!assets/styles/admin.css'; \
+                  ajouts 'assets/styles/admin.css' | grep -vE '^\+\s*--adm-[a-z-]+:[^;]*;\s*$'; } \
                 | grep -E '^\+\s*[a-z-]+\s*:[^;]*(#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\()|style="[^"]*(#[0-9a-fA-F]{3,8}\b|rgba?\()' \
                 | grep -vE 'var\(--' || true)"
 couleurs_js="$(ajouts 'interactifs/*/src/*' 'assets/controllers/*' ':!*.css' \

@@ -9,6 +9,7 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\RendezVous;
 use App\Portail\Portail;
+use App\Service\ModeBorne;
 use Doctrine\DBAL\Exception\ConstraintViolationException;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
@@ -72,7 +73,11 @@ final class ArbreDuMusee
                 'id' => self::id($e),
                 'libelle' => $e->getLibelle(),
                 'slug' => $e->getSlug(),
+                'logo' => $e->getLogo(),
+                'synopsis' => $e->getSynopsis(),
                 'mode' => $e->getMode(),
+                // Sur place : ses jeux qui ne savent pas tourner sur un appareil partagé
+                'sans_borne' => ModeBorne::incompatibles($e),
                 'debut' => $e->getStartAt()?->format('Y-m-d'),
                 'fin' => $e->getEndAt()?->format('Y-m-d'),
                 'terminee' => $e->estTerminee(),
@@ -176,6 +181,34 @@ final class ArbreDuMusee
             $this->valider($element, $element instanceof ParcoursInteractif ? 'titre' : 'libelle');
 
             return $element;
+        });
+    }
+
+    /**
+     * Change un champ d'une exposition, du panneau de la page « Le musée » (#776) ; les autres restent sur sa page complète.
+     *
+     * @param string $champ `synopsis`, `mode`, `debut` ou `fin` (dates : AAAA-MM-JJ, vide pour aucune)
+     */
+    public function modifierExposition(Perimetre $perimetre, string $id, string $champ, string $valeur, string $etat): string
+    {
+        return $this->agir(function () use ($perimetre, $id, $champ, $valeur, $etat): object {
+            $exposition = $this->trouver($perimetre, self::EXPOSITION, $id);
+            self::verifier($etat, self::etat($exposition));
+            match ($champ) {
+                'synopsis' => $exposition->setSynopsis('' === trim($valeur) ? null : trim($valeur)),
+                'mode' => $exposition->setMode($valeur),
+                'debut' => $exposition->setStartAt(self::date($valeur)),
+                'fin' => $exposition->setEndAt(self::date($valeur)),
+                default => throw ActionRefusee::regle('Ce champ ne se modifie pas ici.'),
+            };
+            if ('mode' === $champ) {
+                $this->valider($exposition, 'mode');
+            }
+            if (\in_array($champ, ['debut', 'fin'], true) && null !== $exposition->getStartAt() && null !== $exposition->getEndAt() && $exposition->getEndAt() < $exposition->getStartAt()) {
+                throw ActionRefusee::regle('La fin est avant le début : changez d\'abord l\'autre date.');
+            }
+
+            return $exposition;
         });
     }
 
@@ -538,6 +571,20 @@ final class ArbreDuMusee
         }
     }
 
+    private static function date(string $valeur): ?\DateTimeImmutable
+    {
+        if ('' === $valeur) {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur);
+        // Année encore en cours de frappe (0002), ou jour qui n'existe pas (31 février)
+        if (false === $date || $date->format('Y-m-d') !== $valeur || (int) $date->format('Y') < 1900) {
+            throw ActionRefusee::regle('Cette date n\'existe pas.');
+        }
+
+        return $date;
+    }
+
     private static function refuserPleine(Exposition $exposition): void
     {
         if (self::pleine($exposition)) {
@@ -647,6 +694,8 @@ final class ArbreDuMusee
             $element->getSlug(),
             $element->getUpdatedAt()->getTimestamp(),
             $parents,
+            // Deux changements dans la même seconde se distinguent quand même
+            $element instanceof Exposition ? [$element->getSynopsis(), $element->getMode(), $element->getStartAt()?->format('Y-m-d'), $element->getEndAt()?->format('Y-m-d')] : [],
         ]);
     }
 

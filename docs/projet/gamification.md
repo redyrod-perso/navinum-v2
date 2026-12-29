@@ -22,7 +22,7 @@
   (`gains`), montrée par le portail au retour d'un jeu (`portail.md`). Vide pour les XP d'avant le 24/12/2026.
 - Fonctionne **sans n8n ni Internet**. Une règle qui ne s'applique pas (variable absente, expression en erreur, médaille
   inconnue) est ignorée et journalisée, jamais bloquante.
-- **Typologies** : facultatives, « Général » par défaut (créée automatiquement). Admin › Gamification : Médailles, Typologies.
+- **Typologies** : facultatives, « Général » par défaut (créée automatiquement). Admin › Visiteurs : Médailles, Typologies.
 - **Manifeste** : section `gamification` `{ regles, medailles }` ; à l'import, jamais d'écrasement des réglages de
   l'admin : un interactif sans règles reçoit celles du manifeste, sinon **seules les clés absentes** sont ajoutées
   (ex. nouvelle règle `scoreSession`) — une clé présente, même vide, est conservée (#63). **Nouvelle `version` du
