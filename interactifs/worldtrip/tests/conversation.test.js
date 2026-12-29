@@ -183,9 +183,9 @@ test('le même volet du début à la fin : titre, focus, second toucher ignoré,
     const rien = { essais: [], indices: [], demanderIndice: async () => null };
     const offre = ouvrirMission(points[0], feu, { surAccepter: () => journal.push('accepter'), surFermer: () => journal.push('offre fermée') });
     const { panneau } = offre;
-    cliquer('Accepter');
+    cliquer('Accepter la mission');
     offre.attendre('Un instant…');
-    cliquer('Accepter');
+    cliquer('Accepter la mission');
     assert.deepEqual(journal, ['accepter'], 'le panneau attend, ouvert, sans accepter deux fois');
     assert.ok(panneau.racine.open);
 
@@ -233,6 +233,6 @@ test('le même volet du début à la fin : titre, focus, second toucher ignoré,
 test('mission non commencée : le volet le dit et garde « Accepter »', () => {
     const { panneau } = ouvrirMission(points[0], ville.missions[0], { erreur: 'Vérifie la connexion.', surAccepter() {}, surFermer() {} });
     assert.match(panneau.racine.textContent, /Vérifie la connexion\./);
-    assert.deepEqual(boutons(), ['Fermer', 'Accepter']);
+    assert.deepEqual(boutons(), ['Fermer', 'Accepter la mission']);
     fermerPanneau();
 });

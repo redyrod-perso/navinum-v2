@@ -56,7 +56,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
   que soient le cran et l'appareil, #683), `?debug` (`window.worldtrip` : état du
   personnage, de la caméra et du jeu), `?sansvie` (sans la vie de la ville, #494 : mesure de son coût),
   `?tutoriel`, `?tutoriel=plusieurs` ou `?tutoriel=non` (tous les écrans du tutoriel et ses bulles, même déjà vus, ou aucun, #581, #582),
-  `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet).
+  `?niveau=<id>` (niveau de difficulté du voyage joué seul, sans écran de choix, #555, #574 ; à plusieurs, sans effet,
+  `?suivre` (essai, #781 : à plusieurs, les autres suivent le leader ; dans l'adresse du leader seul).
 
 ## Lot 1, partie 2/2
 
@@ -69,10 +70,10 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 - **Repères** : un losange jaune (`--nv-or`) au-dessus de chaque point d'intérêt, qui grossit à l'approche et flotte
   doucement (immobile avec les mouvements réduits) ; à portée (3 m), l'étiquette « Rosa, marchande de poissons · 3 m ».
   En HTML par-dessus le canvas, placés à chaque image (`monde.projeter()`), cachés aux lecteurs d'écran.
-- **Bouton d'action** en bas à droite (en bas à gauche sur un écran tactile, #427) quand un point est à portée (« Parler · Rosa… », « Examiner · … ») ; au
+- **Bouton d'action** rond (#780), en bas à droite (au-dessus du joystick sur un écran tactile, à sa gauche en paysage), quand un point est à portée ; au
   clavier, **E** ou **Entrée**.
 - **Carnet de voyage** (**J** ou bouton « Carnet ») : lieux visités (le marché, noté à l'entrée), objets trouvés avec
-  leur dessin, cases « À trouver » pour les autres ; compteur des objets dans la capsule du HUD (#513).
+  leur dessin, cases « À trouver » pour les autres ; les compteurs sont dans son bouton (#780).
 - **Lieux proches** (dans la bulle du bouton de Lou, **C** ou **Tab**, #709) : les points d'intérêt et leur distance, du plus proche au plus loin ; en
   choisir un fait marcher le personnage jusqu'à lui en contournant les obstacles (chemin A* sur une grille de 50 cm,
   `src/logique/trajet.js`) ; toute commande du joueur reprend la main. Au clavier seul, les 3 points sont atteints
@@ -245,7 +246,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Où se joue l'étape** : au point de son `emplacement`. Un objet déjà mis dans le carnet a quitté la scène : l'étape
   se joue alors avec le PNJ de la mission. Devant un objet, le panneau a « Lire la fiche », repliée (#575) : la fiche elle-même ne
   s'ouvre pas tant que l'étape est en cours. Un PNJ qui a une mission à confier ouvre « Nouvelle mission » (titre,
-  introduction, consignes des étapes, « Accepter ») au lieu de son dialogue ; une fois la mission
+  introduction, étapes, « Accepter la mission », #780) au lieu de son dialogue ; une fois la mission
   réussie, son dialogue revient. Une seule mission à la fois ; sans joueur, « Accepter » demande d'abord un pseudo (#677).
 - **Mission en cours** dans le HUD : une ligne « ! L'étal de Rosa 1/2 · consigne… » (#513), qui déplie au toucher ou
   au clic le détail : titre, « Étape 2/3 », barre par étape (faites, en cours), consigne entière (`aria-expanded`).
@@ -524,7 +525,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
   (`reculLibre()`) ne testent que les obstacles des cases voisines, plus la mer (sans emprise, toujours testée). Une
   liste sans grille donne le même résultat, plus lentement (petites scènes, listes filtrées).
 - **Trajets** : `chemin()` cherche dans la boîte qui englobe le départ et la cible, élargie de `DETOUR` (40 m), avec
-  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (240 m, #724 : un bassin à contourner), sauf si des murs l'ont arrêté de tous côtés (#731) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
+  une file de priorité en tas ; rien trouvé, il recommence jusqu'à `GRAND_DETOUR` (360 m, #724 et #779 : un bassin ou un port à contourner), sauf si des murs l'ont arrêté de tous côtés (#731) ; sur une petite scène, la boîte couvre toute la place (comportement inchangé).
 - **Lieux proches** limités à `RAYON_AUTOUR` (60 m, `proximite.js`), avec un message quand rien n'est à portée ;
   le trajet est calculé par le monde (`cheminVers()`), donc avec les bâtiments et la mer des terrains.
 - **Bornes** : `LIMITES` de `voyage.js` passent à 16 PNJ et 24 objets (grande scène) ; mémoire du pire cas (3
@@ -696,7 +697,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Mini-carte** (`src/ecrans/carte.js`) : nord en haut, centrée sur le joueur (flèche corail tournée selon sa
   direction), 180 m de large ; lieux découverts (carrés or), but de l'étape de mission en cours (cercle corail),
   quartiers fermés hachurés avec un cadenas. **Écran tactile** : ronde (140 px, 112 en paysage) en bas à gauche, le
-  bouton d'action et la bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en bas à gauche
+  bulle d'un quartier fermé au-dessus (à sa droite en paysage). **Souris** : en bas à gauche
   aussi (#513 ; en haut à droite avant), avec « Carte (touche M) » et « Voyage rapide ». Toucher ou cliquer la mini-carte ouvre la carte
   agrandie ; **M** aussi (lu par `key` : le M d'un clavier AZERTY compris).
 - **Carte agrandie** (`<dialog>`) : le plan (glisser au doigt ou à la souris, pincer, molette, boutons + et −, flèches
@@ -1058,17 +1059,15 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   à l'œil (il reste le `h1` lu par les lecteurs d'écran) ; rappelé en tête du **Menu** (« Tu es à : … »). Un nom
   long tient sur deux lignes au plus, puis « … » ; la carte laisse libres la colonne des boutons et les boutons de zoom.
   Fondu coupé en mouvements réduits.
-- **Capsule des compteurs**, centrée en haut : icône + nombre, façon arcade : objets de la destination (`objetsDe()`),
-  XP du voyage (somme des XP comptés des missions réussies, `xpDuVoyage()`), monuments du voyage (#493). Un compteur
-  sans total (destination sans objet, voyage sans monument) est caché. Texte lu : « Objets : 3 sur 6 ».
+- **Compteurs** : dans le bouton du carnet (#780) ; ils étaient dans une capsule à part, avec les XP.
 - **Mission en cours** sur une ligne dépliable (voir « Missions »).
 - **Pastilles de l'équipe** (voyage à plusieurs), sous les boutons (sous la mission en portrait).
 - **Boutons du jeu** (« Lou », « Carnet », « Sons du jeu », « Menu ») : icône + libellé sur ordinateur, **icône
   seule sur téléphone** (44 px ; le libellé reste le nom accessible et l'infobulle). Icônes : `src/affichage/icones.js`.
-- **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, puis la capsule, boutons en colonne à
-  droite ; téléphone en paysage, « À faire » à gauche, à droite les boutons, la capsule dessous, puis l'équipe (#766) ; les
+- **Formats** (#704, voir « En-tête commun ») : téléphone en portrait, ligne « À faire » sous l'en-tête, boutons en colonne à
+  droite ; téléphone en paysage, « À faire » à gauche, à droite les boutons, puis l'équipe (#766) ; les
   boutons de zoom au bord droit, au-dessus du joystick ; ordinateur,
-  capsule et boutons libellés en haut, mission sous la capsule, **mini-carte en bas à gauche** comme sur téléphone (le
+  mission et boutons libellés en haut, **mini-carte en bas à gauche** comme sur téléphone (le
   rappel des touches passe à sa droite).
 - Rien de propre à Marseille : le titre vient de la configuration du voyage, les compteurs du voyage joué.
 - Tests : `tests/interactions.test.js` (`objetsDe()`), `tests/missions.test.js` (`xpDuVoyage()`). Manifeste 0.29.0.
@@ -1080,12 +1079,11 @@ indépendants, placés par la grille `.wt-hud` de `styles.css` selon le format :
   (réussie : turquoise ; en cours : or, rempli selon les étapes réussies ; à faire : sombre), et une étiquette au milieu,
   au-dessus : « 1/4 » sur téléphone, « 1/4 missions · voyage 41 % » sur ordinateur. Le pourcentage compte les missions
   réussies et les étapes réussies de la mission en cours (`progressionDuVoyage()`, `src/logique/missions.js`). Cachée
-  pour un voyage sans mission. Lue comme une image (« Progression du voyage : 1 mission réussie sur 4, 41 % »). Sur
-  téléphone, l'étiquette s'efface quand le bouton d'action prend sa place en bas.
-- **« +1 » des compteurs** : un compteur qui augmente s'entoure d'or et un « +1 » (« +40 » pour l'XP) glisse sous lui
-  pendant 0,6 s (`DUREE_GAIN`) ; en mouvements réduits, le contour seul. Le gain est lu par les lecteurs d'écran dans une
-  zone polie à part (« +1 objet : 3 sur 6 », « +40 XP : 180 au total »), qui ne coupe pas les annonces du jeu. Rien au
-  premier affichage d'une destination, ni pour une baisse (`gainsDuScore()`, `src/logique/score.js`).
+  pour un voyage sans mission. Lue comme une image (« Progression du voyage : 1 mission réussie sur 4, 41 % »). Étiquette
+  absente sous 380 px de large (#780 : le carnet compte les missions).
+- **Compteur qui augmente** : il grandit pendant 0,6 s (`--wt-duree-gain`, #780) ; en mouvements réduits, il est seulement doré. Le gain est lu par
+  les lecteurs d'écran dans une zone polie à part (« +1 objet : 3 sur 6 »), qui ne coupe pas les annonces du jeu. Rien au premier
+  affichage d'une destination, ni pour une baisse (`gainsDuScore()`, `src/logique/score.js`).
 - **Bouton « Touches »** (ordinateur), à droite de la mini-carte : le rappel des touches se replie dedans
   (`aria-expanded`) et se déplie au-dessus. Déplié au **premier lancement** seulement : `options.touchesVues` est gardé
   dans la mémoire du joueur (sans changer de version ; absent : faux). Caché sur écran tactile, comme avant.
@@ -1490,6 +1488,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   deplacement.js  commande → direction selon la caméra, collisions et glissement, vitesse, allure (animation)
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
+  guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
+  direction.js    chevrons au bord de l'écran, 2 secondes avant un virage ou pour se retourner (#779)
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (toutes versions), par ville (#694), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
@@ -1509,7 +1509,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
                   taille apparente), éclat de la statue dorée ; silhouettes des monuments de la ville, qui relaient
                   le vrai dans la brume (#554)
   dalles.js       carreaux d'une ville en détail ou en allégé, dans le budget du cran « basse » (#715)
-  score.js        gains des compteurs du HUD (#513) : « +1 » et texte lu
+  score.js        compteurs du carnet (#513, #780) : ce qui augmente, et le nom lu du bouton
   tutoriel.js     tutoriel (#581) : configuration relue, écrans à montrer selon l'appareil, la partie et les écrans déjà vus, touches
   apercu.js       aperçu du tutoriel dans l'admin (#580) : écran à montrer pour le champ en cours, repères
   conseils.js     bulles de la première fois (#582) : laquelle montrer, jusqu'à quand, et sa place à l'écran
@@ -1534,7 +1534,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   photo.js        photo souvenir (#653) : réglage, tenue, places du groupe, choix du lieu et du cadre, textes du carton
   sequence.js     séquence du photographe (#655) : plans, cadres, pose, sons, mouvement du joueur
   photo-equipe.js photo de l'équipe (#656) : départ commun, qui a bougé, temps partagé
-  trouvailles.js  ce que l’équipe a trouvé, vu ou s’est vu refuser à l’étape en cours (#691), dans l’état partagé
+  trouvailles.js  ce que l’équipe a trouvé, vu ou s’est vu refuser à l’étape en cours (#691), et les objets de mission de toute la partie avec qui les a trouvés (#770), dans l’état partagé
   fin-niveau.js   fin du niveau (#684) : dernière mission, niveau suivant, bilan, passage de l'équipe ; niveau précédent fini (#695)
 src/personnages.json  écrit par outils/blender/humains.py : fichier, animations (durée, foulée), triangles par matière
 src/photographe1880.json  écrit par outils/blender/photographe.py (#654) : gestes, places, pièces du photographe et de sa chambre
@@ -2729,13 +2729,10 @@ personnage court à 12 m/s (au lieu de 4,6) pendant 3,9 s, avec le son bionique 
 - **Le cap est gardé** tant que le joystick ou la touche ne changent pas, même en repassant à la marche sans lâcher.
 - **Si le joueur tourne la caméra**, elle lui obéit jusqu'à la course ou à la super course suivante. Un arrêt de moins de 0,5 s
   (`FIN_COURSE` : coin de mur frôlé) ne compte pas comme une nouvelle course.
-- **Bulle de direction**, en super course : « C’est à gauche », « C’est à droite » ou « Fais demi-tour », avec une flèche, part du bouton
-  de Lou et reste 2,5 s. Elle montre le côté, vu de la caméra, de la cible de « Où aller ? » (`choisirCible()`).
-- **Pas de bulle** si un point utile (étape, mission à confier, objet, lieu pas encore vu) est devant, à 45° de chaque côté et jusqu'à 80 m ;
-  si la cible est déjà dans cette direction, même plus loin ; avec un panneau ou une autre bulle ; moins de 20 s après la précédente.
-- **Mouvements réduits** : la caméra ne tourne pas seule, la bulle s'affiche sans animation. Elle est lue une fois aux lecteurs d'écran.
-- **Code** : `src/logique/direction.js` (pur), `src/ecrans/direction.js`, `majDirection()` dans `main.js`. **Tests** : `tests/direction.test.js`
-  (toutes les villes), `tests/drone.test.js`. Manifeste **0.86.0**. Socle et librairie : rien.
+- **Bulle de direction** : remplacée par les chevrons au bord de l'écran, à toutes les vitesses (#779, « Le vrai chemin »).
+- **Mouvements réduits** : la caméra ne tourne pas seule.
+- **Code** : `src/logique/direction.js` (pur), `src/ecrans/direction.js`, `majDirection()` dans `main.js`. **Tests** : `tests/direction.test.js`,
+  `tests/drone.test.js`. Manifeste **0.86.0**. Socle et librairie : rien.
 
 ## Trajet en véhicule : barre fine, « Passer » accéléré, bouton des sons (#676)
 
@@ -3113,8 +3110,8 @@ Le joueur sait à tout moment quoi faire et où, seul ou à plusieurs, avec ou s
   carte le plus proche (150 m au plus), distance et flèche (`LIGNE_MAX`, 50 caractères). Présentation : une boussole depuis #766.
   Dépliée : la mission en liste, « Lou, montre-moi », « Voir sur la carte ». Autre objectif : courte animation et une seule annonce.
 - **Repères** : un seul principal, sur la scène et sur les cartes ; les autres « ! » restent, plus discrets.
-- **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers la cible (« c'est à gauche », vu de la caméra). Il
-  propose son aide au joueur immobile, qui s'éloigne de 30 m ou marche 60 m sans se rapprocher (`veilleDetour()`) : une fois par minute au
+- **Lou** dit l'objectif à l'arrivée, après chaque étape et entre deux missions, tourné vers le chemin (« c'est à gauche », vu de la caméra). Il
+  propose son aide au joueur immobile, ou qui s'éloigne (#779) : une fois par minute au
   plus, puis deux, quatre et huit minutes après chaque refus (`suiviAide()`). « Le compagnon parle de lui-même » décoché : il se tait, la
   ligne reste. Sa bulle s'écarte des boutons et de la ligne (`ecarterBulle()`).
 - **À plusieurs** : la ligne suit la mission de l'équipe (Lou : #691, ci-dessous) ; le niveau suivant se lance chez le leader seulement.
@@ -3129,8 +3126,8 @@ le départ, après un rechargement, et reste quand le groupe s'arrête.
 
 - **L'objectif est celui de l'équipe** (`src/logique/trouvailles.js`). L'objet ramassé à l'endroit demandé (`ouChercher`), le lieu vu
   (`aVoir`) ou l'objet refusé par le personnage est partagé : `trouve: { rang, etape, objets: [{ id, par }], lieu, refuses }` dans l'état de la
-  partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet. Le carnet
-  reste personnel. Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
+  partie, pour l'étape en cours seulement. Ligne, repère et Lou de chacun passent à la suite ; n'importe qui peut donner l'objet, qui
+  entre dans le carnet de tous (#770, voir tout en bas). Sans `ouChercher`, rien n'est partagé : le jeu ne sait pas si l'objet est le bon.
 - **Se répartir** (#767) : Lou propose de se partager la recherche, voir tout en bas.
 - **Ce qui a changé** : une notification à la couleur du joueur (« Léa a trouvé le billet ! », #769), puis Lou dit où aller, vu de ce joueur.
 - **Plus discrète** (`compagnonSeTait()`) : l'objectif, ce qu'un coéquipier fait avancer, l'aide au joueur qui se perd. Ni présentation de
@@ -3170,6 +3167,9 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
    coûte 5 XP à chacun. Les suivants précisent l'endroit, puis à quoi ressemble l'objet. `aChercher` se lit après « Qui cherche… ».
 4. Consigne « Va voir…, puis réponds » : `aVoir`. « Trouve…, puis réponds » : `ouChercher` et `aChercher`.
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
+6. Chaque endroit d'une mission et chaque monument s'atteint **à pied** depuis le précédent, à moins de `GRAND_DETOUR` (360 m) de la ligne droite :
+   boussole, chevrons et Lou suivent ce chemin (#779). `tests/guidage-villes.test.js` marche tous les trajets de la ville, à tous les niveaux, et nomme
+   celui qui n'a pas de chemin.
 6. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
@@ -3443,7 +3443,7 @@ Cran « basse », 812 × 375, densité 3 (30 images par seconde au plus) : 29,4 
 - **Elle se ferme** en touchant ailleurs, avec Échap (qui n'ouvre alors pas le menu), en rappuyant, quand un panneau s'ouvre ou quand
   l'objectif change. Le guide continue : seul « Arrête-toi » l'arrête. À bord d'un véhicule, le bouton ne fait rien.
 - **Liste vivante** : l'ordre de l'ouverture est gardé (rien ne bouge sous le doigt), les distances suivent, un objet ramassé disparaît.
-- **Une seule bulle** : ouverte, elle porte aussi les paroles de Lou ; conseils, cartes d'avis et bulle de direction attendent.
+- **Une seule bulle** : ouverte, elle porte aussi les paroles de Lou ; conseils, cartes d'avis et les chevrons de direction, sans texte, restent.
 - **Clavier et lecteurs d'écran** : bouton avec `aria-expanded`, liste nommée « Lieux proches » ; Tab, ou Entrée sur le bouton, y mène le focus ; il
   revient à la scène à la fermeture. Tab, bulle déjà ouverte par C, y entre.
 - **Compagnon désactivé** : le même bouton montre une boussole (« Lieux proches ») et n'ouvre que la liste.
@@ -4015,3 +4015,96 @@ villes ; textes validés par le porteur le 28/12.
 - **Tutoriel « À plusieurs »** : « partagez-vous le travail. Ce que l'un trouve compte pour tous. »
 - **Une exposition déjà enregistrée garde ses textes et ses étapes sans flèche** : recharger le jeu de données.
 - **Tests** : `tests/a-faire.test.js`, `tests/lou-sait.test.js`, `JeuWorldTripMissionsTest`. Manifeste **0.131.0**. Ressources, socle et librairie : rien.
+
+## Le carnet de l'équipe, et un bonus au premier qui trouve (#770)
+
+Vaut pour toutes les villes, à plusieurs seulement ; seul, rien ne change.
+
+- **Objet de mission** : celui que l'étape en cours fait chercher (`ouChercher`). Trouvé par un joueur, il entre dans le carnet de toute l'équipe avec
+  « Trouvé par Léa », sa pastille et sa couleur (« Trouvé par toi » pour elle). Un objet ramassé en se promenant reste personnel ; si une mission le
+  demande plus tard, il est partagé à ce moment-là, sans bonus.
+- **Il reste dans la scène des autres**. Sa fiche dit « C'est déjà dans ton carnet : Léa l'a trouvé. », bouton « Ramasser ». Le ramasser : ni doublon, ni
+  second compte, ni annonce à l'équipe, ni bonus.
+- **Où c'est gardé** : `trouves: { "0/la-rochelle/registre-des-marees": "Léa" }` dans l'état partagé, pour toute la partie (60 objets au plus ; le premier
+  écrit l'emporte). Chacun le recopie dans son carnet (`recevoir()`), donc aussi après un rechargement ou une absence. Dans la mémoire du joueur,
+  `carnet.recus` ne garde que l'objet, **jamais le nom du coéquipier** : après la partie, le carnet dit « Trouvé par ton équipe ».
+- **Couleur** : celle du joueur dans l'équipe au moment où l'on regarde. S'il n'est plus dans la partie, son nom reste, sans pastille.
+- **Objet refusé** par le personnage à l'étape où il a été trouvé (deux objets proches) : il ressort des carnets de ceux qui l'avaient reçu.
+- **Bonus** : +5 XP (typologie « En équipe ») au premier, une fois par objet et par partie, dans sa notification ; les XP de mission sont les mêmes pour
+  tous. Événement `objet.trouve` `{ groupe, objet }`, `objet` étant l'`ouChercher` de l'étape ; le serveur décide qui est le premier
+  (`x-navinum.decouvertes`, `premier`). Compté dans les XP du voyage (`missions.bonus` dans la mémoire). Points : règle du manifeste, réglable dans l'admin.
+- **Limite** : comme toute découverte, le serveur croit le jeu quand il dit « trouvé » ; il contrôle l'endroit, la partie, l'ordre et le nombre de fois.
+- **Tests** : `tests/carnet-equipe.test.js`, `JeuWorldTripVoyageAPlusieursTest`, `DecouvertesTest`. Manifeste **0.132.0**, **à importer** (règle d'XP et
+  déclaration) ; jeu de données : rien à recharger. Socle : option `premier`. Librairie : rien à changer dans le code.
+
+## Le vrai chemin : boussole, chevrons et Lou (#779)
+
+Retours du porteur (29/12, La Rochelle, seul) : tout le guidage mesurait à vol d'oiseau, à travers l'eau et les murs. Textes et maquette validés. Vaut
+pour toutes les villes, sans réglage.
+
+- **Un seul guide** (`suiviChemin()`, `src/logique/guidage.js`) : le chemin de `trajet.js` jusqu'à l'objectif, lu par la boussole, les chevrons et Lou. La
+  flèche vise le prochain point du chemin, les mètres sont ceux qui restent à marcher (du bassin à flot au cours Richard : 510 m, et non 202).
+- **Quand il est refait** : autre but, objet ramassé ou quartier ouvert, voyage rapide, joueur à plus de 3 m du chemin sans voir l'étape, ou 10 m de plus à
+  marcher ; une fois par seconde au plus. Une étape est passée dès que la suivante est en vue : couper par une place ne change rien.
+- **Calcul en plusieurs images** : 4 ms par image. L'ancien chemin reste affiché en attendant ; vers un nouveau but, la boussole patiente 1,5 s, puis
+  montre la ligne droite. La recherche ne remplit plus ses tableaux d'avance : c'était l'image la plus longue (jusqu'à 43 ms sur l'ordinateur).
+- **Aucun chemin**, ou en véhicule : la flèche vise le but à vol d'oiseau, et Lou ne dit rien de la distance.
+- **Chevrons** (`src/logique/direction.js`, `src/ecrans/direction.js`) : trois, sans texte, au bord de l'écran du côté où tourner, 2 secondes avant un vrai
+  virage à la vitesse du moment (35° au moins, mesurés sur 12 m avant et après). Ils partent quand le joueur a tourné ou passé le virage. Virages rapprochés :
+  l'un après l'autre. Dans le mauvais sens : du côté le plus court pour se retourner. Jamais sur un bouton. Rien à moins de 8 m du but, avec une fenêtre, ou
+  arrêté depuis 5 s. Lecteurs d'écran : « C'est à gauche. », « Fais demi-tour. ». Mouvements réduits : fixes.
+- **Lou** (`suiviParoles()`), chaque phrase une fois par but, à sa cadence habituelle (20 s entre deux paroles : arrivé vite, on n'entend pas tout) :
+
+| Situation | Phrase |
+|---|---|
+| 30 m de plus à marcher | « On s'éloigne. Appuie sur mon bouton, je te montre le chemin. » |
+| 15 m plus loin à vol d'oiseau, 10 m de moins à marcher | « Il faut faire le tour : c'est le bon chemin ! » |
+| Moins de 60 m à marcher | « On approche ! » |
+| Moins de 25 m | « On y est presque ! » ou « C'est tout près, regarde autour de toi. » |
+| Devant le personnage ou l'objet | « C'est ici ! » |
+
+- **Bloc « À faire »** : le chevron est un vrai bouton de 44 px (`.wt-mission__bascule`), qui ouvre et ferme, au doigt et au clavier.
+- **Tests** : `tests/guidage.test.js`, `tests/direction.test.js`, `tests/guidage-villes.test.js` et `-2` (tous les trajets de toutes les villes). Manifeste
+  **0.133.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## Bouton d'action rond, « Nouvelle mission » en deux blocs, compteurs dans le carnet (#780)
+
+Retours du porteur (29/12, seul, téléphone en portrait), maquette validée. Vaut pour toutes les villes, sans réglage.
+
+- **Bouton d'action** (`.wt-action`) : un rond de 72 px avec le symbole de l'action, le verbe dessous. Sur un écran tactile : au-dessus du joystick, à sa
+  gauche en paysage ; décalé vers la gauche sur un petit écran debout, où la colonne des boutons descend jusque-là. À la souris : en bas à droite. Mêmes touches.
+- **Symboles** : `symbole()` (`src/ecrans/interactions.js`), un par verbe : « Parler », « Examiner », « Partir », « Monter à bord », « Monter »,
+  « Entrer ». Un verbe inconnu a une main. Nouveau verbe : une ligne dans `SYMBOLES` et son dessin dans `src/affichage/icones.js`.
+- **Le nom** est au-dessus du point à portée, sans le métier (`nomCourt()`). Il reste entier à l'écran et s'écarte des autres blocs (`versLEcran()`,
+  `ecarterBulle()`), même si le point sort par le côté ; la bulle de Lou l'évite. Point derrière la caméra : pas de nom à l'écran. Le nom complet est dans
+  l'étiquette lue du bouton (« Parler · Rosa, marchande de poissons »).
+- **« Nouvelle mission »** : le titre de la mission est dans l'en-tête de la fenêtre (`surtitre` de `ouvrirPanneau()`). Le personnage parle dans une bulle
+  claire, avec son visage, son nom et son métier ; dessous, un cadre « Ta mission en 4 étapes » avec des ronds, cochés pour ce qui est déjà fait. Lou parle
+  après la liste. Le bouton, sur toute la largeur, reste visible ; seuls les textes défilent. En paysage : fenêtre plus large, étapes sur deux colonnes.
+- **Visage** : le portrait déjà livré pour l'apparence du personnage (`portraitLivre()`, `outils/portraits/`). Nouvelle apparence : relancer l'outil, un test
+  le vérifie. Sans portrait : un rond avec un symbole.
+- **Compteurs** : dans le bouton du carnet, qui s'ouvre où qu'on le touche : objets de la destination, monuments et missions du voyage. En colonne debout, en
+  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Nom lu : « Carnet : 1 objet sur
+  3, 1 monument sur 3, 0 mission sur 2 » (`nomDuCarnet()`).
+- **XP** : l'étoile est partie. L'en-tête commun montre le total du joueur, tous jeux confondus, et chaque gain (« +40 XP ») au moment où il arrive.
+- **Tutoriel** : ses images sont refaites avec le nouvel affichage, et les repères replacés (`ECRANS_PAR_DEFAUT`, `outils/schema.js`).
+- **Tests** : `tests/bouton-action.test.js`, `tests/score.test.js`. Manifeste **0.134.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## Suivre un lead à plusieurs : essai (#781, étape 1)
+
+**Éteint par défaut** : le jeu ne change que si le **leader** (celui qui crée la partie) a `?suivre` dans son adresse. Il l'écrit une fois dans l'état
+partagé (`suivre: true`) ; les autres n'ont rien à régler. Ni choix des groupes, ni second lead, ni limite à 6 joueurs : étape 2, après l'avis du porteur.
+
+- **Essai sur trois appareils** : sur le premier, ouvrir le jeu depuis le portail, ajouter `&suivre=1` à la fin de l'adresse et recharger la page ; « Créer une
+  partie ». Sur les deux autres, ouvrir le jeu normalement, « Rejoindre une partie » et le code. Le premier lance. Pour arrêter : une nouvelle partie sans
+  le paramètre.
+- **Le personnage** (`src/logique/suite.js`) marche dans les pas du lead, à sa place dans la file (1,5 m derrière lui, puis 1,1 m entre deux joueurs). Il passe où le
+  lead est passé, avec les mêmes collisions, et règle sa vitesse sur son retard (super course comprise). Voyage rapide, plus de 25 m, ou 1,5 s sans avancer :
+  il est posé près du lead, avec un fondu court (sans fondu en mouvements réduits).
+- **La vue** reste au joueur : rien ne la tourne, même à bord d'un véhicule. Le joystick laisse la place à « Tu suis Léa » ; les touches de marche ne font rien.
+- **Véhicule** : quand le lead monte, les autres montent avec lui. **Destination suivante** : quand le lead est prêt, ils le sont aussi.
+- **Il garde** : « Parler » et « Examiner » (aussi pour ce que le lead a devant lui), la voix, le carnet, la carte, le menu. **Il n'a pas** : accepter ou
+  proposer une mission, répondre à une étape, prendre un objet, le véhicule, le départ, le voyage rapide, « Aller près de », les lieux de la bulle de Lou.
+- **Jamais bloqué** : lead parti, ou sans position reçue depuis 10 s (téléphone en veille), le joueur retrouve le joystick et tout le jeu normal. Le nouveau
+  leader de la partie prend la suite ; le lead revenu, on le suit de nouveau. Lead à bord sans lui, ou pas encore dans la ville : il marche librement.
+- **Tests** : `tests/suite.test.js`. Manifeste **0.135.1**. Jeu de données, ressources, socle et librairie : rien.

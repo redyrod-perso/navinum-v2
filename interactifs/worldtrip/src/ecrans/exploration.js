@@ -1,9 +1,9 @@
 /*
  * Écran d'exploration : la scène 3D en plein écran (sous l'en-tête commun de Navinum), avec par-dessus, en HTML, un
  * affichage « arcade » en éléments séparés (#513) : le titre de la destination en grand à l'arrivée seulement (4 s, puis
- * dans le Menu), la capsule des compteurs (objets, XP, monuments), la ligne « À faire » dépliable, les
- * pastilles de l'équipe, les boutons « Lou » (sa bulle : bulle-lou.js), « Carnet », ceux de la voix à plusieurs et « Menu » (icônes seules sur téléphone) ;
- * le bouton d'action quand un point d'intérêt est à portée, les repères des points d'intérêt, la barre de progression
+ * dans le Menu), la ligne « À faire » dépliable, les pastilles de l'équipe, les boutons « Lou » (sa bulle : bulle-lou.js), « Carnet » avec ses
+ * compteurs (objets, monuments, missions, #780), ceux de la voix à plusieurs et « Menu » (icônes seules sur téléphone) ;
+ * le bouton d'action rond (#780 : un symbole et un verbe ; le nom est au-dessus du point) quand un point d'intérêt est à portée, les repères des points d'intérêt, la barre de progression
  * du voyage (bord bas), le bouton « Touches » qui replie le rappel des touches
  * (ordinateur) et le joystick commun (tactile, en bas à droite, composant nv-joystick du thème ; hors de la scène pour
  * que son toucher ne tourne pas la caméra). Placement par format : styles.css. Le canvas est une image décrite ; les
@@ -13,9 +13,10 @@ import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { barreTraversee, rappelPendantTraversee } from '../logique/ferry.js';
+import { ecarterBulle } from '../logique/compagnon.js';
 import { echelleRepere } from '../logique/proximite.js';
-import { decalageEtiquette, descenteEtiquette, placeLibre, texteRepere } from '../logique/vue.js';
-import { dureeCss, gainsDuScore } from '../logique/score.js';
+import { decalageEtiquette, descenteEtiquette, placeLibre, texteRepere, versLEcran } from '../logique/vue.js';
+import { COMPTEURS, dureeCss, gainsDuScore, nomDuCarnet } from '../logique/score.js';
 import { ligneAFaire } from './a-faire.js';
 import { bandeauMission, carteProposition } from './annonces.js';
 import { carteAvis } from './avis.js';
@@ -23,7 +24,7 @@ import { bulleLou } from './bulle-lou.js';
 import { boutonCompagnon, bulleCompagnon } from './compagnon.js';
 import { bulleConseil } from './conseil.js';
 import { blocConsignes } from './consignes.js';
-import { bulleDirection } from './direction.js';
+import { chevronsDirection } from './direction.js';
 import { pastilleJoueur } from './pastille.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
@@ -35,7 +36,7 @@ export const DUREE_TITRE = 4000;
  * objectif() et avis(avis) (ligne d'objectif et carte d'avis touchées, #685) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
- * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(point, texte), reperes(liste),
+ * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(a), reperes(liste),
  * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), aFaireOuvert, marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
@@ -64,17 +65,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     };
     /** Rappel replié le temps d'une traversée (src/logique/ferry.js, rappelPendantTraversee()). */
     let rappel = { ouvert: touchesOuvertes, replie: false, enCours: false };
-    // Capsule des compteurs (#513) : icône + nombre, façon arcade ; le texte lu (« Objets : 3 sur 6 ») est caché à l'œil
-    const compteur = (cle, nom) => {
+    // Compteurs du carnet (#513, #780), dans son bouton : icône et « 1/3 » ; lus dans le nom du bouton (nomDuCarnet())
+    const score = Object.fromEntries(COMPTEURS.map((cle) => {
         const nombre = el('span', { class: 'wt-score__nombre' });
-        const total = el('span', { class: 'wt-score__total', 'aria-hidden': 'true' });
-        const lu = el('span', { class: 'sr-only' });
-        const gain = el('span', { class: 'wt-score__gain', 'aria-hidden': 'true' });
-        const noeud = el('li', { class: `wt-score__compteur wt-score__compteur--${cle}` }, icone(cle), el('span', { class: 'sr-only' }, `${nom} : `), nombre, total, lu, gain);
-        return { noeud, nombre, total, lu, gain, minuterie: null };
-    };
-    const score = { objets: compteur('objets', 'Objets'), xp: compteur('xp', 'XP'), monuments: compteur('monuments', 'Monuments') };
-    const capsule = el('ul', { class: 'wt-score', 'aria-label': 'Score' }, score.objets.noeud, score.xp.noeud, score.monuments.noeud);
+        return [cle, { nombre, noeud: el('span', { class: `wt-score__compteur wt-score__compteur--${cle}` }, icone(cle === 'missions' ? 'drapeau' : cle), nombre), minuterie: null }];
+    }));
     // Gains du score lus par les lecteurs d'écran (« +1 objet : 3 sur 6 ») : zone polie à part, pour ne pas couper
     // les annonces du jeu (#annonce) qui disent la même action
     const annonceScore = el('p', { class: 'sr-only', 'aria-live': 'polite' });
@@ -109,9 +104,11 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const boutonLou = compagnon ? boutonCompagnon(compagnon.nom, surLou) : bouton('autour', 'Lieux proches', surLou, 'C Tab');
     if (!compagnon) boutonLou.addEventListener('pointerdown', (e) => e.preventDefault());
     const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
+    boutonCarnet.classList.add('wt-hud__carnet');
     // Page de monument pas encore ouverte (#685) : pastille sur le carnet, lue avec son nom
-    const nouveau = el('span', { class: 'wt-hud__nouveau', hidden: true }, el('span', { class: 'sr-only' }, ' : nouvelle page'));
-    boutonCarnet.append(nouveau);
+    const nouveau = el('span', { class: 'wt-hud__nouveau', hidden: true });
+    boutonCarnet.append(el('span', { class: 'wt-score' }, COMPTEURS.map((cle) => score[cle].noeud)), nouveau);
+    const nommerCarnet = () => boutonCarnet.setAttribute('aria-label', `${nomDuCarnet(dernierScore)}${nouveau.hidden ? '' : ' ; nouvelle page'}`);
     const avis = carteAvis({ surOuvrir: (a) => actions.avis?.(a) });
     // Sons du jeu (#676) : même réglage que la case du menu, à portée de main
     const etatSons = el('span', { class: 'sr-only' });
@@ -119,8 +116,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         type: 'button', class: 'nv-bouton wt-hud__bouton wt-sons', onpointerdown: (e) => e.preventDefault(), onclick: () => actions.sons?.(),
     }, icone('son', 'wt-sons__icone'), icone('sonCoupe', 'wt-sons__icone-coupes'), el('span', { class: 'wt-hud__libelle' }, 'Sons du jeu'), etatSons);
     const boutonAction = el('button', {
-        type: 'button', class: 'nv-bouton nv-bouton--principal wt-action', hidden: true, onclick: actions.interagir,
-        'aria-keyshortcuts': 'E',
+        type: 'button', class: 'wt-action', hidden: true, onclick: actions.interagir, 'aria-keyshortcuts': 'E',
     });
     const aFaire = ligneAFaire({ quitter: () => zone.focus({ preventScroll: true }) });
     const bandeau = aFaire.noeud;
@@ -152,7 +148,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         parle: el('p', { class: 'wt-voix__parle nv-petit', hidden: true }),
     };
     // Compagnon de voyage (#484) : bulle au-dessus de lui (dans le calque des repères)
-    const bulle = compagnon ? bulleCompagnon({ obstacles: () => [...elementsPoses(), ...noms.values()] }) : null;
+    const bulle = compagnon ? bulleCompagnon({ obstacles: () => [...elementsPoses(), ...noms.values(), aPortee?.etiquette, aPortee?.losange] }) : null;
     if (bulle) calque.append(bulle.noeud);
     // Quartier fermé (#488) : bulle près de sa barrière, « Voir sur la carte » ; chargement d'un quartier au premier
     // passage : panneau au milieu, barre et Mo reçus (pas de zone aria-live : l'appelant annonce le début et la fin)
@@ -175,7 +171,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
     const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
     let noeudMini = mini?.noeud ?? null;
-    // Ligne « À faire », carte d'avis et consignes d'équipe, sous la capsule
+    // Ligne « À faire », carte d'avis et consignes d'équipe
     const infos = el('div', { class: 'wt-hud__infos' }, bandeau, proposition.attente, avis.noeud, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
         boutonLou,
@@ -185,13 +181,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         bouton('menu', 'Menu', actions.menu, 'Escape'));
     // Conseils de la première fois (#582) : la bulle de la mission se pose sous sa ligne (la barre, tout en bas, n'a pas de
     // place au-dessus d'elle sur un téléphone), le halo montre la mission et la barre
-    const elementsPoses = () => [capsule, bandeau, proposition.noeud, proposition.attente, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, ...document.querySelectorAll('.nv-coins')];
-    const direction = bulleDirection({ ancre: boutonLou, obstacles: elementsPoses });
+    const elementsPoses = () => [bandeau, proposition.noeud, proposition.attente, avis.noeud, ...consignes.children, voix.parle, ...boutonsHud.children, equipe, boutonAction, noeudMini, zooms, joystick, texteSuite, ...document.querySelectorAll('.nv-coins, .nv-tete')];
+    const direction = chevronsDirection({ obstacles: elementsPoses });
     const lou = bulleLou({ ancre: boutonLou, obstacles: elementsPoses, quitter: () => zone.focus({ preventScroll: true }) });
     const conseil = bulleConseil({
         cibles: {
             boussole: { halos: [bandeau], ancre: bandeau, cotes: ['dessous'] },
-            personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus'] },
+            personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus', 'gauche'] },
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
             objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
             monument: { halos: [bandeau], ancre: bandeau, cotes: ['dessous'] },
@@ -199,6 +195,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         obstacles: elementsPoses,
         actions: { compris: actions.compris, couper: actions.couper, quitter: () => zone.focus({ preventScroll: true }) },
     });
+    // Suivre un lead (#781) : « Tu suis Léa », à la place du joystick
+    const texteSuite = el('p', { class: 'wt-suite nv-petit', hidden: true });
     const racine = el('section', { class: mini ? 'wt-jeu wt-jeu--carte' : 'wt-jeu', 'aria-label': titre },
         conseil.noeud, // avant la scène : Maj + Tab y mène (Tab est un raccourci du jeu)
         proposition.noeud,
@@ -206,7 +204,6 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         // Éléments du HUD indépendants (#513), placés chacun par styles.css selon le format (grille .wt-hud)
         el('header', { class: 'wt-hud' },
             carteTitre,
-            capsule,
             infos,
             boutonsHud,
             equipe),
@@ -218,6 +215,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         mini?.noeud,
         zooms,
         joystick,
+        texteSuite,
         touches,
         progression,
         nouvelle.noeud,
@@ -269,6 +267,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
 
     /** Repères : un losange par point d'intérêt, réutilisé d'une image à l'autre (aucune création par image). */
     const reperes = new Map();
+    /** Repère du point à portée, avec son nom (#780), ou null : la bulle du compagnon ne le couvre pas. */
+    let aPortee = null;
     const repere = (id) => {
         if (!reperes.has(id)) {
             const etiquette = el('span', { class: 'wt-repere__etiquette', hidden: true });
@@ -299,6 +299,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             noeudMini = nouvelle.noeud;
         },
         joystick,
+        /** « Tu suis Léa » (#781), le joystick caché ; '' : rien. */
+        suite(texte) {
+            if (texteSuite.textContent === texte) return;
+            texteSuite.textContent = texte;
+            texteSuite.hidden = !texte;
+            racine.classList.toggle('wt-jeu--mene', Boolean(texte));
+        },
         ips,
         voix,
         /** Bulle du compagnon (src/ecrans/compagnon.js), ou null. */
@@ -319,28 +326,23 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             minuterieTitre = setTimeout(() => carteTitre.classList.add('wt-titre--cache'), DUREE_TITRE);
         },
         /**
-         * Capsule des compteurs (#513) : `c` = { objets: { faites, total }, xp, monuments: { faites, total } }.
-         * Un compteur sans total (destination sans objet, voyage sans monument) est caché.
+         * Compteurs du carnet (#780) : `c` = { objets, monuments, missions }, chacun { faites, total }. Un compteur sans total
+         * (destination sans objet, voyage sans monument) est caché.
          */
         compteurs(c) {
-            const poser = (s, valeur, total) => {
-                s.noeud.hidden = total === 0;
-                s.nombre.textContent = String(valeur);
-                s.total.textContent = total == null ? '' : `/${total}`;
-                s.lu.textContent = total == null ? '' : ` sur ${total}`;
-            };
-            poser(score.objets, c.objets.faites, c.objets.total);
-            poser(score.xp, c.xp, null);
-            poser(score.monuments, c.monuments.faites, c.monuments.total);
-            // « +1 » qui monte et contour doré pendant --wt-duree-gain (styles.css, seule source, #525 ; contour seul si
+            for (const cle of COMPTEURS) {
+                score[cle].noeud.hidden = !c[cle].total;
+                score[cle].nombre.textContent = `${c[cle].faites}/${c[cle].total}`;
+            }
+            // Le compteur qui augmente grandit pendant --wt-duree-gain (styles.css, seule source, #525 ; en doré seulement si
             // mouvements réduits)
             const gains = gainsDuScore(dernierScore, c);
-            dernierScore = structuredClone(c);
+            dernierScore = Object.fromEntries(COMPTEURS.map((cle) => [cle, { faites: c[cle].faites, total: c[cle].total }]));
+            nommerCarnet();
             const duree = gains.length ? dureeCss(getComputedStyle(racine).getPropertyValue('--wt-duree-gain')) : 0;
             for (const g of gains) {
                 const s = score[g.cle];
                 clearTimeout(s.minuterie);
-                s.gain.textContent = `+${g.gain}`;
                 s.noeud.classList.remove('wt-score__compteur--gagne');
                 void s.noeud.offsetWidth; // relance l'animation d'un gain qui suit le précédent
                 s.noeud.classList.add('wt-score__compteur--gagne');
@@ -468,6 +470,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             const arrive = n > (nouveau.pages ?? 0);
             nouveau.pages = n;
             nouveau.hidden = n === 0;
+            nommerCarnet();
             if (n && !arrive) return;
             boutonCarnet.classList.remove('wt-hud__bouton--nouveau');
             if (!n) return;
@@ -480,14 +483,17 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         traversee: afficherTraversee,
         /** Bulle de conseil (#582) : { cle, moment, contenu() } (nœuds du texte), à chaque image ; null : cachée. */
         conseil: conseil.montrer,
-        /** Bulle de direction (#675), à chaque image : 'gauche', 'droite', 'demi-tour', ou null (cachée). */
+        /** Chevrons (#779), à chaque image : { cote: 'gauche' | 'droite', type: 'virage' | 'demi-tour' }, ou null (cachés). */
         direction: direction.montrer,
         /** Bouton « Passer » (le focus y va au départ du véhicule). */
         boutonPasser,
-        /** Bouton d'action : « Parler · Rosa » quand un point est à portée, caché sinon. */
-        action(texte) {
-            boutonAction.hidden = !texte;
-            if (texte && boutonAction.textContent !== texte) boutonAction.textContent = texte;
+        /** Bouton d'action (#780), à chaque image : { verbe, symbole, nom } (actionPour()) du point à portée ; null : caché. */
+        action(a) {
+            boutonAction.hidden = !a;
+            const nom = a && `${a.verbe} · ${a.nom}`;
+            if (!a || boutonAction.getAttribute('aria-label') === nom) return;
+            boutonAction.setAttribute('aria-label', nom);
+            boutonAction.replaceChildren(el('span', { class: 'wt-action__rond' }, icone(a.symbole)), el('span', { class: 'wt-action__verbe' }, a.verbe));
         },
         /**
          * Place les repères : `liste` = [{ id, ecran: { x, y } | null, distance, libelle, aPortee, mission, cache }]. L'étiquette
@@ -500,15 +506,20 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             const vus = new Set();
             const ecran = calque.clientWidth;
             // Bas du HUD du haut : une étiquette lointaine, à l'horizon, passerait dessous
-            const hud = Math.max(...[capsule, aFaire.ligne, avis.noeud].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
+            const hud = Math.max(...[aFaire.ligne, avis.noeud].map((n) => n.getBoundingClientRect().bottom)) - calque.getBoundingClientRect().top;
             // Boutons des bords : une étiquette passerait dessous (#685)
             const cadre = calque.getBoundingClientRect();
-            const bords = [boutonsHud, zooms, noeudMini].filter(Boolean).map((n) => n.getBoundingClientRect())
-                .map((b) => ({ gauche: b.left - cadre.left, haut: b.top - cadre.top, droite: b.right - cadre.left, bas: b.bottom - cadre.top }));
+            const dansLeCalque = (n) => {
+                const b = n.getBoundingClientRect();
+                return { gauche: b.left - cadre.left, haut: b.top - cadre.top, droite: b.right - cadre.left, bas: b.bottom - cadre.top };
+            };
+            const bords = [boutonsHud, zooms, noeudMini].filter(Boolean).map(dansLeCalque);
+            aPortee = null;
             for (const point of liste) {
                 vus.add(point.id);
                 const r = repere(point.id);
                 r.noeud.hidden = !point.ecran;
+                r.noeud.classList.toggle('wt-repere--a-portee', Boolean(point.aPortee));
                 if (!point.ecran) continue;
                 // Le losange grossit à l'approche (CSS : --wt-echelle) ; l'étiquette garde sa taille de texte
                 r.noeud.style.transform = `translate(${point.ecran.x.toFixed(1)}px, ${point.ecran.y.toFixed(1)}px)`;
@@ -536,10 +547,20 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
                 }
                 if (texte) {
                     // Repère sorti par le côté : pas de bout d'étiquette coupé, ou sous les boutons (#685)
-                    r.etiquette.style.visibility = point.ecran.x < 0 || point.ecran.x > ecran ? 'hidden' : '';
+                    // Celui à portée garde son nom, au bord de l'écran : le bouton d'action ne le dit plus (#780)
+                    r.etiquette.style.visibility = !point.aPortee && (point.ecran.x < 0 || point.ecran.x > ecran) ? 'hidden' : '';
                     const ecart = point.mission ? 40 : 22;
                     const y = descenteEtiquette(point.ecran.y, r.hauteur, ecart, hud);
                     const haut = point.ecran.y - ecart - r.hauteur + y;
+                    if (point.aPortee) {
+                        aPortee = r;
+                        const taille = { largeur: ecran, hauteur: calque.clientHeight };
+                        const place = versLEcran({ x: point.ecran.x, haut, largeur: r.largeur, hauteur: r.hauteur }, taille, hud);
+                        const genes = [...elementsPoses(), ferme, traversee, lou.noeud, conseil.noeud].filter((n) => n?.getClientRects().length).map(dansLeCalque);
+                        const { dx, dy } = ecarterBulle(place, genes, taille);
+                        r.etiquette.style.translate = `${(place.gauche + dx + r.largeur / 2 - point.ecran.x).toFixed(1)}px ${(place.haut + dy - (haut - y)).toFixed(1)}px`;
+                        continue;
+                    }
                     const place = placeLibre(bords, { haut, bas: haut + r.hauteur, largeur: r.largeur, ecran });
                     r.etiquette.style.translate = `${decalageEtiquette(point.ecran.x, r.largeur, ecran, place).toFixed(1)}px ${y.toFixed(1)}px`;
                 }

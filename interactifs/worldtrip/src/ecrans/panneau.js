@@ -18,22 +18,25 @@ export const GARDE = 500;
 /** Un panneau est-il ouvert ? (les commandes du jeu sont alors coupées) */
 export const panneauOuvert = () => Boolean(ouvert?.racine.open); // `open` tombe dès close(), l'événement « close » vient après
 
+const textesDuTitre = (titre, surtitre) => (surtitre
+    ? [el('span', { class: 'wt-panneau__surtitre' }, surtitre, el('span', { class: 'sr-only' }, ' : ')), el('span', {}, titre)] : [el('span', {}, titre)]);
+
 /** Ferme le panneau ouvert, s'il y en a un (le groupe part vers la destination suivante, #406). */
 export function fermerPanneau() {
     ouvert?.fermer();
 }
 
 /**
- * Ouvre un panneau : `titre` (h2), `contenu` (nœuds), `classe` (variante), `surFermer()` après la fermeture.
+ * Ouvre un panneau : `titre` (h2), `surtitre` (au-dessus, en petit, lu avec lui), `contenu` (nœuds), `classe` (variante), `surFermer()` après la fermeture.
  * Rend { racine, corps, fermer(apres), garder() } : `apres()` est appelé après `surFermer()` ; `garder()` : les touchers du contenu ne
  * comptent plus pendant GARDE ms. `surQuitter()` : ce contenu s'en va (fermé ou remplacé), pour arrêter ses minuteries. `dans` : panneau encore
  * ouvert à continuer (sinon un nouveau s'ouvre) ; son `surFermer` d'avant n'est pas appelé, le focus va au titre et `annonce` est lue. `focus` : l'élément qui prend le focus (sinon le premier bouton du contenu ; la croix
  * seulement s'il n'y en a pas). `croix` faux : le contenu a déjà son bouton pour sortir, en haut (« Passer » du tutoriel). `modal` faux (aperçu de
  * l'admin, #580) : simplement affiché, sans prendre le focus, qui est dans le formulaire de l'admin.
  */
-export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, surQuitter, focus, decrit, croix = true, modal = true, dans = null, annonce = '' }) {
+export function ouvrirPanneau({ titre, surtitre = '', contenu = [], classe = '', surFermer, surQuitter, focus, decrit, croix = true, modal = true, dans = null, annonce = '' }) {
     if (dans && dans === ouvert && dans.racine.open) {
-        dans.remplacer({ titre, contenu, classe, surFermer, surQuitter, decrit });
+        dans.remplacer({ titre, surtitre, contenu, classe, surFermer, surQuitter, decrit });
         annoncer(annonce);
         return dans;
     }
@@ -43,7 +46,7 @@ export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, sur
     const fermeture = croix ? el('button', {
         type: 'button', class: 'nv-bouton wt-panneau__croix', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => panneau.fermer(),
     }, icone('croix')) : null;
-    const entete = el('h2', { id: idTitre, class: 'wt-panneau__titre', tabindex: '-1' }, titre);
+    const entete = el('h2', { id: idTitre, class: 'wt-panneau__titre', tabindex: '-1' }, textesDuTitre(titre, surtitre));
     const classes = (variante) => `wt-panneau nv-panneau ${variante}`.trim();
     const racine = el('dialog', { class: classes(classe), 'aria-labelledby': idTitre }, el('div', { class: 'wt-panneau__tete' }, entete, fermeture), corps);
     if (decrit) racine.setAttribute('aria-describedby', decrit);
@@ -62,7 +65,7 @@ export function ouvrirPanneau({ titre, contenu = [], classe = '', surFermer, sur
         remplacer(nouveau) {
             fin.surQuitter?.();
             fin = nouveau;
-            entete.textContent = nouveau.titre;
+            entete.replaceChildren(...textesDuTitre(nouveau.titre, nouveau.surtitre));
             racine.className = classes(nouveau.classe);
             if (nouveau.decrit) racine.setAttribute('aria-describedby', nouveau.decrit);
             else racine.removeAttribute('aria-describedby');

@@ -98,6 +98,16 @@ export async function signalerFin(mission, rang = null) {
     return api.gamification.evenement('mission.terminee', donnees).catch(() => null);
 }
 
+/**
+ * À plusieurs (#770) : j'ai trouvé l'objet cherché à `objet` (« scène/emplacement » de l'étape). Le serveur ne donne le bonus qu'au premier
+ * de la partie, une fois par objet (`x-navinum.decouvertes`, `premier`). Rend les gains, ou null.
+ */
+export async function signalerTrouvaille(objet) {
+    const etat = partie?.etat();
+    if (!etat?.groupe) return null;
+    return api.gamification.evenement('objet.trouve', { groupe: etat.groupe, objet }).catch(() => null);
+}
+
 /** Quitte la partie (mission finie ou abandonnée) : plus de reprise possible. Sans erreur. */
 export async function quitterPartie() {
     if (!partie || partie.etat().etape === 'hors') return;

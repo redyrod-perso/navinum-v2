@@ -327,7 +327,7 @@ for (const LIGNE of LIGNES) {
             await j.page.waitForFunction(() => window.worldtrip?.jeu?.monde, null, { timeout: 15_000 });
             await j.page.evaluate((arret) => window.worldtrip.jeu.monde.teleporter(arret), LIGNE.arret);
             const action = j.page.locator('.wt-action');
-            await expect(action).toHaveText(new RegExp(`^Monter · ${LIGNE.conducteur}`), { timeout: 20_000 });
+            await expect(action).toHaveAccessibleName(new RegExp(`^Monter · ${LIGNE.conducteur}`), { timeout: 20_000 });
             await action.tap();
             const panneau = j.page.getByRole('dialog');
             await expect(panneau.getByRole('radio')).toHaveCount(LIGNE.autres);
@@ -420,7 +420,7 @@ async function allerVoir({ page }, id) {
 
 /** Rosa confie sa mission à `joueur`, qui l'accepte ; `equipe` : tous ceux qui voient la mission commencer. */
 async function accepter(joueur, equipe = [joueur]) {
-    await (await allerVoir(joueur, 'etal-poissons')).getByRole('button', { name: 'Accepter' }).click();
+    await (await allerVoir(joueur, 'etal-poissons')).getByRole('button', { name: /^(Accepter|Lancer)/ }).click();
     for (const j of equipe) await expect.poll(() => j.page.evaluate(() => window.worldtrip.jeu.missions.enCours?.id), { message: `mission en cours chez ${j.pseudo}` }).toBe('etal-de-rosa');
 }
 

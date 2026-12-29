@@ -57,7 +57,7 @@ test('une seule façon de fermer à l’écran : la croix ; les vraies actions r
         [() => ouvrirSortie(quai, { titre: 'Ailleurs' }, f), ['Partir']],
         [() => ouvrirFerry(quai, { ferry, vers: { nom: 'En face' }, ...f }), ['Monter à bord']],
         [() => ouvrirFerry(quai, { ferry, ferme: { nom: 'Quartier', mission }, ...f }), []],
-        [() => ouvrirMission(pnj, mission, f), ['Accepter']],
+        [() => ouvrirMission(pnj, mission, f), ['Accepter la mission']],
         [() => ouvrirMission(pnj, mission, { ...f, bloque: 'Une autre mission est en cours.' }), []],
         [() => ouvrirMenu(OPTIONS_PAR_DEFAUT, { ...f, surChanger() {} }), []],
     ];

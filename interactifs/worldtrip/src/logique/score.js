@@ -1,26 +1,36 @@
 /*
- * Capsule des compteurs du HUD (#513) : ce qui a augmenté d'un état à l'autre (« +1 » animé, annonce aux lecteurs
- * d'écran). Sans DOM (testé par `npm test`).
+ * Compteurs du bouton du carnet (#513, #780) : objets, monuments et missions, ce qui a augmenté d'un état à l'autre, et le nom lu du
+ * bouton. Sans DOM (testé par `npm test`).
  */
 
-const NOMS = { objets: ['objet', 'objets'], xp: ['XP', 'XP'], monuments: ['monument', 'monuments'] };
+const NOMS = { objets: ['objet', 'objets'], monuments: ['monument', 'monuments'], missions: ['mission', 'missions'] };
+
+/** Les compteurs, dans l'ordre où ils sont montrés (noms des icônes de src/affichage/icones.js : `drapeau` pour les missions). */
+export const COMPTEURS = Object.freeze(Object.keys(NOMS));
+
+const compte = (cle, n) => `${n} ${NOMS[cle][n > 1 ? 1 : 0]}`;
 
 /**
- * `avant` et `apres` : { objets: { faites, total }, xp, monuments: { faites, total } } (avant : null au premier
- * affichage, rien n'augmente). Rend [{ cle, gain, texte }] des compteurs qui ont augmenté, texte lu compris
- * (« +1 objet : 3 sur 6 », « +40 XP : 180 au total »). Une baisse ou un autre total (nouvelle destination) ne compte pas.
+ * Nom lu du bouton du carnet : « Carnet : 1 objet sur 3, 1 monument sur 3, 0 mission sur 2 ». `c` : { objets, monuments, missions }, chacun
+ * { faites, total } ; un compteur sans rien à compter (total 0) n'est pas dit.
+ */
+export function nomDuCarnet(c) {
+    const textes = COMPTEURS.filter((cle) => c?.[cle]?.total > 0).map((cle) => `${compte(cle, c[cle].faites)} sur ${c[cle].total}`);
+    return textes.length ? `Carnet : ${textes.join(', ')}` : 'Carnet';
+}
+
+/**
+ * `avant` et `apres` : { objets, monuments, missions }, chacun { faites, total } (avant : null au premier affichage, rien n'augmente).
+ * Rend [{ cle, gain, texte }] des compteurs qui ont augmenté, texte lu compris (« +1 objet : 3 sur 6 »). Une baisse ou un autre
+ * total (nouvelle destination) ne compte pas. Les XP gagnés sont montrés et lus par l'en-tête commun.
  */
 export function gainsDuScore(avant, apres) {
     if (!avant) return [];
-    const valeur = (c) => (typeof c === 'number' ? { faites: c, total: null } : c);
-    return Object.keys(NOMS).flatMap((cle) => {
-        const a = valeur(avant[cle]);
-        const b = valeur(apres[cle]);
+    return COMPTEURS.flatMap((cle) => {
+        const [a, b] = [avant[cle], apres[cle]];
         const gain = b.faites - a.faites;
         if (!(gain > 0) || a.total !== b.total) return [];
-        const nom = NOMS[cle][gain > 1 ? 1 : 0];
-        const texte = b.total == null ? `+${gain} ${nom} : ${b.faites} au total` : `+${gain} ${nom} : ${b.faites} sur ${b.total}`;
-        return [{ cle, gain, texte }];
+        return [{ cle, gain, texte: `+${compte(cle, gain)} : ${b.faites} sur ${b.total}` }];
     });
 }
 

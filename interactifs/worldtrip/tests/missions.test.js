@@ -206,7 +206,7 @@ test('schéma : missions et étapes ; solution, indices et explication secrets, 
     // Ressources lourdes : tests/terrain.test.js ; niveaux de difficulté : tests/niveaux.test.js ; aperçu : tests/apercu.test.js ; fiche : tests/fiche-ville.test.js
     const { ressources, difficultes, apercu, fiche, ...xNavinum } = configSchema['x-navinum'];
     assert.ok(ressources && difficultes && apercu && fiche);
-    assert.deepEqual(xNavinum, { joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] } });
+    assert.deepEqual(xNavinum, { decouvertes: { 'objet.trouve': { champ: 'objet', parmi: '/destinations/*/missions/*/etapes/*/ouChercher', premier: true } }, joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
     assert.equal(missions.maxItems, 8, "8 missions, tous niveaux compris (#573)");
     const etapeSchema = missions.items.properties.etapes.items;
@@ -399,7 +399,8 @@ test('manifeste : XP et médailles des missions par les règles, résultat repri
     assert.deepEqual(regles.scoreSession, ['mission.terminee']);
     // #530 : indices de l'équipe, chacun compté une fois (seul : ceux du joueur)
     assert.deepEqual(regles.xp.map((r) => [r.points, r.si]), [['max(10, total * 15 - indicesEquipe * 5)', 'termine'], ['20', 'termine and indicesEquipe == 0'],
-        ['20', 'termine and joueurs > 1']]); // bonus « En équipe » (#502)
+        ['20', 'termine and joueurs > 1'], // bonus « En équipe » (#502)
+        ['5', undefined]]); // premier à trouver l'objet (#770), jugé par x-navinum.decouvertes
     assert.deepEqual(regles.medailles.map((r) => [r.medaille, r.si]), [
         ['Première mission', 'termine'], ['Mission sans indice', 'termine and indicesEquipe == 0'],
         // Monuments du carnet (#493), une médaille par niveau (#573) : tests/monuments.test.js
@@ -412,5 +413,5 @@ test('manifeste : XP et médailles des missions par les règles, résultat repri
     assert.deepEqual(medailles.map((m) => [m.libelle, m.unique]), [['Première mission', true], ['Mission sans indice', true],
         ['Premiers pas à Marseille', true], ['Marseille 1880', true], ['Premiers pas à Bordeaux', true], ['Bordeaux 1880', true],
         ['Premiers pas à Nantes', true], ['Nantes 1880', true], ['Premiers pas à La Rochelle', true], ['La Rochelle 1880', true], ['En équipe', true]]);
-    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'monuments.decouverts', 'monuments.decouverts.bordeaux', 'monuments.decouverts.nantes', 'monuments.decouverts.la-rochelle']);
+    assert.deepEqual(manifeste.events.map((e) => e.type), ['mission.terminee', 'objet.trouve', 'monuments.decouverts', 'monuments.decouverts.bordeaux', 'monuments.decouverts.nantes', 'monuments.decouverts.la-rochelle']);
 });

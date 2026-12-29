@@ -7,7 +7,8 @@ import { marquesDeMission, missionAuPoint } from './missions.js';
 
 /**
  * L'étape en cours, si elle se joue au point `point` et maintenant (rien à trouver ni à voir avant) : { mission, etape }, ou null.
- * `carnet` : { ramasses, decouverts } de la destination, et `equipe`, les trouvailles de l'équipe (ou null).
+ * `carnet` : { ramasses, decouverts } de la destination, et `equipe`, les trouvailles de l'équipe (ou null) ; pour suiteApresEtape(), `recus` :
+ * de même, mais seulement ce qui vaut à toutes les étapes (objets reçus de l'équipe, #770).
  */
 export function etapeIci(destination, point, suivi, { ramasses = [], decouverts = [], equipe = null } = {}) {
     if (!suivi.enCours || marquesDeMission(destination, suivi, ramasses, decouverts, equipe).cible !== point.id) return null;
@@ -25,7 +26,7 @@ export function suiteApresEtape(destination, point, { mission, rang }, suivi, { 
     const { enCours } = suivi;
     const enRetard = enCours?.id === mission.id && enCours.etape <= rang;
     const ici = finie ? null : enRetard
-        ? etapeIci(destination, point, { ...suivi, enCours: { ...enCours, etape: rang + 1, essais: [] } }, { ...carnet, equipe: null })
+        ? etapeIci(destination, point, { ...suivi, enCours: { ...enCours, etape: rang + 1, essais: [] } }, { ...carnet, equipe: carnet.recus ?? null })
         : etapeIci(destination, point, suivi, carnet);
     if (ici) return { type: 'etape', ...ici };
     if (point.type === 'objet' && !(carnet.ramasses ?? []).includes(point.id)) return { type: 'fiche' };

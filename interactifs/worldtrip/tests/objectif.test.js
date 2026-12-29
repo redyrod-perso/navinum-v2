@@ -132,5 +132,5 @@ test('branchements : une découverte se montre et s’annonce une seule fois ; l
         assert.ok(main.includes(`avertir(\`${texte}`) || main.includes(`avertir('${texte}`), texte);
     }
     assert.match(main, /montrerAvis\(\{ titre: `Médaille gagnée/);
-    assert.match(main, /montrerAvis\(\{ titre: `Objet trouvé/);
+    assert.match(main, /montrerAvis\(\{ titre: `Objet \$\{deja/);
 });

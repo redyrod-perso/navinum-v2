@@ -55,6 +55,8 @@ export const etatLocal = {
      * paramètre : ceux que le joueur n'a pas encore vus.
      */
     tutoriel: !parametres.has('tutoriel') ? null : ['plusieurs', 'non'].includes(parametres.get('tutoriel')) ? parametres.get('tutoriel') : 'seul',
+    /** `?suivre` (essai, #781) : à plusieurs, si je suis le leader, les autres me suivent ; éteint sans ce paramètre. */
+    suivre: parametres.has('suivre'),
     /** `?debug` : journal de la librairie, éléments de la configuration ignorés, état du jeu dans la console. */
     debug,
 };

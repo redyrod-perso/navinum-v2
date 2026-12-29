@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.131.0",
+  "version": "0.135.1",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -54,6 +54,10 @@
       "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie (scoreSession) : total (étapes), indicesEquipe (indices demandés pour la mission : par le joueur seul, ou par toute l'équipe à plusieurs, chacun compté une fois), termine."
     },
     {
+      "type": "objet.trouve",
+      "description": "À plusieurs : objet cherché par la mission de l'équipe, ramassé en premier par ce joueur (#770). Payload : { groupe, objet (endroit où l'étape le fait chercher, « scène/emplacement ») }. Le serveur ne donne les XP qu'au premier de la partie, une fois par objet, et rien hors d'une partie à plusieurs (x-navinum.decouvertes)."
+    },
+    {
       "type": "monuments.decouverts",
       "description": "Tous les monuments de Marseille au niveau joué découverts (#493, #573) : la dernière page de cette ville entre dans le carnet, envoyé une fois. Payload : { scene (identifiant de la scène), decouverts, total, difficulte (niveau joué) }. Scène et comptes sont déclarés par le jeu, non contrôlés ; le serveur borne difficulte aux niveaux proposés. Chaque scène a son événement (evenementMonuments de son plan, #557)."
     },
@@ -90,6 +94,11 @@
           "points": "20",
           "typologie": "En équipe",
           "si": "termine and joueurs > 1"
+        },
+        {
+          "evenement": "objet.trouve",
+          "points": "5",
+          "typologie": "En équipe"
         }
       ],
       "medailles": [
@@ -226,6 +235,13 @@
   "configSchema": {
     "type": "object",
     "x-navinum": {
+      "decouvertes": {
+        "objet.trouve": {
+          "champ": "objet",
+          "parmi": "/destinations/*/missions/*/etapes/*/ouChercher",
+          "premier": true
+        }
+      },
       "joueurs": {
         "min": 1,
         "max": 8,
@@ -3409,20 +3425,20 @@
               "image": "images/tutoriel/reperes-toucher.webp",
               "reperes": [
                 {
-                  "x": 29,
-                  "y": 86
+                  "x": 61,
+                  "y": 75
                 },
                 {
                   "x": 5,
                   "y": 76
                 },
                 {
-                  "x": 79,
-                  "y": 25
+                  "x": 63,
+                  "y": 29
                 },
                 {
                   "x": 95,
-                  "y": 25
+                  "y": 17
                 }
               ],
               "appareil": "toucher",
@@ -3436,20 +3452,20 @@
               "image": "images/tutoriel/reperes-clavier.webp",
               "reperes": [
                 {
-                  "x": 80,
-                  "y": 90
+                  "x": 90,
+                  "y": 86
                 },
                 {
                   "x": 12,
                   "y": 69
                 },
                 {
-                  "x": 69,
-                  "y": 19
+                  "x": 60,
+                  "y": 18
                 },
                 {
                   "x": 94,
-                  "y": 19
+                  "y": 18
                 }
               ],
               "appareil": "clavier",
@@ -3535,20 +3551,20 @@
                 "image": "images/tutoriel/reperes-toucher.webp",
                 "reperes": [
                   {
-                    "x": 29,
-                    "y": 86
+                    "x": 61,
+                    "y": 75
                   },
                   {
                     "x": 5,
                     "y": 76
                   },
                   {
-                    "x": 79,
-                    "y": 25
+                    "x": 63,
+                    "y": 29
                   },
                   {
                     "x": 95,
-                    "y": 25
+                    "y": 17
                   }
                 ],
                 "appareil": "toucher",
@@ -3562,20 +3578,20 @@
                 "image": "images/tutoriel/reperes-clavier.webp",
                 "reperes": [
                   {
-                    "x": 80,
-                    "y": 90
+                    "x": 90,
+                    "y": 86
                   },
                   {
                     "x": 12,
                     "y": 69
                   },
                   {
-                    "x": 69,
-                    "y": 19
+                    "x": 60,
+                    "y": 18
                   },
                   {
                     "x": 94,
-                    "y": 19
+                    "y": 18
                   }
                 ],
                 "appareil": "clavier",

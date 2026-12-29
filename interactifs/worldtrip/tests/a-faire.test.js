@@ -4,47 +4,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { parse } from 'yaml';
-import { decouvertsDe, decouvrir } from '../src/logique/carnet.js';
-import { lieuxDecouverts, lireLieux } from '../src/logique/carte.js';
-import { lireSuivi, marquesDeMission, missionAcceptee, missionAuPoint, missionReussie, etapeReussie, suiviDesOffres } from '../src/logique/missions.js';
-import { LIGNE_MAX, aQui, choisirMonument, detailDeLObjectif, monumentsRestants, objectifCourant, paroleDeLObjectif, paroleDuPartage, parleDeLObjectif } from '../src/logique/objectif.js';
-import { lireQuartiers, quartiersFermes } from '../src/logique/quartiers.js';
+import { lireSuivi, missionAcceptee, missionAuPoint, missionReussie, etapeReussie, suiviDesOffres } from '../src/logique/missions.js';
+import { LIGNE_MAX, aQui, detailDeLObjectif, monumentsRestants, objectifCourant, paroleDeLObjectif, paroleDuPartage, parleDeLObjectif } from '../src/logique/objectif.js';
 import { REPLIQUES, tireur } from '../src/logique/repliques.js';
 import { lireVoyage } from '../src/logique/voyage.js';
-
-const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
-const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
-    .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
-const jeu = parse(lire('../../../data/jeux/worldtrip/jeu.yaml'));
-const configs = Object.values(jeu.parcours).map((p) => p.interactifs[0].config);
-
-/** État d'une partie menée en suivant l'objectif, comme src/main.js. */
-function partie(d, { equipe = false, niveau = NIVEAUX[0] } = {}) {
-    const lieux = lireLieux(d.plan);
-    const p = { suivi: lireSuivi(null, [d]), faites: [], ramasses: [], carnet: { lieux: [], objets: [], decouverts: [] }, position: d.scene.depart };
-    const quartiers = lireQuartiers(d.plan);
-    p.aller = (ou) => {
-        p.position = ou;
-        const nouveaux = lieuxDecouverts(lieux, ou, decouvertsDe(p.carnet, d));
-        if (nouveaux.length) p.carnet = decouvrir(p.carnet, d, nouveaux, [d]);
-    };
-    p.marques = () => marquesDeMission(d, suiviDesOffres(p.suivi, equipe ? p.faites : null), p.ramasses, decouvertsDe(p.carnet, d));
-    p.objectif = (plus = {}) => {
-        const reussies = p.suivi.reussies.map((r) => r.id);
-        // Après le premier niveau, toute la ville est ouverte (#697)
-        const fermes = NIVEAUX.indexOf(niveau) > 0 ? [] : quartiersFermes(quartiers, { missions: d.missions, reussies, depart: d.scene.depart });
-        const monument = lieux.length ? choisirMonument(monumentsRestants(d, p.carnet), p.position, { quartiers, fermes }) : null;
-        return objectifCourant({ destination: d, suivi: suiviDesOffres(p.suivi, equipe ? p.faites : null), marques: p.marques(), monument, lieux, quartiers, fermes, ...plus });
-    };
-    p.aller(d.scene.depart);
-    return p;
-}
-
-const parcours = configs.flatMap((config, c) => NIVEAUX.flatMap((niveau) => lireVoyage(config, SCENES, { niveau }).filter((d) => d.missions.length)
-    .flatMap((d) => [false, true].map((equipe) => ({ nom: `configuration ${c + 1}, ${d.scene.id}, ${niveau}, ${equipe ? 'à plusieurs' : 'seul'}`, d, equipe, niveau })))));
+import { NIVEAUX, SCENES, configs, lire, parcours, partie } from './aide-parcours.js';
 
 test('le jeu de données a toutes les grandes villes, à tous les niveaux', () => {
     for (const ville of ['bordeaux', 'la-rochelle', 'marseille', 'nantes']) for (const n of NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);

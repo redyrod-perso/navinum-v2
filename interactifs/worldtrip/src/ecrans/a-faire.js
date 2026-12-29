@@ -2,7 +2,7 @@
  * Bloc « À faire » (#690, #766) : l'objectif courant (src/logique/objectif.js), toujours visible en jeu : une boussole dont l'aiguille
  * montre la cible (sans direction à donner : « 2/3 », « ! »… au milieu du cadran), quoi faire, où, et la distance en grand. Déplié : la
  * mission en liste et ses boutons (« Lou, montre-moi »). Il s'ouvre au début de chaque étape et se replie quand le joueur marche
- * (src/logique/repli.js) ; un toucher l'ouvre ou le replie.
+ * (src/logique/repli.js) ; un toucher de la ligne ou du chevron l'ouvre ou le replie.
  */
 import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
@@ -20,17 +20,18 @@ export function ligneAFaire({ quitter }) {
     const repli = repliEnMarche();
     const deplier = (oui) => {
         noeud.classList.toggle('wt-mission--ouvert', oui);
-        ligne.setAttribute('aria-expanded', String(oui));
+        for (const b of [ligne, chevron]) b.setAttribute('aria-expanded', String(oui));
     };
-    const ligne = el('button', {
-        type: 'button', class: 'wt-mission__pastille', 'aria-expanded': 'false', 'aria-controls': 'wt-mission-detail', onpointerdown: (e) => e.preventDefault(),
-        onclick: () => {
-            repli.ouvrir(performance.now(), { seul: false });
-            deplier(!ouvert());
-        },
-    }, el('span', { class: 'wt-mission__boussole' }, fleche, signe), el('span', { class: 'wt-mission__ligne' }, el('span', { class: 'wt-mission__etiquette' }, 'À faire : '), etape, texte), metres);
+    const basculer = () => {
+        repli.ouvrir(performance.now(), { seul: false });
+        deplier(!ouvert());
+    };
+    // Le doigt sur le chevron n'atteint pas la scène : c'est un vrai bouton (#779)
+    const commande = { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'wt-mission-detail', onpointerdown: (e) => e.preventDefault(), onclick: basculer };
+    const ligne = el('button', { ...commande, class: 'wt-mission__pastille' }, el('span', { class: 'wt-mission__boussole' }, fleche, signe), el('span', { class: 'wt-mission__ligne' }, el('span', { class: 'wt-mission__etiquette' }, 'À faire : '), etape, texte), metres);
+    const chevron = el('button', { ...commande, class: 'wt-mission__bascule', 'aria-label': 'Détail de « À faire »' }, icone('chevron', 'wt-mission__chevron'));
     const detail = el('div', { class: 'wt-mission__detail', id: 'wt-mission-detail' });
-    const noeud = el('section', { class: 'wt-mission', 'aria-label': 'À faire' }, ligne, detail, icone('chevron', 'wt-mission__chevron'));
+    const noeud = el('section', { class: 'wt-mission', 'aria-label': 'À faire' }, ligne, detail, chevron);
     const ouvert = () => noeud.classList.contains('wt-mission--ouvert');
     // Zone polie à part : ne coupe pas les annonces du jeu (#annonce)
     const annonce = el('p', { class: 'sr-only', 'aria-live': 'polite' });
