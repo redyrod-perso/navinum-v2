@@ -1712,7 +1712,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`?sansvie` pour comparer) : ordinateur 60 i/s (1,5 → 2,5 ms de processeur par image), téléphone émulé 30 i/s, le
   plafond (6,1 → 8,2 ms). Tests : `tests/vie.test.js` (nombre selon le cran, arrêt en mouvements réduits, trajets
   libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
-- **Jouabilité, zoom (#517)** : recul de 2 à 30 m, la caméra montant vers une vue d'ensemble au-delà de 8 m ; recul
+- **Jouabilité, zoom (#517)** : recul de 2 à 30 m, la caméra montant vers une vue d'ensemble (depuis #810, près du recul maximal seulement) ; recul
   lissé à l'affichage (aucun lissage en mouvements réduits) ; pincement au pavé tactile (`wheel` + `ctrlKey`), molette
   plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px, à la souris seulement depuis #765) et touches + et −.
   Aides à jour. Tests : `tests/commandes.test.js`, `tests/camera.test.js`. Manifeste 0.27.0. **Socle : rien.**
@@ -1731,6 +1731,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réduits) et gain lu dans une zone polie à part, rappel des touches replié dans un bouton « Touches » (déplié au
   premier lancement, `options.touchesVues` en mémoire). Tests : `progressionDuVoyage()`, `gainsDuScore()`. Manifeste
   0.30.0. **Socle : rien.**
+- **Caméra en rue étroite, lever les yeux, dézoom (#810)** : `src/logique/cadre.js`. Entre deux hauts murs, la caméra reste basse au lieu de monter
+  au-dessus du joueur ; glisser vers le haut lève les yeux jusqu'au sommet d'un monument, repartir les baisse ; dézoomer garde l'angle choisi, la vue
+  de dessus ne vient que près du recul maximal. Mesures avant / après : README du jeu. Tests : `tests/cadre.test.js`. Manifeste 0.142.0. **Socle : rien.**
 - **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
   tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
   qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**

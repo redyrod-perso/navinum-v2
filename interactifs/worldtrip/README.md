@@ -992,9 +992,8 @@ inchangés). Manifeste **0.25.3**.
 
 ## Jouabilité : zoom facile à la souris, au pavé tactile et au toucher (#517)
 
-- **Amplitude** : recul de 2 à **30 m** (avant : 9 m). Au-delà de 8 m (`DISTANCE_MONTEE`), la caméra **monte** à
-  mesure qu'on recule, jusqu'à un tangage de 0,9 rad (`TANGAGE_ENSEMBLE`, environ 50° sous l'horizontale) au recul
-  maximal : vue d'ensemble pour se repérer (`tangageVue()`, `src/logique/camera.js`). Un joueur qui regarde déjà de
+- **Amplitude** : recul de 2 à **30 m** (avant : 9 m). Depuis #810, l'angle du joueur est gardé jusqu'à 55 % du
+  recul maximal (`PART_DESSUS`) ; la caméra **monte** ensuite vers la vue de dessus (0,9 rad, `TANGAGE_ENSEMBLE`, si ce maximum est de 30 m) (`tangageVue()`, `src/logique/camera.js`). Un joueur qui regarde déjà de
   plus haut n'est pas rabaissé. Le recul reste raccourci par les obstacles (`reculLibre()`).
 - **Lissage** : le recul voulu par le joueur (`distance` de la caméra) est rejoint en douceur à l'affichage
   (`lisserZoom()`, ~0,3 s, sans dépasser), si bien que les crans d'une molette ou les à-coups d'un pincement donnent
@@ -1030,8 +1029,8 @@ inchangés). Manifeste **0.25.3**.
   de mur entre la caméra et le personnage), mais il ne revient qu'après **0,5 s** sans nouveau raccourcissement
   (`DELAI_RETOUR`), puis en douceur (aussitôt en mouvements réduits) : le long d'une façade irrégulière ou à un coin, le
   recul reste stable. Sans mur, il suit le zoom du joueur sans délai.
-- **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse moins de 1,6 m de recul
-  (`RECUL_COURT`), la caméra monte par pas (jusqu'à `TANGAGE_MAX`) au premier tangage qui dégage la vue, en ~0,4 s ;
+- **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse trop peu de recul
+  (`reculSuffisant()`), la caméra monte par pas (jusqu'à `TANGAGE_MONTEE`) au premier tangage qui dégage la vue, en ~0,4 s ;
   le recul est toujours recalculé pour le tangage affiché.
 - **Montée dans une pente** (`monteePente()`, #665) : en descendant un escalier, le sol remonte derrière le personnage ; la
   caméra monte de ce qu'il faut pour rester à 1 m au-dessus de lui (`GARDE_SOL`), même rapprochée par un mur (#678), avec le même lissage.
@@ -4296,3 +4295,31 @@ Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js
   `place-de-la-comedie` garde son nom, le jeu de données ne change pas, le repère, Lou et la flèche suivent.
 - **Tests** : `tests/bordeaux.test.js` (la façade entière dans l'écran), `tests/photo.test.js` (le monument dans le cadre), `PhotoDeFinDeNiveauTest` (chaque
   fin de niveau a son fond). Trajets témoins de Bordeaux réécrits.
+
+## Caméra : rues étroites, lever les yeux, dézoomer (#810)
+
+Retour du porteur (30/12, téléphone, Grosse Cloche de Bordeaux). Vaut pour toutes les villes, rien à régler. Code : `src/logique/cadre.js` (où est la
+caméra et ce qu'elle regarde, d'une image à l'autre ; `src/scene/monde.js` ne fait que l'appeler) et `src/logique/camera.js`.
+
+- **Rue étroite** (moins de 7 m entre deux murs de plus de 4,5 m, `rueEtroite()` ; mélange jusqu'à 10 m) : la caméra reste basse (20°, 34° au plus
+  collée à un mur) et les murs la rapprochent. Avant, elle montait à 48° au-dessus du joueur, puis redescendait à chaque porte ou rue de côté. Le
+  recul revient aussi plus tard (1,2 s). La largeur ne dépend pas du regard : tourner sur soi-même ne change pas de réglage.
+- **Lever les yeux** : glisser vers le haut (doigt ou souris) continue sous l'horizontale (`TANGAGE_YEUX`). La caméra reste où elle est, le regard monte
+  jusqu'au sommet d'une tour dont on est au pied. Aucun mur ne la fait alors monter ; une pente, si, sans baisser le regard.
+- **Repartir** baisse les yeux en douceur vers la vue normale, après 0,6 s de marche sans toucher à la caméra (`creerYeux()`) ; d'un coup en mouvements
+  réduits. Un réglage bas choisi sans lever les yeux n'est pas touché.
+- **Dézoomer garde l'angle choisi**, yeux levés compris. La vue de dessus vient si le joueur glisse vers le bas, ou près du recul maximal (à partir de
+  55 %). Et 6 m de recul libre suffisent toujours : un mur plus loin n'impose plus une vue plongeante.
+- **Contre un mur**, ce qui est à moins de 40 cm de la caméra n'est pas dessiné : la pierre dépasse parfois de l'obstacle (voûte de la Grosse Cloche).
+- **Trajets témoins** (`tests/aide-camera.js`, 32 s de marche, demi-tour et tour sur soi-même, recul de 6 m), chemin de l'angle de la caméra :
+
+| Trajet | Avant | Après | Angle le plus haut |
+|---|---|---|---|
+| Bordeaux, rue Saint-James | 4,3 °/s | 0,9 °/s | 48° → 28° |
+| Marseille, rue du Panier | 10,7 °/s | 1,5 °/s | 48° → 30° |
+| Nantes, passage vers Sainte-Croix | 3,7 °/s | 1,8 °/s | 48° → 36° |
+| La Rochelle, rue de la Grosse Horloge | 2,2 °/s | 2,0 °/s | 48° → 46° (elle débouche sur le port) |
+| Tour de la Grosse Cloche | 9,0 °/s | 7,2 °/s | 48° (dos aux façades, #518) |
+| Tour de Saint-Michel | 2,2 °/s | 1,0 °/s | 48° → 29° |
+
+- **Tests** : `tests/cadre.test.js`, `tests/camera.test.js`. Manifeste **0.142.0**. Jeu de données, ressources, socle et librairie : rien.

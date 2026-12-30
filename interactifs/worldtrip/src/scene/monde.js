@@ -28,9 +28,9 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { placeLibre } from '../logique/position.js';
 import { PAS_MAX, RAYON, VITESSE_COURSE, degager, obstaclesAuSol, sansObjetsRamasses } from '../logique/deplacement.js';
 import {
-    DISTANCE_MAX, PLAN_PROCHE, RECUL_JOUEUR, TANGAGE_MAX, cameraDepart, directionRecul, lisserMontee, lisserZoom, monteePente, monteeVoulue, obstaclesPourCamera, placerCamera, planProche, reculDepart, regardTotal, reculLibre, suivreRecul, tangageVue,
-    visee,
+    DISTANCE_MAX, PLAN_PROCHE, RECUL_JOUEUR, TANGAGE_MIN, cameraDepart, leverDesYeux, lisserZoom, obstaclesPourCamera, partDessus, tangageVue,
 } from '../logique/camera.js';
+import { creerCadre, creerYeux } from '../logique/cadre.js';
 import {
     brumeDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
@@ -1075,9 +1075,9 @@ export async function creerMonde(canvas, {
         lou.etat = nouveauCompagnon(etat, { obstacles, limites: plan.limites, visible: () => false, voisins });
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
-    /** Recul affiché (src/logique/camera.js suivreRecul, #518) et montée de la caméra quand un mur le raccourcit trop. */
-    let recul = reculDepart(RECUL_JOUEUR);
-    let montee = 0;
+    /** Où est la caméra et ce qu'elle regarde, d'une image à l'autre (murs, rues étroites, yeux levés : src/logique/cadre.js). */
+    const cadre = creerCadre(RECUL_JOUEUR);
+    const yeux = creerYeux();
     /** Recul voulu par le joueur, lissé (#517) : la molette et le pincement par à-coups donnent un zoom fluide. */
     let zoom = RECUL_JOUEUR;
     let commandes = null;
@@ -1116,7 +1116,7 @@ export async function creerMonde(canvas, {
     const suivreDrone = (commande, dt, court = false) => {
         const { lacet, tangage, distance: recul } = reglagesCamera.etat();
         const passager = aBordIci();
-        if (passager) reglageABord ??= { tangage, distance: Math.min(recul, reculMax) };
+        if (passager) reglageABord ??= { tangage: Math.max(TANGAGE_MIN, tangage), distance: Math.min(recul, reculMax) };
         else if (partDrone === 0) reglageABord = null;
         const pas = drone.pas({
             reste: elan.reste, court, aBord: passager, commande, lacet, angle: etat.angle, dt, reduit: mouvementsReduits,
@@ -1142,30 +1142,25 @@ export async function creerMonde(canvas, {
         suivi = { x: etat.x, y: etat.y, z: etat.z };
         const joueur = reglagesCamera.etat();
         zoom = lisserZoom(zoom, Math.min(joueur.distance, reculMax), precedente ?? 0, { reduit: mouvementsReduits });
-        // Plus on recule, plus la caméra monte (vue d'ensemble plongeante au recul maximal du cran)
-        const vue = { ...joueur, lacet: joueur.lacet + (arrivee?.vue.ecart ?? 0), tangage: tangageVue(joueur.tangage, zoom, reculMax) };
+        // Dézoomer garde l'angle du joueur ; près du recul maximal du cran, la caméra monte vers la vue de dessus
+        // Yeux levés (#810) : la caméra ne descend pas sous TANGAGE_MIN, c'est le regard qui monte
+        const auSol = { ...joueur, tangage: Math.max(TANGAGE_MIN, joueur.tangage) };
+        const vue = { ...auSol, lacet: joueur.lacet + (arrivee?.vue.ecart ?? 0), tangage: tangageVue(auSol.tangage, zoom, reculMax) };
+        const lever = leverDesYeux(joueur.tangage) * (1 - partDessus(zoom, reculMax)) * (1 - (arrivee ? arrivee.vue.part : reglageABord ? 0 : partDrone));
         const plane = arrivee ? versLeDrone(vue, zoom, arrivee.cercle, arrivee.vue.part)
-            : vueDeDrone(vue, zoom, partDrone, Math.min(RECUL_DRONE, reculMax), reglageABord && { avant: reglageABord, joueur, max: reculMax });
+            : vueDeDrone(vue, zoom, partDrone, Math.min(RECUL_DRONE, reculMax), reglageABord && { avant: reglageABord, joueur: auSol, max: reculMax });
         vue.tangage = plane.tangage;
         // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
         const mobiles = aBordIci() ? [toitDuBateau(bateauIci(), gabarit.toit)] : [];
-        // Contre un mur, la caméra monte plutôt que de se coller au dos du personnage (#518) ; le recul est toujours
-        // recalculé pour le tangage affiché, et raccourci en douceur (camera.js VITESSE_APPROCHE)
         const dt = precedente ?? 0;
         const glisse = raccord.pas(dt);
         const vise = { x: etat.x + glisse.x, y: etat.y + glisse.y, z: etat.z + glisse.z };
-        const depuis = visee(vise);
-        // Elle monte aussi quand le sol remonte derrière lui (descente d'un escalier, #665)
-        const pente = aBordIci() ? 0 : monteePente(depuis, vue, plane.distance, sol);
-        const monter = Math.max(pente, monteeVoulue(depuis, vue, plane.distance, obstaclesCamera, mobiles));
-        montee = lisserMontee(montee, monter, dt, { reduit: mouvementsReduits });
-        const cam = { ...vue, tangage: Math.min(TANGAGE_MAX, vue.tangage + montee) };
-        const voulu = reculLibre(depuis, directionRecul(cam), plane.distance, obstaclesCamera, mobiles);
-        recul = suivreRecul(recul, voulu, plane.distance, dt, { reduit: mouvementsReduits });
-        camera.minZ = planProche(recul.recul, voulu);
+        const { position, cible, proche, recul } = cadre.pas({
+            vise, vue, plane, lever, sol: aBordIci() ? null : sol, obstacles: obstaclesCamera, mobiles, dt, reduit: mouvementsReduits,
+        });
+        camera.minZ = proche;
         // Vue de dessus (#525) : la brume et la distance d'affichage reculent avec la caméra au-delà du recul net
-        poserBrume(decalageBrume(recul.recul, cranCourant, plan.vue ?? 1, ambiance.brume));
-        const { position, cible } = placerCamera(vise, cam, recul.recul, regardTotal(plane.regard, montee, { tangage: cam.tangage, recul: recul.recul }));
+        poserBrume(decalageBrume(recul, cranCourant, plan.vue ?? 1, ambiance.brume));
         camera.position.set(position.x, position.y, position.z);
         camera.setTarget(new Vector3(cible.x, cible.y, cible.z));
     }
@@ -1271,6 +1266,9 @@ export async function creerMonde(canvas, {
             if (evenements.length) onCompagnon?.(evenements);
         }
         avancerTour(dt);
+        const { tangage } = reglagesCamera.etat();
+        const baisse = yeux.pas({ tangage, enMarche: !aBordIci() && etat.allure !== 'repos', tenu: reglagesCamera.tenue?.(), dt, reduit: mouvementsReduits });
+        if (baisse !== tangage) reglagesCamera.incliner(baisse);
         placer();
         const prise = photo.image(dt); // séquence du photographe (#655) : sa caméra prend la place de celle du joueur
         if (prise) viser(prise);
@@ -1457,7 +1455,7 @@ export async function creerMonde(canvas, {
             const fin = performance.now() + CHAUFFE_MAX;
             for (let duree = Infinity; duree > IMAGE_CALME && performance.now() < fin && !document.hidden;) {
                 const debut = performance.now();
-                recul = reculDepart(RECUL_JOUEUR);
+                cadre.recommencer(RECUL_JOUEUR);
                 placer();
                 vieVille?.image(debut / 1000, camera.position, porteeProche());
                 eau.image(debut / 1000);
@@ -1465,10 +1463,10 @@ export async function creerMonde(canvas, {
                 await souffler();
                 duree = performance.now() - debut;
             }
-            montee = 0;
+            cadre.recommencer(RECUL_JOUEUR);
         },
         /**
-         * Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat(), orienter(lacet) }.
+         * Lance la boucle de rendu : `commandes` = { direction(), course() }, `cameraJoueur` = { etat(), orienter(lacet), incliner(tangage), tenue() }.
          * `tour` (#670) : { libre() } pour commencer par le tour de drone, une fois `libre()` (aucun écran devant) ; null : sans.
          */
         demarrer(sourceCommandes, cameraJoueur, { tour = null } = {}) {
@@ -1479,7 +1477,7 @@ export async function creerMonde(canvas, {
                 const cercle = cercleDuTour({ ...etat, y: sol(etat.x, etat.z) }, obstaclesCamera, { recul: Math.min(RECUL_DRONE, reculMax), sol });
                 arrivee = { tour: creerTour(), libre: tour.libre, cercle, geste: false, vue: { ecart: 0, part: 1 } };
             }
-            recul = reculDepart(arrivee?.cercle.distance ?? zoom);
+            cadre.recommencer(arrivee?.cercle.distance ?? zoom);
             jouer('repos');
             placer();
             engine.resize();
