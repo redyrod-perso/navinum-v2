@@ -309,3 +309,9 @@ export const parleDeLObjectif = (situation) => /^(objectif|guide|partage)[A-Z]|^
 
 /** Ce dont parle une bulle d'objectif : la clé de l'objectif et le monument montré (la clé seule ne change pas de l'un à l'autre). */
 export const sujetDeLObjectif = (objectif) => (objectif ? `${objectif.cle}|${objectif.cible?.monument ?? ''}` : null);
+
+/**
+ * Le compagnon menait au monument de l'objectif, et la flèche en montre un autre (#792). `guide` : le point où il mène, `sur` : la clé de
+ * l'objectif à son départ. Une clé qui change est un autre objectif (monument découvert, mission) : là, le guide s'arrête (annoncerObjectif()).
+ */
+export const autreMonument = (guide, sur, objectif) => Boolean(guide?.monument) && sur === objectif.cle && objectif.cible?.monument !== guide.monument;

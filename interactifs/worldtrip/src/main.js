@@ -108,7 +108,7 @@ import {
 } from './logique/quartiers.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import {
-    choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuPartage,
+    autreMonument, choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuPartage,
     apportDeLaNouvelle, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
 } from './logique/objectif.js';
 import { avisDuMonument, suiviAvis } from './logique/avis.js';
@@ -1548,6 +1548,7 @@ function majObjectif(q) {
             jeu.ecran.bulle?.cacher();
             jeu.compagnon.sujet = null;
         }
+        if (autreMonument(jeu.compagnon.guide, jeu.compagnon.guideSur, o)) redirigerLeGuide(o.cible);
     }
     const { cible } = jeu.objectif;
     // En véhicule, on ne marche pas : la cible à vol d'oiseau, et le chemin est refait à la descente
@@ -2083,6 +2084,16 @@ async function indiceParLeCompagnon() {
 
 /** Coût d'un indice : à plusieurs, chacun le paie (règle `indicesEquipe` de la mission). */
 const coutIndice = () => (enGroupe() ? '−5 XP chacun' : '−5 XP');
+
+/** La flèche montre un autre monument (#792) : Lou, qui menait à l'ancien, y va aussi, sans un mot ; `cible` null : ils sont tous dans un quartier fermé. */
+function redirigerLeGuide(cible) {
+    if (cible && jeu.monde.compagnon?.rediriger(cible)) {
+        jeu.compagnon.guide = cible;
+        return;
+    }
+    arreterLeGuide();
+    if (cible) annoncerCompagnon('pasDeChemin');
+}
 
 /** Lou ne montre plus le chemin : elle revient près du joueur. */
 function arreterLeGuide() {
