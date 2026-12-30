@@ -102,7 +102,9 @@ final class Parties
         $joueurs = [];
         foreach ($this->connexion->fetchFirstColumn('SELECT donnees FROM partie WHERE maj_le >= ?', [$depuis]) as $donnees) {
             $session = json_decode((string) $donnees, true);
-            if (!\is_array($session) || 'playing' !== ($session['status'] ?? null)) {
+            // Partie d'un seul joueur gardée pour son retour (#809) : le suivi a constaté qu'il n'y est plus
+            $attendue = \is_array($session) && Retour::gardeeSeul($session) && isset($session['personneDepuis']);
+            if (!\is_array($session) || $attendue || 'playing' !== ($session['status'] ?? null)) {
                 continue;
             }
             foreach (\is_array($session['players'] ?? null) ? $session['players'] : [] as $joueur) {

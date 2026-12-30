@@ -262,7 +262,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
   échappés : `tailleJson()`) et gardée sous 24 000 octets (#700 ; le reste est à la librairie, dont les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
-- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
+- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s ; `retour.seul` : 47 h depuis #809, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
   début (annoncé à l'entrée). Partir vers la destination suivante abandonne la mission en cours (dit dans le panneau de
   la sortie).
@@ -4231,3 +4231,17 @@ Vaut pour toutes les villes, sans réglage.
 - **Recette, dans toute ville** : Lou guide, partir par le travers ou à l'opposé pendant quelques secondes, s'arrêter. Le côté dit et le regard de Lou suivent la flèche.
 - **Tests** : `tests/lou-fleche.test.js` et les trajets témoins (56 changés sur 246, tous après un moment où Lou est à côté). Manifeste **0.139.0**. Jeu de données,
   ressources, socle et librairie : rien.
+
+## Retours de Bordeaux (#809)
+
+Retours du porteur (30/12, seul, téléphone). Vaut pour toutes les villes.
+
+### Une mission survit à une longue pause
+
+- **Avant** : 15 minutes sans rien faire (téléphone en veille, page fermée), et la mission était à refaire depuis le début, questions comprises.
+- **Maintenant** : seul, la mission attend **47 heures** (`x-navinum.retour.seul`, option du socle) et reprend à son étape, avec les objets, les
+  essais et les indices. C'est la même partie sur le serveur : le jeu ne déclare aucune étape réussie.
+- **Page tuée par le téléphone, puis rouverte** (`reprendrePartie()`, `src/partie.js`) : mission en cours dans la mémoire du joueur et partie lancée
+  seul → on y revient sans question. À plusieurs, rien ne change.
+- **Au-delà de 47 heures**, ou sur un autre appareil : comme avant, « Mission arrêtée », à reprendre auprès du même personnage.
+- **Tests** : `tests/partie-seule.test.js`, `tests/Functional/PartieSeulTest.php`, librairie (#809).

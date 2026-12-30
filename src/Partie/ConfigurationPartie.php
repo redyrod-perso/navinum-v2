@@ -124,6 +124,12 @@ final class ConfigurationPartie
         return Retour::delaiDeclare($this->schema($source));
     }
 
+    /** Délai de retour d'une partie lancée par un seul joueur (#809, `x-navinum.retour.seul`, secondes), ou null. */
+    public function delaiRetourSeul(?array $source): ?int
+    {
+        return Retour::delaiSeulDeclare($this->schema($source));
+    }
+
     /**
      * Places déclarées par l'interactif de cette source (#426, `x-navinum.joueurs` à la racine de son `configSchema`).
      *

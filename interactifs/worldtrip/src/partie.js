@@ -2,7 +2,7 @@
  * Partie solo d'une mission (#392), par la librairie @navinum/api (`api.multijoueur.partie`) : le serveur juge chaque
  * réponse, compte les indices et tient le score ; le jeu n'en connaît que les verdicts. Un groupe privé par mission,
  * créé à « Accepter » et quitté à la fin (ou au départ de la destination). Une page rechargée revient dans la partie
- * (`reprendre()`, délai `x-navinum.retour` du manifeste).
+ * (`reprendre()`, délais `x-navinum.retour` du manifeste : des heures pour une mission faite seul, #809).
  */
 import { api, erreurs } from './etat.js';
 import { cleEpreuve } from './logique/missions.js';
@@ -22,9 +22,13 @@ export function preparerPartie(interactif) {
     return partie;
 }
 
-/** Partie retrouvée après un rechargement (état), ou null. Une erreur réseau est levée. */
-export async function reprendrePartie() {
-    const etat = partie ? await partie.reprendre() : null;
+/**
+ * Partie retrouvée après un rechargement (état), ou null. Une erreur réseau est levée. `seul` : une mission était en cours ; sa partie
+ * attend des heures (`x-navinum.retour.seul`, #809), on y revient sans rien demander.
+ */
+export async function reprendrePartie({ seul = false } = {}) {
+    let etat = partie ? await partie.reprendre() : null;
+    if (!etat && seul && partie?.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
     if (etat) repereReprise(api, { etape: etat.etape });
     return etat;
 }

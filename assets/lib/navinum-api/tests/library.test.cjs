@@ -3891,6 +3891,45 @@ test('multijoueur (#540) : au-delà du délai d’inactivité, pas de reprise si
     await partie.quitter();
 });
 
+test('multijoueur (#809) : partie lancée seul, gardée des heures ; repriseEnAttente().seul, puis retour où il en était', async () => {
+    const fenetre = fenetreSimulee();
+    global.window = fenetre;
+    try {
+        const { etat, routes, id } = serveurRetour();
+        routes[`POST /api/session/${id}/start`] = () => {
+            Object.assign(etat.session, { status: 'playing', debut: Date.now(), retour: { delai: 100_000, seul: true } });
+            return { status: 200, body: { session: etat.session } };
+        };
+        const stockage = memoryStorage();
+        const garde = () => JSON.parse(stockage.getItem('navinum.partie'));
+        const partie = connecter(makeApi(routes, { storage: stockage }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+        await partie.creer('Léa');
+        assert.deepEqual([garde().delai, 'seul' in garde()], [90, false], 'dans la salle d’attente : le délai habituel');
+        await partie.demarrer('m-1');
+        assert.deepEqual([garde().delai, garde().seul], [100_000, true], 'noté dès le lancement : la page peut être tuée sans prévenir');
+
+        // Huit heures plus tard, page tuée par le téléphone puis rouverte
+        const plusTard = { ...garde(), vu: Date.now() - 8 * 3600_000 };
+        stockage.setItem('navinum.partie', JSON.stringify(plusTard));
+        global.window = fenetreSimulee();
+        const revenue = connecter(makeApi(routes, { storage: stockage }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+        assert.equal(await revenue.reprendre(), null, 'jamais en silence : au jeu d’en décider');
+        assert.equal(revenue.repriseEnAttente().seul, true);
+        assert.equal((await revenue.reprendre({ forcer: true })).etape, 'en_cours');
+        assert.equal(garde().seul, true, 'toujours gardée au retour');
+        await revenue.quitter();
+
+        // Partie à plusieurs : rien de tel
+        etat.session.retour = { delai: 90 };
+        partieGardee(stockage, 'R7T4UV', 60_000);
+        const groupe = connecter(makeApi(routes, { storage: stockage }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+        assert.equal(await groupe.reprendre(), null);
+        assert.equal(groupe.repriseEnAttente().seul, false);
+    } finally {
+        delete global.window;
+    }
+});
+
 test('multijoueur (#540) : « Nouvelle partie » quitte proprement l’ancienne et mène au choix ; reprise refusée → choix et message', async () => {
     const { etat, routes, code, id } = serveurRetour();
     const stockage = memoryStorage();

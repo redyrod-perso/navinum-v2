@@ -249,7 +249,8 @@
       },
       "retour": {
         "delai": 900,
-        "inactivite": 900
+        "inactivite": 900,
+        "seul": 169200
       },
       "partie": {
         "enchainement": true

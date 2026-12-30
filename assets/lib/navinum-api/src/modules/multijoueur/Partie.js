@@ -346,6 +346,10 @@ const ETAT_INITIAL = Object.freeze({
  * ({@link Partie#repriseEnAttente}, {@link Partie#abandonnerReprise}). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie »
  * du portail), le jeu quitte la partie gardée au lieu de la reprendre.
    *
+ * Partie lancée par un seul joueur (#809) : avec `x-navinum.retour.seul` (secondes, 47 h au plus), le serveur la garde tout ce
+ * temps ; {@link Partie#repriseEnAttente} le dit (`seul: true`), et un jeu à un joueur y revient sans rien demander, à l'élément
+ * où il en était : `partie.reprendre({ forcer: true })`.
+ *
  * Partie fermée sans le joueur (#609) : quand plus personne n'est là depuis le délai de retour, le serveur ferme la partie.
  * Un joueur qui sort de veille l'apprend à la relecture de l'état (ou à son action suivante) : il passe à l'étape `hors` avec
  * `fermee: true`, et les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence ». Un jeu qui dessine ses
@@ -436,6 +440,10 @@ export class Partie {
         this.retourPropose = false;
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
+        /** Partie lancée par un seul joueur et gardée plus longtemps (#809), dit par le serveur. @private */
+        this.gardeeSeul = false;
+        /** Écrit la partie sur l'appareil ({@link Partie#garderPourRevenir}) ; null hors partie. @private */
+        this.noterReprise = null;
         this.ecouteursPart = [];
         this.ecouteursAttente = [];
         /** Écouteurs des nouvelles épreuves (#467, {@link Partie#onEpreuve}). @private */
@@ -726,7 +734,13 @@ export class Partie {
     /**
      * Partie gardée sur l'appareil que {@link Partie#reprendre} n'a pas reprise en silence (délai d'inactivité passé,
      * #540) : les écrans communs proposent « Reprendre » ou « Nouvelle partie ». Sans appel au serveur.
-     * @returns {{code: string, nom: string, depuis: number}|null} Code de la partie, libellé du joueur, inactivité (ms)
+     * `seul` (#809) : partie lancée par ce seul joueur et gardée plus longtemps (`x-navinum.retour.seul`).
+     * @returns {{code: string, nom: string, depuis: number, seul: boolean}|null} Code de la partie, libellé du joueur, inactivité (ms)
+     *
+     * @example
+     * // Jeu à un joueur, sans écrans d'entrée : revenir à l'élément où il en était, même des heures après
+     * let etat = await partie.reprendre();
+     * if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
      */
     repriseEnAttente() {
         if (!this.repriseProposee || this.courant.etape !== 'hors') return null;
@@ -749,7 +763,7 @@ export class Partie {
     /** Partie gardée, telle que la voient les écrans : code, libellé, inactivité (ms) ; ou null. @private */
     resumeReprise() {
         const r = this.repriseLisible();
-        return r ? { code: r.code, nom: r.nom, depuis: Math.max(0, Partie.inactiveDepuis(r, Date.now())) } : null;
+        return r ? { code: r.code, nom: r.nom, depuis: Math.max(0, Partie.inactiveDepuis(r, Date.now())), seul: r.seul === true } : null;
     }
 
     /** Entrée refusée sur cette page (#790). @private */
@@ -1209,9 +1223,7 @@ export class Partie {
         // Signaux (#255) : rythme permis par le serveur pour ce groupe
         const intervalle = data.session.signaux && data.session.signaux.intervalle;
         this.intervalleSignaux = Number.isInteger(intervalle) && intervalle > 0 ? intervalle : INTERVALLE_SIGNAUX_DEFAUT;
-        // Retour (#276) : délai donné par le serveur pour ce groupe
-        const delai = data.session.retour && data.session.retour.delai;
-        this.delaiRetour = Number.isInteger(delai) && delai >= 0 ? delai : null;
+        this.lireRetour(data.session);
         // Messages vocaux (#265) : permis ou non, durée maximale (le serveur les recontrôle à chaque envoi)
         const vocal = data.session.vocal;
         this.reglagesVocalConnus = {
@@ -1233,6 +1245,22 @@ export class Partie {
     }
 
     /**
+     * Délai de retour donné par le serveur (#276) : celui du groupe, puis, au lancement par un seul joueur, celui de sa partie
+     * (#809). Changé en cours de route : noté tout de suite sur l'appareil, une page tuée sans prévenir ne le ferait plus.
+     * @private
+     */
+    lireRetour(session) {
+        const retour = session && session.retour;
+        if (!retour || typeof retour !== 'object') return;
+        const delai = Number.isInteger(retour.delai) && retour.delai >= 0 ? retour.delai : null;
+        const seul = retour.seul === true;
+        if (delai === this.delaiRetour && seul === this.gardeeSeul) return;
+        this.delaiRetour = delai;
+        this.gardeeSeul = seul;
+        if (this.noterReprise) this.noterReprise();
+    }
+
+    /**
      * Retour (#276) : garde la partie sur l'appareil (groupe, libellé, interactif ; jamais en mode borne), note l'heure
      * du départ quand la page se ferme, et revient seul quand le navigateur restaure la page (retour arrière).
      * @returns {function(): void} Arrêt (sortie du groupe)
@@ -1247,10 +1275,11 @@ export class Partie {
             const maintenant = Date.now();
             this.reprise.ecrire({
                 code: this.courant.code, nom: this.courant.moi, interactif: this.interactifPartie || null,
-                visiteur: this.visiteurId(), delai: this.delaiRetour, vu: maintenant, ...(parti ? { parti: maintenant } : {}),
+                visiteur: this.visiteurId(), delai: this.delaiRetour, ...(this.gardeeSeul ? { seul: true } : {}), vu: maintenant, ...(parti ? { parti: maintenant } : {}),
             });
         };
         noter(false);
+        this.noterReprise = () => noter(false);
         // Dernière activité (#532) : notée régulièrement tant que la page vit (minuteries gelées page cachée ou tuée)
         const delai = Number.isFinite(this.delaiRetour) ? this.delaiRetour : DELAI_RETOUR_DEFAUT;
         const minuterie = setInterval(() => noter(false), Math.max(5000, Math.min(ACTIVITE_REPRISE, delai * 500)));
@@ -2214,6 +2243,7 @@ export class Partie {
         // Partie fermée par le serveur (#637) : il refuserait le dernier lot
         if (suite.fermee) this.api.tempsReel.journal.abandonner();
         else if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
+        Object.assign(this, { noterReprise: null, delaiRetour: null, gardeeSeul: false });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
@@ -2490,6 +2520,7 @@ export class Partie {
         const c = this.courant;
         if (c.etape === 'hors' || this.estPerime(session)) return;
         this.revision = Partie.revisionDe(session) ?? this.revision;
+        this.lireRetour(session);
         if (c.etape === 'lobby' && Partie.estExclu(session, c.moi)) {
             this.reprise.effacer();
             this.sortir({ exclu: true });

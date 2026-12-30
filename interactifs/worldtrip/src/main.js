@@ -529,7 +529,7 @@ async function entrerDansLeVoyage(config) {
         preparerPartie(etatLocal.interactif);
         if (groupePossible) brancherGroupe(branchements, etatLocal.interactif);
         try {
-            etat = await reprendrePartie();
+            etat = await reprendrePartie({ seul: Boolean(jeu.missions.enCours) });
         } catch (e) {
             console.warn(`[${etatLocal.nom}] partie non retrouvée :`, e);
         }

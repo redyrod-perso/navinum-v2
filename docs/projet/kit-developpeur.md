@@ -216,7 +216,9 @@ du choix. « Reprendre » y revient (`partie.reprendre({ forcer: true })`) ; « 
 (`partie.abandonnerReprise()`) et montre le choix. Rien à écrire dans le jeu : le schéma ci-dessus suffit (afficher
 l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'entrée (mission solo, par exemple) règle
 `"retour": { "delai": 900, "inactivite": 900 }` pour rester silencieux pendant tout le délai ; `inactivite: 0` : jamais
-en silence. Le bouton « Nouvelle partie » de la présentation du jeu sur le portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
+en silence. **Jeu à un joueur** (#809, 0.119.0) : ajouter `"seul": 169200` (secondes, 47 h au plus). La partie lancée par un seul joueur
+survit à une longue veille du téléphone ; `partie.repriseEnAttente()?.seul` le dit, et le jeu y revient tout seul par
+`partie.reprendre({ forcer: true })`, à l'élément où il en était. Sans cela, une pause de 20 minutes fait tout recommencer. Le bouton « Nouvelle partie » de la présentation du jeu sur le portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
 
@@ -2108,6 +2110,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
   partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour). `"inactivite": 15` (#540, secondes) : au-delà,
   le retour n'est plus silencieux, l'entrée propose « Reprendre » / « Nouvelle partie » (15 par défaut, 0 : toujours).
+  `"seul": 169200` (#809, secondes, 47 h au plus) : délai d'une partie lancée par un seul joueur.
 - **Messages vocaux** (`api.voix`, #265) : à la racine du `configSchema`, `"x-navinum": { "vocal": false }` (aucun
   message) ou `{ "vocal": { "duree": 15 } }` (s ; 20 par défaut, 30 au plus).
 - **Bot du joueur seul** (`partie.bots()`, #332) : à la racine du `configSchema`, `"x-navinum": { "bot": { "mode":
