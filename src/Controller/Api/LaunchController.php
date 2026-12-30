@@ -27,7 +27,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * API de lancement des interactifs.
  *
- * - GET  /api/launch/{token}         contexte : interactif, parcours, exposition, config fusionnée, visiteur
+ * - GET  /api/launch/{token}         contexte : interactif, parcours, exposition, config fusionnée, visiteur ;
+ *                                    `?reglages=<clé>` : réglages de la partie en cours où le joueur revient (#821)
  * - POST /api/launch/{token}/visiteur rattache le visiteur (Authorization: Bearer <jeton visiteur>)
  * - POST /api/launch/{token}/events  événement {type, payload} → consigné dans LogVisite,
  *                                    puis gamification (XP, médailles) renvoyée dans `gamification`
@@ -57,15 +58,23 @@ final class LaunchController extends AbstractController
     ) {
     }
 
+    /** Paramètre `reglages`, une seule valeur simple ; toute autre forme est ignorée. */
+    private static function cleDesReglages(Request $request): ?string
+    {
+        $cle = $request->query->all()['reglages'] ?? null;
+
+        return \is_string($cle) ? $cle : null;
+    }
+
     #[Route('', name: 'context', methods: ['GET'])]
-    public function context(string $token): JsonResponse
+    public function context(string $token, Request $request): JsonResponse
     {
         $launchToken = $this->tokens->findOneByToken($token);
         if ($error = $this->tokenError($launchToken)) {
             return $error;
         }
 
-        return $this->json($this->launch->context($launchToken));
+        return $this->json($this->launch->context($launchToken, self::cleDesReglages($request)));
     }
 
     /**

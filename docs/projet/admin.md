@@ -86,7 +86,8 @@
   `OngletsConfiguration::restaurerSecrets`, `assets/admin/schema.js`, où que le secret soit déclaré, #589). Le serveur valide toujours le tout (schéma complété des réglages communs)
   et range ses erreurs par onglet (compteur sur l'onglet, focus sur le premier en erreur) ; seuls les écarts à la base
   sont enregistrés (une valeur restée au défaut d'un réglage commun ne l'est jamais). Un avertissement retient la page
-  quand des changements ne sont pas enregistrés. Secours : si le module ne se charge pas, le JSON complet s'affiche.
+  quand des changements ne sont pas enregistrés. Une **partie commencée garde ses réglages** jusqu'à sa fin ; la suivante prend les nouveaux
+  (#821, `interactifs.md`). Secours : si le module ne se charge pas, le JSON complet s'affiche.
 - **Champs inconnus (#567)** : une configuration (interactif, étape, fichier importé) qui contient un champ que le
   schéma ne déclare pas est refusée, avec le même contrôle que `app:jeu` (`ConfigSchema::champsInconnus()`, #483).
   Chaque champ est nommé là où il se corrige : l'onglet qui le contient (« couleur » (Questions › Question 2) : réglage

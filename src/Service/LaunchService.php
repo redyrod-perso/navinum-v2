@@ -13,6 +13,7 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
+use App\Partie\ConfigurationPartie;
 use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Security\VisiteurUser;
@@ -44,6 +45,7 @@ final class LaunchService
         private readonly PosteCourant $posteCourant,
         private readonly UrlGeneratorInterface $urls,
         private readonly Fiches $fiches,
+        private readonly ConfigurationPartie $configurations,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -133,14 +135,25 @@ final class LaunchService
         return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($parametres);
     }
 
-    /** Contexte renvoyé par GET /api/launch/{token}. */
-    public function context(LaunchToken $token): array
+    /**
+     * Contexte renvoyé par GET /api/launch/{token}.
+     *
+     * @param string|null $reglages clé des réglages d'une partie où le joueur revient (#821) : tant qu'elle est en cours dans
+     *                              cette étape, la page reçoit les siens ; sinon ceux du moment, et `reglages` vaut null
+     */
+    public function context(LaunchToken $token, ?string $reglages = null): array
     {
         $interactif = $token->getInteractif();
         $parcours = $token->getParcoursInteractif()?->getParcours();
         $exposition = $token->getExposition();
         $visiteur = $token->getVisiteur();
-        $config = $this->medias->publique($interactif, $token->getConfig()); // sans secrets (#98), images absolues (#148)
+        $gardes = $this->configurations->enCours($reglages, $interactif->getId()->toRfc4122(), $token->getParcoursInteractif()?->getId()->toRfc4122());
+        $config = $token->getConfig();
+        if (null !== $gardes) {
+            // Le mode borne reste celui de cet appareil, pas celui de l'hôte de la partie
+            $config = array_intersect_key($config, [ModeBorne::CHAMP => true]) + ModeBorne::sans($gardes['config']);
+        }
+        $config = $this->medias->publique($interactif, $config, $gardes['schema'] ?? null); // sans secrets (#98), images absolues (#148)
 
         return [
             'interactif' => [
@@ -154,7 +167,9 @@ final class LaunchService
             // `mode` (#313) : en ligne ou sur place ; sur place, `config.modeBorne` est toujours vrai
             'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle(), 'mode' => $exposition->getMode()] : null,
             'config' => (object) $config,
-            'medias' => (object) $this->medias->adressesDesTextes($interactif, $config), // images des textes mis en forme (#578)
+            'medias' => (object) $this->medias->adressesDesTextes($interactif, $config, $gardes['schema'] ?? null), // images des textes mis en forme (#578)
+            // Clé des réglages de la partie en cours (#821) ; null : ceux du moment
+            'reglages' => null === $gardes ? null : $reglages,
             // Phrase et image des niveaux de difficulté pour cette étape (#706), pour `api.difficultes`
             'niveaux' => (object) (null === $token->getParcoursInteractif() ? [] : $this->fiches->niveaux($token->getParcoursInteractif())),
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,

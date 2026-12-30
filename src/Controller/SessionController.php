@@ -441,7 +441,7 @@ class SessionController extends AbstractController
             if ($session['difficulte']['figee']) {
                 return Refus::erreur('Le niveau de difficulté est déjà fixé pour cette partie.', 'DIFFICULTE_FIGEE', 409);
             }
-            $proposes = $this->configurations->difficultes($session['source'] ?? null)['proposes'] ?? [];
+            $proposes = $this->configurations->difficultesDe($session)['proposes'] ?? [];
             if (!\in_array($data['difficulte'], $proposes, true)) {
                 return Refus::erreur('Ce niveau de difficulté n\'est pas proposé ici.', 'DIFFICULTE_INVALIDE', 400);
             }

@@ -109,7 +109,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
-| `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
+| `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud, jamais pendant une partie (0.121.0) |
 | `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0840-572) |
 | `api.texte` | **Textes mis en forme** écrits par le musée (#578, 0.85.0) : gras, italique, listes, images de la médiathèque, mots variables | `afficher(element, texte, { variables })`, `rendre(texte, options)` ; jamais `innerHTML` ; voir [ci-dessous](#textes-mis-en-forme-apitexte-0850-578) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `joueurDeBorne()` (0.98.0), sinon `connecter({ pseudo, memoriser: false })` et `deconnecter()` en fin de partie ; `genre()` (0.103.0) : voir « Genre du joueur » ; `allerSeConnecter()` (0.104.0) : voir « Un jeu qui s'ouvre sans joueur » |
@@ -241,6 +241,15 @@ entree.afficher(element);
 
 La partie n'est quittée qu'une fois le joueur entré dans une autre ; page rechargée avant cela, `partie.reprendre()` y revient. `etat.enReserve` le dit.
 Exemple : WorldTrip (`src/groupe.js`, `afficherEntree()`).
+
+**Réglages changés pendant une partie** (#821, librairie 0.121.0) : une partie garde jusqu'à sa fin les réglages de son départ. Le serveur juge
+les réponses avec eux ; une page rechargée les reçoit de `api.configuration.charger()` ; ce que l'organisateur enregistre entre-temps n'arrive à
+`ctx.onConfigChange()` qu'à la fin de la partie. Pour le jeu :
+
+- appelez `api.configuration.charger()` à chaque ouverture de la page, sans garder la configuration dans `api.memoire` ;
+- écoutez `ctx.onConfigChange()` et prenez la configuration reçue pour la partie suivante : sinon la page garde l'ancienne jusqu'à son
+  rechargement, alors que le serveur juge la partie suivante avec la nouvelle ;
+- un jeu en solo sans `api.multijoueur.partie()` n'est pas une partie pour Navinum : à lui d'attendre la fin de la sienne.
 
 **Le même jeu dans plusieurs étapes** (#591, librairie 0.86.0) : une partie se joue avec la configuration de **son** étape,
 celle de l'hôte. Un joueur qui arrive d'une autre étape (code, lien, invitation, retour) est conduit par la

@@ -7,6 +7,17 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.121.0] - 2026-12-31
+
+### Changed
+- **Une partie garde ses réglages du début à la fin** (#821) : enregistrés dans l'admin pendant une partie, les nouveaux n'arrivent à
+  `ctx.onConfigChange()` qu'à sa fin. Dans la salle d'attente et hors partie, rien ne change.
+
+### Added
+- `api.configuration.charger()` et `api.launch()` rendent, sur une page rechargée en pleine partie, les réglages de cette partie (`ctx.reglages` :
+  leur clé, null sinon). Partie finie, quittée ou plus reprenable : ceux du moment sont relus et remis par `ctx.onConfigChange()`.
+- `api.launches.get(jeton, { reglages })` et `api.interactifs.configuration(id, { reglages })` : appels HTTP correspondants.
+
 ## [0.120.0] - 2026-12-30
 
 ### Added

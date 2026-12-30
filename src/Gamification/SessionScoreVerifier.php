@@ -28,7 +28,7 @@ use Symfony\Component\Uid\Uuid;
  *   par tout le groupe), `cooperation` (indice de coopération du joueur, #283), `joueurs`, `lotsTrouves` et
  *   `lotsSansErreur` (tirage par lots d'une épreuve partagée, #348 : lots tout trouvés par le groupe, et ceux-là sans
  *   aucune réponse fausse ; null sans lots), et les seuils
- *   `medailles.*` de la configuration du lancement (les règles de médailles peuvent ainsi être réglées par
+ *   `medailles.*` de la configuration de la partie, gardée à son départ (#821) (les règles de médailles peuvent ainsi être réglées par
  *   `configSchema`) ; `gagnant` (libellé, null à égalité, en coopératif ou avant la fin), seulement si le jeu l'envoie (#629) ;
  * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
  *   `total` (null) et `victoire` (false) déclarés par le navigateur sont ignorés, `verifie` false. Un jeu qui veut des
@@ -280,7 +280,9 @@ final class SessionScoreVerifier
         $debut = \is_int($epreuve['debut'] ?? null) ? $epreuve['debut'] : (\is_int($session['debut'] ?? null) ? $session['debut'] : null);
         $lots = Tirage::lotsTrouves($session);
         $seuils = [];
-        foreach (\is_array($token->getConfig()['medailles'] ?? null) ? $token->getConfig()['medailles'] : [] as $nom => $valeur) {
+        // Seuils des réglages gardés au départ de la partie (#821)
+        $medailles = ($this->configurations->gardes($session)['config'] ?? $token->getConfig())['medailles'] ?? null;
+        foreach (\is_array($medailles) ? $medailles : [] as $nom => $valeur) {
             if (\is_string($nom) && preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/', $nom) && (is_numeric($valeur) || \is_bool($valeur))) {
                 $seuils[$nom] = $valeur;
             }

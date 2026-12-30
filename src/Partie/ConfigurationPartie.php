@@ -17,6 +17,9 @@ use Symfony\Component\Uid\Uuid;
  * La partie retient d'où vient sa configuration (`source`, visible des joueurs, donc jamais le jeton lui-même) :
  * - `{ lancement: <id du LaunchToken> }` : partie lancée depuis Navinum (`?nv=`), configuration du lancement ;
  * - `{ interactif: <id> }` : mode autonome, configuration de l'interactif (défauts ⊕ réglages de l'admin).
+ *
+ * Au départ de la partie, sa configuration est gardée avec elle (#821, {@see garder()}) : ce qu'un organisateur enregistre
+ * ensuite vaut pour la partie suivante. Le lobby, lui, suit les réglages du moment.
  */
 final class ConfigurationPartie
 {
@@ -24,6 +27,7 @@ final class ConfigurationPartie
         private readonly LaunchTokenRepository $lancements,
         private readonly InteractifRepository $interactifs,
         private readonly EntityManagerInterface $em,
+        private readonly Parties $parties,
     ) {
     }
 
@@ -148,7 +152,8 @@ final class ConfigurationPartie
 
     /**
      * Réglages des messages vocaux (#265) pour cette source : `actif` et `duree` maximale (s), voir {@see Vocaux::reglages()}.
-     * Donnés aux joueurs pour régler leur bouton ; le serveur les recalcule à chaque envoi (ils font foi).
+     * Donnés aux joueurs pour régler leur bouton ; le serveur les recalcule à chaque envoi (ils font foi), toujours avec les
+     * réglages du moment : un musée qui coupe les messages les coupe tout de suite, même dans une partie commencée (#821).
      *
      * @return array{actif: bool, duree: int}
      */
@@ -167,7 +172,17 @@ final class ConfigurationPartie
      */
     public function difficultes(?array $source): ?array
     {
-        $configuration = $this->resoudre(['source' => $source]);
+        return $this->difficultesDe(['source' => $source]);
+    }
+
+    /**
+     * Niveaux de difficulté de cette partie : ceux de ses réglages gardés une fois commencée (#821).
+     *
+     * @return array{proposes: non-empty-list<string>, defaut: string}|null
+     */
+    public function difficultesDe(array $session): ?array
+    {
+        $configuration = $this->resoudre($session);
         $declaration = Difficultes::declaration($configuration['schema'] ?? null);
         if (null === $declaration) {
             return null;
@@ -193,10 +208,17 @@ final class ConfigurationPartie
     }
 
     /**
-     * @return array{interactif: Interactif, schema: array, config: array}|null
+     * Schéma et configuration de la partie : ceux de son départ (#821) ; dans le lobby, ou pour une partie commencée avant
+     * cette règle, ceux du moment.
+     *
+     * @return array{schema: array, config: array}|null
      */
     public function resoudre(array $session): ?array
     {
+        $gardes = $this->gardes($session);
+        if (null !== $gardes) {
+            return $gardes;
+        }
         $source = $session['source'] ?? null;
         if (\is_string($source['lancement'] ?? null) && Uuid::isValid($source['lancement'])) {
             $token = $this->em->find(LaunchToken::class, Uuid::fromString($source['lancement']));
@@ -214,10 +236,45 @@ final class ConfigurationPartie
         return null;
     }
 
+    /** Réglages gardés au départ de cette partie, ou null. @return array{schema: array, config: array}|null */
+    public function gardes(array $session): ?array
+    {
+        return \is_string($session['reglages'] ?? null) ? $this->parties->reglages($session['reglages']) : null;
+    }
+
+    /**
+     * Garde ces réglages avec la partie qui vient de commencer (#821) : à appeler sous son verrou, une fois son état
+     * enregistré avec la clé (`reglages`, {@see nouvelleCle()}).
+     *
+     * @param array{schema: array, config: array} $configuration
+     */
+    public function garder(string $sessionId, array $session, array $configuration): void
+    {
+        $this->parties->garderReglages($sessionId, $session['reglages'], $configuration['schema'], $configuration['config']);
+    }
+
+    /** Clé des réglages d'une partie : au hasard, elle ne se devine pas et ne dit rien d'eux. */
+    public static function nouvelleCle(): string
+    {
+        return bin2hex(random_bytes(16));
+    }
+
+    /**
+     * Réglages de la partie en cours où un joueur revient (page rechargée, #821), désignés par leur clé, si elle se joue dans
+     * cet interactif et cette étape ; null sinon : les réglages du moment.
+     *
+     * @return array{schema: array, config: array}|null
+     */
+    public function enCours(?string $cle, string $interactif, ?string $etape): ?array
+    {
+        return null === $cle ? null : $this->parties->reglages($cle, ['interactif' => $interactif, 'etape' => $etape]);
+    }
+
+    /** @return array{schema: array, config: array}|null */
     private function avec(Interactif $interactif, array $config): ?array
     {
         $schema = $interactif->getConfigSchema();
 
-        return null !== $schema && ConfigSchema::isSchema($schema) ? ['interactif' => $interactif, 'schema' => $schema, 'config' => $config] : null;
+        return null !== $schema && ConfigSchema::isSchema($schema) ? ['schema' => $schema, 'config' => $config] : null;
     }
 }

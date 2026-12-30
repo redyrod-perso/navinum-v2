@@ -316,6 +316,9 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
+- Réglages gardés (#821) : au départ, la partie garde sa configuration jusqu'à sa fin et porte leur clé, `session.reglages` (absente dans le
+  lobby). `?reglages=<clé>` sur `GET /api/launch/{jeton}` ou `GET /api/interactifs/{id}/configuration` rend `config` et `medias` de cette
+  partie tant qu'elle est en cours (même interactif, même étape), avec `reglages: <clé>` ; sinon la configuration du moment et `reglages: null`.
 - `POST /api/session/{id}/start` `{ variante?, epreuve? }` (leader) : `variante` libre (texte, facultatif) ; `epreuve` =
   pointeur JSON vers un secret vérifiable, ou vers une liste dont chaque élément a un champ secret vérifiable, sinon 400
   `VALIDATION`. La partie reçoit `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,

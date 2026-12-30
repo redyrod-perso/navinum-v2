@@ -103,11 +103,18 @@ final class MediasConfiguration
 
     /**
      * Configuration d'un interactif telle qu'elle part vers le navigateur : sans secrets (#98), images en adresse absolue.
+     *
+     * @param array|null $schema schéma d'origine d'une configuration gardée (#821) : ses secrets sont retirés aussi, même si le
+     *                           jeu, mis à jour depuis, ne les connaît plus
      */
-    public function publique(Interactif $interactif, array $config): array
+    public function publique(Interactif $interactif, array $config, ?array $schema = null): array
     {
         $publique = $interactif->configurationPublique($config);
-        $schema = $interactif->getConfigSchema();
+        if (null !== $schema) {
+            $publique = ConfigSchema::sansSecrets($schema, $publique);
+            $publique = \is_array($publique) ? $publique : [];
+        }
+        $schema ??= $interactif->getConfigSchema();
         if (null === $schema || !ConfigSchema::isSchema($schema)) {
             return $publique;
         }
@@ -126,13 +133,14 @@ final class MediasConfiguration
      * Images citées par les textes mis en forme (#578) d'une configuration publique : identifiant → adresse absolue.
      * Une image supprimée depuis n'y est pas.
      *
-     * @param array $publique configuration rendue par `publique()` (les textes secrets n'y sont plus)
+     * @param array      $publique configuration rendue par `publique()` (les textes secrets n'y sont plus)
+     * @param array|null $schema   celui donné à `publique()`
      *
      * @return array<string, string>
      */
-    public function adressesDesTextes(Interactif $interactif, array $publique): array
+    public function adressesDesTextes(Interactif $interactif, array $publique, ?array $schema = null): array
     {
-        $schema = $interactif->getConfigSchema();
+        $schema ??= $interactif->getConfigSchema();
         $ids = null !== $schema && ConfigSchema::isSchema($schema) ? TextesConfiguration::medias($schema, $publique) : [];
 
         return array_map(fn (Media $m): string => (string) $this->adresses->absolue($m->getAdresse()), $this->parIdentifiant($ids));

@@ -844,7 +844,19 @@ Lecture :
   l'admin (`assets/admin/schema.js`, vues JSON masquées, aperçu du jeu), mêmes cas de test (`tests/Fixtures/parcours-schema.json`) : à
   changer ensemble.
 - La partie retient d'où vient sa configuration (`source` : id du lancement ou de l'interactif, jamais le jeton).
-  `App\Partie\ConfigurationPartie` la retrouve, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
+- **Une partie garde ses réglages du début à la fin** (#821). Au départ (`start`), le serveur garde `{ schema, config }`, secrets compris,
+  dans `partie.reglages`, à part de `donnees` (lues et réécrites à chaque geste). L'état n'a que leur clé, au hasard : `session.reglages`,
+  absente dans le lobby, qui suit les réglages du moment. Réponses, indices, parts réparties, niveaux de difficulté, seuils `medailles.*`,
+  découvertes et résultats jugés plus tard se lisent dans ces réglages ; toujours passer par `ConfigurationPartie::resoudre($session)`,
+  jamais par le lancement. Une nouvelle partie du groupe prend les nouveaux ; tout est effacé avec la partie.
+  - **Page rechargée** : `GET /api/launch/{jeton}?reglages=<clé>` et `GET /api/interactifs/{id}/configuration?reglages=<clé>` rendent les
+    réglages de la partie tant qu'elle est en cours, dans le même interactif et la même étape, sans secret (ceux du schéma gardé et ceux du
+    schéma actuel) ; sinon ceux du moment, sans erreur, avec `reglages: null`. La librairie s'en charge.
+  - **Reste au moment présent** : les messages vocaux (un musée qui les coupe les coupe tout de suite) et le mode borne de l'appareil.
+  - Une partie déjà commencée au moment de la mise en ligne de #821 n'a pas de réglages gardés : elle suit ceux du moment, comme avant.
+  - **Limite** : une page ouverte **avant** un enregistrement, dans un jeu qui n'écoute pas `ctx.onConfigChange()`, montre les anciens réglages
+    jusqu'à son rechargement, alors que la partie qu'elle lance prend les nouveaux (c'était déjà le cas).
+- `App\Partie\ConfigurationPartie` retrouve la configuration, `App\Partie\Verification` compare (`egalite` : valeur ; `zone` : point
   dans un cercle + `tolerance`), les classes de `src/Partie/Epreuve/` appliquent les règles, **communes à tous les
   jeux** et réglées par `x-navinum.epreuve` (partage, essais, nombre, mode, durée ; voir le contrat de lancement).
   Routes : `start` avec `epreuve` (pointeur JSON), `verifier` (avec `element` pour viser un élément), `indice`, `fin`.

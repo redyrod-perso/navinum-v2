@@ -389,6 +389,10 @@ await ctx.track('quiz.completed', { theme: 'histoire', score: 8, total: 10 });
 
 Les types d'événements doivent être déclarés dans la clé `events` du manifeste `navinum.json` de l'interactif.
 
+**Page rechargée en pleine partie (0.121.0, #821)** : `charger()` rend les réglages de la partie que le joueur va reprendre, pas ceux enregistrés
+depuis dans l'admin ; `ctx.reglages` porte alors leur clé (null sinon). À la fin de la partie, ou si elle ne peut plus être reprise, la librairie
+relit ceux du moment et les remet par `ctx.onConfigChange()`. Rien à faire dans le jeu, à part écouter `onConfigChange()`.
+
 #### Suivre les modifications de configuration en direct (Mercure)
 
 > Depuis la version 0.3.0
@@ -409,6 +413,8 @@ unsubscribe();
 - S'abonne à `<topics.config>` avec le jeton `ctx.mercure.jeton` (en-tête `Authorization`), avec reprise (voir
   [Temps réel](#temps-réel)).
 - `callback(config)` est appelé à chaque événement `config` ; les autres messages sont ignorés.
+- **Pendant une partie** (`api.multijoueur.partie()`), l'appel attend sa fin (0.121.0) : une partie garde les réglages de son départ. Seule la
+  dernière configuration reçue est remise.
 - Si `ctx.mercure` est `null` (aperçu hors parcours) ou si `fetch` n'existe pas, c'est un no-op
   qui retourne une fonction vide : on peut appeler `unsubscribe()` sans test préalable.
 - Variante bas niveau : `LaunchAPI.subscribeConfig(mercure, callback)`.
