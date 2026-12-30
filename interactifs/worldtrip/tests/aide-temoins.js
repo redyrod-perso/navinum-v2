@@ -103,7 +103,7 @@ export function trajetTemoin({ de, objectif, suivant, obstacles, limites, ecart 
         const commande = vers === null ? { x: 0, y: 0, intensite: 0 } : { x: -Math.sin(vers), y: -Math.cos(vers), intensite: 1 };
         joueur = { ...joueur, ...pasPersonnage(joueur, commande, { lacet: 0, course: ecart.course !== false, dt: IMAGE / 1000, ...contexte }) };
         lacet = tournerVers(lacet, joueur.angle + ((enEcart && ecart.camera) || 0), Math.min(IMAGE / 1000, PAS_MAX), 3);
-        for (const e of pasCompagnon(lou, joueur, { dt: IMAGE / 1000, maintenant: t, ...contexte, calcul, visible, voisins, lacet, mobiles: [] })) {
+        for (const e of pasCompagnon(lou, joueur, { dt: IMAGE / 1000, maintenant: t, ...contexte, calcul, visible, voisins, lacet, mobiles: [], fleche: guide })) {
             if (e === 'attend') dire('attente');
             else if (e === 'tourne') dire('tourne', { cote: cote(lou.regard).cote });
             else if (e === 'arrive') dire('arrive', { pnj: o.cible.id });

@@ -70,7 +70,7 @@ export function virages(points) {
 /**
  * Suivi du chemin : `pas({ position, cible (ou null), obstacles, limites, version, maintenant, calcul })`, à chaque image. `version` : ce qui
  * change quand la scène change (objet ramassé, quartier ouvert) ; le chemin est alors refait. Rend null sans but, sinon :
- * - `etat` : 'attente' (premier calcul en cours), 'chemin', ou 'sans' (aucun chemin) ;
+ * - `but` : { x, z }, où il mène ; `etat` : 'attente' (premier calcul en cours), 'chemin', ou 'sans' (aucun chemin) ;
  * - `prochain` : le point à viser, sur le chemin ; `metres` : ce qui reste à marcher ;
  * - `etapes` : ce qui reste du chemin ; `virages` : ceux qui restent ; `passe` : le dernier passé, ou null ;
  * - `depart` : change quand on repart d'ailleurs ou vers un autre but ; `cherche` : un calcul est en cours.
@@ -167,6 +167,7 @@ export function suiviChemin() {
             if (recherche) avancer(calcul, maintenant);
             const etat = chemin ? 'chemin' : sans ? 'sans' : 'attente';
             return {
+                but,
                 etat,
                 prochain: chemin?.etapes[0] ?? but,
                 metres: chemin ? restant(position) : distance(position, but),

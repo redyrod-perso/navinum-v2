@@ -950,7 +950,7 @@ async function chargerDestination() {
             presse: () => choix.entre || choix.quitte,
             // Ressources lourdes hors du build (#485) : modèles et terrains des grandes scènes (#487)
             ressource: (chemin) => api.ressources.url(chemin),
-            compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise') } : null,
+            compagnon: jeu.compagnon.present ? { couleur: couleurTheme('--nv-turquoise'), fleche: () => jeu.guidage } : null,
             onCompagnon: surCompagnon,
             onElan: (evenement) => (evenement === 'debut' ? sons.jouer('elan') : sons.couper('elan')),
             onQuartier: surChargementQuartier,

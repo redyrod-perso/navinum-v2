@@ -95,8 +95,8 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * repli (#616). L'horizon et la brume ont la même couleur (au loin, le décor se fond dans le ciel).
  * `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
  * carnet (absents de la place) ; `onImage()` est appelée après chaque image rendue (repères, bouton d'action) ; `rang` :
- * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ. `compagnon` (#484) : { couleur }
- * du compagnon de voyage, ou null ; `onCompagnon(evenements)` reçoit ses événements
+ * rang du joueur dans la partie à plusieurs (#406), qui décale son point de départ. `compagnon` (#484) : { couleur,
+ * fleche() (ce que montre la flèche, guidage.js, #792) } du compagnon de voyage, ou null ; `onCompagnon(evenements)` reçoit ses événements
  * (src/logique/compagnon.js : 'reapparu', 'attend', 'arrive', 'fin', 'perdu').
  *
  * Grande scène (#487) : `plan.quartiers` liste, par quartier, son modèle détaillé et son terrain (relief et obstacles,
@@ -1264,7 +1264,7 @@ export async function creerMonde(canvas, {
             jouerLou('repos');
         } else if (lou) {
             const lacet = reglagesCamera.etat().lacet + (arrivee?.vue.ecart ?? 0); // ce que montre la caméra, tour d'arrivée compris
-            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet, mobiles: mobilesAutour(lou.etat) });
+            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet, mobiles: mobilesAutour(lou.etat), fleche: compagnon.fleche?.() });
             lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);
