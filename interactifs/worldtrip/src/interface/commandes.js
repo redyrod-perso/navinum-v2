@@ -28,7 +28,7 @@ function focusSurUneSaisie(cible) {
  * { sensibilite, inverser, reculMax } (réglages du menu, recul maximal du cran, #521) ; `actif()` dit si le jeu accepte les commandes (aucun panneau ouvert) ;
  * `raccourcis` : { interagir, carnet, compagnon, lieux, carte, menu }, fonctions appelées par E ou Entrée, J, C, Tab, M et Échap.
  * `surGeste()` : un appui, une touche ou la molette, n'importe où dans la page (il passe le tour d'arrivée, #670).
- * Rend { direction(), course(), camera: { etat(), orienter(lacet) }, zoomer(sens), recul: { part(), regler(part) }, relacher(), arreter() } ; `zoomer(1)` recule d'un
+ * Rend { direction(), course(), camera: { etat(), orienter(lacet), incliner(tangage), tenue() }, zoomer(sens), recul: { part(), regler(part) }, relacher(), arreter() } ; `zoomer(1)` recule d'un
  * pas, `zoomer(-1)` avance (boutons + / − de l'écran) ; `recul` : le même, de 0 (tout près) à 1 (curseur du menu, #765).
  */
 export function ecouterCommandes({ zone, deplacement, joystick = null, camera, options = () => ({}), actif = () => true, raccourcis = {}, surGeste = () => {} }) {
@@ -101,7 +101,11 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
     joystick?.addEventListener('pointerdown', surJoystick);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) joystick?.addEventListener(type, finJoystick);
     /** Direction et allure de l'image : Maj au clavier, seuil au joystick (src/logique/commandes.js). */
-    const demande = () => allureDemandee(deplacement.direction(), { maj: maj.size > 0, joystick: doigtJoystick !== null });
+    const demande = () => {
+        const d = allureDemandee(deplacement.direction(), { maj: maj.size > 0, joystick: doigtJoystick !== null, reglage: options().joystick });
+        joystick?.classList.toggle('wt-joystick--course', d.course && doigtJoystick !== null); // le bouton est déjà au bout : on voit quand on court
+        return d;
+    };
 
     /** Une touche encore tenue depuis l'écran d'avant (Entrée sur « Entrer ») n'est pas un geste. */
     const geste = (e) => { if (!e.repeat) surGeste(); };
@@ -126,8 +130,16 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
         course() {
             return demande().course;
         },
-        /** `orienter(lacet)` : le jeu tourne la caméra (course, plan de drone, src/logique/drone.js). */
-        camera: { etat: () => cam, orienter: (lacet) => { cam = { ...cam, lacet }; } },
+        /**
+         * `orienter(lacet)` : le jeu tourne la caméra (course, plan de drone, src/logique/drone.js) ; `incliner(tangage)` : il baisse les yeux
+         * d'un joueur qui repart (src/logique/cadre.js) ; `tenue()` : un doigt ou la souris est posé sur la scène.
+         */
+        camera: {
+            etat: () => cam,
+            orienter: (lacet) => { cam = { ...cam, lacet }; },
+            incliner: (tangage) => { cam = { ...cam, tangage }; },
+            tenue: () => gestes.nombre() > 0,
+        },
         zoomer: pas,
         recul: {
             part: () => partDuRecul(cam.distance, options().reculMax),

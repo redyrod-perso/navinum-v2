@@ -5,8 +5,10 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { obstaclesAuSol } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
-import { fusionnerReliefs, hauteurAffichee, lireRampes, lireTerrain } from '../src/logique/terrain.js';
+import { casesDuRelief, fusionnerReliefs, hauteurAffichee, lireRampes, lireTerrain } from '../src/logique/terrain.js';
 import { lireVie, obstaclesDesPostes } from '../src/logique/vie.js';
+
+const releves = JSON.parse(readFileSync(new URL('../src/scenes/relief.json', import.meta.url), 'utf8'));
 
 /** { relief, obstacles } des quartiers de `scene`, ou null (petite scène, ou terrains non générés). */
 export function terrainsDe(scene) {
@@ -14,7 +16,9 @@ export function terrainsDe(scene) {
     const fichiers = scene.quartiers.map((q) => new URL(`../ressources/${q.terrain}`, import.meta.url));
     if (!fichiers.every((f) => existsSync(f))) return null;
     const lus = fichiers.map((f) => lireTerrain(readFileSync(f)));
-    return { relief: { ...fusionnerReliefs(lus.map((t) => t.relief)), rampes: lireRampes(scene.rampes) }, obstacles: lus.flatMap((t) => t.obstacles) };
+    const grille = fusionnerReliefs(lus.map((t) => t.relief));
+    const relief = { ...grille, rampes: lireRampes(scene.rampes), cases: casesDuRelief(grille, releves[scene.id]) }; // comme monde.js
+    return { relief, obstacles: lus.flatMap((t) => t.obstacles) };
 }
 
 /** Plans des grandes scènes où se prend la photo souvenir (`photo` du plan) : une ville nouvelle est parcourue sans rien ajouter. */

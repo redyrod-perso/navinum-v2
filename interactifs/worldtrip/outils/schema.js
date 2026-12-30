@@ -528,6 +528,22 @@ const mission = () => ({
         ton: choixParmi('Ton', ['', 'sobre'], ['Habituel', 'Sobre : un sujet grave'], {
             description: 'Sobre : le compagnon ne saute pas, ne danse pas et ne plaisante pas pendant cette mission.',
         }),
+        proposerVehicule: {
+            title: 'Proposer le véhicule de la ville',
+            description: 'Pour une mission loin d\'un arrêt à l\'autre : la ligne « À faire », la flèche et le compagnon mènent d\'abord à l\'arrêt du tramway ou du '
+                + 'ferry-boat, quand il épargne une longue marche. Le joueur peut toujours y aller à pied : il lui suffit de s\'éloigner de l\'arrêt.',
+            type: 'boolean',
+            format: 'checkbox',
+            default: false,
+        },
+        signalerObjet: {
+            title: 'Signaler l\'objet de la première étape',
+            description: 'Avec « Proposer le véhicule de la ville » : si l\'objet que la première étape fait chercher (« Où chercher ») est tout près et que la mission '
+                + 'n\'est pas encore acceptée, le compagnon le fait remarquer une fois, avant de parler du véhicule. Il évite un aller-retour à qui partirait sans l\'objet.',
+            type: 'boolean',
+            format: 'checkbox',
+            default: false,
+        },
         titre: chaine('Titre', 1, 60),
         introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
         conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),
@@ -800,7 +816,7 @@ export function schema({ ressources } = {}) {
         // plusieurs, 8 joueurs au plus (#406, écrans communs d'entrée en partie) ; à plusieurs, les missions s'enchaînent
         // dans la partie de voyage (#467 : la fin d'une mission ne termine pas la partie) ; onglet « Compagnon » (#484 : tout
         // champ propre au jeu doit être dans un onglet, src/Service/OngletsConfiguration.php) ; niveaux de difficulté (#573)
-        'x-navinum': { decouvertes: DECOUVERTES, joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] }, apercu: { page: 'apercu.html', onglets: ['tutoriel', 'destinations'] }, difficultes: DIFFICULTES, fiche: fiches(plans, DIFFICULTES.niveaux.map((n) => n.id)) },
+        'x-navinum': { decouvertes: DECOUVERTES, joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900, seul: 169200 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] }, apercu: { page: 'apercu.html', onglets: ['tutoriel', 'destinations'] }, difficultes: DIFFICULTES, fiche: fiches(plans, DIFFICULTES.niveaux.map((n) => n.id)) },
         properties: {
             destinations: {
                 title: 'Destinations',

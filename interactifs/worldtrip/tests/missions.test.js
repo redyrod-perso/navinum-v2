@@ -201,12 +201,12 @@ test('mémoire sous 4 Ko avec 3 destinations pleines et toutes leurs missions r�
     assert.deepEqual(petit.villes['village+marche+village'].missions.reussies[0].e, ['Court.']);
 });
 
-test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min, missions enchaînées à plusieurs', () => {
+test('schéma : missions et étapes ; solution, indices et explication secrets, sans valeur par défaut ; reprise pendant 15 min (47 h seul), missions enchaînées à plusieurs', () => {
     const { configSchema } = manifeste;
     // Ressources lourdes : tests/terrain.test.js ; niveaux de difficulté : tests/niveaux.test.js ; aperçu : tests/apercu.test.js ; fiche : tests/fiche-ville.test.js
     const { ressources, difficultes, apercu, fiche, ...xNavinum } = configSchema['x-navinum'];
     assert.ok(ressources && difficultes && apercu && fiche);
-    assert.deepEqual(xNavinum, { decouvertes: { 'objet.trouve': { champ: 'objet', parmi: '/destinations/*/missions/*/etapes/*/ouChercher', premier: true } }, joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] } });
+    assert.deepEqual(xNavinum, { decouvertes: { 'objet.trouve': { champ: 'objet', parmi: '/destinations/*/missions/*/etapes/*/ouChercher', premier: true } }, joueurs: { min: 1, max: 8, seul: true }, retour: { delai: 900, inactivite: 900, seul: 169200 }, partie: { enchainement: true }, ui: { onglets: [{ id: 'destinations', titre: 'Destinations', champs: ['destinations'] }, { id: 'compagnon', titre: 'Compagnon', champs: ['compagnon'] }, { id: 'tutoriel', titre: 'Tutoriel', champs: ['tutoriel'] }] } });
     const missions = configSchema.properties.destinations.items.properties.missions;
     assert.equal(missions.maxItems, 8, "8 missions, tous niveaux compris (#573)");
     const etapeSchema = missions.items.properties.etapes.items;

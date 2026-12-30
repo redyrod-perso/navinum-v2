@@ -59,8 +59,11 @@ final class LecturePartie
             return true; // épreuve terminée (tout réglé ou échéance) : le groupe peut rejouer
         }
 
+        // Partie d'un seul joueur (#809) : rien à libérer pour d'autres, elle l'attend pendant tout son délai de retour
+        $inactive = Retour::gardeeSeul($session) ? max(self::ABANDON_DELAY, Retour::delaiPartie($session)) : self::ABANDON_DELAY;
+
         // Plus personne, ni présent ni parti depuis moins du délai de retour (#276)
-        return !Retour::occupee($session, time()) || (time() - ($session['lastUpdate'] ?? 0)) > self::ABANDON_DELAY;
+        return !Retour::occupee($session, time()) || (time() - ($session['lastUpdate'] ?? 0)) > $inactive;
     }
 
     /** État d'une partie tel que le voient les joueurs : sans l'identifiant des visiteurs. */

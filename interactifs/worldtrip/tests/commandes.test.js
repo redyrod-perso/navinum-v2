@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allureDemandee, facteurMolette, facteurPincement, estToucheMaj, gestesScene, raccourciDe, SEUIL_COURSE_JOYSTICK, zoomDeTouche } from '../src/logique/commandes.js';
+import { allureDemandee, facteurMolette, facteurPincement, estToucheMaj, gestesScene, raccourciDe, JOYSTICKS, SEUIL_COURSE_JOYSTICK, zoomDeTouche } from '../src/logique/commandes.js';
 import { DISTANCE_MAX, DISTANCE_MIN, cameraDepart, zoomer } from '../src/logique/camera.js';
 
 // Déplacement (clavier, joystick) : commandes communes de la librairie (#427), testées avec elle.
@@ -20,13 +20,34 @@ test('clavier (intensité toujours 1) : on court seulement avec Maj (#515)', () 
 });
 
 test('joystick : au-delà du seuil course à pleine vitesse, en deçà marche ramenée sur 0 à 1 (#515)', () => {
-    const doigt = (intensite) => allureDemandee({ x: 1, y: 0, intensite }, { joystick: true });
+    const doigt = (intensite) => allureDemandee({ x: 1, y: 0, intensite }, { joystick: true, reglage: 'vif' });
     assert.deepEqual(doigt(intensiteAuBordDuBouton), { direction: { x: 1, y: 0, intensite: 1 }, course: true });
     assert.equal(doigt(SEUIL_COURSE_JOYSTICK).course, true);
     assert.equal(doigt(SEUIL_COURSE_JOYSTICK / 2).course, false);
     assert.equal(doigt(SEUIL_COURSE_JOYSTICK / 2).direction.intensite, 0.5);
     assert.ok(doigt(SEUIL_COURSE_JOYSTICK - 1e-6).direction.intensite > 0.99); // pleine marche juste avant de courir
     assert.equal(doigt(0).course, false);
+});
+
+test('joystick, trois réglages (#809) : se tourner sans avancer, marcher, courir ; jamais hors du joystick', () => {
+    const doigt = (reglage, intensite) => allureDemandee({ x: 0, y: -1, intensite }, { joystick: true, reglage });
+    for (const reglage of ['doux', 'moyen']) {
+        const { tourner, course } = JOYSTICKS[reglage];
+        assert.equal(doigt(reglage, 0.1).direction.tourner, true, 'tout petit appui');
+        const marche = doigt(reglage, tourner);
+        assert.equal(marche.direction.tourner, undefined);
+        assert.ok(marche.direction.intensite >= 0.4 && !marche.course, 'on avance franchement');
+        assert.ok(doigt(reglage, course - 1e-6).direction.intensite > 0.99);
+        assert.deepEqual(doigt(reglage, course), { direction: { x: 0, y: -1, intensite: 1 }, course: true });
+        // Doigt à la course : rayon 0,8 × (0,2 + 0,8 × intensité) du joystick, donc 10 px au moins avant son bord (112 px)
+        assert.ok(56 * (1 - 0.8 * (0.2 + 0.8 * course)) > 10, 'sans sortir le doigt (#515)');
+    }
+    assert.ok(JOYSTICKS.doux.course > JOYSTICKS.moyen.course && JOYSTICKS.moyen.course > JOYSTICKS.vif.course);
+    assert.deepEqual(JOYSTICKS.vif, { tourner: 0, course: SEUIL_COURSE_JOYSTICK }, 'comme avant');
+    assert.deepEqual(allureDemandee({ x: 0, y: -1, intensite: 0.65 }, { joystick: true }).course, false, 'moyen sans réglage');
+    assert.deepEqual(doigt('inconnu', 0.8), doigt('moyen', 0.8));
+    // Clavier : aucun réglage ne change rien
+    assert.deepEqual(allureDemandee({ x: 0, y: -1, intensite: 1 }, { reglage: 'doux' }), { direction: { x: 0, y: -1, intensite: 1 }, course: false });
 });
 
 test('zoom : doigts écartés ou molette vers l’écran avancent la caméra', () => {

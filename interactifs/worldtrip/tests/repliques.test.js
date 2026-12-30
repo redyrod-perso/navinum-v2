@@ -25,12 +25,12 @@ test('remplacements {nom}, {lieu}, {pnj}, et texte neutre sans valeur', () => {
 });
 
 /** Une seule phrase : « On a tout vu ici ! », et la recherche à se partager (#767), dite une fois par mission. */
-const UNIQUES = ['toutVu', 'partageMonuments', 'partageMonumentsSobre', 'partageObjet', 'partageObjetSobre', 'detour', 'contourner', 'approche', 'presque', 'devant'];
+const UNIQUES = ['objectifSignale', 'toutVu', 'partageMonuments', 'partageMonumentsSobre', 'partageObjet', 'partageObjetSobre', 'detour', 'contourner', 'approche', 'presque', 'devant'];
 
 test('3 à 5 phrases par situation (sauf les uniques), sans accolade inconnue', () => {
     for (const [situation, liste] of Object.entries(REPLIQUES)) {
         if (!UNIQUES.includes(situation)) assert.ok(liste.length >= 3 && liste.length <= 5, situation);
-        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|cote\}|joueur\}|a\}|avoir\})/.test(phrase), phrase);
+        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|vers\}|cote\}|joueur\}|a\}|avoir\})/.test(phrase), phrase);
     }
 });
 

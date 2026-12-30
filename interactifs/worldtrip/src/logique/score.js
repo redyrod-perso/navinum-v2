@@ -1,6 +1,5 @@
 /*
- * Compteurs du bouton du carnet (#513, #780) : objets, monuments et missions, ce qui a augmenté d'un état à l'autre, et le nom lu du
- * bouton. Sans DOM (testé par `npm test`).
+ * Compteurs du carnet (#513, #780) : objets, monuments et missions, ce qui a augmenté d'un état à l'autre, et le nom lu de chacun. Sans DOM (testé par `npm test`).
  */
 
 const NOMS = { objets: ['objet', 'objets'], monuments: ['monument', 'monuments'], missions: ['mission', 'missions'] };
@@ -10,14 +9,8 @@ export const COMPTEURS = Object.freeze(Object.keys(NOMS));
 
 const compte = (cle, n) => `${n} ${NOMS[cle][n > 1 ? 1 : 0]}`;
 
-/**
- * Nom lu du bouton du carnet : « Carnet : 1 objet sur 3, 1 monument sur 3, 0 mission sur 2 ». `c` : { objets, monuments, missions }, chacun
- * { faites, total } ; un compteur sans rien à compter (total 0) n'est pas dit.
- */
-export function nomDuCarnet(c) {
-    const textes = COMPTEURS.filter((cle) => c?.[cle]?.total > 0).map((cle) => `${compte(cle, c[cle].faites)} sur ${c[cle].total}`);
-    return textes.length ? `Carnet : ${textes.join(', ')}` : 'Carnet';
-}
+/** Nom lu du compteur `cle`, un bouton qui ouvre son onglet du carnet (#809) : « Carnet, 1 monument sur 3 ». `n` : { faites, total }. */
+export const nomDuCompteur = (cle, n) => `Carnet, ${compte(cle, n.faites)} sur ${n.total}`;
 
 /**
  * `avant` et `apres` : { objets, monuments, missions }, chacun { faites, total } (avant : null au premier affichage, rien n'augmente).

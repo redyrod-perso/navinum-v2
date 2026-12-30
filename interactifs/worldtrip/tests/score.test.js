@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { COMPTEURS, DUREE_GAIN_DEFAUT, dureeCss, gainsDuScore, nomDuCarnet } from '../src/logique/score.js';
+import { COMPTEURS, DUREE_GAIN_DEFAUT, dureeCss, gainsDuScore, nomDuCompteur } from '../src/logique/score.js';
 
 const etat = (objets, monuments, missions) => ({ objets: { faites: objets, total: 6 }, monuments: { faites: monuments, total: 4 }, missions: { faites: missions, total: 2 } });
 
@@ -24,14 +24,10 @@ test('compteurs du carnet : une baisse ou un autre total (autre destination) ne 
     assert.deepEqual(gainsDuScore(etat(1, 1, 0), { ...etat(2, 1, 0), objets: { faites: 2, total: 9 } }), []);
 });
 
-test('nom lu du carnet (#780) : tous ses compteurs, au singulier et au pluriel, sans ceux qui n’ont rien à compter', () => {
-    const c = (objets, monuments, missions) => ({ objets, monuments, missions });
-    const n = (faites, total) => ({ faites, total });
-    assert.equal(nomDuCarnet(c(n(1, 3), n(1, 3), n(0, 2))), 'Carnet : 1 objet sur 3, 1 monument sur 3, 0 mission sur 2');
-    assert.equal(nomDuCarnet(c(n(3, 3), n(2, 3), n(2, 2))), 'Carnet : 3 objets sur 3, 2 monuments sur 3, 2 missions sur 2');
-    assert.equal(nomDuCarnet(c(n(0, 0), n(1, 3), n(0, 0))), 'Carnet : 1 monument sur 3');
-    assert.equal(nomDuCarnet(c(n(0, 0), n(0, 0), n(0, 0))), 'Carnet');
-    assert.equal(nomDuCarnet(null), 'Carnet');
+test('nom lu d’un compteur (#809), un bouton qui ouvre son onglet : au singulier et au pluriel', () => {
+    assert.equal(nomDuCompteur('objets', { faites: 1, total: 3 }), 'Carnet, 1 objet sur 3');
+    assert.equal(nomDuCompteur('monuments', { faites: 2, total: 3 }), 'Carnet, 2 monuments sur 3');
+    assert.equal(nomDuCompteur('missions', { faites: 0, total: 2 }), 'Carnet, 0 mission sur 2');
 });
 
 test('durée du gain (#525) : écrite une seule fois, dans styles.css, et lue par le JS', () => {

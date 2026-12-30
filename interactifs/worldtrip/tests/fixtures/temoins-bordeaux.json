@@ -1,277 +1,431 @@
 {
  "configuration 2, bordeaux, decouverte, seul": {
-  "0 offre|premier-tramway-decouverte (suit)": {
-   "empreinte": "4d00f7be603197c5",
+  "v0 offre|premier-tramway-decouverte|vehicule|bourse (suit)": {
+   "empreinte": "13896f9b03c2f27b",
    "lisibles": [
-    "0|30|0|-122|-450|475|0|devant nous||suivre|30.79|-0.79|repos",
-    "1.5|30|0|-122|-450|475|0|devant nous||guider|30.79|-0.79|repos|objectifOffre : Jules cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
-    "5|24.85|-15.25|-122|-450|458.9|0|devant nous||guider|25.08|-17.56|course",
-    "10|17.49|-37.04|-122|-450|435.9|0|devant nous||guider|16.94|-41.51|course",
-    "13.7|12.04|-53.17|-122|-450|418.9|0|devant nous||guider attend|10.96|-59.08|signe|attente : Je t’attends !",
-    "15|10.13|-58.83|-122|-450|412.9|0|devant nous||guider|9.55|-63.23|course",
-    "20|2.77|-80.62|-122|-450|389.9|0|devant nous||guider|2.16|-84.95|course",
-    "25|-4.59|-102.42|-122|-450|366.9|0|devant nous||guider|-5.22|-106.66|course",
-    "30|-11.95|-124.21|-122|-450|343.9|0|devant nous||guider|-12.61|-128.38|course",
-    "35|-19.31|-146|-122|-450|320.9|0|devant nous||guider|-19.99|-150.1|course"
+    "0|30|0|7|14|26.9|0|devant nous||suivre|29.05|-0.59|repos",
+    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Prenons le tramway jusqu’aux Quinconces, c’est devant nous. On peut aussi marcher !|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0.57|28.3|1.04|8.25|13.25|24.9|0|devant nous||guider|27.22|0.62|course|presque : C’est tout près, regarde autour de toi.",
+    "5|10.88|11.65|8.25|13.25|4.5|0|juste ici||guider|8.66|12.9|signe|arrive : Voilà ferry-bourse !",
+    "5.37|9.44|12.52|7|14|2.9|0|juste ici||suivre|8.39|12.46|marche|fin",
+    "5.47|9.05|12.76|7|14|2.4|0|juste ici||suivre|7.98|12.57|course"
+   ]
+  },
+  "0 offre|premier-tramway-decouverte (suit)": {
+   "empreinte": "36b6bb0e601e02b4",
+   "lisibles": [
+    "0|-111|-436|-122|-450|17.8|0|devant nous||suivre|-110.52|-437.01|repos",
+    "0.03|-111|-436|-121.25|-448.75|17.8|1|devant nous||guider|-110.52|-437.01|repos|objectifOffre : Jules cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
+    "3.1|-119.84|-446.99|-121.25|-448.75|3.7|0|juste ici||guider|-120.69|-448.51|signe|arrive : Nous y sommes : quinconces.",
+    "3.27|-120.32|-447.59|-122|-450|2.9|-4|juste ici||suivre|-120.48|-448.68|marche|fin|devant : C’est ici !",
+    "3.37|-120.58|-447.97|-122|-450|2.5|0|juste ici||suivre|-120.58|-449.06|course"
+   ]
+  },
+  "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
+   "empreinte": "fc30c210f4f05a58",
+   "lisibles": [
+    "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
+    "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
+    "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
+    "10|-127.79|-457.92|-109.75|-433.25|32|180|derrière nous|demi-tour gauche|guider à côté|-124.21|-454.63|course",
+    "13.47|-123.63|-452.23|-109.75|-433.25|25|0|devant nous||guider|-127.37|-459.07|signe|presque : C’est tout près, regarde autour de toi.",
+    "15|-119.47|-446.53|-109.75|-433.25|17.9|0|devant nous||guider|-127.37|-459.07|signe",
+    "15.07|-119.28|-446.29|-109.75|-433.25|17.6|0|devant nous||guider|-120.76|-448.3|signe|reapparu",
+    "17.8|-111.86|-436.14|-109.75|-433.25|5|0|juste ici||guider|-113.34|-438.16|signe|reapparu",
+    "18.27|-110.6|-434.41|-109|-432|2.9|-3|juste ici||suivre|-113.34|-438.16|signe|fin",
+    "18.37|-110.34|-434.02|-109|-432|2.4|0|juste ici||suivre|-113.11|-437.71|course"
    ]
   },
   "1 premier-tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "b4f79e77457ecdd4",
+   "empreinte": "8783c0dbe87a6e30",
    "lisibles": [
-    "0|-122|-450|-141.25|-468.75|28.3|1|devant nous||guider|-121.65|-451.06|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "0.73|-124.42|-452.35|-141.25|-468.75|25|0|devant nous||guider|-124.36|-453.59|course|presque : On y est presque !",
-    "5|-131.67|-459.41|-141.25|-468.75|14.8|-178|derrière nous|demi-tour droite|guider à côté|-137.49|-465.73|course|tourne : Le chemin est derrière nous !",
-    "10|-115.32|-443.24|-140.75|-469.25|37.8|180|derrière nous|demi-tour droite|guider à côté|-120.42|-447.08|course",
-    "15|-125.4|-453.11|-141.25|-468.75|23.7|0|devant nous||guider|-128.9|-456.05|course",
-    "18.97|-138.39|-465.92|-141.25|-468.75|5.5|0|juste ici||guider|-141.13|-468.63|signe|arrive : Voilà recherche !",
-    "19.53|-140.24|-467.75|-142|-470|2.9|-7|juste ici||suivre|-141.56|-468.2|signe|fin",
-    "19.63|-140.53|-468.12|-142|-470|2.4|0|juste ici||suivre|-141.44|-468.56|course"
+    "0|3|9|15|2.5|13.6|0|devant nous||suivre|3.92|9.64|repos",
+    "0.03|3|9|13.75|3.25|13.6|0|devant nous||guider|3.92|9.64|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "2.27|12.06|4.15|13.75|3.25|3.4|0|juste ici||guider|13.27|3.61|signe|arrive : C’est ici : recherche !",
+    "2.37|12.46|3.94|15|2.5|2.9|1|juste ici||suivre|13.36|3.76|marche|fin",
+    "2.47|12.86|3.71|15|2.5|2.5|0|juste ici||suivre|13.78|3.74|course"
+   ]
+  },
+  "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
+   "empreinte": "11c983545f1ef57a",
+   "lisibles": [
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
+    "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
+    "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"
    ]
   },
   "2 premier-tramway-decouverte|0 (par le travers)": {
-   "empreinte": "b5775f6097cd24ed",
+   "empreinte": "9efb1c1199a33029",
    "lisibles": [
-    "0|-142|-470|-122.75|-451.25|28.3|1|devant nous||guider|-142.35|-468.94|repos|objectifEtape : La suite de la mission, c’est devant nous : Jules nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
-    "0.73|-139.58|-467.65|-122.75|-451.25|25|0|devant nous||guider|-139.64|-466.41|course|presque : On y est presque !",
-    "5|-124.88|-459.65|-122.75|-451.25|10.1|-91|à droite||guider à côté|-124.74|-455.27|course|tourne : C’est à droite !",
-    "10|-116.59|-444.87|-122.75|-451.25|10.3|-91|à droite||guider à côté|-117.81|-444.89|course",
-    "11.97|-121.61|-447.1|-122.75|-451.25|5.8|0|juste ici||suivre|-122.09|-447.87|repos|fin|devant : C’est ici !",
-    "12.07|-121.73|-447.54|-122.75|-451.25|5.3|0|juste ici||suivre|-122.06|-448.19|course"
+    "0|-111|-436|-121.25|-448.75|17.8|1|devant nous||guider|-110.52|-437.01|repos|objectifRapport : On a de quoi aider, je crois ! Jules, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
+    "3.07|-119.84|-446.99|-121.25|-448.75|3.7|0|juste ici||guider|-120.69|-448.51|signe|arrive : Nous y sommes : quinconces.",
+    "3.23|-120.32|-447.59|-122|-450|2.9|-4|juste ici||suivre|-120.48|-448.68|marche|fin|devant : C’est ici !",
+    "3.33|-120.58|-447.97|-122|-450|2.5|0|juste ici||suivre|-120.58|-449.06|course"
    ]
   },
-  "3 premier-tramway-decouverte|1 (arret)": {
-   "empreinte": "02db15bb4e911f43",
+  "3 premier-tramway-decouverte|1|voir (arret)": {
+   "empreinte": "51fea059a01e74d4",
    "lisibles": [
-    "0|-122|-450|-122|-450|0|0|juste ici||guider|-123|-449.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Jules nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !"
+    "0|-122|-450|-138|-495|47.8|0|devant nous||suivre|-121.23|-450.81|repos",
+    "0.6|-122|-450|-137.25|-493.75|47.8|0|devant nous||guider|-121.23|-450.81|repos|objectifVoir : Viens, on va voir les colonnes rostrales des Quinconces ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "5|-127.1|-464.62|-137.25|-493.75|32.3|0|devant nous||guider|-128.24|-469.28|marche",
+    "5.6|-127.1|-464.62|-137.25|-493.75|32.3|0|devant nous||guider attend|-128.68|-470.44|signe|attente : Par ici !",
+    "10|-127.1|-464.62|-137.25|-493.75|32.3|0|devant nous||guider attend|-128.68|-470.44|repos",
+    "12.57|-129.52|-471.57|-137.25|-493.75|24.9|0|devant nous||guider|-130.77|-475.95|course|presque : On y est presque !",
+    "15|-133.2|-482.14|-137.25|-493.75|13.7|0|devant nous||guider|-135.14|-487.47|course",
+    "16.7|-135.78|-489.53|-137.25|-493.75|5.9|0|juste ici||guider|-137.29|-493.14|signe|arrive : C’est ici : voir !",
+    "17.37|-136.79|-492.42|-138|-495|2.8|6|juste ici||suivre|-137.65|-493.02|signe|fin",
+    "17.47|-136.98|-492.84|-138|-495|2.4|0|juste ici||suivre|-137.65|-493.32|course"
    ]
   },
-  "4 offre|chai-du-negociant (camera tournee)": {
-   "empreinte": "4ab87d64eeb37662",
+  "4 premier-tramway-decouverte|1 (camera tournee)": {
+   "empreinte": "2ec57c1f5858ddfa",
    "lisibles": [
-    "0|-122|-450|-62|-772|327.5|0|devant nous||suivre|-120.93|-450.31|repos",
-    "1.5|-122|-450|-62|-772|327.5|0|devant nous||guider|-120.93|-450.31|repos|objectifOffre : Je crois qu’on a besoin de nous : Monsieur Delmas, c’est devant nous.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite.",
-    "5|-119.05|-465.83|-62|-772|311.4|-120|à droite||guider à côté|-119.02|-466.59|course",
-    "6.5|-117.79|-472.61|-62|-772|304.5|-120|à droite||guider à côté|-118.56|-473.52|course|tourne : C’est à droite !",
-    "10|-114.84|-488.44|-62|-772|288.4|-120|à droite||guider à côté|-115.62|-489.36|course",
-    "15|-110.62|-511.05|-62|-772|265.4|0|devant nous||guider|-110.41|-513.55|course",
-    "20|-106.45|-533.67|-62.75|-770.75|242.5|0|devant nous||guider|-105.76|-538.41|course",
-    "25|-102.28|-556.29|-62.75|-770.75|219.5|0|devant nous||guider|-101.53|-560.96|course",
-    "30|-98.11|-578.91|-62.75|-770.75|196.5|0|devant nous||guider|-97.31|-583.51|course",
-    "35|-93.94|-601.52|-62.75|-770.75|173.5|0|devant nous||guider|-93.09|-606.05|course"
+    "0|-138|-495|-122|-450|47.8|0|devant nous||suivre|-138.77|-494.19|repos",
+    "0.57|-138|-495|-122.75|-451.25|47.8|0|devant nous||guider|-138.77|-494.19|repos|objectifEtape : La suite de la mission, c’est devant nous : Jules nous attend.|guideEtape : Suis-moi, quinconces t’attend pour la suite.",
+    "5|-131.29|-475.74|-122.75|-451.25|27.4|-120|à droite||guider à côté|-130.67|-474.71|course",
+    "5.53|-130.48|-473.43|-122.75|-451.25|24.9|-120|à droite||guider à côté|-129.43|-472.89|course|presque : On y est presque !",
+    "5.57|-130.43|-473.28|-122.75|-451.25|24.8|-120|à droite||guider à côté|-129.37|-472.75|course|tourne : Le chemin est à droite !",
+    "10|-123.72|-454.02|-122.75|-451.25|4.4|-120|juste ici||guider à côté|-122.58|-453.61|course",
+    "10.33|-123.21|-452.58|-122|-450|2.8|-114|juste ici||suivre|-122.13|-452.31|repos|fin|devant : C’est ici !",
+    "10.43|-123.02|-452.16|-122|-450|2.4|-120|juste ici||suivre|-121.91|-451.89|course"
    ]
   },
-  "5 chai-du-negociant|0 (demi-tour)": {
-   "empreinte": "9e54ee836657a1ea",
+  "5 offre|chai-du-negociant (demi-tour)": {
+   "empreinte": "a66f714035cf7716",
    "lisibles": [
-    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Allons répondre : Monsieur Delmas, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quai-des-chartrons !"
+    "0|-122|-450|-62.75|-770.75|327.6|0|devant nous||guider|-120.93|-450.31|repos|objectifOffre : Monsieur Delmas cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quai-des-chartrons !",
+    "5|-119.55|-463.27|-62.75|-770.75|314.1|0|devant nous|demi-tour droite|guider attend|-116.97|-471.88|signe|attente : Je t’attends !",
+    "6.33|-120.66|-457.24|-62.75|-770.75|320.3|0|devant nous|demi-tour droite|guider attend|-120.21|-459.7|repos|reapparu",
+    "8.67|-122.61|-446.68|-62.75|-770.75|331|0|devant nous|demi-tour droite|guider attend|-122.16|-449.14|repos|reapparu",
+    "10|-123.73|-440.65|-62.75|-770.75|337.1|0|devant nous|demi-tour droite|guider attend|-121.82|-450.97|signe",
+    "15|-121.16|-454.52|-62.75|-770.75|323|0|devant nous||guider|-120.27|-459.26|course",
+    "20|-116.99|-477.14|-62.75|-770.75|300|0|devant nous||guider|-116.07|-481.81|course",
+    "25|-112.81|-499.76|-62.75|-770.75|277|0|devant nous||guider|-111.87|-504.36|course",
+    "30|-108.63|-522.38|-62.75|-770.75|254|0|devant nous||guider|-107.67|-526.91|course",
+    "35|-104.45|-544.99|-62.75|-770.75|231|0|devant nous||guider|-103.47|-549.46|course"
    ]
   },
-  "6 chai-du-negociant|1|recherche (change de but)": {
-   "empreinte": "6e78cc26c2d64e79",
+  "6 chai-du-negociant|0 (change de but)": {
+   "empreinte": "6ddc040c067b0ad3",
+   "lisibles": [
+    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Monsieur Delmas attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quai-des-chartrons !"
+   ]
+  },
+  "7 chai-du-negociant|1|recherche (marche)": {
+   "empreinte": "87797abc7309cd3b",
    "lisibles": [
     "0|-62|-772|-106|-884|120.3|0|devant nous||suivre|-61.25|-772.83|repos",
-    "1.5|-62|-772|-106|-884|120.3|0|devant nous||guider|-61.25|-772.83|repos|objectifRecherche : Il nous faut la barrique de Firmin. Cherchons par là, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "4|-66.2|-782.71|-62.75|-773.25|11.5|179|derrière nous||guider|-65.93|-784.5|marche|objectifRapport : On a de quoi aider, je crois ! Monsieur Delmas, c’est derrière nous.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite.",
-    "5|-64.62|-778.38|-62.75|-773.25|6.9|7|devant nous||guider|-65.55|-780.05|course",
-    "5.87|-63.26|-774.64|-62|-772|2.9|5|juste ici||suivre|-63.94|-776.15|repos|fin|devant : C’est ici !",
-    "5.97|-63.06|-774.22|-62|-772|2.5|0|juste ici||suivre|-63.85|-775.65|course"
+    "1.5|-62|-772|-106|-884|120.3|0|devant nous||guider|-61.25|-772.83|repos|objectifRecherche : Il nous faut la barrique de Firmin. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
+    "5|-64.81|-779.17|-105.25|-882.75|112.7|0|devant nous||guider|-64.7|-781.4|marche",
+    "10|-68.81|-789.42|-105.25|-882.75|101.7|0|devant nous||guider|-69.63|-793.65|marche",
+    "14.13|-72.12|-797.89|-105.25|-882.75|92.6|0|devant nous||guider attend|-73.67|-803.69|signe|attente : Par ici !",
+    "15|-72.81|-799.66|-105.25|-882.75|90.7|0|devant nous||guider attend|-73.67|-803.69|signe",
+    "20|-76.81|-809.91|-105.25|-882.75|79.7|0|devant nous||guider attend|-78.31|-815.2|signe",
+    "25|-80.81|-820.16|-105.25|-882.75|68.7|0|devant nous||guider|-82.58|-825.81|marche",
+    "28.93|-83.96|-828.22|-105.25|-882.75|60|0|devant nous||guider|-85.54|-833.16|marche|approche : On approche !",
+    "30|-84.81|-830.4|-105.25|-882.75|57.7|0|devant nous||guider|-86.59|-835.77|marche",
+    "35|-88.81|-840.65|-105.25|-882.75|46.7|0|devant nous||guider|-90.6|-845.73|marche"
    ]
   },
-  "7 chai-du-negociant|1 (marche)": {
-   "empreinte": "3b5427f7d90ef437",
+  "8 chai-du-negociant|1 (suit)": {
+   "empreinte": "03615e3c7f42a902",
    "lisibles": [
-    "0|-103|-878|-62|-772|113.7|0|devant nous||suivre|-103.75|-877.17|repos",
-    "1.5|-103|-878|-62|-772|113.7|0|devant nous||guider|-103.75|-877.17|repos|objectifRapport : Allons montrer notre trouvaille : Monsieur Delmas, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre quai-des-chartrons.",
-    "5|-100.23|-870.81|-62.75|-773.25|106|0|devant nous||guider|-100.34|-868.58|marche",
-    "10|-96.29|-860.55|-62.75|-773.25|95|0|devant nous||guider|-95.47|-856.32|marche",
-    "14.13|-93.03|-852.06|-62.75|-773.25|85.9|0|devant nous||guider attend|-91.48|-846.26|signe|attente : Par ici !",
-    "15|-92.34|-850.28|-62.75|-773.25|84|0|devant nous||guider attend|-91.48|-846.26|signe",
-    "20|-88.4|-840.01|-62.75|-773.25|73|0|devant nous||guider attend|-86.9|-834.72|signe",
-    "25|-84.45|-829.74|-62.75|-773.25|62|0|devant nous||guider|-82.68|-824.09|marche",
-    "25.9|-83.74|-827.89|-62.75|-773.25|60|0|devant nous||guider attend|-82.32|-823.19|signe|approche : On approche !",
-    "30|-80.51|-819.47|-62.75|-773.25|51|0|devant nous||guider|-78.72|-814.11|marche",
-    "35|-76.56|-809.2|-62.75|-773.25|40|0|devant nous||guider|-74.76|-804.13|marche"
+    "0|-103|-878|-62.75|-773.25|113.7|0|devant nous||guider|-103.75|-877.17|repos|objectifRapport : Allons montrer notre trouvaille : Monsieur Delmas, c’est devant nous.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite.",
+    "5|-94.75|-856.53|-62.75|-773.25|90.7|0|devant nous||guider|-94.42|-853.66|course",
+    "10|-86.5|-835.06|-62.75|-773.25|67.7|0|devant nous||guider|-85.08|-830.14|course",
+    "11.7|-83.7|-827.76|-62.75|-773.25|59.9|0|devant nous||guider|-81.91|-822.15|course|approche : On approche !",
+    "12.33|-82.65|-825.04|-62.75|-773.25|56.9|0|devant nous||guider attend|-80.79|-819.33|signe|attente : Hé, c’est de ce côté !",
+    "15|-78.25|-813.59|-62.75|-773.25|44.7|0|devant nous||guider|-76.62|-808.82|course",
+    "19.3|-71.16|-795.13|-62.75|-773.25|24.9|0|devant nous||guider|-69.46|-790.8|course|presque : C’est tout près, regarde autour de toi.",
+    "20|-70|-792.12|-62.75|-773.25|21.7|0|devant nous||guider|-68.15|-787.5|course",
+    "23.4|-64.39|-777.52|-62.75|-773.25|6|0|devant nous||guider|-62.74|-773.86|signe|arrive : Voilà quai-des-chartrons !",
+    "24.07|-63.29|-774.66|-62.75|-773.25|3|0|juste ici||suivre|-62.38|-774|signe|fin|devant : C’est ici !",
+    "24.17|-63.1|-774.24|-62|-772|2.5|0|juste ici||suivre|-62.55|-773.63|course"
    ]
   },
-  "8 chai-du-negociant|2 (suit)": {
-   "empreinte": "e4d2208fe9846a93",
+  "9 chai-du-negociant|2 (mauvais sens)": {
+   "empreinte": "6157c15eb811570e",
    "lisibles": [
-    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Monsieur Delmas attend notre réponse, c’est juste ici.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite."
+    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Allons répondre : Monsieur Delmas, c’est juste ici.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite."
    ]
   },
-  "9 offre|lever-de-rideau (mauvais sens)": {
-   "empreinte": "7b6a00b55c4a05e3",
+  "10 offre|lever-de-rideau (par le travers)": {
+   "empreinte": "40b0ccd62c43a253",
    "lisibles": [
-    "0|-62|-772|-418|-148|718.4|0|devant nous||suivre|-63.12|-772.06|repos",
-    "1.5|-62|-772|-418|-148|718.4|0|devant nous||guider|-63.12|-772.06|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Suis-moi, place-de-la-comedie t’attend pour la suite.",
-    "5|-65.27|-766.27|-418|-148|711.8|-178|derrière nous||guider attend|-63.12|-772.06|repos",
-    "7.63|-59.26|-776.79|-418|-148|723.9|180|derrière nous||guider attend|-63.12|-772.06|signe|attente : Hé, c’est de ce côté !",
-    "9.6|-54.78|-784.65|-418|-148|733|180|derrière nous||guider attend|-56.02|-782.48|repos|reapparu",
-    "10|-53.87|-786.25|-418|-148|734.8|180|derrière nous||guider|-56.02|-782.48|repos",
-    "15|-60.86|-774|-418|-148|720.7|0|devant nous||guider attend|-55.49|-782.18|signe",
-    "16.17|-63.52|-769.34|-418|-148|715.3|0|devant nous||guider attend|-62.28|-771.51|repos|reapparu",
-    "18.9|-69.75|-758.42|-418|-148|702.8|0|devant nous||guider attend|-68.51|-760.59|repos|reapparu",
-    "20|-72.26|-754.02|-418|-148|697.7|0|devant nous||guider attend|-68.51|-760.59|signe",
-    "21.63|-75.98|-747.49|-418|-148|690.2|0|devant nous||guider attend|-74.74|-749.67|repos|reapparu",
-    "24.37|-82.21|-736.57|-418|-148|677.6|0|devant nous||guider attend|-80.97|-738.74|repos|reapparu",
-    "25|-83.66|-734.04|-418|-148|674.7|0|devant nous||guider|-80.97|-738.74|repos",
-    "27.1|-88.44|-725.65|-418|-148|665|0|devant nous||guider attend|-87.2|-727.82|repos|reapparu",
-    "29.83|-94.67|-714.73|-418|-148|652.5|0|devant nous||guider attend|-93.43|-716.9|repos|reapparu",
-    "30|-95.05|-714.07|-418|-148|651.7|0|devant nous||guider|-93.43|-716.9|repos",
-    "32.57|-100.9|-703.81|-418|-148|639.9|0|devant nous||guider attend|-99.66|-705.98|repos|reapparu",
-    "35|-106.45|-694.09|-418|-148|628.7|0|devant nous||guider attend|-99.66|-705.98|repos",
-    "35.3|-107.13|-692.89|-418|-148|627.3|0|devant nous||guider attend|-105.89|-695.06|repos|reapparu",
-    "38.03|-113.36|-681.97|-418|-148|614.8|0|devant nous||guider attend|-112.13|-684.14|repos|reapparu"
+    "0|-62|-772|-448|-174|711.8|0|devant nous||suivre|-63.11|-772.12|repos",
+    "1.5|-62|-772|-448|-174|711.8|0|devant nous||guider|-63.11|-772.12|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie.",
+    "5|-64.17|-759.88|-448|-174|700.4|-90|à droite||guider attend|-63.11|-772.12|repos",
+    "6|-60.33|-757.34|-448|-174|700.4|-90|à droite||guider attend|-62.78|-757.82|repos|reapparu",
+    "6.8|-57.27|-755.3|-448|-174|700.4|-90|à droite||guider attend|-62.78|-757.82|signe|attente : Je t’attends !",
+    "8.77|-49.79|-750.2|-448|-174|700.4|-90|à droite||guider attend|-52.24|-750.73|repos|reapparu",
+    "10|-45.25|-746.94|-448|-174|700.3|-90|à droite||guider attend|-52.24|-750.73|signe",
+    "13.43|-52|-735.65|-448|-174|687.2|0|devant nous||guider attend|-51.45|-738.09|repos|reapparu",
+    "15|-56.15|-729.76|-448|-174|680|0|devant nous||guider attend|-51.45|-738.09|signe",
+    "16.2|-59.33|-725.25|-448|-174|674.5|0|devant nous||guider attend|-58.78|-727.69|repos|reapparu",
+    "18.97|-66.66|-714.85|-448|-174|661.8|0|devant nous||guider attend|-66.11|-717.28|repos|reapparu",
+    "20|-69.4|-710.96|-448|-174|657|0|devant nous||guider attend|-66.11|-717.28|signe",
+    "21.73|-74|-704.44|-448|-174|649|0|devant nous||guider attend|-73.45|-706.88|repos|reapparu",
+    "24.5|-81.33|-694.04|-448|-174|636.3|0|devant nous||guider attend|-80.78|-696.48|repos|reapparu",
+    "25|-82.66|-692.16|-448|-174|634|0|devant nous||guider|-80.78|-696.48|repos",
+    "27.27|-88.66|-683.64|-448|-174|623.6|0|devant nous||guider attend|-88.12|-686.08|repos|reapparu",
+    "30|-95.91|-673.37|-448|-174|611|0|devant nous||guider attend|-88.12|-686.08|repos",
+    "30.03|-96|-673.24|-448|-174|610.9|0|devant nous||guider attend|-95.45|-675.68|repos|reapparu",
+    "32.8|-103.33|-662.84|-448|-174|598.1|0|devant nous||guider attend|-102.78|-665.28|repos|reapparu",
+    "35|-109.16|-654.57|-448|-174|588|0|devant nous||guider attend|-102.78|-665.28|repos",
+    "35.57|-110.67|-652.44|-448|-174|585.4|0|devant nous||guider attend|-110.12|-654.88|repos|reapparu",
+    "38.33|-118|-642.04|-448|-174|572.7|0|devant nous||guider attend|-117.45|-644.48|repos|reapparu"
    ]
   },
-  "10 lever-de-rideau|0 (par le travers)": {
-   "empreinte": "9c86b74bbadd9e25",
+  "11 lever-de-rideau|0|voir (arret)": {
+   "empreinte": "ca3bea048dfc0652",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
+    "0|-448|-174|-416.75|-127.25|57.7|0|devant nous||guider|-448.55|-173.03|repos|objectifVoir : Allons voir le Grand-Théâtre, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "5|-437.86|-158.83|-416.75|-127.25|39.4|0|devant nous||guider|-435.58|-154.28|marche",
+    "5.4|-437.86|-158.83|-416.75|-127.25|39.4|0|devant nous||guider attend|-435.03|-153.49|signe|attente : Je t’attends !",
+    "10|-437.86|-158.83|-416.75|-127.25|39.4|0|devant nous||guider attend|-435.03|-153.49|repos",
+    "14.13|-429.76|-146.72|-416.75|-127.25|24.9|0|devant nous||guider|-427.16|-142.12|course|presque : C’est tout près, regarde autour de toi.",
+    "15|-427.55|-143.41|-416.75|-127.25|20.9|0|devant nous||guider|-424.66|-138.51|course",
+    "18.1|-419.62|-131.55|-416.75|-127.25|6.6|0|devant nous||guider|-417.17|-127.69|signe|arrive : C’est ici : voir !",
+    "18.9|-417.58|-128.49|-416|-126|2.9|-1|juste ici||suivre|-417.6|-127.41|signe|fin",
+    "19|-417.33|-128.1|-416|-126|2.5|0|juste ici||suivre|-417.5|-127|course"
    ]
   },
-  "11 lever-de-rideau|1 (arret)": {
-   "empreinte": "d043dcb519a2e86a",
+  "12 lever-de-rideau|0 (camera tournee)": {
+   "empreinte": "198a7431293a90a4",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Madeleine attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-de-la-comedie !"
+    "0|-416|-126|-448|-174|57.7|0|devant nous||suivre|-415.45|-126.97|repos",
+    "0.6|-416|-126|-447.25|-172.75|57.7|0|devant nous||guider|-415.45|-126.97|repos|objectifEtape : Allons répondre : Madeleine, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie.",
+    "5|-427.25|-142.83|-447.25|-172.75|37.5|-120|à droite||guider à côté|-428.02|-143.61|course",
+    "5.6|-428.78|-145.12|-447.25|-172.75|34.7|-120|à droite||guider à côté|-429.92|-145.34|course|tourne : C’est à droite !",
+    "7.73|-434.24|-153.28|-447.25|-172.75|24.9|-120|à droite||guider à côté|-435.44|-153.4|course|presque : On y est presque !",
+    "10|-440.03|-161.95|-447.25|-172.75|14.5|-120|à droite||guider à côté|-441.23|-162.06|course",
+    "12.5|-446.42|-171.51|-448|-174|2.9|-1|juste ici||suivre|-447.08|-172.47|repos|fin|devant : C’est ici !",
+    "12.6|-446.67|-171.9|-448|-174|2.5|0|juste ici||suivre|-447.14|-172.74|course"
+   ]
+  },
+  "13 lever-de-rideau|1 (demi-tour)": {
+   "empreinte": "5d60b087b619e252",
+   "lisibles": [
+    "0|-448|-174|-448|-174|0|0|juste ici||guider|-449|-173.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
    ]
   }
  },
  "configuration 2, bordeaux, decouverte, à plusieurs": {
-  "0 offre|premier-tramway-decouverte (suit)": {
-   "empreinte": "4d00f7be603197c5",
+  "v0 offre|premier-tramway-decouverte|vehicule|bourse (suit)": {
+   "empreinte": "13896f9b03c2f27b",
    "lisibles": [
-    "0|30|0|-122|-450|475|0|devant nous||suivre|30.79|-0.79|repos",
-    "1.5|30|0|-122|-450|475|0|devant nous||guider|30.79|-0.79|repos|objectifOffre : Jules cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
-    "5|24.85|-15.25|-122|-450|458.9|0|devant nous||guider|25.08|-17.56|course",
-    "10|17.49|-37.04|-122|-450|435.9|0|devant nous||guider|16.94|-41.51|course",
-    "13.7|12.04|-53.17|-122|-450|418.9|0|devant nous||guider attend|10.96|-59.08|signe|attente : Je t’attends !",
-    "15|10.13|-58.83|-122|-450|412.9|0|devant nous||guider|9.55|-63.23|course",
-    "20|2.77|-80.62|-122|-450|389.9|0|devant nous||guider|2.16|-84.95|course",
-    "25|-4.59|-102.42|-122|-450|366.9|0|devant nous||guider|-5.22|-106.66|course",
-    "30|-11.95|-124.21|-122|-450|343.9|0|devant nous||guider|-12.61|-128.38|course",
-    "35|-19.31|-146|-122|-450|320.9|0|devant nous||guider|-19.99|-150.1|course"
+    "0|30|0|7|14|26.9|0|devant nous||suivre|29.05|-0.59|repos",
+    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Prenons le tramway jusqu’aux Quinconces, c’est devant nous. On peut aussi marcher !|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0.57|28.3|1.04|8.25|13.25|24.9|0|devant nous||guider|27.22|0.62|course|presque : C’est tout près, regarde autour de toi.",
+    "5|10.88|11.65|8.25|13.25|4.5|0|juste ici||guider|8.66|12.9|signe|arrive : Voilà ferry-bourse !",
+    "5.37|9.44|12.52|7|14|2.9|0|juste ici||suivre|8.39|12.46|marche|fin",
+    "5.47|9.05|12.76|7|14|2.4|0|juste ici||suivre|7.98|12.57|course"
+   ]
+  },
+  "0 offre|premier-tramway-decouverte (suit)": {
+   "empreinte": "36b6bb0e601e02b4",
+   "lisibles": [
+    "0|-111|-436|-122|-450|17.8|0|devant nous||suivre|-110.52|-437.01|repos",
+    "0.03|-111|-436|-121.25|-448.75|17.8|1|devant nous||guider|-110.52|-437.01|repos|objectifOffre : Jules cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
+    "3.1|-119.84|-446.99|-121.25|-448.75|3.7|0|juste ici||guider|-120.69|-448.51|signe|arrive : Nous y sommes : quinconces.",
+    "3.27|-120.32|-447.59|-122|-450|2.9|-4|juste ici||suivre|-120.48|-448.68|marche|fin|devant : C’est ici !",
+    "3.37|-120.58|-447.97|-122|-450|2.5|0|juste ici||suivre|-120.58|-449.06|course"
+   ]
+  },
+  "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
+   "empreinte": "31843a5acde4bed1",
+   "lisibles": [
+    "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
+    "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
+    "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
+    "10|-127.79|-457.92|-109.75|-433.25|32|180|derrière nous|demi-tour gauche|guider à côté|-125.49|-453.59|course",
+    "13.47|-123.63|-452.23|-109.75|-433.25|25|0|devant nous||guider|-128.83|-458.24|signe|presque : C’est tout près, regarde autour de toi.",
+    "15|-119.47|-446.53|-109.75|-433.25|17.9|0|devant nous||guider|-128.83|-458.24|signe",
+    "15.03|-119.38|-446.41|-109.75|-433.25|17.8|0|devant nous||guider|-120.85|-448.43|signe|reapparu",
+    "17.77|-111.95|-436.26|-109.75|-433.25|5.2|0|juste ici||guider|-113.43|-438.28|signe|reapparu",
+    "18.27|-110.6|-434.41|-109|-432|2.9|-3|juste ici||suivre|-113.43|-438.28|signe|fin",
+    "18.37|-110.34|-434.02|-109|-432|2.4|0|juste ici||suivre|-113.08|-437.91|course"
    ]
   },
   "1 premier-tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "b4f79e77457ecdd4",
+   "empreinte": "3f4c9876c083dfd8",
    "lisibles": [
-    "0|-122|-450|-141.25|-468.75|28.3|1|devant nous||guider|-121.65|-451.06|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "0.73|-124.42|-452.35|-141.25|-468.75|25|0|devant nous||guider|-124.36|-453.59|course|presque : On y est presque !",
-    "5|-131.67|-459.41|-141.25|-468.75|14.8|-178|derrière nous|demi-tour droite|guider à côté|-137.49|-465.73|course|tourne : Le chemin est derrière nous !",
-    "10|-115.32|-443.24|-140.75|-469.25|37.8|180|derrière nous|demi-tour droite|guider à côté|-120.42|-447.08|course",
-    "15|-125.4|-453.11|-141.25|-468.75|23.7|0|devant nous||guider|-128.9|-456.05|course",
-    "18.97|-138.39|-465.92|-141.25|-468.75|5.5|0|juste ici||guider|-141.13|-468.63|signe|arrive : Voilà recherche !",
-    "19.53|-140.24|-467.75|-142|-470|2.9|-7|juste ici||suivre|-141.56|-468.2|signe|fin",
-    "19.63|-140.53|-468.12|-142|-470|2.4|0|juste ici||suivre|-141.44|-468.56|course"
+    "0|3|9|15|2.5|13.6|0|devant nous||suivre|2.96|7.88|repos",
+    "0.03|3|9|13.75|3.25|13.6|0|devant nous||guider|2.96|7.88|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "2.27|12.06|4.15|13.75|3.25|3.4|0|juste ici||guider|13.13|3.34|signe|arrive : C’est ici : recherche !",
+    "2.37|12.46|3.94|15|2.5|2.9|1|juste ici||suivre|13.04|3.19|marche|fin",
+    "2.47|12.86|3.71|15|2.5|2.5|0|juste ici||suivre|13.3|2.85|course"
+   ]
+  },
+  "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
+   "empreinte": "11c983545f1ef57a",
+   "lisibles": [
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
+    "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
+    "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"
    ]
   },
   "2 premier-tramway-decouverte|0 (par le travers)": {
-   "empreinte": "b5775f6097cd24ed",
+   "empreinte": "9efb1c1199a33029",
    "lisibles": [
-    "0|-142|-470|-122.75|-451.25|28.3|1|devant nous||guider|-142.35|-468.94|repos|objectifEtape : La suite de la mission, c’est devant nous : Jules nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
-    "0.73|-139.58|-467.65|-122.75|-451.25|25|0|devant nous||guider|-139.64|-466.41|course|presque : On y est presque !",
-    "5|-124.88|-459.65|-122.75|-451.25|10.1|-91|à droite||guider à côté|-124.74|-455.27|course|tourne : C’est à droite !",
-    "10|-116.59|-444.87|-122.75|-451.25|10.3|-91|à droite||guider à côté|-117.81|-444.89|course",
-    "11.97|-121.61|-447.1|-122.75|-451.25|5.8|0|juste ici||suivre|-122.09|-447.87|repos|fin|devant : C’est ici !",
-    "12.07|-121.73|-447.54|-122.75|-451.25|5.3|0|juste ici||suivre|-122.06|-448.19|course"
+    "0|-111|-436|-121.25|-448.75|17.8|1|devant nous||guider|-110.52|-437.01|repos|objectifRapport : On a de quoi aider, je crois ! Jules, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !",
+    "3.07|-119.84|-446.99|-121.25|-448.75|3.7|0|juste ici||guider|-120.69|-448.51|signe|arrive : Nous y sommes : quinconces.",
+    "3.23|-120.32|-447.59|-122|-450|2.9|-4|juste ici||suivre|-120.48|-448.68|marche|fin|devant : C’est ici !",
+    "3.33|-120.58|-447.97|-122|-450|2.5|0|juste ici||suivre|-120.58|-449.06|course"
    ]
   },
-  "3 premier-tramway-decouverte|1 (arret)": {
-   "empreinte": "02db15bb4e911f43",
+  "3 premier-tramway-decouverte|1|voir (arret)": {
+   "empreinte": "51fea059a01e74d4",
    "lisibles": [
-    "0|-122|-450|-122|-450|0|0|juste ici||guider|-123|-449.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Jules nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quinconces !"
+    "0|-122|-450|-138|-495|47.8|0|devant nous||suivre|-121.23|-450.81|repos",
+    "0.6|-122|-450|-137.25|-493.75|47.8|0|devant nous||guider|-121.23|-450.81|repos|objectifVoir : Viens, on va voir les colonnes rostrales des Quinconces ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "5|-127.1|-464.62|-137.25|-493.75|32.3|0|devant nous||guider|-128.24|-469.28|marche",
+    "5.6|-127.1|-464.62|-137.25|-493.75|32.3|0|devant nous||guider attend|-128.68|-470.44|signe|attente : Par ici !",
+    "10|-127.1|-464.62|-137.25|-493.75|32.3|0|devant nous||guider attend|-128.68|-470.44|repos",
+    "12.57|-129.52|-471.57|-137.25|-493.75|24.9|0|devant nous||guider|-130.77|-475.95|course|presque : On y est presque !",
+    "15|-133.2|-482.14|-137.25|-493.75|13.7|0|devant nous||guider|-135.14|-487.47|course",
+    "16.7|-135.78|-489.53|-137.25|-493.75|5.9|0|juste ici||guider|-137.29|-493.14|signe|arrive : C’est ici : voir !",
+    "17.37|-136.79|-492.42|-138|-495|2.8|6|juste ici||suivre|-137.65|-493.02|signe|fin",
+    "17.47|-136.98|-492.84|-138|-495|2.4|0|juste ici||suivre|-137.65|-493.32|course"
    ]
   },
-  "4 offre|chai-du-negociant (camera tournee)": {
-   "empreinte": "4ab87d64eeb37662",
+  "4 premier-tramway-decouverte|1 (camera tournee)": {
+   "empreinte": "2ec57c1f5858ddfa",
    "lisibles": [
-    "0|-122|-450|-62|-772|327.5|0|devant nous||suivre|-120.93|-450.31|repos",
-    "1.5|-122|-450|-62|-772|327.5|0|devant nous||guider|-120.93|-450.31|repos|objectifOffre : Je crois qu’on a besoin de nous : Monsieur Delmas, c’est devant nous.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite.",
-    "5|-119.05|-465.83|-62|-772|311.4|-120|à droite||guider à côté|-119.02|-466.59|course",
-    "6.5|-117.79|-472.61|-62|-772|304.5|-120|à droite||guider à côté|-118.56|-473.52|course|tourne : C’est à droite !",
-    "10|-114.84|-488.44|-62|-772|288.4|-120|à droite||guider à côté|-115.62|-489.36|course",
-    "15|-110.62|-511.05|-62|-772|265.4|0|devant nous||guider|-110.41|-513.55|course",
-    "20|-106.45|-533.67|-62.75|-770.75|242.5|0|devant nous||guider|-105.76|-538.41|course",
-    "25|-102.28|-556.29|-62.75|-770.75|219.5|0|devant nous||guider|-101.53|-560.96|course",
-    "30|-98.11|-578.91|-62.75|-770.75|196.5|0|devant nous||guider|-97.31|-583.51|course",
-    "35|-93.94|-601.52|-62.75|-770.75|173.5|0|devant nous||guider|-93.09|-606.05|course"
+    "0|-138|-495|-122|-450|47.8|0|devant nous||suivre|-138.77|-494.19|repos",
+    "0.57|-138|-495|-122.75|-451.25|47.8|0|devant nous||guider|-138.77|-494.19|repos|objectifEtape : La suite de la mission, c’est devant nous : Jules nous attend.|guideEtape : Suis-moi, quinconces t’attend pour la suite.",
+    "5|-131.29|-475.74|-122.75|-451.25|27.4|-120|à droite||guider à côté|-130.67|-474.71|course",
+    "5.53|-130.48|-473.43|-122.75|-451.25|24.9|-120|à droite||guider à côté|-129.43|-472.89|course|presque : On y est presque !",
+    "5.57|-130.43|-473.28|-122.75|-451.25|24.8|-120|à droite||guider à côté|-129.37|-472.75|course|tourne : Le chemin est à droite !",
+    "10|-123.72|-454.02|-122.75|-451.25|4.4|-120|juste ici||guider à côté|-122.58|-453.61|course",
+    "10.33|-123.21|-452.58|-122|-450|2.8|-114|juste ici||suivre|-122.13|-452.31|repos|fin|devant : C’est ici !",
+    "10.43|-123.02|-452.16|-122|-450|2.4|-120|juste ici||suivre|-121.91|-451.89|course"
    ]
   },
-  "5 chai-du-negociant|0 (demi-tour)": {
-   "empreinte": "9e54ee836657a1ea",
+  "5 offre|chai-du-negociant (demi-tour)": {
+   "empreinte": "a66f714035cf7716",
    "lisibles": [
-    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Allons répondre : Monsieur Delmas, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quai-des-chartrons !"
+    "0|-122|-450|-62.75|-770.75|327.6|0|devant nous||guider|-120.93|-450.31|repos|objectifOffre : Monsieur Delmas cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quai-des-chartrons !",
+    "5|-119.55|-463.27|-62.75|-770.75|314.1|0|devant nous|demi-tour droite|guider attend|-116.97|-471.88|signe|attente : Je t’attends !",
+    "6.33|-120.66|-457.24|-62.75|-770.75|320.3|0|devant nous|demi-tour droite|guider attend|-120.21|-459.7|repos|reapparu",
+    "8.67|-122.61|-446.68|-62.75|-770.75|331|0|devant nous|demi-tour droite|guider attend|-122.16|-449.14|repos|reapparu",
+    "10|-123.73|-440.65|-62.75|-770.75|337.1|0|devant nous|demi-tour droite|guider attend|-121.82|-450.97|signe",
+    "15|-121.16|-454.52|-62.75|-770.75|323|0|devant nous||guider|-120.27|-459.26|course",
+    "20|-116.99|-477.14|-62.75|-770.75|300|0|devant nous||guider|-116.07|-481.81|course",
+    "25|-112.81|-499.76|-62.75|-770.75|277|0|devant nous||guider|-111.87|-504.36|course",
+    "30|-108.63|-522.38|-62.75|-770.75|254|0|devant nous||guider|-107.67|-526.91|course",
+    "35|-104.45|-544.99|-62.75|-770.75|231|0|devant nous||guider|-103.47|-549.46|course"
    ]
   },
-  "6 chai-du-negociant|1|recherche (change de but)": {
-   "empreinte": "6e78cc26c2d64e79",
+  "6 chai-du-negociant|0 (change de but)": {
+   "empreinte": "6ddc040c067b0ad3",
+   "lisibles": [
+    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Monsieur Delmas attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à quai-des-chartrons !"
+   ]
+  },
+  "7 chai-du-negociant|1|recherche (marche)": {
+   "empreinte": "87797abc7309cd3b",
    "lisibles": [
     "0|-62|-772|-106|-884|120.3|0|devant nous||suivre|-61.25|-772.83|repos",
-    "1.5|-62|-772|-106|-884|120.3|0|devant nous||guider|-61.25|-772.83|repos|objectifRecherche : Il nous faut la barrique de Firmin. Cherchons par là, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "4|-66.2|-782.71|-62.75|-773.25|11.5|179|derrière nous||guider|-65.93|-784.5|marche|objectifRapport : On a de quoi aider, je crois ! Monsieur Delmas, c’est derrière nous.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite.",
-    "5|-64.62|-778.38|-62.75|-773.25|6.9|7|devant nous||guider|-65.55|-780.05|course",
-    "5.87|-63.26|-774.64|-62|-772|2.9|5|juste ici||suivre|-63.94|-776.15|repos|fin|devant : C’est ici !",
-    "5.97|-63.06|-774.22|-62|-772|2.5|0|juste ici||suivre|-63.85|-775.65|course"
+    "1.5|-62|-772|-106|-884|120.3|0|devant nous||guider|-61.25|-772.83|repos|objectifRecherche : Il nous faut la barrique de Firmin. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
+    "5|-64.81|-779.17|-105.25|-882.75|112.7|0|devant nous||guider|-64.7|-781.4|marche",
+    "10|-68.81|-789.42|-105.25|-882.75|101.7|0|devant nous||guider|-69.63|-793.65|marche",
+    "14.13|-72.12|-797.89|-105.25|-882.75|92.6|0|devant nous||guider attend|-73.67|-803.69|signe|attente : Par ici !",
+    "15|-72.81|-799.66|-105.25|-882.75|90.7|0|devant nous||guider attend|-73.67|-803.69|signe",
+    "20|-76.81|-809.91|-105.25|-882.75|79.7|0|devant nous||guider attend|-78.31|-815.2|signe",
+    "25|-80.81|-820.16|-105.25|-882.75|68.7|0|devant nous||guider|-82.58|-825.81|marche",
+    "28.93|-83.96|-828.22|-105.25|-882.75|60|0|devant nous||guider|-85.54|-833.16|marche|approche : On approche !",
+    "30|-84.81|-830.4|-105.25|-882.75|57.7|0|devant nous||guider|-86.59|-835.77|marche",
+    "35|-88.81|-840.65|-105.25|-882.75|46.7|0|devant nous||guider|-90.6|-845.73|marche"
    ]
   },
-  "7 chai-du-negociant|1 (marche)": {
-   "empreinte": "3b5427f7d90ef437",
+  "8 chai-du-negociant|1 (suit)": {
+   "empreinte": "03615e3c7f42a902",
    "lisibles": [
-    "0|-103|-878|-62|-772|113.7|0|devant nous||suivre|-103.75|-877.17|repos",
-    "1.5|-103|-878|-62|-772|113.7|0|devant nous||guider|-103.75|-877.17|repos|objectifRapport : Allons montrer notre trouvaille : Monsieur Delmas, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre quai-des-chartrons.",
-    "5|-100.23|-870.81|-62.75|-773.25|106|0|devant nous||guider|-100.34|-868.58|marche",
-    "10|-96.29|-860.55|-62.75|-773.25|95|0|devant nous||guider|-95.47|-856.32|marche",
-    "14.13|-93.03|-852.06|-62.75|-773.25|85.9|0|devant nous||guider attend|-91.48|-846.26|signe|attente : Par ici !",
-    "15|-92.34|-850.28|-62.75|-773.25|84|0|devant nous||guider attend|-91.48|-846.26|signe",
-    "20|-88.4|-840.01|-62.75|-773.25|73|0|devant nous||guider attend|-86.9|-834.72|signe",
-    "25|-84.45|-829.74|-62.75|-773.25|62|0|devant nous||guider|-82.68|-824.09|marche",
-    "25.9|-83.74|-827.89|-62.75|-773.25|60|0|devant nous||guider attend|-82.32|-823.19|signe|approche : On approche !",
-    "30|-80.51|-819.47|-62.75|-773.25|51|0|devant nous||guider|-78.72|-814.11|marche",
-    "35|-76.56|-809.2|-62.75|-773.25|40|0|devant nous||guider|-74.76|-804.13|marche"
+    "0|-103|-878|-62.75|-773.25|113.7|0|devant nous||guider|-103.75|-877.17|repos|objectifRapport : Allons montrer notre trouvaille : Monsieur Delmas, c’est devant nous.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite.",
+    "5|-94.75|-856.53|-62.75|-773.25|90.7|0|devant nous||guider|-94.42|-853.66|course",
+    "10|-86.5|-835.06|-62.75|-773.25|67.7|0|devant nous||guider|-85.08|-830.14|course",
+    "11.7|-83.7|-827.76|-62.75|-773.25|59.9|0|devant nous||guider|-81.91|-822.15|course|approche : On approche !",
+    "12.33|-82.65|-825.04|-62.75|-773.25|56.9|0|devant nous||guider attend|-80.79|-819.33|signe|attente : Hé, c’est de ce côté !",
+    "15|-78.25|-813.59|-62.75|-773.25|44.7|0|devant nous||guider|-76.62|-808.82|course",
+    "19.3|-71.16|-795.13|-62.75|-773.25|24.9|0|devant nous||guider|-69.46|-790.8|course|presque : C’est tout près, regarde autour de toi.",
+    "20|-70|-792.12|-62.75|-773.25|21.7|0|devant nous||guider|-68.15|-787.5|course",
+    "23.4|-64.39|-777.52|-62.75|-773.25|6|0|devant nous||guider|-62.74|-773.86|signe|arrive : Voilà quai-des-chartrons !",
+    "24.07|-63.29|-774.66|-62.75|-773.25|3|0|juste ici||suivre|-62.38|-774|signe|fin|devant : C’est ici !",
+    "24.17|-63.1|-774.24|-62|-772|2.5|0|juste ici||suivre|-62.55|-773.63|course"
    ]
   },
-  "8 chai-du-negociant|2 (suit)": {
-   "empreinte": "e4d2208fe9846a93",
+  "9 chai-du-negociant|2 (mauvais sens)": {
+   "empreinte": "6157c15eb811570e",
    "lisibles": [
-    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Monsieur Delmas attend notre réponse, c’est juste ici.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite."
+    "0|-62|-772|-62|-772|0|0|juste ici||guider|-63|-771.5|repos|objectifEtape : Allons répondre : Monsieur Delmas, c’est juste ici.|guideEtape : Suis-moi, quai-des-chartrons t’attend pour la suite."
    ]
   },
-  "9 offre|lever-de-rideau (mauvais sens)": {
-   "empreinte": "7b6a00b55c4a05e3",
+  "10 offre|lever-de-rideau (par le travers)": {
+   "empreinte": "40b0ccd62c43a253",
    "lisibles": [
-    "0|-62|-772|-418|-148|718.4|0|devant nous||suivre|-63.12|-772.06|repos",
-    "1.5|-62|-772|-418|-148|718.4|0|devant nous||guider|-63.12|-772.06|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Suis-moi, place-de-la-comedie t’attend pour la suite.",
-    "5|-65.27|-766.27|-418|-148|711.8|-178|derrière nous||guider attend|-63.12|-772.06|repos",
-    "7.63|-59.26|-776.79|-418|-148|723.9|180|derrière nous||guider attend|-63.12|-772.06|signe|attente : Hé, c’est de ce côté !",
-    "9.6|-54.78|-784.65|-418|-148|733|180|derrière nous||guider attend|-56.02|-782.48|repos|reapparu",
-    "10|-53.87|-786.25|-418|-148|734.8|180|derrière nous||guider|-56.02|-782.48|repos",
-    "15|-60.86|-774|-418|-148|720.7|0|devant nous||guider attend|-55.49|-782.18|signe",
-    "16.17|-63.52|-769.34|-418|-148|715.3|0|devant nous||guider attend|-62.28|-771.51|repos|reapparu",
-    "18.9|-69.75|-758.42|-418|-148|702.8|0|devant nous||guider attend|-68.51|-760.59|repos|reapparu",
-    "20|-72.26|-754.02|-418|-148|697.7|0|devant nous||guider attend|-68.51|-760.59|signe",
-    "21.63|-75.98|-747.49|-418|-148|690.2|0|devant nous||guider attend|-74.74|-749.67|repos|reapparu",
-    "24.37|-82.21|-736.57|-418|-148|677.6|0|devant nous||guider attend|-80.97|-738.74|repos|reapparu",
-    "25|-83.66|-734.04|-418|-148|674.7|0|devant nous||guider|-80.97|-738.74|repos",
-    "27.1|-88.44|-725.65|-418|-148|665|0|devant nous||guider attend|-87.2|-727.82|repos|reapparu",
-    "29.83|-94.67|-714.73|-418|-148|652.5|0|devant nous||guider attend|-93.43|-716.9|repos|reapparu",
-    "30|-95.05|-714.07|-418|-148|651.7|0|devant nous||guider|-93.43|-716.9|repos",
-    "32.57|-100.9|-703.81|-418|-148|639.9|0|devant nous||guider attend|-99.66|-705.98|repos|reapparu",
-    "35|-106.45|-694.09|-418|-148|628.7|0|devant nous||guider attend|-99.66|-705.98|repos",
-    "35.3|-107.13|-692.89|-418|-148|627.3|0|devant nous||guider attend|-105.89|-695.06|repos|reapparu",
-    "38.03|-113.36|-681.97|-418|-148|614.8|0|devant nous||guider attend|-112.13|-684.14|repos|reapparu"
+    "0|-62|-772|-448|-174|711.8|0|devant nous||suivre|-63.11|-772.12|repos",
+    "1.5|-62|-772|-448|-174|711.8|0|devant nous||guider|-63.11|-772.12|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie.",
+    "5|-64.17|-759.88|-448|-174|700.4|-90|à droite||guider attend|-63.11|-772.12|repos",
+    "6|-60.33|-757.34|-448|-174|700.4|-90|à droite||guider attend|-62.78|-757.82|repos|reapparu",
+    "6.8|-57.27|-755.3|-448|-174|700.4|-90|à droite||guider attend|-62.78|-757.82|signe|attente : Je t’attends !",
+    "8.77|-49.79|-750.2|-448|-174|700.4|-90|à droite||guider attend|-52.24|-750.73|repos|reapparu",
+    "10|-45.25|-746.94|-448|-174|700.3|-90|à droite||guider attend|-52.24|-750.73|signe",
+    "13.43|-52|-735.65|-448|-174|687.2|0|devant nous||guider attend|-51.45|-738.09|repos|reapparu",
+    "15|-56.15|-729.76|-448|-174|680|0|devant nous||guider attend|-51.45|-738.09|signe",
+    "16.2|-59.33|-725.25|-448|-174|674.5|0|devant nous||guider attend|-58.78|-727.69|repos|reapparu",
+    "18.97|-66.66|-714.85|-448|-174|661.8|0|devant nous||guider attend|-66.11|-717.28|repos|reapparu",
+    "20|-69.4|-710.96|-448|-174|657|0|devant nous||guider attend|-66.11|-717.28|signe",
+    "21.73|-74|-704.44|-448|-174|649|0|devant nous||guider attend|-73.45|-706.88|repos|reapparu",
+    "24.5|-81.33|-694.04|-448|-174|636.3|0|devant nous||guider attend|-80.78|-696.48|repos|reapparu",
+    "25|-82.66|-692.16|-448|-174|634|0|devant nous||guider|-80.78|-696.48|repos",
+    "27.27|-88.66|-683.64|-448|-174|623.6|0|devant nous||guider attend|-88.12|-686.08|repos|reapparu",
+    "30|-95.91|-673.37|-448|-174|611|0|devant nous||guider attend|-88.12|-686.08|repos",
+    "30.03|-96|-673.24|-448|-174|610.9|0|devant nous||guider attend|-95.45|-675.68|repos|reapparu",
+    "32.8|-103.33|-662.84|-448|-174|598.1|0|devant nous||guider attend|-102.78|-665.28|repos|reapparu",
+    "35|-109.16|-654.57|-448|-174|588|0|devant nous||guider attend|-102.78|-665.28|repos",
+    "35.57|-110.67|-652.44|-448|-174|585.4|0|devant nous||guider attend|-110.12|-654.88|repos|reapparu",
+    "38.33|-118|-642.04|-448|-174|572.7|0|devant nous||guider attend|-117.45|-644.48|repos|reapparu"
    ]
   },
-  "10 lever-de-rideau|0 (par le travers)": {
-   "empreinte": "9c86b74bbadd9e25",
+  "11 lever-de-rideau|0|voir (arret)": {
+   "empreinte": "ca3bea048dfc0652",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
+    "0|-448|-174|-416.75|-127.25|57.7|0|devant nous||guider|-448.55|-173.03|repos|objectifVoir : Allons voir le Grand-Théâtre, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "5|-437.86|-158.83|-416.75|-127.25|39.4|0|devant nous||guider|-435.58|-154.28|marche",
+    "5.4|-437.86|-158.83|-416.75|-127.25|39.4|0|devant nous||guider attend|-435.03|-153.49|signe|attente : Je t’attends !",
+    "10|-437.86|-158.83|-416.75|-127.25|39.4|0|devant nous||guider attend|-435.03|-153.49|repos",
+    "14.13|-429.76|-146.72|-416.75|-127.25|24.9|0|devant nous||guider|-427.16|-142.12|course|presque : C’est tout près, regarde autour de toi.",
+    "15|-427.55|-143.41|-416.75|-127.25|20.9|0|devant nous||guider|-424.66|-138.51|course",
+    "18.1|-419.62|-131.55|-416.75|-127.25|6.6|0|devant nous||guider|-417.17|-127.69|signe|arrive : C’est ici : voir !",
+    "18.9|-417.58|-128.49|-416|-126|2.9|-1|juste ici||suivre|-417.6|-127.41|signe|fin",
+    "19|-417.33|-128.1|-416|-126|2.5|0|juste ici||suivre|-417.5|-127|course"
    ]
   },
-  "11 lever-de-rideau|1 (arret)": {
-   "empreinte": "d043dcb519a2e86a",
+  "12 lever-de-rideau|0 (camera tournee)": {
+   "empreinte": "198a7431293a90a4",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Madeleine attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-de-la-comedie !"
+    "0|-416|-126|-448|-174|57.7|0|devant nous||suivre|-415.45|-126.97|repos",
+    "0.6|-416|-126|-447.25|-172.75|57.7|0|devant nous||guider|-415.45|-126.97|repos|objectifEtape : Allons répondre : Madeleine, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie.",
+    "5|-427.25|-142.83|-447.25|-172.75|37.5|-120|à droite||guider à côté|-428.02|-143.61|course",
+    "5.6|-428.78|-145.12|-447.25|-172.75|34.7|-120|à droite||guider à côté|-429.92|-145.34|course|tourne : C’est à droite !",
+    "7.73|-434.24|-153.28|-447.25|-172.75|24.9|-120|à droite||guider à côté|-435.44|-153.4|course|presque : On y est presque !",
+    "10|-440.03|-161.95|-447.25|-172.75|14.5|-120|à droite||guider à côté|-441.23|-162.06|course",
+    "12.5|-446.42|-171.51|-448|-174|2.9|-1|juste ici||suivre|-447.08|-172.47|repos|fin|devant : C’est ici !",
+    "12.6|-446.67|-171.9|-448|-174|2.5|0|juste ici||suivre|-447.14|-172.74|course"
+   ]
+  },
+  "13 lever-de-rideau|1 (demi-tour)": {
+   "empreinte": "5d60b087b619e252",
+   "lisibles": [
+    "0|-448|-174|-448|-174|0|0|juste ici||guider|-449|-173.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
    ]
   }
  },

@@ -24,6 +24,7 @@ use App\Partie\Parties;
 use App\Partie\Places;
 use App\Partie\Refus;
 use App\Partie\Repartition;
+use App\Partie\Retour;
 use App\Partie\Verification;
 use App\Security\PorteeDeSession;
 use App\TempsReel\TempsReel;
@@ -133,6 +134,7 @@ class PartieEpreuveController extends AbstractController
         [$session, $annulees] = InvitationsNominatives::annuler($session, time());
 
         // Démarrer la partie
+        $session = Retour::lancer($session); // seul joueur : partie gardée plus longtemps (#809)
         $session['status'] = 'playing';
         $session['variante'] = $variante;
         $session['startedAt'] = time();

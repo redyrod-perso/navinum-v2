@@ -640,6 +640,11 @@ Lecture :
   son nom pris par une partie quittée, et l'attente de ceux qui ont fini quand le dernier joueur attendu a fermé sa page (Quiz :
   gagnant et XP affichés 5 à 6 min après ce départ ; les XP sont comptés même s'ils s'en vont). Un départ par « Quitter » ne
   fait jamais attendre.
+- **Partie lancée par un seul joueur** (#809, librairie 0.119.0) : `x-navinum.retour.seul` (secondes, 47 h au plus, rien par défaut). Au
+  lancement avec un seul joueur (`Retour::lancer()`), `session.retour` devient `{ delai, seul: true }` : la partie est gardée tout ce temps,
+  même sans activité (`LecturePartie::estFinie()`), avec ses étapes réussies ; le serveur reste seul juge. Elle n'est pas listée, personne
+  n'y entre, et son joueur n'est plus « en partie » dès que le suivi constate son absence. Jamais pour une partie lancée à plusieurs, même
+  s'il n'y reste qu'un joueur, ni sur un écran du musée. WorldTrip : 169200 (47 h). Tests : `PartieSeulTest`.
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`LecturePartie::estFinie()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
@@ -667,7 +672,7 @@ Lecture :
   `SESSION_INTROUVABLE` ; la librairie sort le joueur (`etat.fermee`, étape `hors`, `Partie#constaterFermeture`) et les écrans
   communs disent « Ta partie s'est arrêtée pendant ton absence ». Un 404 sans code (déploiement) ne ferme rien. Archives et
   Dévoilement ferment leur salle ou leur manche ; WorldTrip continue seul, et une mission solo est à recommencer auprès du
-  même personnage.
+  même personnage (depuis #809, seulement après 47 h d'absence).
 - **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
   sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
@@ -703,7 +708,7 @@ Lecture :
   (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
   en cours propose dans sa présentation (#602) « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
   la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
-  (`inactivite: 900`, missions solo reprises sans l'entrée).
+  (`inactivite: 900`, missions solo reprises sans l'entrée, même des heures après : `repriseEnAttente().seul`, #809).
 - **Un seul onglet actif** (#540, partie 2/2, librairie 0.76.0, sur le verrou de #506) : la reprise refusée par le
   verrou rend null (plus d'erreur) et met l'état à `ailleurs: true` (`partie.ouverteAilleurs()`), comme une création ou
   une entrée refusée (`JEU_OUVERT_AILLEURS`) ; l'entrée commune affiche l'écran **`ailleurs`** (« Le jeu est ouvert dans
@@ -1479,7 +1484,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   « Étape 2/3 », barre par étape, consigne), replié en pastille en paysage court. Mémoire **version 3** (missions
   réussies, explications découvertes, mission en cours avec ses choix essayés et ses indices ; au-delà de `TAILLE_MEMOIRE`, les plus
   vieilles explications cèdent la place). Une page rechargée revient dans la mission (`partie.reprendre()`,
-  `x-navinum.retour.delai` 900 s) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
+  `x-navinum.retour.seul` 47 h, #809) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
   existante). Le manifeste étant public, la mission d'exemple de Rosa (un quiz, un dialogue) est dans le jeu de données
   `data/jeux/worldtrip` (configuration du placement), pas dans les valeurs par défaut. Tests : `tests/missions.test.js`
   (lecture, enchaînement, reprise, mémoire), `JeuWorldTripMissionsTest` (épreuve partagée jugée par le serveur,
@@ -1707,7 +1712,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   (`?sansvie` pour comparer) : ordinateur 60 i/s (1,5 → 2,5 ms de processeur par image), téléphone émulé 30 i/s, le
   plafond (6,1 → 8,2 ms). Tests : `tests/vie.test.js` (nombre selon le cran, arrêt en mouvements réduits, trajets
   libres d'obstacles et vapeurs dans l'eau sur les vrais terrains). Manifeste 0.23.0. **Socle : rien.**
-- **Jouabilité, zoom (#517)** : recul de 2 à 30 m, la caméra montant vers une vue d'ensemble au-delà de 8 m ; recul
+- **Jouabilité, zoom (#517)** : recul de 2 à 30 m, la caméra montant vers une vue d'ensemble (depuis #810, près du recul maximal seulement) ; recul
   lissé à l'affichage (aucun lissage en mouvements réduits) ; pincement au pavé tactile (`wheel` + `ctrlKey`), molette
   plus progressive, pincement au toucher même joystick tenu (`gestesScene()`), boutons + / − (44 px, à la souris seulement depuis #765) et touches + et −.
   Aides à jour. Tests : `tests/commandes.test.js`, `tests/camera.test.js`. Manifeste 0.27.0. **Socle : rien.**
@@ -1726,6 +1731,16 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   réduits) et gain lu dans une zone polie à part, rappel des touches replié dans un bouton « Touches » (déplié au
   premier lancement, `options.touchesVues` en mémoire). Tests : `progressionDuVoyage()`, `gainsDuScore()`. Manifeste
   0.30.0. **Socle : rien.**
+- **Caméra en rue étroite, lever les yeux, dézoom (#810)** : `src/logique/cadre.js`. Entre deux hauts murs, la caméra reste basse au lieu de monter
+  au-dessus du joueur ; glisser vers le haut lève les yeux jusqu'au sommet d'un monument, repartir les baisse ; dézoomer garde l'angle choisi, la vue
+  de dessus ne vient que près du recul maximal. Mesures avant / après : README du jeu. Tests : `tests/cadre.test.js`. Manifeste 0.142.0. **Socle : rien.**
+- **Les pieds dans le sol (#814)** : le jeu reprend la diagonale que les modèles dessinent vraiment dans chaque case du relief, relevée par
+  `outils/relief.mjs` dans `src/scenes/relief.json` (à refaire quand un terrain est reconstruit). Tests : `tests/relief.test.js`. Manifeste 0.143.0. **Socle : rien.**
+- **La mission propose le tramway (#811)** : `proposerVehicule` d'une mission ; quand le ferry-boat ou la ligne de la ville épargne au moins 200 m de marche,
+  « À faire », la flèche et Lou mènent à l'arrêt (`src/logique/vehicule-conseille.js`). S'en éloigner de 35 m, c'est choisir de marcher : tout mène alors au
+  but. Réglé pour la mission de Jules, à Bordeaux, dont le billet se rapporte.
+  `signalerObjet` : avant de parler du véhicule, Lou fait remarquer une fois l'objet de la première étape, s'il est tout près (`src/logique/objet-signale.js`).
+  Tests : `tests/vehicule-conseille.test.js`, `tests/objet-signale.test.js`. Manifeste 0.144.0. **Socle : rien.**
 - **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
   tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
   qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**
@@ -1934,6 +1949,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `tests/nouvelle-partie.test.js`. Manifeste 0.138.0. **Librairie 0.117.0** : `partie.mettreEnReserve()` (kit, « Quitter une partie en cours pour une autre »).
 - **Lou montre le même point que la flèche (#792)** : à côté du joueur, elle ne suit plus un ancien chemin ; elle repart devant sur celui de la flèche
   (`montrerLeCote()`). Tests : `tests/lou-fleche.test.js`, trajets témoins `tests/temoins-*.test.js` (terrains nécessaires). Manifeste 0.139.0. **Socle : rien.**
+  En découverte, si la flèche passe à un autre monument en route, Lou qui guide y va aussi, sans un mot (`autreMonument()`, `rediriger()`). Tests :
+  `tests/lou-monument.test.js`. Manifeste 0.145.0.
 - **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
   mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
   ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**
@@ -2010,18 +2027,18 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Manifeste 0.121.0. **Socle : rien.**
 - **La Rochelle vers 1880, partie 8/8 (#724) : missions, deux niveaux, médailles et fiche** : 4 missions, 8 monuments, « La Rochelle 1880 » et sa médaille de
   niveau 1 ; proposée dans l'admin. Dans une exposition à part (cinq parcours au plus par exposition). Nouveautés pour toutes les villes : mission au ton
-  sobre (`ton`), fond voulu de la photo (`photo.fonds`), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
+  sobre (`ton`), fond voulu de la photo (`photo.fonds` ; depuis #809 pour chaque fin de niveau des quatre villes, l'appareil un peu plus loin), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
   `JeuWorldTripLaRochelleMissionsTest`. Manifeste 0.123.0. **Socle : rien.**
 - **Paris, juillet 1880, partie 1/10 (#750) : terrain, Seine, quais et quatre quartiers** : cinquième ville de la chaîne, l'île de la Cité entre deux bras, quais
   hauts et quais bas des pontons, Tuileries et Champ-de-Mars à 4 km. Nouveau dans la chaîne : `ports`, `decor`, îles, terrain en version 2, calcul des trajets
   d'une ville (`outils/ign/trajets.mjs`). Trois niveaux prévus (`outils/ign/paris/niveaux.json`), pas encore joués (#760). Scène **en préparation**, ouverte par
-  `?scene=paris`. Manifeste 0.141.0. Détail : `interactifs/worldtrip/README.md`, « Paris, juillet 1880 ». **Socle : rien.**
+  `?scene=paris`. Manifeste 0.146.0. Détail : `interactifs/worldtrip/README.md`, « Paris, juillet 1880 ». **Socle : rien.**
 - **Paris, juillet 1880, partie 2/10 (#751) : la ville, ses ponts, ses toits et ses façades** : immeubles à toit de zinc, ponts de 1880 (pont des Arts à neuf
   arches, pont Notre-Dame à cinq), bâtiments récents ôtés ou abaissés, ville au loin jusque dans la brume. Nouveau dans la chaîne : `immeubles`, `style` des
-  ponts, `horizon`. Poids avant les monuments : 104 appels et 165 k triangles au pire en « basse ». Manifeste 0.141.0. **Socle : rien.**
+  ponts, `horizon`. Poids avant les monuments : 104 appels et 165 k triangles au pire en « basse ». Manifeste 0.146.0. **Socle : rien.**
 - **Paris, juillet 1880, partie 3/10 (#752) : Notre-Dame et le parvis** : façade aux 28 rois, chimères, flèche de 1859, arcs-boutants, chevet, sacristie ; parvis
   vide au sud, promenade plantée. Version proche, allégée et silhouette au loin (`paris-lointain.glb`). Pire vue en « basse » : 107 appels et 180 k triangles.
-  Manifeste 0.141.0. **Socle : rien.**
+  Manifeste 0.146.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

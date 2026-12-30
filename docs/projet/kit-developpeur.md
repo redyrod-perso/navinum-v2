@@ -216,7 +216,9 @@ du choix. « Reprendre » y revient (`partie.reprendre({ forcer: true })`) ; « 
 (`partie.abandonnerReprise()`) et montre le choix. Rien à écrire dans le jeu : le schéma ci-dessus suffit (afficher
 l'entrée quand `reprendre()` rend null). Un jeu qui reprend sans passer par l'entrée (mission solo, par exemple) règle
 `"retour": { "delai": 900, "inactivite": 900 }` pour rester silencieux pendant tout le délai ; `inactivite: 0` : jamais
-en silence. Le bouton « Nouvelle partie » de la présentation du jeu sur le portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
+en silence. **Jeu à un joueur** (#809, 0.119.0) : ajouter `"seul": 169200` (secondes, 47 h au plus). La partie lancée par un seul joueur
+survit à une longue veille du téléphone ; `partie.repriseEnAttente()?.seul` le dit, et le jeu y revient tout seul par
+`partie.reprendre({ forcer: true })`, à l'élément où il en était. Sans cela, une pause de 20 minutes fait tout recommencer. Le bouton « Nouvelle partie » de la présentation du jeu sur le portail (étape en cours) ouvre le jeu avec `?nvnouvelle=1` :
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
 
@@ -1902,6 +1904,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     déplacer : le personnage descend dans l'image. Testez les deux bords : haut de l'image à 15° au moins au-dessus de l'horizon, pieds visibles,
     debout et couché. Un compagnon qui suit *derrière* le joueur sort alors de l'écran : faites-le marcher à côté,
     et s'écarter quand la caméra tourne et que le joueur le cache.
+  - **Rue étroite** (WorldTrip 0.142.0, #810, `src/logique/cadre.js`) : monter au-dessus du joueur fait des allers-retours à chaque porte. Restez bas et
+    laissez les murs rapprocher la caméra ; mesurez la largeur de la rue autour du joueur, pas le long du regard, sinon le réglage change en tournant.
+  - **Lever les yeux** : quand la caméra est au plus bas, continuez le geste en relevant le regard seul. Et dézoomer ne change pas l'angle choisi.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec
@@ -2116,6 +2121,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   `"x-navinum": { "retour": { "delai": 120 } }` (secondes pendant lesquelles un joueur parti garde sa place dans une
   partie en cours ; 120 par défaut, 900 au plus, 0 : pas de retour). `"inactivite": 15` (#540, secondes) : au-delà,
   le retour n'est plus silencieux, l'entrée propose « Reprendre » / « Nouvelle partie » (15 par défaut, 0 : toujours).
+  `"seul": 169200` (#809, secondes, 47 h au plus) : délai d'une partie lancée par un seul joueur.
 - **Messages vocaux** (`api.voix`, #265) : à la racine du `configSchema`, `"x-navinum": { "vocal": false }` (aucun
   message) ou `{ "vocal": { "duree": 15 } }` (s ; 20 par défaut, 30 au plus).
 - **Bot du joueur seul** (`partie.bots()`, #332) : à la racine du `configSchema`, `"x-navinum": { "bot": { "mode":
@@ -2779,6 +2785,8 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     par personnage dans un seul maillage : un appel de dessin pour tous.
   - **Sol lissé et sol dessiné** : une case de relief est dessinée en deux triangles ; l'interpolation bilinéaire s'en écarte jusqu'à 30 cm
     en pente. Tout ce qui se voit se pose sur les triangles, les pieds comme les ombres (`hauteurAffichee()` de WorldTrip).
+    Ne devinez pas la diagonale : à égalité, l'outil 3D choisit au gré de ses arrondis (jusqu'à 2 m d'écart, #814). Relevez-la dans le modèle livré
+    (`outils/relief.mjs` de WorldTrip), ou écrivez vous-même les triangles à la construction.
   - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
 - **Matières, eau et ambiances (#520, partie 3)** :
   - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par
@@ -2877,6 +2885,9 @@ plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.vo
 **Une recherche d'équipe** (WorldTrip, #767) : dire dès le départ que chacun peut partir de son côté et que ce que l'un trouve compte pour tous, sinon tout le monde cherche au même endroit. Un indice qui coûte des points dit d'abord **où aller**.
 Ce que l'un trouve entre dans le carnet de tous, avec son nom (#770) : le garder dans l'état partagé pour toute la partie, pas seulement pour l'étape, et
 le recopier à chaque lecture (un joueur absent le reçoit en revenant). Ne pas garder le nom d'un coéquipier dans la mémoire d'un autre joueur.
+
+**Signaler ce que le guide ferait manquer** (WorldTrip, #811) : quand l'objectif emmène loin d'un objet utile et tout proche, le personnage d'aide le fait remarquer une
+fois, avant de parler de l'objectif, sans jamais dire les deux à la suite. Sa bulle, comme un bloc déplié du HUD, ne couvre pas ce qu'elle montre.
 
 **D'une épreuve d'équipe à la suivante** (WorldTrip, #769) : une ligne qui change ne se voit pas. Dire à chacun que c'est gagné, ce qui vient et qui décide.
 Garder ces annonces dans une file, montrée une fois l'écran libre ; au retour d'une veille, l'état peut déjà porter l'épreuve suivante : comparer les

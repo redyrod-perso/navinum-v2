@@ -41,6 +41,9 @@ const TRACES = {
     tourner: 'M4 1.5h7L20 12l-9 10.5H4L13 12 4 1.5Z',
     // Aiguille de la boussole « À faire » (#766), vers le haut
     aiguille: 'M12 1.5 18.6 21 12 16.8 5.4 21Z',
+    // Plaque de rue (#809), vers le haut : la rue part par là ; elle traverse le carrefour
+    vers: 'M12 1.5 20.5 11h-5.6v11.5H9.1V11H3.5L12 1.5Z',
+    traverse: 'M12 .5 19 8h-4.6v8H19l-7 7.5L5 16h4.6V8H5L12 .5Z',
     // Bouton d'action (#780) : parler (bulle), examiner (loupe), partir (flèche), monter à bord (bateau), monter (voiture), entrer (porte), autre (main)
     bulle: 'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2.5 4v2h11V7h-11Zm0 4v2h7v-2h-7Z',
     loupe: 'M10 2.5a7.5 7.5 0 0 1 6 12l5.5 5.4-1.9 1.9-5.4-5.4A7.5 7.5 0 1 1 10 2.5Zm0 2.6a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Z',

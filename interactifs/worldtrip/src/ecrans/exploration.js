@@ -13,10 +13,10 @@ import { el } from '../affichage/dom.js';
 import { icone } from '../affichage/icones.js';
 import { etatLocal } from '../etat.js';
 import { barreTraversee, rappelPendantTraversee } from '../logique/ferry.js';
-import { ecarterBulle } from '../logique/compagnon.js';
+import { autourDuPoint, ecarterBulle } from '../logique/compagnon.js';
 import { echelleRepere } from '../logique/proximite.js';
 import { decalageEtiquette, descenteEtiquette, placeLibre, texteRepere, versLEcran } from '../logique/vue.js';
-import { COMPTEURS, dureeCss, gainsDuScore, nomDuCarnet } from '../logique/score.js';
+import { COMPTEURS, dureeCss, gainsDuScore, nomDuCompteur } from '../logique/score.js';
 import { ligneAFaire } from './a-faire.js';
 import { bandeauMission, carteProposition } from './annonces.js';
 import { carteAvis } from './avis.js';
@@ -37,7 +37,7 @@ export const DUREE_TITRE = 4000;
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(a), reperes(liste),
- * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), aFaireOuvert, marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), aFaireOuvert, aFaireCouvre(point), marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
@@ -65,10 +65,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     };
     /** Rappel replié le temps d'une traversée (src/logique/ferry.js, rappelPendantTraversee()). */
     let rappel = { ouvert: touchesOuvertes, replie: false, enCours: false };
-    // Compteurs du carnet (#513, #780), dans son bouton : icône et « 1/3 » ; lus dans le nom du bouton (nomDuCarnet())
+    // Compteurs du carnet (#513, #780), à côté de son livre : icône et « 1/3 », chacun un bouton qui ouvre son onglet (#809)
     const score = Object.fromEntries(COMPTEURS.map((cle) => {
         const nombre = el('span', { class: 'wt-score__nombre' });
-        return [cle, { nombre, noeud: el('span', { class: `wt-score__compteur wt-score__compteur--${cle}` }, icone(cle === 'missions' ? 'drapeau' : cle), nombre), minuterie: null }];
+        return [cle, { nombre, noeud: el('button', { type: 'button', class: `wt-score__compteur wt-score__compteur--${cle}`, onclick: () => actions.carnet(cle) }, icone(cle === 'missions' ? 'drapeau' : cle), nombre), minuterie: null }];
     }));
     // Gains du score lus par les lecteurs d'écran (« +1 objet : 3 sur 6 ») : zone polie à part, pour ne pas couper
     // les annonces du jeu (#annonce) qui disent la même action
@@ -103,12 +103,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const surLou = (e) => actions.lou({ clavier: e.detail === 0 });
     const boutonLou = compagnon ? boutonCompagnon(compagnon.nom, surLou) : bouton('autour', 'Lieux proches', surLou, 'C Tab');
     if (!compagnon) boutonLou.addEventListener('pointerdown', (e) => e.preventDefault());
-    const boutonCarnet = bouton('carnet', 'Carnet', actions.carnet, 'J');
-    boutonCarnet.classList.add('wt-hud__carnet');
+    const boutonCarnet = bouton('carnet', 'Carnet', () => actions.carnet(), 'J');
     // Page de monument pas encore ouverte (#685) : pastille sur le carnet, lue avec son nom
     const nouveau = el('span', { class: 'wt-hud__nouveau', hidden: true });
-    boutonCarnet.append(el('span', { class: 'wt-score' }, COMPTEURS.map((cle) => score[cle].noeud)), nouveau);
-    const nommerCarnet = () => boutonCarnet.setAttribute('aria-label', `${nomDuCarnet(dernierScore)}${nouveau.hidden ? '' : ' ; nouvelle page'}`);
+    boutonCarnet.append(nouveau);
+    const nommerCarnet = () => boutonCarnet.setAttribute('aria-label', `Carnet${nouveau.hidden ? '' : ' ; nouvelle page'}`);
+    const blocCarnet = el('div', { class: 'wt-hud__carnet', role: 'group', 'aria-label': 'Carnet de voyage' },
+        boutonCarnet, el('div', { class: 'wt-score' }, COMPTEURS.map((cle) => score[cle].noeud)));
     const avis = carteAvis({ surOuvrir: (a) => actions.avis?.(a) });
     // Sons du jeu (#676) : même réglage que la case du menu, à portée de main
     const etatSons = el('span', { class: 'sr-only' });
@@ -175,7 +176,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     const infos = el('div', { class: 'wt-hud__infos' }, bandeau, proposition.attente, avis.noeud, consignes, voix.parle, ips);
     const boutonsHud = el('nav', { class: 'wt-hud__boutons', 'aria-label': 'Exploration' },
         boutonLou,
-        boutonCarnet,
+        blocCarnet,
         voix.ecouter, voix.parler,
         boutonSons,
         bouton('menu', 'Menu', actions.menu, 'Escape'));
@@ -189,7 +190,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             boussole: { halos: [bandeau], ancre: bandeau, cotes: ['dessous'] },
             personnage: { halos: [boutonAction], ancre: boutonAction, cotes: ['dessus', 'gauche'] },
             mission: { halos: [bandeau, progression], ancre: bandeau, cotes: ['dessous'] },
-            objet: { halos: [boutonCarnet], ancre: boutonCarnet, cotes: ['dessous', 'gauche'] },
+            objet: { halos: [blocCarnet], ancre: blocCarnet, cotes: ['dessous', 'gauche'] },
             monument: { halos: [bandeau], ancre: bandeau, cotes: ['dessous'] },
         },
         obstacles: elementsPoses,
@@ -333,12 +334,12 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             for (const cle of COMPTEURS) {
                 score[cle].noeud.hidden = !c[cle].total;
                 score[cle].nombre.textContent = `${c[cle].faites}/${c[cle].total}`;
+                score[cle].noeud.setAttribute('aria-label', nomDuCompteur(cle, c[cle]));
             }
             // Le compteur qui augmente grandit pendant --wt-duree-gain (styles.css, seule source, #525 ; en doré seulement si
             // mouvements réduits)
             const gains = gainsDuScore(dernierScore, c);
             dernierScore = Object.fromEntries(COMPTEURS.map((cle) => [cle, { faites: c[cle].faites, total: c[cle].total }]));
-            nommerCarnet();
             const duree = gains.length ? dureeCss(getComputedStyle(racine).getPropertyValue('--wt-duree-gain')) : 0;
             for (const g of gains) {
                 const s = score[g.cle];
@@ -369,6 +370,13 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         distance: aFaire.distance,
         nouvelObjectif: aFaire.annoncer,
         get aFaireOuvert() { return aFaire.ouvert; },
+        /** Le bloc « À faire » déplié couvre-t-il ce point { x, y, derriere } du calque (#811) ? */
+        aFaireCouvre(point) {
+            const p = aFaire.ouvert && autourDuPoint(point);
+            if (!p) return false;
+            const [r, cadre] = [aFaire.noeud, calque].map((n) => n.getBoundingClientRect());
+            return p.droite > r.left - cadre.left && p.gauche < r.right - cadre.left && p.bas > r.top - cadre.top && p.haut < r.bottom - cadre.top;
+        },
         /** À chaque image, la position du joueur : le bloc « À faire » se replie quand il marche (#766). */
         marcher: aFaire.marcher,
         /**
@@ -426,21 +434,26 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             }
         },
         /**
-         * Plaques de rue des carrefours proches (#492) : `liste` = [{ cle, noms, ecran: { x, y } | null }]. Une plaque
-         * émaillée par rue, empilées au coin ; visuelles (le jeu annonce le carrefour le plus proche).
+         * Plaques de rue des carrefours proches (#492) : `liste` = [{ cle, noms, fleches, ecran: { x, y } | null }]. Une plaque
+         * émaillée par rue, empilées au coin, avec ses flèches (#809, flechesDeRue()) tournées à chaque image vers la rue ; visuelles (le jeu annonce le carrefour le plus proche).
          */
         plaques(liste) {
             const vus = new Set();
             for (const p of liste) {
                 vus.add(p.cle);
                 if (!plaques.has(p.cle)) {
-                    const noeud = el('div', { class: 'wt-plaques' }, p.noms.map((nom) => el('span', { class: 'wt-plaque' }, nom)));
+                    const noeud = el('div', { class: 'wt-plaques' }, p.noms.map((nom, i) => el('span', { class: 'wt-plaque' }, nom,
+                        p.fleches[i].map((f) => icone(f.signe === 'double' ? 'traverse' : 'vers', 'wt-plaque__fleche')))));
                     calque.append(noeud);
+                    noeud.fleches = [...noeud.querySelectorAll('.wt-plaque__fleche')];
                     plaques.set(p.cle, noeud);
                 }
                 const noeud = plaques.get(p.cle);
                 noeud.hidden = !p.ecran;
-                if (p.ecran) noeud.style.transform = `translate(${p.ecran.x.toFixed(1)}px, ${p.ecran.y.toFixed(1)}px)`;
+                if (!p.ecran) continue;
+                noeud.style.transform = `translate(${p.ecran.x.toFixed(1)}px, ${p.ecran.y.toFixed(1)}px)`;
+                const tours = p.fleches.flat().map((f) => `rotate(${f.degres}deg)`);
+                noeud.fleches.forEach((n, i) => { if (n.style.transform !== tours[i]) n.style.transform = tours[i]; });
             }
             for (const [cle, noeud] of plaques) {
                 if (!vus.has(cle)) { noeud.remove(); plaques.delete(cle); }

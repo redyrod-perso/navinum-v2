@@ -37,6 +37,7 @@
  * qui n'est connu que pendant la partie. Absent : aucun.
  * Version 1 (lot 1, #373) relue : { version: 1, carnet: { lieux: ['marche'], objets: ['objet1', 'objet2'] } }.
  */
+import { JOYSTICKS } from './commandes.js';
 import { borner, lireSuivi, reunirSuivis, suiviAEcrire } from './missions.js';
 import { lirePosition, positionAEcrire, positionReunie } from './position.js';
 import { REGLAGES } from './qualite.js';
@@ -60,6 +61,8 @@ export const OPTIONS_PAR_DEFAUT = {
     /** Vitesse de la caméra, de 1 (lente) à 5 (rapide). */
     sensibilite: 3,
     inverser: false,
+    /** Réaction du joystick (#809) : clé de JOYSTICKS, src/logique/commandes.js. */
+    joystick: 'moyen',
     /** Mouvements réduits : null = suivre l'appareil (prefers-reduced-motion). */
     reduit: null,
     /** Couleur du personnage : n de --nv-joueur-n (1 à 6). */
@@ -181,6 +184,7 @@ export function lireMemoire(memoire, voyage, { niveauAvant = null, sceneConnue =
             qualite: REGLAGES.includes(o.qualite) ? o.qualite : OPTIONS_PAR_DEFAUT.qualite,
             sensibilite: SENSIBILITES.includes(o.sensibilite) ? o.sensibilite : OPTIONS_PAR_DEFAUT.sensibilite,
             inverser: o.inverser === true,
+            joystick: Object.hasOwn(JOYSTICKS, o.joystick ?? '') ? o.joystick : OPTIONS_PAR_DEFAUT.joystick,
             reduit: typeof o.reduit === 'boolean' ? o.reduit : null,
             couleur: Number.isInteger(o.couleur) && o.couleur >= 1 && o.couleur <= 6 ? o.couleur : OPTIONS_PAR_DEFAUT.couleur,
             parleSeul: o.parleSeul !== false,

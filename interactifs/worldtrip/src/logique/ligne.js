@@ -5,6 +5,9 @@
  * chaque arrêt a un `id`, un `nom`, le passeur { x, z, angle } (point d'action « Monter »), et l'arrivée { x, z, angle }
  * (où l'on pose le pied en descendant). La voiture s'arrête sur le tracé, à la hauteur du passeur.
  *
+ * Véhicule conseillé (#811, vehicule-conseille.js), facultatif : `court`, son nom dans une phrase courte (« Le tramway »), et `jusqua` d'un arrêt
+ * (« jusqu’aux Quinconces »).
+ *
  * `traction` (#662), facultatif : TRACTIONS, « chevaux » par défaut (deux chevaux attelés devant) ou « automotrice » (la voiture
  * avance seule). Seule la voiture change : tracé, arrêts, embarquement et trajets sont les mêmes.
  *
@@ -26,6 +29,8 @@ export const VITESSE_MIN = 2;
 export const VITESSE_MAX = 15;
 /** Durée (s) du démarrage et de l'arrêt en douceur (moins sur un trajet très court). */
 export const RAMPE = 5;
+/** « jusqu’aux Quinconces » (#811) : `jusqua` d'un arrêt, sinon cette tournure, qui convient à tout nom. */
+export const jusqua = (nom) => `jusqu’à l’arrêt ${nom}`;
 /** Arrêt (s) de la voiture qui circule sans les joueurs (#558), si le plan ne le donne pas, et bornes. */
 export const PAUSE = 14;
 export const PAUSE_MIN = 5;
@@ -109,6 +114,7 @@ export function lireLigne(plan, { niveau = null } = {}) {
         arrets.push({
             id: a.id,
             nom: a.nom,
+            jusqua: texte(a.jusqua) ? a.jusqua : jusqua(a.nom),
             passeur: { x: a.passeur.x, z: a.passeur.z, angle: angleDe(a.passeur) },
             bateau: { x, z },
             arrivee: { x: a.arrivee.x, z: a.arrivee.z, angle: angleDe(a.arrivee) },
@@ -120,6 +126,7 @@ export function lireLigne(plan, { niveau = null } = {}) {
         forme: Object.hasOwn(TRACTIONS, v.traction) ? TRACTIONS[v.traction] : TRACTIONS.chevaux,
         mots: MOTS_LIGNE,
         nom: texte(v.nom) ? v.nom : 'Le tramway',
+        court: texte(v.court) ? v.court : null,
         passeur: texte(v.passeur) ? v.passeur : 'Le cocher',
         apparence: texte(v.apparence) ? v.apparence : null,
         histoire: texte(v.histoire) ? v.histoire : '',

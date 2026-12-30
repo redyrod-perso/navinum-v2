@@ -153,7 +153,7 @@ export function tournerVers(angle, cible, dt, vitesse = VITESSE_ROTATION) {
 
 /**
  * Un pas de temps du personnage. `etat` = { x, z, angle } ; `commande` = { x, y, intensite } (0 à 1) à l'écran ;
- * `course` : Maj enfoncée (ou joystick poussé à fond). Rend { x, z, angle, vitesse, allure } où `allure` choisit
+ * `tourner` : sur place (joystick à peine poussé) ; `course` : Maj enfoncée (ou joystick poussé à fond). Rend { x, z, angle, vitesse, allure } où `allure` choisit
  * l'animation : 'repos', 'marche' ou 'course'. `elan` : multiplie la vitesse de course (super course, elan.js) ;
  * `deplacer` : autre façon d'avancer (parmi les passants, mobiles.js).
  */
@@ -164,6 +164,8 @@ export function pasPersonnage(etat, commande, { lacet, course, dt, obstacles, li
     if (intensite === 0 || (direction.x === 0 && direction.z === 0) || temps === 0) {
         return { x: etat.x, z: etat.z, angle: etat.angle, vitesse: 0, allure: 'repos' };
     }
+    // Tout petit appui sur le joystick (#809) : il se tourne sans avancer
+    if (commande.tourner) return { x: etat.x, z: etat.z, angle: tournerVers(etat.angle, Math.atan2(direction.x, direction.z), temps), vitesse: 0, allure: 'repos' };
     const vitesseVoulue = (course ? VITESSE_COURSE * elan : VITESSE_MARCHE) * intensite;
     const longueur = Math.hypot(direction.x, direction.z);
     const ux = direction.x / longueur;

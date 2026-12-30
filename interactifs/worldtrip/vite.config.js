@@ -3,10 +3,16 @@ import { defineConfig } from 'vite';
 
 /** Ambiances de lumière de Bordeaux : une ville prend là celles qui sont les mêmes chez elle (src/scenes/index.js). */
 const { ambiances: AMBIANCES } = JSON.parse(readFileSync(new URL('./src/scenes/bordeaux/plan.json', import.meta.url), 'utf8'));
-/** Plaques de rue : chaque nom écrit une seule fois (27 Ko de moins, #697) ; relues par lirePlaques(), src/logique/carte.js. */
+/**
+ * Plaques de rue : chaque nom écrit une seule fois (27 Ko de moins, #697), avec ses 0 à 2 directions (#809) dans le même nombre :
+ * rang × 1369 + (première + 1) × 37 + (seconde + 1), en dizaines de degrés ; relues par lirePlaques(), src/logique/carte.js.
+ */
 function plaquesCourtes({ plaques }) {
     const noms = [...new Set(plaques.flatMap((p) => p.noms))];
-    return { noms, plaques: plaques.map((p) => [p.x, p.z, ...p.noms.map((n) => noms.indexOf(n))]) };
+    return { noms, plaques: plaques.map((p) => [p.x, p.z, ...p.noms.map((n, i) => {
+        const [a = -10, b = -10] = p.vers?.[i] ?? [];
+        return noms.indexOf(n) * 1369 + (a / 10 + 1) * 37 + b / 10 + 1;
+    })]) };
 }
 /**
  * `description` en tête des plans et des plaques : notice pour qui les modifie, que le jeu ne lit pas ; pas dans le navigateur. Ni les

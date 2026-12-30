@@ -49,7 +49,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
     public function testLePremierTramway(): void
     {
         $this->jouer(0, 'premier-tramway-decouverte', [
-            ['3', '2', 'plus vite que l\'omnibus'],
+            ['bordeaux/devant-la-tonnellerie', 'bordeaux/arret-de-la-bourse', 'plus vite que l\'omnibus'],
             ['2', '3', 'la richesse de Bordeaux'],
         ]);
     }
@@ -65,7 +65,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
     public function testLeGabarrierEtLaMaree(): void
     {
         $this->jouer(3, 'gabarrier-decouverte', [
-            ['bordeaux/billet-quinconces', 'bordeaux/quai-de-la-douane', 'port d\'Agen'],
+            ['bordeaux/arret-de-la-bourse', 'bordeaux/quai-de-la-douane', 'port d\'Agen'],
             ['3', '1', 'une centaine de kilomètres'],
         ]);
     }

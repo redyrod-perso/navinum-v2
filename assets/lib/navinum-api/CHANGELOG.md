@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.119.0] - 2026-12-30
+
+### Added
+- **Partie lancée par un seul joueur, gardée des heures** (#809) : avec `x-navinum.retour.seul` dans le manifeste (secondes, 47 h au plus), le
+  serveur la garde pendant une longue veille du téléphone, et `partie.repriseEnAttente().seul` le dit : un jeu à un joueur y revient avec
+  `partie.reprendre({ forcer: true })`, à l'élément où il en était. Sans cette déclaration, et à plusieurs, rien ne change.
+
+### Fixed
+- Le délai de retour changé par le serveur au lancement est noté tout de suite sur l'appareil.
+
 ## [0.118.0] - 2026-12-29
 
 ### Added

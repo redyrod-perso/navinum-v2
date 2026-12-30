@@ -13,7 +13,7 @@
 import { distance } from './proximite.js';
 import { quartierDe } from './quartiers.js';
 import { RienAEcrire } from './equipe.js';
-import { lireLigne, trajetSurLigne, voitureSurTrace } from './ligne.js';
+import { jusqua, lireLigne, trajetSurLigne, voitureSurTrace } from './ligne.js';
 
 /** Durée de la traversée (s) si le plan ne la donne pas. */
 export const DUREE_TRAVERSEE = 30;
@@ -52,6 +52,7 @@ export function lireFerry(plan) {
         && point(e.arrivee) ? {
             id: e.id,
             nom: e.nom,
+            jusqua: texte(e.jusqua) ? e.jusqua : jusqua(e.nom),
             passeur: { x: e.passeur.x, z: e.passeur.z, angle: Number.isFinite(e.passeur.angle) ? e.passeur.angle : 0 },
             bateau: { x: e.bateau.x, z: e.bateau.z },
             arrivee: { x: e.arrivee.x, z: e.arrivee.z, angle: Number.isFinite(e.arrivee.angle) ? e.arrivee.angle : 0 },

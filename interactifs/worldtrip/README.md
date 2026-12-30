@@ -262,7 +262,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
   échappés : `tailleJson()`) et gardée sous 24 000 octets (#700 ; le reste est à la librairie, dont les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
-- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
+- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s ; `retour.seul` : 47 h depuis #809, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
   début (annoncé à l'entrée). Partir vers la destination suivante abandonne la mission en cours (dit dans le panneau de
   la sortie).
@@ -992,9 +992,8 @@ inchangés). Manifeste **0.25.3**.
 
 ## Jouabilité : zoom facile à la souris, au pavé tactile et au toucher (#517)
 
-- **Amplitude** : recul de 2 à **30 m** (avant : 9 m). Au-delà de 8 m (`DISTANCE_MONTEE`), la caméra **monte** à
-  mesure qu'on recule, jusqu'à un tangage de 0,9 rad (`TANGAGE_ENSEMBLE`, environ 50° sous l'horizontale) au recul
-  maximal : vue d'ensemble pour se repérer (`tangageVue()`, `src/logique/camera.js`). Un joueur qui regarde déjà de
+- **Amplitude** : recul de 2 à **30 m** (avant : 9 m). Depuis #810, l'angle du joueur est gardé jusqu'à 55 % du
+  recul maximal (`PART_DESSUS`) ; la caméra **monte** ensuite vers la vue de dessus (0,9 rad, `TANGAGE_ENSEMBLE`, si ce maximum est de 30 m) (`tangageVue()`, `src/logique/camera.js`). Un joueur qui regarde déjà de
   plus haut n'est pas rabaissé. Le recul reste raccourci par les obstacles (`reculLibre()`).
 - **Lissage** : le recul voulu par le joueur (`distance` de la caméra) est rejoint en douceur à l'affichage
   (`lisserZoom()`, ~0,3 s, sans dépasser), si bien que les crans d'une molette ou les à-coups d'un pincement donnent
@@ -1030,8 +1029,8 @@ inchangés). Manifeste **0.25.3**.
   de mur entre la caméra et le personnage), mais il ne revient qu'après **0,5 s** sans nouveau raccourcissement
   (`DELAI_RETOUR`), puis en douceur (aussitôt en mouvements réduits) : le long d'une façade irrégulière ou à un coin, le
   recul reste stable. Sans mur, il suit le zoom du joueur sans délai.
-- **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse moins de 1,6 m de recul
-  (`RECUL_COURT`), la caméra monte par pas (jusqu'à `TANGAGE_MAX`) au premier tangage qui dégage la vue, en ~0,4 s ;
+- **Montée contre un mur** (`monteeVoulue()`, `lisserMontee()`) : si un mur laisse trop peu de recul
+  (`reculSuffisant()`), la caméra monte par pas (jusqu'à `TANGAGE_MONTEE`) au premier tangage qui dégage la vue, en ~0,4 s ;
   le recul est toujours recalculé pour le tangage affiché.
 - **Montée dans une pente** (`monteePente()`, #665) : en descendant un escalier, le sol remonte derrière le personnage ; la
   caméra monte de ce qu'il faut pour rester à 1 m au-dessus de lui (`GARDE_SOL`), même rapprochée par un mur (#678), avec le même lissage.
@@ -1428,7 +1427,7 @@ verre) est retiré depuis la 0.116.0 : seul le photographe la voyait, sous son v
   attendu. Le temps des plans vient de l'horloge de la partie (`creerTemps()`), pas des images rendues.
 - **En retard ou reconnecté** : on rejoint la séquence là où elle en est ; presque finie (1,5 s), droit à la photo. Un joueur revenu
   après une coupure pose avec les autres (`quiPose()`). Page rechargée après la fin de la mission : pas de photo chez lui.
-- **« Passer »** ne vaut que pour soi. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
+- **« Passer »** ne vaut que pour soi ; depuis #809, il passe aussi la photo. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
   remplacée. Une photo déjà téléchargée ou refermée ne change pas.
 - **Mouvements réduits** : une image fixe par plan (`fixe` de `PLANS`), mêmes textes, même pose, même durée ; puis la photo.
 - **Lecteur d'écran** : le premier texte décrit la fenêtre, chaque plan est ensuite annoncé une fois ; la photo a un texte de
@@ -2052,7 +2051,8 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
 `MOTS_LIGNE`). Aucun nom de Bordeaux dans le moteur. **Le ferry de Marseille ne change pas** : ses tests sont intacts.
 
 - **Plan** : `vehicule` = `{ nom, passeur, apparence, histoire, vitesse (m/s, 2 à 15, 9 par défaut), trace: [[x, z], …],
-  arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. La voiture s'arrête sur
+  arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. Facultatifs (#811) : `court` (« Le tramway »)
+  et `jusqua` d'un arrêt (« jusqu’aux Quinconces »). La voiture s'arrête sur
   le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
   `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
   facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin` (et `voitureReservoir`, #662).
@@ -2138,7 +2138,7 @@ le porteur le 23/12 et le 28/12 (#745), repris mot pour mot. La scène n'est plu
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
 |---|---|---|---|---|
-| Le premier tramway (`premier-tramway-decouverte`) | 1 | Jules | dialogue, quiz (colonnes) | q1 |
+| Le premier tramway (`premier-tramway-decouverte`) | 1 | Jules | collecte (billet, #811), quiz (colonnes) | q1 |
 | Le chai du négociant (`chai-du-negociant`) | 1 | Monsieur Delmas | dialogue, collecte (barrique), quiz | q2 |
 | Lever de rideau (`lever-de-rideau`) | 1 | Madeleine | quiz (Grand-Théâtre), quiz (les cintres) | q1 |
 | Le gabarrier et la marée (`gabarrier-decouverte`) | 2 | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
@@ -3550,7 +3550,7 @@ les pavés.
 - **Un seul maillage pour tous** (`src/scene/ombres.js`) : joueur, Lou, coéquipiers, habitants, conducteur et passants en sont chacun une
   instance (`thinInstance`), posée juste avant chaque image. Un appel de dessin au lieu d'un disque par personnage.
 - **Couchée sur le sol dessiné** (`hauteurAffichee()`, `src/logique/terrain.js`) : le modèle coupe chaque case de 10 m du relief en deux
-  triangles, par sa diagonale la plus courte ; `hauteurSol()`, lissée, s'en écarte jusqu'à 30 cm dans une rue en pente. Les personnages,
+  triangles, le plus souvent par sa diagonale la plus courte (#814, « Les pieds dans le sol ») ; `hauteurSol()`, lissée, s'en écarte jusqu'à 30 cm dans une rue en pente. Les personnages,
   les objets, les véhicules et la caméra s'y posent aussi, à tous les crans (0.115.1) : les pieds ne s'y enfoncent plus. `hauteurSol()` dit
   seulement où commence la mer. À bord, l'ombre suit le plancher.
 - **Crans « haute » et « moyenne »** (0.115.1) : les passants, qui ne portent pas de vraie ombre (trop d'appels de dessin), ont cette ombre
@@ -4102,8 +4102,8 @@ Retours du porteur (29/12, seul, téléphone en portrait), maquette validée. Va
 - **Visage** : le portrait déjà livré pour l'apparence du personnage (`portraitLivre()`, `outils/portraits/`). Nouvelle apparence : relancer l'outil, un test
   le vérifie. Sans portrait : un rond avec un symbole.
 - **Compteurs** : dans le bouton du carnet, qui s'ouvre où qu'on le touche : objets de la destination, monuments et missions du voyage. En colonne debout, en
-  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Nom lu : « Carnet : 1 objet sur
-  3, 1 monument sur 3, 0 mission sur 2 » (`nomDuCarnet()`).
+  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Depuis #809, chaque compteur
+  est un bouton qui ouvre son onglet.
 - **XP** : l'étoile est partie. L'en-tête commun montre le total du joueur, tous jeux confondus, et chaque gain (« +40 XP ») au moment où il arrive.
 - **Tutoriel** : ses images sont refaites avec le nouvel affichage, et les repères replacés (`ECRANS_PAR_DEFAUT`, `outils/schema.js`).
 - **Tests** : `tests/bouton-action.test.js`, `tests/score.test.js`. Manifeste **0.134.0**. Jeu de données, ressources, socle et librairie : rien.
@@ -4232,6 +4232,168 @@ Vaut pour toutes les villes, sans réglage.
 - **Tests** : `tests/lou-fleche.test.js` et les trajets témoins (56 changés sur 246, tous après un moment où Lou est à côté). Manifeste **0.139.0**. Jeu de données,
   ressources, socle et librairie : rien.
 
+### En découverte, elle suit la flèche vers un autre monument
+
+Sans mission, la flèche montre le monument le plus proche ; il peut changer en route (`choisirMonument()`). Lou, qui guidait, continuait vers l'ancien.
+
+- **Maintenant** : elle repart vers le nouveau, sans cesser de guider ni rien dire de plus (`autreMonument()`, `src/logique/objectif.js` ; `rediriger()`,
+  `src/logique/compagnon.js` ; `redirigerLeGuide()`, `src/main.js`). La cadence de ses paroles continue.
+- **Aucun chemin vers le nouveau** : elle le dit et ne guide plus, jamais vers l'ancien. Tous dans un quartier fermé : elle revient près du joueur.
+- **La `cle` de l'objectif ne dépend pas du monument**, exprès : une clé qui change relance l'annonce et arrête le guide. Monument découvert, mission : c'est ce cas, comme avant.
+- **Menée ailleurs** (un objet, un lieu) : rien ne change.
+- **Tests** : `tests/lou-monument.test.js` ; trajets témoins identiques. Manifeste **0.145.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## Retours de Bordeaux (#809)
+
+Retours du porteur (30/12, seul, téléphone). Vaut pour toutes les villes.
+
+### Une mission survit à une longue pause
+
+- **Avant** : 15 minutes sans rien faire (téléphone en veille, page fermée), et la mission était à refaire depuis le début, questions comprises.
+- **Maintenant** : seul, la mission attend **47 heures** (`x-navinum.retour.seul`, option du socle) et reprend à son étape, avec les objets, les
+  essais et les indices. C'est la même partie sur le serveur : le jeu ne déclare aucune étape réussie.
+- **Page tuée par le téléphone, puis rouverte** (`reprendrePartie()`, `src/partie.js`) : mission en cours dans la mémoire du joueur et partie lancée
+  seul → on y revient sans question. À plusieurs, rien ne change.
+- **Au-delà de 47 heures**, ou sur un autre appareil : comme avant, « Mission arrêtée », à reprendre auprès du même personnage.
+- **Tests** : `tests/partie-seule.test.js`, `tests/Functional/PartieSeulTest.php`, librairie (#809).
+
+### « Passer » le photographe passe aussi la photo
+
+« Passer » ou Échap pendant la séquence (`src/ecrans/sequence.js`, `surFermer(passee)`) : pas de photo, le bilan du niveau s'ouvre tout de suite. À
+plusieurs, seulement pour celui qui passe : les autres finissent la pose et gardent leur photo, où il figure toujours. Tests : `tests/photo-ecran.test.js`.
+
+### Carnet : chaque compteur ouvre son onglet
+
+Objets, monuments et missions sont trois boutons à côté du livre (44 px de haut, clavier, nom lu « Carnet, 2 monuments sur 5 ») ; chacun ouvre son
+onglet. Le livre et la touche J ouvrent le carnet comme avant. Tests : `tests/compteurs-carnet.test.js`, `tests/score.test.js`.
+
+### Joystick : trois réglages
+
+« Joystick », dans le menu, sur un écran tactile ; gardé dans la mémoire du joueur (`options.joystick`). Seuils : `JOYSTICKS`, `src/logique/commandes.js`.
+
+| Réglage | Tout petit appui | Marche | Course |
+|---|---|---|---|
+| **Doux** | se tourne sans avancer (jusqu'à 25 px du centre) | ensuite | tout au bord (47 px) |
+| **Moyen** (par défaut) | se tourne sans avancer (jusqu'à 20 px) | ensuite | bouton au bout de sa course (38 px) |
+| **Vif** | avance tout de suite (10 px) | ensuite | dès 35 px, comme avant #809 |
+
+Distances sur le joystick de 128 px (64 px de rayon) : on ne sort jamais du joystick pour courir (#515), et son bord devient doré quand on court.
+Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js`.
+
+### Plaques de rue : une flèche vers la rue
+
+- Chaque nom porte une **flèche vers sa rue**, tournée avec la caméra (en haut : tout droit) ; une rue qui traverse le carrefour a une flèche double,
+  une rue qui fait un coude en a deux (`flechesDeRue()`, `src/logique/carte.js`).
+- Une **place** où l'on se trouve n'en a pas ; vue du bout d'une rue qui y mène, si.
+- `outils/ign/carte.py` écrit les directions dans `plaques.json` (`vers`, degrés, 0 au sud, 90 à l'est), d'après les tracés qui dessinent la carte.
+  **Ville nouvelle** : rien à régler ; plaques d'avant #809 : `python3 outils/ign/carte.py <ville> --plaques`. Un test refuse une ville sans directions.
+
+### Recette d'une ville : la fin d'un niveau, du recul et une belle photo
+
+- **Du recul** : le personnage qui envoie voir un monument n'est pas au pied de celui-ci. Il est entre le joueur et le monument, assez loin pour que
+  toute la façade tienne sur un téléphone debout (champ de 25° en largeur : 47 m de façade de biais demandent environ 70 m), sans mur ni arbre devant.
+- **Photo** : pour la dernière mission de chaque niveau, `photo.fonds` du plan donne le monument à montrer derrière le groupe. L'appareil recule alors
+  à 7 m (`cadreAvecFond()`, `src/logique/photo.js`) au lieu de 4 : le haut de la façade entre dans l'image. Pas la place : le cadre habituel.
+  **Regarder la photo** avant de livrer : un mur sans porte ou un angle de rue se corrige en décalant `x`, `z`.
+
+| Ville | Fin du niveau 1 | Fin du niveau 2 |
+|---|---|---|
+| Marseille | Honoré, quai des Belges : le Vieux-Port | Titin, montée des Accoules : ruelle trop étroite, place habituelle |
+| Bordeaux | Madeleine, place de la Comédie : le Grand-Théâtre | Baptiste : la Grosse Cloche |
+| Nantes | Jeanne, Petite-Hollande : les maisons de l'île Feydeau | Mathurin : la cathédrale |
+| La Rochelle | Armand, cours Richard : les deux tours | Samuel : l'hôtel de ville |
+
+- **Bordeaux** : Madeleine était à 32 m de la façade, on n'en voyait qu'un morceau. Elle est maintenant à l'entrée de la place, à 70 m ; l'emplacement
+  `place-de-la-comedie` garde son nom, le jeu de données ne change pas, le repère, Lou et la flèche suivent.
+- **Tests** : `tests/bordeaux.test.js` (la façade entière dans l'écran), `tests/photo.test.js` (le monument dans le cadre), `PhotoDeFinDeNiveauTest` (chaque
+  fin de niveau a son fond). Trajets témoins de Bordeaux réécrits.
+
+## Caméra : rues étroites, lever les yeux, dézoomer (#810)
+
+Retour du porteur (30/12, téléphone, Grosse Cloche de Bordeaux). Vaut pour toutes les villes, rien à régler. Code : `src/logique/cadre.js` (où est la
+caméra et ce qu'elle regarde, d'une image à l'autre ; `src/scene/monde.js` ne fait que l'appeler) et `src/logique/camera.js`.
+
+- **Rue étroite** (moins de 7 m entre deux murs de plus de 4,5 m, `rueEtroite()` ; mélange jusqu'à 10 m) : la caméra reste basse (20°, 34° au plus
+  collée à un mur) et les murs la rapprochent. Avant, elle montait à 48° au-dessus du joueur, puis redescendait à chaque porte ou rue de côté. Le
+  recul revient aussi plus tard (1,2 s). La largeur ne dépend pas du regard : tourner sur soi-même ne change pas de réglage.
+- **Lever les yeux** : glisser vers le haut (doigt ou souris) continue sous l'horizontale (`TANGAGE_YEUX`). La caméra reste où elle est, le regard monte
+  jusqu'au sommet d'une tour dont on est au pied. Aucun mur ne la fait alors monter ; une pente, si, sans baisser le regard.
+- **Repartir** baisse les yeux en douceur vers la vue normale, après 0,6 s de marche sans toucher à la caméra (`creerYeux()`) ; d'un coup en mouvements
+  réduits. Un réglage bas choisi sans lever les yeux n'est pas touché.
+- **Dézoomer garde l'angle choisi**, yeux levés compris. La vue de dessus vient si le joueur glisse vers le bas, ou près du recul maximal (à partir de
+  55 %). Et 6 m de recul libre suffisent toujours : un mur plus loin n'impose plus une vue plongeante.
+- **Contre un mur**, ce qui est à moins de 40 cm de la caméra n'est pas dessiné : la pierre dépasse parfois de l'obstacle (voûte de la Grosse Cloche).
+- **Trajets témoins** (`tests/aide-camera.js`, 32 s de marche, demi-tour et tour sur soi-même, recul de 6 m), chemin de l'angle de la caméra :
+
+| Trajet | Avant | Après | Angle le plus haut |
+|---|---|---|---|
+| Bordeaux, rue Saint-James | 4,3 °/s | 0,9 °/s | 48° → 28° |
+| Marseille, rue du Panier | 10,7 °/s | 1,5 °/s | 48° → 30° |
+| Nantes, passage vers Sainte-Croix | 3,7 °/s | 1,8 °/s | 48° → 36° |
+| La Rochelle, rue de la Grosse Horloge | 2,2 °/s | 2,0 °/s | 48° → 46° (elle débouche sur le port) |
+| Tour de la Grosse Cloche | 9,0 °/s | 7,2 °/s | 48° (dos aux façades, #518) |
+| Tour de Saint-Michel | 2,2 °/s | 1,0 °/s | 48° → 29° |
+
+- **Tests** : `tests/cadre.test.js`, `tests/camera.test.js`. Manifeste **0.142.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## Les pieds dans le sol : la diagonale réellement dessinée (#814)
+
+À quelques endroits de chaque ville, le personnage était enfoncé dans le sol, ou au-dessus. Le modèle et le jeu coupent chaque case de 10 m du relief en
+deux triangles, chacun de son côté : quand les deux diagonales se valent, Blender choisit au gré de ses arrondis, et le jeu n'en savait rien. Le modèle
+détaillé affine aussi certaines cases (bord d'un sol sans pavés à 5 m, bord de l'eau à 2 m), que le jeu coupait encore en deux.
+
+- **Relevé** : `outils/relief.mjs` lit les modèles livrés et écrit dans `src/scenes/relief.json` les seules cases qui s'écartent de la règle
+  (`parDiagonaleAD()`, `src/logique/terrain.js`), ville par ville. Aucun modèle n'est reconstruit. Les modèles détaillés et allégés coupent toujours une case
+  entière de la même façon.
+- **Dans le jeu** : `casesDuRelief()` prépare un octet par case, une fois au chargement ; `hauteurAffichee()` y lit une valeur. Sans relevé, ou si la grille
+  a changé, la règle seule s'applique.
+- **Mesures**, cases où l'on marche (hors de la mer), écart entre le sol du jeu et celui des modèles :
+
+| Ville | Cases | Plus de 10 cm, avant | après | Écart le plus grand, avant | après |
+|---|---|---|---|---|---|
+| Marseille | 15 171 | 313 | 11 | 1,60 m | 16 cm |
+| Bordeaux | 22 386 | 285 | 0 | 1,97 m | 8 cm |
+| Nantes | 10 562 | 410 | 12 | 1,40 m | 19 cm |
+| La Rochelle | 4 549 | 163 | 5 | 43 cm | 16 cm |
+| Paris (branche de #750) | 12 681 | 505 | 40 | 60 cm | 13 cm |
+
+  Ce qui reste est dans des cases affinées et très pentues, suivies par le sol lissé.
+- **Terrain reconstruit** : `node outils/relief.mjs <ville>`, puis commiter `relief.json`. `tests/relief.test.js` compare le relevé aux modèles et le dit
+  s'il est à refaire. Il vérifie aussi que personne n'a les pieds dans le sol (emplacements, lieux, départs), pour toute ville de `src/scenes/`. Les modèles étant
+  hors Git, la CI ne vérifie que la règle et la présence du relevé.
+- **Tests** : `tests/relief.test.js`. Manifeste **0.143.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## La mission propose le tramway (#811)
+
+À Bordeaux, les deux étapes de Jules étaient deux questions au même endroit, et rien n'invitait à prendre le tramway. Le billet est maintenant à
+l'arrêt de la place de la Bourse, à côté du départ ; la première étape est une collecte (le rapporter à Jules), et la mission propose le tramway.
+
+- **Réglage** : `proposerVehicule: true` sur une mission (schéma : « Proposer le véhicule de la ville »). Vaut pour toute ville qui a un `ferry` ou un
+  `vehicule`, de l'offre à la dernière étape. Sans lui, rien ne change.
+- **Quand** (`src/logique/vehicule-conseille.js`, `CONSEIL`) : un arrêt à moins de 120 m, et au moins 200 m de marche épargnés, à vol d'oiseau, jusqu'au but
+  de l'objectif, dans un sens ou dans l'autre. Jamais vers un arrêt fermé, à bord, ni pour un joueur mené par un lead.
+- **Effet** : `avecVehicule()` remplace la cible de l'objectif par le passeur de l'arrêt (`but` : la vraie). Ligne « À faire », flèche, mètres, repère, carte et
+  Lou la lisent tous : ils montrent le même point. « Prends le tramway jusqu’aux Quinconces » ; déplié : « Tu peux aussi y aller à pied. »
+- **Marcher reste possible** : s'éloigner de 35 m de l'arrêt (depuis le plus près qu'on en a été) suffit ; tout mène alors au but, et le véhicule n'est
+  plus proposé avant l'objectif suivant.
+- **Phrases de Lou** : `objectifVehicule` (`{quoi}` : « le tramway », `{vers}` : « jusqu’aux Quinconces »). Sans `court` ni `jusqua` dans le plan, « jusqu’à l’arrêt
+  <nom> » ; trop long pour la ligne (50 caractères) : « Prends <véhicule> ».
+- **L'objet signalé d'abord** : `signalerObjet: true` sur la mission (schéma : « Signaler l'objet de la première étape »), pour éviter l'aller-retour à qui partirait
+  sans le billet. Mission pas encore acceptée, véhicule proposé, objet de la première étape (posé à son `ouChercher`) encore à prendre et à moins de 40 m : Lou dit
+  `objectifSignale` **à la place** de sa phrase sur le véhicule, une seule fois par page ouverte (et de nouveau après « Nouvelle partie »), et se tourne vers l'objet. Celle du véhicule vient une fois l'objet
+  pris (par le joueur ou un coéquipier), ou si le joueur s'en éloigne de 20 m (depuis le plus près qu'il en a été) et au moins 15 s après la première. Ligne,
+  flèche, mètres et guidage n'y changent rien. `src/logique/objet-signale.js`, `SIGNAL`.
+- **L'objet reste visible** : la bulle de Lou s'en écarte (`autourDuPoint()`) ; si le bloc « À faire » déplié le couvre, sur un téléphone, elle attend qu'il se
+  replie, donc que le joueur marche.
+- **À plusieurs, avant la mission** : un objet signalé, pris par l'un, entre aussitôt dans le carnet de l'équipe (`avecTrouvesDAvance()`), sans bonus ni notification ;
+  avant, l'équipe ne le savait qu'à la mission acceptée.
+- **Ordre libre** : billet pris avant de voir Jules, il est « déjà trouvé » ; mission acceptée sans billet, le tramway est proposé vers la Bourse. À plusieurs, le billet
+  est partagé (#770).
+- **Mise à jour d'un site** : importer le manifeste, recharger le jeu de données. Missions réussies et XP gardées ; l'ancien billet (`billet-quinconces`, emplacement
+  gardé dans le plan) ne compte plus au carnet : le nouveau est à ramasser.
+- **Tests** : `tests/vehicule-conseille.test.js`, `tests/objet-signale.test.js` ; les trajets témoins comptent à part (`v0`, `v1`…) ceux qui vont à un arrêt. Manifeste **0.144.0** : recharger le jeu de
+  données. Socle et librairie : rien.
+
 ## Paris, juillet 1880 : la Seine, l'île et trois niveaux (#750)
 
 Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` : ouverte par `?scene=paris` seulement.
@@ -4270,7 +4432,7 @@ Mesures du 28/12 (avant la ville de #751), sur un ordinateur (carte graphique in
 pire ; « basse » 812 × 375, pire vue de chaque lieu dans 12 directions : 108 appels, 86 k triangles, 35 Mo de textures, 30 images par seconde (plafond).
 Essai sur un vrai téléphone à faire.
 
-- **Tests** : `tests/paris.test.js`, et les tests communs aux scènes. Manifeste **0.141.0**. Socle et librairie : rien.
+- **Tests** : `tests/paris.test.js`, et les tests communs aux scènes. Manifeste **0.146.0**. Socle et librairie : rien.
 
 ### La ville, ses ponts, ses toits et ses façades (#751)
 
@@ -4287,7 +4449,7 @@ Essai sur un vrai téléphone à faire.
   375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
   pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
 - **Encore de simples volumes**, habillés de façades ordinaires : Notre-Dame, Palais de Justice, Hôtel de Ville, Louvre, tour Saint-Jacques, ruines des
-  Tuileries (#752 à #755). Manifeste **0.141.0**.
+  Tuileries (#752 à #755). Manifeste **0.146.0**.
 
 ### Notre-Dame et le parvis (#752)
 
@@ -4311,11 +4473,11 @@ d'Édouard Baldus.
 
 Le détaillé dépasse la règle, écrite pour une tour de 37 m : l'église fait 128 m de long, et les 28 rois en prennent 2 600 à eux seuls. Elle est rangée case
 par case (`reparti`), donc on n'en dessine jamais plus que ce qu'on voit. **Pire vue** en « basse », 812 × 375, 12 directions par lieu : **107 appels et
-180 k triangles** (104 et 165 k avant), 30 images par seconde (plafond). `q1` passe à 5,44 Mo détaillé et 2,20 Mo allégé. Manifeste **0.141.0**.
+180 k triangles** (104 et 165 k avant), 30 images par seconde (plafond). `q1` passe à 5,44 Mo détaillé et 2,20 Mo allégé. Manifeste **0.146.0**.
 
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 
-Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version. Manifeste **0.141.0**.
+Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version (0.145.0 comprise). Manifeste **0.146.0**.
 
 - **Guidage** (#779, #792) : tous les trajets prévus des trois niveaux se font en suivant la flèche, sans « on s'éloigne » ni demi-tour (`tests/paris.test.js`).
   Lou et la flèche visent le même point (essayé dans Chrome, du Pont Neuf vers le palais de Justice, avec des monuments d'essai).

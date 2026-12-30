@@ -172,7 +172,7 @@ api.gamification.evenement(type, payload)  // gains { xp, medailles, totalXp } o
 api.gamification.resultat(partie, type)    // fin d'une partie : gains définitifs, attend les autres joueurs (#609)
 api.gamification.onGains(cb) / demanderMedaille() / bilan()
 api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoint(), terminer(), quitter(), onChange()
-                                          // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai), etat.reprise
+                                          // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai ; lancée seul : .seul, #809), etat.reprise
 partie.commencerElement(rang)             // { element, debut, ecoule } : temps limité par élément, repris après rechargement (#566) ;
                                           // etat.epreuve.limite (s) : la même durée pour le jeu et le serveur (#586)
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()

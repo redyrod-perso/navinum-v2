@@ -23,7 +23,7 @@ import { cleEpreuve, missionsDuVoyage } from './logique/missions.js';
 import { passerEquipeAuNiveau } from './logique/fin-niveau.js';
 import { lireTenue, quiPose } from './logique/photo.js';
 import { avecSuite, leadDe, suiteActive } from './logique/suite.js';
-import { RIEN_TROUVE, avecTrouvailles, lireTrouvailles, lireTrouves, nouvelleTrouvaille } from './logique/trouvailles.js';
+import { RIEN_TROUVE, avecTrouvailles, avecTrouvesDAvance, lireTrouvailles, lireTrouves, nouvelleTrouvaille } from './logique/trouvailles.js';
 import { attendus, bougerSurLaPhoto, departDeLaPhoto, ecritLeDepart, lirePhotoCommune, pretPourLaPhoto } from './logique/photo-equipe.js';
 import { demanderIndice, mettreEnReserve, preparerPartie } from './partie.js';
 
@@ -461,22 +461,23 @@ export const trouvesDeLEquipe = () => (groupe.actif ? lireTrouves(groupe.brut) :
 
 /**
  * Dit à l'équipe ce que j'ai trouvé : { objets, lieu, refuses, ou } (avecTrouvailles()). Déjà su, ou déjà en route : aucun appel. La promesse
- * rendue attend l'écriture, réussie ou non.
+ * rendue attend l'écriture, réussie ou non. Entre deux missions, seuls les objets `avance` sont dits (avecTrouvesDAvance(), #811).
  */
-export async function partagerTrouvailles(trouve) {
+export async function partagerTrouvailles({ avance = [], ...trouve }) {
     const m = missionDeLEquipe();
-    if (!m) return;
-    const quoi = { rang: m.rang, etape: m.etape, moi: monNom(), ...trouve };
+    if (!groupe.actif || (!m && !avance.length)) return;
+    const quoi = m ? { rang: m.rang, etape: m.etape, moi: monNom(), ...trouve } : { moi: monNom(), ids: avance, ou: trouve.ou };
+    const avec = m ? avecTrouvailles : avecTrouvesDAvance;
     const cle = JSON.stringify(quoi);
     if (groupe.trouvaille === cle) return;
     try {
-        avecTrouvailles(groupe.brut, quoi);
+        avec(groupe.brut, quoi);
     } catch (e) {
         if (e instanceof RienAEcrire) return;
         throw e;
     }
     groupe.trouvaille = cle;
-    await ecrireCommun((b) => avecTrouvailles(b, quoi));
+    await ecrireCommun((b) => avec(b, quoi));
     if (groupe.trouvaille === cle) groupe.trouvaille = null;
 }
 

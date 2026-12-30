@@ -2240,30 +2240,53 @@ et son score, pendant le <strong>délai de retour</strong> réglé par l'interac
 if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre la partie retrouvée (en_cours)
 </code></pre>
 <ul>
-<li><code>reprendre()</code> rejoint la dernière partie de ce joueur sur cet appareil (même visiteur, même interactif) ; null s'il
-n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.</li>
-<li>Salle d'attente (0.76.0, #480) : le créateur seul qui recharge la page retrouve son lobby avec le même code.
-<code>entree.demarrer()</code> (écrans communs) appelle <code>reprendre()</code> avant de regarder le lien partagé.</li>
-<li>Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
-connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.</li>
-<li>La reprise est <strong>liée au visiteur</strong> (#532) : celle d'un autre joueur connecté sur l'appareil est ignorée et effacée ;
+<li>
+<p><code>reprendre()</code> rejoint la dernière partie de ce joueur sur cet appareil (même visiteur, même interactif) ; null s'il
+n'y a rien à reprendre (délai passé, partie finie, autre interactif). Les autres joueurs voient revenir le joueur.</p>
+</li>
+<li>
+<p>Salle d'attente (0.76.0, #480) : le créateur seul qui recharge la page retrouve son lobby avec le même code.
+<code>entree.demarrer()</code> (écrans communs) appelle <code>reprendre()</code> avant de regarder le lien partagé.</p>
+</li>
+<li>
+<p>Une page restaurée par le navigateur (retour arrière) revient seule. L'état partagé est relu comme à toute
+connexion ; un jeu qui garde d'autres informations côté serveur les relit de même.</p>
+</li>
+<li>
+<p>La reprise est <strong>liée au visiteur</strong> (#532) : celle d'un autre joueur connecté sur l'appareil est ignorée et effacée ;
 <code>api.auth.deconnecter()</code> et <code>oublier()</code> l'effacent. Elle <strong>expire</strong> quand le délai de retour est écoulé depuis le
 départ (<code>pagehide</code>) ou, à défaut, depuis la dernière activité notée (toutes les 30 s au plus, page ouverte) : une page
 tuée par le téléphone sans <code>pagehide</code> ne se reprend plus indéfiniment. Le serveur clôt une partie dont plus aucun
-joueur n'est là depuis plus que le délai.</li>
-<li><strong>Délai d'inactivité</strong> (#540) : le retour n'est <strong>silencieux</strong> que si la page a été quittée depuis peu
+joueur n'est là depuis plus que le délai.</p>
+</li>
+<li>
+<p><strong>Délai d'inactivité</strong> (#540) : le retour n'est <strong>silencieux</strong> que si la page a été quittée depuis peu
 (<code>&quot;retour&quot;: { &quot;inactivite&quot;: 15 }</code>, secondes, 15 par défaut, 0 : jamais ; option <code>inactivite</code> de
 <code>api.multijoueur.partie()</code>). Au-delà, <code>reprendre()</code> rend null <strong>et garde la partie</strong> : <code>partie.repriseEnAttente()</code>
-la décrit (<code>{ code, nom, depuis }</code>), les écrans communs affichent l'écran <code>reprise</code> (« Reprendre » →
+la décrit (<code>{ code, nom, depuis, seul }</code>), les écrans communs affichent l'écran <code>reprise</code> (« Reprendre » →
 <code>reprendre({ forcer: true })</code>, « Nouvelle partie » → <code>abandonnerReprise()</code>, qui quitte proprement l'ancienne partie
 sans y entrer côté page). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie » de la présentation du jeu sur le portail), le jeu quitte la
 partie gardée au lieu d'y revenir ; <code>api.multijoueur.nouvellePartieDemandee()</code> le lit (une fois, puis le retire de
-l'adresse).</li>
-<li><code>quitter()</code> reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
+l'adresse).</p>
+</li>
+<li>
+<p><strong>Partie lancée par un seul joueur</strong> (0.119.0, #809) : avec <code>&quot;retour&quot;: { &quot;delai&quot;: 900, &quot;seul&quot;: 169200 }</code> (secondes, 47 h au plus), le
+serveur la garde tout ce temps, même sans activité, et le joueur y revient à l'élément où il en était, toujours jugé par le serveur.
+<code>repriseEnAttente()</code> porte alors <code>seul: true</code>. Jeu à un joueur, sans écrans d'entrée :</p>
+<pre class="prettyprint source lang-javascript"><code>let etat = await partie.reprendre();
+if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
+</code></pre>
+<p>Lancée à plusieurs, même si un seul joueur y reste, ou depuis un écran du musée : le délai habituel.</p>
+</li>
+<li>
+<p><code>quitter()</code> reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
 Proposez un bouton « Quitter la partie » <strong>pendant le jeu</strong> (pas seulement à la fin) : sans lui, un joueur ne peut
-revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.</li>
-<li><strong>Mode borne</strong> (<code>memoriser: false</code>) : rien n'est gardé sur l'appareil et le visiteur suivant est un autre joueur ;
-le retour est impossible.</li>
+revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.</p>
+</li>
+<li>
+<p><strong>Mode borne</strong> (<code>memoriser: false</code>) : rien n'est gardé sur l'appareil et le visiteur suivant est un autre joueur ;
+le retour est impossible.</p>
+</li>
 </ul>
 <h3>Avec React</h3>
 <pre class="prettyprint source lang-javascript"><code>const { usePartie, useJoueur, useGains, Avatar } = NavinumAPI.creerHooksReact(React);

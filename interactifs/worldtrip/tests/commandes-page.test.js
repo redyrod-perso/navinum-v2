@@ -5,7 +5,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-class Cible extends EventTarget { contains() { return false; } setPointerCapture() {} }
+class Cible extends EventTarget {
+    classes = new Set();
+    classList = { toggle: (nom, oui) => { this.classes[oui ? 'add' : 'delete'](nom); } };
+    contains() { return false; }
+    setPointerCapture() {}
+}
 globalThis.window = new EventTarget();
 globalThis.document = { activeElement: null, body: null };
 globalThis.Element = class {};
@@ -37,13 +42,16 @@ test('joystick tenu : bouton à son arrêt = course à pleine vitesse, à mi-cou
     joystick.dispatchEvent(evenement('pointerdown', { pointerId: 7 }));
     commune.valeur = { x: 0, y: -1, intensite: 0.69 }; // bouton arrêté au bord de son cercle
     assert.equal(commandes.course(), true);
+    assert.ok(joystick.classes.has('wt-joystick--course'), 'le bord devient doré (#809)');
     assert.equal(commandes.direction().intensite, 1);
     commune.valeur = { x: 0, y: -1, intensite: 0.3 };
     assert.equal(commandes.course(), false);
-    assert.equal(commandes.direction().intensite, 0.5);
+    const { intensite } = commandes.direction();
+    assert.ok(intensite >= 0.4 && intensite <= 0.6, `marche à ${intensite}`); // réglage Moyen (#809) : 0,4 dès qu'on avance
     joystick.dispatchEvent(evenement('pointerup', { pointerId: 7 }));
     commune.valeur = { x: 0, y: -1, intensite: 1 }; // doigt levé : de nouveau le clavier, sans Maj
     assert.equal(commandes.course(), false);
+    assert.ok(!joystick.classes.has('wt-joystick--course'));
     commandes.arreter();
 });
 
