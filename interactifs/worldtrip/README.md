@@ -4263,7 +4263,7 @@ onglet. Le livre et la touche J ouvrent le carnet comme avant. Tests : `tests/co
 | Réglage | Tout petit appui | Marche | Course |
 |---|---|---|---|
 | **Doux** | se tourne sans avancer (jusqu'à 25 px du centre) | ensuite | tout au bord (47 px) |
-| **Moyen** (par défaut) | se tourne sans avancer (jusqu'à 20 px) | ensuite | un peu plus loin qu'avant (42 px) |
+| **Moyen** (par défaut) | se tourne sans avancer (jusqu'à 20 px) | ensuite | bouton au bout de sa course (38 px) |
 | **Vif** | avance tout de suite (10 px) | ensuite | dès 35 px, comme avant #809 |
 
 Distances sur le joystick de 128 px (64 px de rayon) : on ne sort jamais du joystick pour courir (#515), et son bord devient doré quand on court.

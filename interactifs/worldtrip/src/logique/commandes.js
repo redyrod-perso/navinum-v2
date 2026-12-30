@@ -47,12 +47,12 @@ export const SEUIL_COURSE_JOYSTICK = 0.6;
 
 /**
  * Réglage « Joystick » du menu (#809), en intensité de la librairie : en deçà de `tourner`, le personnage se tourne sans avancer ; à
- * partir de `course`, il court. Le bouton dessiné s'arrête à 0,69 mais le doigt, lui, a 1 bien avant le bord du joystick (0,8 du rayon) :
- * aucun réglage n'oblige à en sortir (#515), et le bord du joystick s'allume quand on court.
+ * partir de `course`, il court. Moyen : dès que le bouton dessiné est au bout (0,69), comme le joueur s'y attend (#515). Doux demande un peu
+ * plus loin, mais toujours dans le joystick (1 à 0,8 du rayon), dont le bord s'allume quand on court.
  */
 export const JOYSTICKS = Object.freeze({
     doux: { tourner: 0.35, course: 0.9 },
-    moyen: { tourner: 0.25, course: 0.78 },
+    moyen: { tourner: 0.25, course: 0.68 },
     vif: { tourner: 0, course: SEUIL_COURSE_JOYSTICK },
 });
 /** Au-dessus de `tourner`, on marche au moins à cette part de la vitesse : on voit tout de suite qu'on avance. */
