@@ -786,6 +786,9 @@ export function suiviAide() {
     };
 }
 
+/** Autour d'un point de l'écran { x, y, derriere } à ne pas couvrir (#811) : son rectangle, ou null (rien, ou derrière la caméra). */
+export const autourDuPoint = (p, marge = 24) => (p && !p.derriere ? { gauche: p.x - marge, haut: p.y - marge, droite: p.x + marge, bas: p.y + marge } : null);
+
 /** Marge (px) entre la bulle et un bouton. */
 const ECART_BULLE = 6;
 

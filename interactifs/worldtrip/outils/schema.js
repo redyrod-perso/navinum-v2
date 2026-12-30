@@ -536,6 +536,14 @@ const mission = () => ({
             format: 'checkbox',
             default: false,
         },
+        signalerObjet: {
+            title: 'Signaler l\'objet de la première étape',
+            description: 'Avec « Proposer le véhicule de la ville » : si l\'objet que la première étape fait chercher (« Où chercher ») est tout près et que la mission '
+                + 'n\'est pas encore acceptée, le compagnon le fait remarquer une fois, avant de parler du véhicule. Il évite un aller-retour à qui partirait sans l\'objet.',
+            type: 'boolean',
+            format: 'checkbox',
+            default: false,
+        },
         titre: chaine('Titre', 1, 60),
         introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
         conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),

@@ -29,6 +29,8 @@ export const REPLIQUES = {
         'Prenons {quoi} {vers}, c’est {cote}. On peut aussi marcher !',
         'Et si on montait dans {quoi} ? Il nous mène {vers}. C’est {cote}.',
     ],
+    /** L'objet d'une mission pas encore acceptée, tout près, avant de proposer le véhicule (#811). */
+    objectifSignale: ['Oh, quelque chose est tombé par terre, c’est {cote} ! On va voir ?'],
     /** L'objet à trouver, quand on sait où. */
     objectifRecherche: [
         'Il nous faut {quoi}. Cherchons par là, c’est {cote} !',

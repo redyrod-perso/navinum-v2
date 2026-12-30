@@ -77,6 +77,17 @@ export function avecTrouvailles(brut, { rang, etape, moi, objets = [], lieu = fa
     };
 }
 
+/**
+ * `moi` a déjà les objets `ids` d'une mission que l'équipe n'a pas encore acceptée (#811) : ils entrent dès maintenant dans le carnet de l'équipe.
+ * Tous connus, ou plus de place : `RienAEcrire`.
+ */
+export function avecTrouvesDAvance(brut, { moi, ids, ou }) {
+    const trouves = lireTrouves(brut);
+    const nouveaux = ids.map((id) => `${ou}/${id}`).filter((cle) => !trouves[cle]).slice(0, TROUVES_MAX - Object.keys(trouves).length);
+    if (!nouveaux.length) throw new RienAEcrire();
+    return { ...(brut ?? {}), trouves: { ...trouves, ...Object.fromEntries(nouveaux.map((cle) => [cle, moi])) } };
+}
+
 /** Première nouveauté apportée par un coéquipier entre deux lectures : { type: 'objet' | 'lieu', joueur }, ou null. */
 export function nouvelleTrouvaille(avant, apres, moi) {
     const objet = apres.objets.find((o) => o.par !== moi && !avant.objets.some((a) => a.id === o.id));

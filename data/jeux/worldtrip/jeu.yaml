@@ -564,6 +564,7 @@ parcours:
                   niveaux: [decouverte]
                   pnj: bordeaux/quinconces
                   proposerVehicule: true
+                  signalerObjet: true
                   titre: Le premier tramway
                   introduction: "Mon tramway roule depuis le mois de mai ! Un billet est tombé près de l'arrêt de la place de la Bourse : rapporte-le-moi, je dois le contrôler. Ensuite, va voir les deux grandes colonnes au bord du fleuve."
                   conclusion: "Bravo, tu connais mon tramway et l'esplanade ! Maintenant, va plus au nord, sur le quai des Chartrons, chez Monsieur Delmas : ce négociant en vins cherche de l'aide."
