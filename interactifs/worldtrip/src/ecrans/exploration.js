@@ -427,21 +427,26 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             }
         },
         /**
-         * Plaques de rue des carrefours proches (#492) : `liste` = [{ cle, noms, ecran: { x, y } | null }]. Une plaque
-         * émaillée par rue, empilées au coin ; visuelles (le jeu annonce le carrefour le plus proche).
+         * Plaques de rue des carrefours proches (#492) : `liste` = [{ cle, noms, fleches, ecran: { x, y } | null }]. Une plaque
+         * émaillée par rue, empilées au coin, avec ses flèches (#809, flechesDeRue()) tournées à chaque image vers la rue ; visuelles (le jeu annonce le carrefour le plus proche).
          */
         plaques(liste) {
             const vus = new Set();
             for (const p of liste) {
                 vus.add(p.cle);
                 if (!plaques.has(p.cle)) {
-                    const noeud = el('div', { class: 'wt-plaques' }, p.noms.map((nom) => el('span', { class: 'wt-plaque' }, nom)));
+                    const noeud = el('div', { class: 'wt-plaques' }, p.noms.map((nom, i) => el('span', { class: 'wt-plaque' }, nom,
+                        p.fleches[i].map((f) => icone(f.signe === 'double' ? 'traverse' : 'vers', 'wt-plaque__fleche')))));
                     calque.append(noeud);
+                    noeud.fleches = [...noeud.querySelectorAll('.wt-plaque__fleche')];
                     plaques.set(p.cle, noeud);
                 }
                 const noeud = plaques.get(p.cle);
                 noeud.hidden = !p.ecran;
-                if (p.ecran) noeud.style.transform = `translate(${p.ecran.x.toFixed(1)}px, ${p.ecran.y.toFixed(1)}px)`;
+                if (!p.ecran) continue;
+                noeud.style.transform = `translate(${p.ecran.x.toFixed(1)}px, ${p.ecran.y.toFixed(1)}px)`;
+                const tours = p.fleches.flat().map((f) => `rotate(${f.degres}deg)`);
+                noeud.fleches.forEach((n, i) => { if (n.style.transform !== tours[i]) n.style.transform = tours[i]; });
             }
             for (const [cle, noeud] of plaques) {
                 if (!vus.has(cle)) { noeud.remove(); plaques.delete(cle); }

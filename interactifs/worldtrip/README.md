@@ -4102,8 +4102,8 @@ Retours du porteur (29/12, seul, téléphone en portrait), maquette validée. Va
 - **Visage** : le portrait déjà livré pour l'apparence du personnage (`portraitLivre()`, `outils/portraits/`). Nouvelle apparence : relancer l'outil, un test
   le vérifie. Sans portrait : un rond avec un symbole.
 - **Compteurs** : dans le bouton du carnet, qui s'ouvre où qu'on le touche : objets de la destination, monuments et missions du voyage. En colonne debout, en
-  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Nom lu : « Carnet : 1 objet sur
-  3, 1 monument sur 3, 0 mission sur 2 » (`nomDuCarnet()`).
+  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Depuis #809, chaque compteur
+  est un bouton qui ouvre son onglet.
 - **XP** : l'étoile est partie. L'en-tête commun montre le total du joueur, tous jeux confondus, et chaque gain (« +40 XP ») au moment où il arrive.
 - **Tutoriel** : ses images sont refaites avec le nouvel affichage, et les repères replacés (`ECRANS_PAR_DEFAUT`, `outils/schema.js`).
 - **Tests** : `tests/bouton-action.test.js`, `tests/score.test.js`. Manifeste **0.134.0**. Jeu de données, ressources, socle et librairie : rien.
@@ -4268,3 +4268,11 @@ onglet. Le livre et la touche J ouvrent le carnet comme avant. Tests : `tests/co
 
 Distances sur le joystick de 128 px (64 px de rayon) : on ne sort jamais du joystick pour courir (#515), et son bord devient doré quand on court.
 Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js`.
+
+### Plaques de rue : une flèche vers la rue
+
+- Chaque nom porte une **flèche vers sa rue**, tournée avec la caméra (en haut : tout droit) ; une rue qui traverse le carrefour a une flèche double,
+  une rue qui fait un coude en a deux (`flechesDeRue()`, `src/logique/carte.js`).
+- Une **place** où l'on se trouve n'en a pas ; vue du bout d'une rue qui y mène, si.
+- `outils/ign/carte.py` écrit les directions dans `plaques.json` (`vers`, degrés, 0 au sud, 90 à l'est), d'après les tracés qui dessinent la carte.
+  **Ville nouvelle** : rien à régler ; plaques d'avant #809 : `python3 outils/ign/carte.py <ville> --plaques`. Un test refuse une ville sans directions.

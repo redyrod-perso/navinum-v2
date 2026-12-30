@@ -74,7 +74,7 @@ import {
     objetsDe, ramassesDe, recevoir, recusDe, reunir, villeCommencee, villeNeuve, visiter,
 } from './logique/carnet.js';
 import {
-    destinationsRapides, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
+    destinationsRapides, flechesDeRue, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
     traitDeLigne,
 } from './logique/carte.js';
 import { niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
@@ -1767,9 +1767,11 @@ function placerPlaques(etat) {
     const plaques = ici().scene.plaques;
     if (!plaques?.length) return;
     const proches = panneauOuvert() ? [] : plaquesProches(plaques, etat).slice(0, 3);
+    const { lacet } = jeu.commandes.camera.etat();
     jeu.ecran.plaques(proches.map((p) => ({
         cle: `${p.x},${p.z}`,
         noms: p.noms,
+        fleches: p.noms.map((_, i) => flechesDeRue(p.vers?.[i] ?? [], lacet)),
         ecran: jeu.monde.projeter({ x: p.x, y: jeu.monde.sol(p.x, p.z) + 2.4, z: p.z }),
     })));
     const premier = proches[0] ?? null;

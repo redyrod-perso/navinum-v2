@@ -1677,6 +1677,9 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     white-space: nowrap;
     box-shadow: var(--nv-ombre);
 }
+/* Vers où part la rue (#809) : tournée avec la caméra, en haut = tout droit */
+.wt-plaque { display: flex; align-items: center; gap: 4px; }
+.wt-plaque__fleche { width: 18px; height: 18px; margin-inline-end: -2px; color: var(--nv-or); }
 
 /* Outil de mesure `?perf=1` (#520, src/scene/perf.js) : absent en temps normal, au-dessus de tout, ne capte rien */
 .wt-perf {

@@ -8,7 +8,7 @@
  *   la mention de sa source, affichée sous la carte agrandie ;
  * - `lieux` : [{ id, nom, x, z, angle }] : lieux nommés où le voyage rapide mène ; un lieu est découvert quand le
  *   joueur passe à moins de RAYON_DECOUVERTE m (gardé dans le carnet, src/logique/carnet.js) ;
- * - `plaques` (src/scenes/<id>/plaques.json) : [{ x, z, noms }] : plaques de rue aux carrefours.
+ * - `plaques` (src/scenes/<id>/plaques.json) : [{ x, z, noms, vers }] : plaques de rue aux carrefours.
  */
 import { pointDuTrace } from './ligne.js';
 import { distance } from './proximite.js';
@@ -129,8 +129,33 @@ export function glisser(carte, c, { dx, dz }) {
     return cadre(carte, { x: centre.x + dx, z: centre.z + dz }, c.largeur, c.hauteur / c.largeur, { borner: true });
 }
 
-/** Plaques de rue d'une scène : [{ x, z, noms }] ; la forme courte du build (vite.config.js) range les noms à part. */
-export const lirePlaques = ({ noms, plaques }) => (noms ? plaques.map(([x, z, ...rangs]) => ({ x, z, noms: rangs.map((r) => noms[r]) })) : plaques);
+/**
+ * Plaques de rue d'une scène : [{ x, z, noms, vers }] ; `vers` (#809) : pour chaque nom, 0 à 2 directions de sa rue (degrés, 0 au sud,
+ * 90 à l'est). La forme courte du build (vite.config.js) range les noms à part et les directions avec le rang.
+ */
+export const lirePlaques = ({ noms, plaques }) => (noms ? plaques.map(([x, z, ...codes]) => ({
+    x,
+    z,
+    noms: codes.map((c) => noms[Math.floor(c / 1369)]),
+    vers: codes.map((c) => [Math.floor((c % 1369) / 37), c % 37].filter(Boolean).map((n) => (n - 1) * 10)),
+})) : plaques);
+
+/** Deux directions à peu près opposées : une rue qui traverse le carrefour. */
+const TRAVERSE = 150;
+
+/**
+ * Flèches d'une plaque (#809), vues de la caméra (`lacet`, radians) : [{ signe, degres }], `degres` pour une flèche dessinée vers le haut de
+ * l'écran (haut : tout droit). `vers` : directions de la rue. Une rue qui traverse : une seule flèche, double ; aucune direction : [].
+ */
+export function flechesDeRue(vers, lacet) {
+    const tourner = (d) => {
+        const vu = Math.round((lacet * 180) / Math.PI - d) % 360;
+        return vu < 0 ? vu + 360 : vu;
+    };
+    const [a, b] = vers;
+    if (vers.length === 2 && Math.abs(((b - a + 540) % 360) - 180) >= TRAVERSE) return [{ signe: 'double', degres: tourner(a) }];
+    return vers.map((d) => ({ signe: 'simple', degres: tourner(d) }));
+}
 
 /** Carrefours dont les plaques se lisent depuis `position` (moins de `portee` m), du plus proche au plus loin. */
 export function plaquesProches(plaques, position, portee = PORTEE_PLAQUE) {
