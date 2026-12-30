@@ -182,6 +182,10 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 `src/scenes/index.js`. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
 
+**Recette d'une ville : les pieds sur le sol.** Poser le personnage sur chaque emplacement, lieu et départ, caméra basse : les chaussures se voient. Dans une
+case du relief dont les deux diagonales ont la même pente, le jeu et le modèle peuvent s'écarter de 10 à 50 cm. Déplacer l'emplacement de quelques mètres.
+Le test « aucun personnage les pieds dans le sol » de `tests/paris.test.js` les trouve : le reprendre pour toute nouvelle ville.
+
 ## Images de la fiche d'une ville (#724)
 
 `NAVINUM_URL=http://localhost:8002 node outils/vues/prendre.mjs <scène> [--vue <nom>] [--sortie <dossier>]` ouvre le vrai jeu, cache les boutons et

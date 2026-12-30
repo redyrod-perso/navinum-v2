@@ -179,7 +179,7 @@ const PARCOURS = { marseille: [
     { nom: 'hotel-de-ville', lieu: { x: 172, z: -352, angle: 1.3 }, lacet: 1.3, allure: 'marche' },
     { nom: 'chatelet', lieu: { x: -108, z: -462, angle: 2.6 }, lacet: 2.6, allure: 'marche' },
     { nom: 'tuileries', lieu: { x: -1388, z: -866, angle: -0.9 }, lacet: -0.9, allure: 'course' },
-    { nom: 'champ-de-mars', lieu: { x: -4050, z: -688, angle: 0.75 }, lacet: 0.75, allure: 'course' },
+    { nom: 'champ-de-mars', lieu: { x: -4048, z: -679, angle: 0.75 }, lacet: 0.75, allure: 'course' },
     { nom: 'recul-maximal', lieu: { x: -560, z: -418, angle: 1.15 }, lacet: 1.15, recul: true },
 ] };
 const ETAPES = PARCOURS[o.scene];

@@ -11,10 +11,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { terrainDeMarche, trajetsDesNiveaux } from '../outils/ign/trajets.mjs';
 import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/logique/camera.js';
-import { RAYON, libre } from '../src/logique/deplacement.js';
+import { RAYON, VITESSE_COURSE, libre } from '../src/logique/deplacement.js';
+import { suiviDirection } from '../src/logique/direction.js';
 import { cercleDuTour } from '../src/logique/drone.js';
 import { indexer } from '../src/logique/grille.js';
+import { angleVers, distance } from '../src/logique/proximite.js';
 import { dansPolygone, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { ligneLibre } from '../src/logique/trajet.js';
+import { promenade as suivreLaFleche } from './aide-guidage.js';
 
 const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url), 'utf8'));
 const plan = lire('../src/scenes/paris/plan.json');
@@ -80,7 +84,7 @@ const pres = (vus, x, z, r = 3) => {
 };
 const ile = { x: depart.x, z: depart.z };
 const tuileries = { x: -1388, z: -866 };
-const champ = { x: -4050, z: -688 };
+const champ = { x: -4048, z: -679 };
 
 test('Paris : les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; pas encore proposée dans l\'admin', () => {
     assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
@@ -261,6 +265,34 @@ test('trajets des trois niveaux : jamais plus de 100 m sur ses pas, rien des niv
     }
 });
 
+test('le vrai chemin (#779) sur les trajets prévus : on arrive en suivant la flèche, sans « on s\'éloigne » ni demi-tour', { skip: absent }, () => {
+    for (const { id, depart: d, etapes } of niveaux.niveaux) {
+        let de = d;
+        for (const { vers, bateau } of etapes) {
+            const cible = { type: 'pnj', ...plan.emplacements.find((e) => e.id === vers) };
+            const quoi = `${id} : vers ${vers} depuis ${de.x}, ${de.z}`;
+            if (bateau) { de = cible; continue; }
+            const suivi = suiviDirection();
+            let vu = false;
+            const { dites, p } = suivreLaFleche({
+                depart: { x: de.x, z: de.z }, cible, obstacles: terrain.obstacles, lim: limites, duree: 600000,
+                image({ t, guide, p: position }) {
+                    if (!vu && guide.etapes.length) {
+                        vu = true;
+                        assert.ok(ligneLibre(position, guide.prochain, terrain.obstacles, limites, -0.1), `à travers un mur, ${quoi}`);
+                    }
+                    const angle = angleVers(position, guide.prochain);
+                    const c = suivi.pas({ maintenant: t, libre: true, position, vitesse: VITESSE_COURSE, angle, lacet: angle, guide });
+                    assert.notEqual(c?.type, 'demi-tour', quoi);
+                },
+            });
+            assert.ok(!dites.some((x) => x.situation === 'detour'), quoi);
+            assert.ok(distance(p, cible) <= 2.5, `${quoi} : reste ${distance(p, cible).toFixed(1)} m`);
+            de = p;
+        }
+    }
+});
+
 test('trois départs dégagés, tour de drone compris ; celui du plan est celui du premier niveau (#760)', { skip: absent }, () => {
     const { x, z, angle } = niveaux.niveaux[0].depart;
     assert.deepEqual({ x, z, angle }, depart);
@@ -275,6 +307,20 @@ test('trois départs dégagés, tour de drone compris ; celui du plan est celui 
             const dir = directionRecul({ lacet: d.angle + a, tangage: cercle.tangage });
             assert.ok(reculLibre(visee(joueur), dir, cercle.distance, obstacles) > cercle.distance - 0.6, `${id} : mur à ${a.toFixed(2)} rad`);
         }
+    }
+});
+
+test('aucun personnage les pieds dans le sol : pas d\'emplacement dans une case dont les deux diagonales se valent (relecture de #750)', { skip: absent }, () => {
+    // Le modèle coupe chaque case du relief par sa diagonale la plus courte ; à égalité, le jeu et Blender peuvent choisir chacun la leur
+    const r = terrain.relief;
+    for (const { id, x, z } of [...plan.emplacements, ...plan.lieux, ...niveaux.niveaux.map((n) => ({ id: `départ ${n.id}`, ...n.depart }))]) {
+        const [fi, fj] = [(x - r.x0) / r.pas, (z - r.z0) / r.pas];
+        const [i, j] = [Math.floor(fi), Math.floor(fj)];
+        const [a, b, c, d] = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(([k, l]) => r.altitudes[l * r.nx + k]);
+        if (Math.min(a, b, c, d) < 1.2 || Math.round(10 * Math.abs(a - d)) !== Math.round(10 * Math.abs(b - c))) continue;
+        const [u, v] = [fi - i, fj - j];
+        const ecart = Math.abs(a - b - c + d) * (Math.min(u, v) - Math.max(0, u + v - 1));
+        assert.ok(ecart < 0.1, `${id} : ${Math.round(ecart * 100)} cm`);
     }
 });
 
