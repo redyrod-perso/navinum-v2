@@ -7,6 +7,29 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.118.0] - 2026-12-29
+
+### Added
+- **« Revenir à ta partie »** (#790) : parti d'une partie en réserve vers celle d'une autre étape, le joueur dont l'entrée est refusée une fois la
+  page changée (partie commencée, complète, réseau…) trouve ce bouton à côté du message, sur l'écran du choix. Il ramène dans la partie gardée,
+  dans son étape. Rien si elle n'est plus reprenable (délai de retour passé, finie).
+- `partie.partieGardee()` : la même chose pour un jeu qui a ses propres écrans ; y revenir : `partie.reprendre({ forcer: true })`.
+
+### Fixed
+- Après une entrée refusée, un second appel à `partie.reprendre()` (le jeu, puis `entree.demarrer()`) renvoyait la page dans l'étape de la partie
+  gardée sans que le joueur ait lu le refus ; deux étapes qui se renvoyaient la page pouvaient le faire sans fin. Il rend maintenant null.
+- Partie gardée qui n'existe plus une fois la page revenue dans son étape : `partie.refusEntree()` le dit (rien ne l'expliquait).
+
+## [0.117.1] - 2026-12-29
+
+### Fixed
+- **Code refusé : un autre se saisit tout de suite** (#790), sur les écrans d'entrée et dans « Rejouer avec d'autres ». Les quatre cases étaient
+  pleines, chaque caractère tapé en trop s'ajoutait sans se voir dans le champ invisible, et il fallait l'effacer autant de fois. Le code refusé reste
+  affiché avec l'erreur ; le premier caractère tapé en commence un nouveau, « effacer » retire le dernier.
+- Le champ ne garde que ce que montrent les cases, et son curseur reste à la fin, même si le joueur touche la gauche des cases.
+- Un code collé en entier remplace celui qui est là. Après un refus, le focus revient au champ (`aria-invalid`) et la première case est montrée.
+- « Rejoindre une partie » rouvre une saisie vide.
+
 ## [0.117.0] - 2026-12-29
 
 ### Added

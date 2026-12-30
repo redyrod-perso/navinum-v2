@@ -982,6 +982,63 @@ await partie.quitter();</code></pre>
 
         
             
+<h4 class="name" id="entreeRefusee"><span class="type-signature"></span>entreeRefusee<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Entrée refusée sur cette page (#790) : plus de retour en silence dans la partie gardée. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="etatPartage"><span class="type-signature"></span>etatPartage<span class="type-signature"> :Object</span></h4>
 
 
@@ -1812,6 +1869,63 @@ dernier reçu, est périmée et ignorée (#507). @private</p>
 
 <div class="description">
     <p>Reprise laissée au choix du joueur (délai d'inactivité passé, #540). @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="retourPropose"><span class="type-signature"></span>retourPropose<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>La partie gardée est proposée au joueur après ce refus (<a href="Partie.html#partieGardee"><code>Partie#partieGardee</code></a>). @private</p>
 </div>
 
 
@@ -6387,6 +6501,89 @@ entree.afficher(element);</code></pre>
     
 
     
+    <h4 class="name" id="noterRefus"><span class="type-signature"></span>noterRefus<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Entrée refusée sur cette page (#790). @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="nouvelleDemandee"><span class="type-signature"></span>nouvelleDemandee<span class="signature">()</span><span class="type-signature"></span></h4>
     
 
@@ -7979,6 +8176,117 @@ le voient dans <code>etat.partages</code>.</p>
     <dd>
         
 <span class="param-type">Promise.&lt;<a href="global.html#ElementPartage">ElementPartage</a>></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="partieGardee"><span class="type-signature"></span>partieGardee<span class="signature">()</span><span class="type-signature"> &rarr; {Object|null}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Partie gardée sur l'appareil où le joueur peut revenir après une entrée refusée sur cette page (#790) : parti d'une
+partie mise en réserve (<a href="Partie.html#mettreEnReserve"><code>Partie#mettreEnReserve</code></a>) vers celle d'une autre étape, il n'a pas pu y entrer. Y revenir :
+<code>reprendre({ forcer: true })</code>, qui conduit la page dans l'étape de la partie s'il le faut. Les écrans communs le proposent
+à côté du message. Sans appel au serveur ; null sans refus, sans partie gardée ou une fois son délai de retour passé.</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>Code de la partie, libellé du joueur, inactivité (ms)</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+|
+
+<span class="param-type">null</span>
 
 
     </dd>
@@ -10040,7 +10348,8 @@ null, et la partie reste gardée (<a href="Partie.html#repriseEnAttente"><code>P
 avec <code>?nvnouvelle=1</code> (« Nouvelle partie » du portail) : la partie gardée est quittée, null.</p>
 <p>Étape de la partie (#591) : la page conduite ici pour entrer dans une partie (invitation, code, lien…) termine cette
 entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et <a href="Partie.html#refusEntree"><code>Partie#refusEntree</code></a> dit pourquoi
-(les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite.</p>
+(les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite, sauf après un tel refus
+(#790) : le joueur le lit d'abord, et choisit d'y revenir (<a href="Partie.html#partieGardee"><code>Partie#partieGardee</code></a>, puis <code>{ forcer: true }</code>).</p>
 <p>Partie ouverte aux autres visiteurs (#499) : page ouverte avec <code>?nvouverte=&lt;id&gt;</code> (« Rejoindre » du portail), le
 joueur entre dans cette partie, avant toute partie gardée. L'identifiant est lu une fois, joueur connecté, puis
 retiré de l'adresse. Refus (commencée, complète, profil caché…) : null, et <a href="Partie.html#refusEntree"><code>Partie#refusEntree</code></a>.</p>
@@ -10424,6 +10733,89 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 <div class="description">
     <p>Reprise gardée utilisable ici : même visiteur, délai de retour pas écoulé (sinon effacée), même interactif, joueur
 connecté. @returns {Object|null} @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="resumeReprise"><span class="type-signature"></span>resumeReprise<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Partie gardée, telle que la voient les écrans : code, libellé, inactivité (ms) ; ou null. @private</p>
 </div>
 
 
@@ -12167,7 +12559,7 @@ disponibles après celui-ci, null si le serveur ne le dit pas), entrées mal for
 </div>
 
 <nav aria-label="Sommaire de la librairie">
-    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-multijoueur_Rejouer.html">multijoueur/Rejouer</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="Apercu.html">Apercu</a></li><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="DejaVu.html">DejaVu</a></li><li><a href="DialogueAdmin.html">DialogueAdmin</a></li><li><a href="Difficultes.html">Difficultes</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PartiesOuvertes.html">PartiesOuvertes</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Poste.html">Poste</a></li><li><a href="PosteAPI.html">PosteAPI</a></li><li><a href="PosteDeJeu.html">PosteDeJeu</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="Rfid.html">Rfid</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="TexteMisEnForme.html">TexteMisEnForme</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="VueRejouer.html">VueRejouer</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-multijoueur_Rejouer.Rejouer.html">Rejouer</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ANTI_REBOND">ANTI_REBOND</a></li><li><a href="global.html#ATTENTE">ATTENTE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#ATTENTE_LECTURE">ATTENTE_LECTURE</a></li><li><a href="global.html#CHAMPS_DEFAUT">CHAMPS_DEFAUT</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CLE">CLE</a></li><li><a href="global.html#CLE_RESERVEE">CLE_RESERVEE</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAIS">DELAIS</a></li><li><a href="global.html#DELAI_BADGE">DELAI_BADGE</a></li><li><a href="global.html#DELAI_CONDUITE">DELAI_CONDUITE</a></li><li><a href="global.html#DELAI_ECRITURE">DELAI_ECRITURE</a></li><li><a href="global.html#DELAI_FERMETURE">DELAI_FERMETURE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DELAI_SIGNAL">DELAI_SIGNAL</a></li><li><a href="global.html#DUREE_AUTRE_ECRAN">DUREE_AUTRE_ECRAN</a></li><li><a href="global.html#DUREE_AVIS">DUREE_AVIS</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_PLACE">DUREE_PLACE</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#ESSAI_FIN">ESSAI_FIN</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#GARDEES">GARDEES</a></li><li><a href="global.html#GESTES">GESTES</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MOTIF_OUVERTE">MOTIF_OUVERTE</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_ENTREE">PARAM_ENTREE</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PARAM_OUVERTE">PARAM_OUVERTE</a></li><li><a href="global.html#PAUSE_SIGNAUX">PAUSE_SIGNAUX</a></li><li><a href="global.html#PEREMPTION_SIGNAL">PEREMPTION_SIGNAL</a></li><li><a href="global.html#PERIME">PERIME</a></li><li><a href="global.html#PRESENCE">PRESENCE</a></li><li><a href="global.html#PROFONDEUR_MAX">PROFONDEUR_MAX</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RELECTURE">RELECTURE</a></li><li><a href="global.html#RELEVE">RELEVE</a></li><li><a href="global.html#REPONSE_COURTE">REPONSE_COURTE</a></li><li><a href="global.html#RETIREES">RETIREES</a></li><li><a href="global.html#RETOUR_CONNEXION">RETOUR_CONNEXION</a></li><li><a href="global.html#SECOURS">SECOURS</a></li><li><a href="global.html#SEUIL_STICK">SEUIL_STICK</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#TAILLE_MEMOIRE">TAILLE_MEMOIRE</a></li><li><a href="global.html#TAILLE_VUS">TAILLE_VUS</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#deNom">deNom</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurNfc">erreurNfc</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#estOccupe">estOccupe</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#image">image</a></li><li><a href="global.html#injoignable">injoignable</a></li><li><a href="global.html#liberer">liberer</a></li><li><a href="global.html#marquer">marquer</a></li><li><a href="global.html#marques">marques</a></li><li><a href="global.html#normaliser">normaliser</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#occuper">occuper</a></li><li><a href="global.html#octets">octets</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#recreer">recreer</a></li><li><a href="global.html#recreerImage">recreerImage</a></li><li><a href="global.html#remplacer">remplacer</a></li><li><a href="global.html#retourDeConnexion">retourDeConnexion</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#tirer">tirer</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
+    <h2><a href="index.html">Accueil</a></h2><h3>Modules</h3><ul><li><a href="module-arcade_Arcade.html">arcade/Arcade</a></li><li><a href="module-avatar_Avatar.html">avatar/Avatar</a></li><li><a href="module-commandes_Commandes.html">commandes/Commandes</a></li><li><a href="module-core_Realtime.html">core/Realtime</a></li><li><a href="module-incidents_Incidents.html">incidents/Incidents</a></li><li><a href="module-multijoueur_Code.html">multijoueur/Code</a></li><li><a href="module-multijoueur_Entree.html">multijoueur/Entree</a></li><li><a href="module-multijoueur_Equipe.html">multijoueur/Equipe</a></li><li><a href="module-multijoueur_Onglet.html">multijoueur/Onglet</a></li><li><a href="module-multijoueur_Rejouer.html">multijoueur/Rejouer</a></li><li><a href="module-tempsReel_Journal.html">tempsReel/Journal</a></li></ul><h3>Classes</h3><ul><li><a href="Apercu.html">Apercu</a></li><li><a href="ApiClient.html">ApiClient</a></li><li><a href="Auth.html">Auth</a></li><li><a href="Bandeau.html">Bandeau</a></li><li><a href="BaseResource.html">BaseResource</a></li><li><a href="Collections.html">Collections</a></li><li><a href="Config.html">Config</a></li><li><a href="Configuration.html">Configuration</a></li><li><a href="DejaVu.html">DejaVu</a></li><li><a href="DialogueAdmin.html">DialogueAdmin</a></li><li><a href="Difficultes.html">Difficultes</a></li><li><a href="Editeur.html">Editeur</a></li><li><a href="Erreurs.html">Erreurs</a></li><li><a href="ExpositionAPI.html">ExpositionAPI</a></li><li><a href="Gamification.html">Gamification</a></li><li><a href="GoneError.html">GoneError</a></li><li><a href="Horloge.html">Horloge</a></li><li><a href="HorlogeAPI.html">HorlogeAPI</a></li><li><a href="InteractifAPI.html">InteractifAPI</a></li><li><a href="Invitations.html">Invitations</a></li><li><a href="Lancement.html">Lancement</a></li><li><a href="LaunchAPI.html">LaunchAPI</a></li><li><a href="Memoire.html">Memoire</a></li><li><a href="MessagesVocaux.html">MessagesVocaux</a></li><li><a href="Multijoueur.html">Multijoueur</a></li><li><a href="NavinumAPI.html">NavinumAPI</a></li><li><a href="NavinumAPIError.html">NavinumAPIError</a></li><li><a href="NetworkError.html">NetworkError</a></li><li><a href="NotFoundError.html">NotFoundError</a></li><li><a href="Partie.html">Partie</a></li><li><a href="PartiesOuvertes.html">PartiesOuvertes</a></li><li><a href="PleinEcran.html">PleinEcran</a></li><li><a href="Poste.html">Poste</a></li><li><a href="PosteAPI.html">PosteAPI</a></li><li><a href="PosteDeJeu.html">PosteDeJeu</a></li><li><a href="Presence.html">Presence</a></li><li><a href="Ressources.html">Ressources</a></li><li><a href="Rfid.html">Rfid</a></li><li><a href="ServerError.html">ServerError</a></li><li><a href="TempsReel.html">TempsReel</a></li><li><a href="TexteMisEnForme.html">TexteMisEnForme</a></li><li><a href="Theme.html">Theme</a></li><li><a href="UnauthorizedError.html">UnauthorizedError</a></li><li><a href="ValidationError.html">ValidationError</a></li><li><a href="Voix.html">Voix</a></li><li><a href="VueEntree_VueEntree.html">VueEntree</a></li><li><a href="VueRejouer.html">VueRejouer</a></li><li><a href="module-arcade_Arcade.CompteurArcade.html">CompteurArcade</a></li><li><a href="module-commandes_Commandes.Commandes.html">Commandes</a></li><li><a href="module-incidents_Incidents.Incidents.html">Incidents</a></li><li><a href="module-multijoueur_Entree.Entree.html">Entree</a></li><li><a href="module-multijoueur_Equipe.Positions.html">Positions</a></li><li><a href="module-multijoueur_Rejouer.Rejouer.html">Rejouer</a></li><li><a href="module-tempsReel_Journal.Journal.html">Journal</a></li></ul><h3>Fonctions et types globaux</h3><ul><li><a href="global.html#ACTIONS">ACTIONS</a></li><li><a href="global.html#ACTIVITE_REPRISE">ACTIVITE_REPRISE</a></li><li><a href="global.html#ANTI_REBOND">ANTI_REBOND</a></li><li><a href="global.html#ATTENTE">ATTENTE</a></li><li><a href="global.html#ATTENTE_ANNONCE">ATTENTE_ANNONCE</a></li><li><a href="global.html#ATTENTE_LECTURE">ATTENTE_LECTURE</a></li><li><a href="global.html#CHAMPS_DEFAUT">CHAMPS_DEFAUT</a></li><li><a href="global.html#CHAMPS_JOUEUR_PROFIL">CHAMPS_JOUEUR_PROFIL</a></li><li><a href="global.html#CHANGER_JOUEUR">CHANGER_JOUEUR</a></li><li><a href="global.html#CLE">CLE</a></li><li><a href="global.html#CLE_RESERVEE">CLE_RESERVEE</a></li><li><a href="global.html#CODES">CODES</a></li><li><a href="global.html#CONNEXION_DEMANDEE">CONNEXION_DEMANDEE</a></li><li><a href="global.html#DEBIT_VOIX">DEBIT_VOIX</a></li><li><a href="global.html#DELAI">DELAI</a></li><li><a href="global.html#DELAIS">DELAIS</a></li><li><a href="global.html#DELAI_BADGE">DELAI_BADGE</a></li><li><a href="global.html#DELAI_CONDUITE">DELAI_CONDUITE</a></li><li><a href="global.html#DELAI_ECRITURE">DELAI_ECRITURE</a></li><li><a href="global.html#DELAI_FERMETURE">DELAI_FERMETURE</a></li><li><a href="global.html#DELAI_RETOUR_CONNEXION">DELAI_RETOUR_CONNEXION</a></li><li><a href="global.html#DELAI_RETOUR_DEFAUT">DELAI_RETOUR_DEFAUT</a></li><li><a href="global.html#DELAI_SIGNAL">DELAI_SIGNAL</a></li><li><a href="global.html#DUREE_AUTRE_ECRAN">DUREE_AUTRE_ECRAN</a></li><li><a href="global.html#DUREE_AVIS">DUREE_AVIS</a></li><li><a href="global.html#DUREE_CELEBRATION">DUREE_CELEBRATION</a></li><li><a href="global.html#DUREE_MAINTIEN_PORTAIL">DUREE_MAINTIEN_PORTAIL</a></li><li><a href="global.html#DUREE_MIN_VOIX">DUREE_MIN_VOIX</a></li><li><a href="global.html#DUREE_PLACE">DUREE_PLACE</a></li><li><a href="global.html#DUREE_VOCAL_DEFAUT">DUREE_VOCAL_DEFAUT</a></li><li><a href="global.html#ESSAIS_MODIFIER">ESSAIS_MODIFIER</a></li><li><a href="global.html#ESSAI_FIN">ESSAI_FIN</a></li><li><a href="global.html#FILE_MAX_VOIX">FILE_MAX_VOIX</a></li><li><a href="global.html#FORMATS_VOIX">FORMATS_VOIX</a></li><li><a href="global.html#GARDEES">GARDEES</a></li><li><a href="global.html#GESTES">GESTES</a></li><li><a href="global.html#ICONES">ICONES</a></li><li><a href="global.html#INACTIVITE_DEFAUT">INACTIVITE_DEFAUT</a></li><li><a href="global.html#INTERVALLE_SIGNAUX_DEFAUT">INTERVALLE_SIGNAUX_DEFAUT</a></li><li><a href="global.html#LAUNCH_TOKEN_PARAM">LAUNCH_TOKEN_PARAM</a></li><li><a href="global.html#MOTIF_OUVERTE">MOTIF_OUVERTE</a></li><li><a href="global.html#MOTIF_TYPE_SIGNAL">MOTIF_TYPE_SIGNAL</a></li><li><a href="global.html#NOTIFICATIONS_MAX">NOTIFICATIONS_MAX</a></li><li><a href="global.html#PARAM_ENTREE">PARAM_ENTREE</a></li><li><a href="global.html#PARAM_INVITATION">PARAM_INVITATION</a></li><li><a href="global.html#PARAM_NOUVELLE">PARAM_NOUVELLE</a></li><li><a href="global.html#PARAM_OUVERTE">PARAM_OUVERTE</a></li><li><a href="global.html#PARCOURS">PARCOURS</a></li><li><a href="global.html#PAUSE_SIGNAUX">PAUSE_SIGNAUX</a></li><li><a href="global.html#PEREMPTION_SIGNAL">PEREMPTION_SIGNAL</a></li><li><a href="global.html#PERIME">PERIME</a></li><li><a href="global.html#PLACE_CODE">PLACE_CODE</a></li><li><a href="global.html#PRESENCE">PRESENCE</a></li><li><a href="global.html#PROFONDEUR_MAX">PROFONDEUR_MAX</a></li><li><a href="global.html#PROTOCOLE">PROTOCOLE</a></li><li><a href="global.html#RELECTURE">RELECTURE</a></li><li><a href="global.html#RELEVE">RELEVE</a></li><li><a href="global.html#REPONSE_COURTE">REPONSE_COURTE</a></li><li><a href="global.html#RETIREES">RETIREES</a></li><li><a href="global.html#RETOUR_CONNEXION">RETOUR_CONNEXION</a></li><li><a href="global.html#SECOURS">SECOURS</a></li><li><a href="global.html#SEUIL_STICK">SEUIL_STICK</a></li><li><a href="global.html#TAILLE_MAX_ETAT_PARTAGE">TAILLE_MAX_ETAT_PARTAGE</a></li><li><a href="global.html#TAILLE_MAX_SIGNAL">TAILLE_MAX_SIGNAL</a></li><li><a href="global.html#TAILLE_MEMOIRE">TAILLE_MEMOIRE</a></li><li><a href="global.html#TAILLE_VUS">TAILLE_VUS</a></li><li><a href="global.html#annoncer">annoncer</a></li><li><a href="global.html#changementDemande">changementDemande</a></li><li><a href="global.html#compte">compte</a></li><li><a href="global.html#creerHooks">creerHooks</a></li><li><a href="global.html#deNom">deNom</a></li><li><a href="global.html#defautsDuSchema">defautsDuSchema</a></li><li><a href="global.html#dialogModalOuvert">dialogModalOuvert</a></li><li><a href="global.html#enAttente">enAttente</a></li><li><a href="global.html#erreurNfc">erreurNfc</a></li><li><a href="global.html#erreurs">erreurs</a></li><li><a href="global.html#estModal">estModal</a></li><li><a href="global.html#estOccupe">estOccupe</a></li><li><a href="global.html#focusables">focusables</a></li><li><a href="global.html#image">image</a></li><li><a href="global.html#injoignable">injoignable</a></li><li><a href="global.html#liberer">liberer</a></li><li><a href="global.html#marquer">marquer</a></li><li><a href="global.html#marques">marques</a></li><li><a href="global.html#normaliser">normaliser</a></li><li><a href="global.html#normaliserInvitation">normaliserInvitation</a></li><li><a href="global.html#normaliserNombres">normaliserNombres</a></li><li><a href="global.html#occuper">occuper</a></li><li><a href="global.html#octets">octets</a></li><li><a href="global.html#pieger">pieger</a></li><li><a href="global.html#recreer">recreer</a></li><li><a href="global.html#recreerImage">recreerImage</a></li><li><a href="global.html#remplacer">remplacer</a></li><li><a href="global.html#retourDeConnexion">retourDeConnexion</a></li><li><a href="global.html#suivreEnveloppes">suivreEnveloppes</a></li><li><a href="global.html#tirer">tirer</a></li><li><a href="global.html#zoneAnnonce">zoneAnnonce</a></li></ul>
 </nav>
 
 <br class="clear">

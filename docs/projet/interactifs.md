@@ -690,7 +690,8 @@ Lecture :
   par le lancement reçu, puis `partie.reprendre()` termine l'entrée. Garanties : jamais deux changements de page de suite
   (`AUTRE_ETAPE` reçu une seconde fois est rendu comme une erreur), une seule place, verrou « un seul onglet » repris par
   la nouvelle page, gains et progression dans l'étape de la partie. Pendant le changement de page, la place n'est réservée
-  que pour une invitation nominative ; par code, un refus éventuel (partie complète) s'affiche dans la nouvelle page. Le
+  que pour une invitation nominative ; par code, un refus éventuel (partie complète) s'affiche dans la nouvelle page, avec
+  « Revenir à ta partie » si le joueur en avait une encore reprenable (#790, librairie 0.118.0) : c'est lui qui repart, jamais la page. Le
   nom d'étape donné au joueur est son titre, sinon celui de son parcours. Appareil partagé : une borne ne quitte pas son
   étape, et un téléphone n'entre pas dans une partie jouée en mode borne depuis une autre étape (le mode vient de
   l'exposition du lancement, #313 ; la même étape ouverte dans deux expositions reste la même étape, chacun garde son mode). Tests :

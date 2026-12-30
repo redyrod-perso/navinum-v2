@@ -13,8 +13,9 @@
  *   délai d'inactivité, {@link Partie#repriseEnAttente}) : « Reprendre » y revient, « Nouvelle partie » la quitte
  *   proprement et mène au choix ;
  * - `choix` : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare (`x-navinum.joueurs.seul`),
- *   « Jouer seul » ;
- * - `rejoindre` : saisie du code (4 cases) ;
+ *   « Jouer seul » ; après une entrée refusée dans une autre étape (#790), « Revenir à ta partie » ramène, à côté du message,
+ *   dans la partie gardée d'où venait le joueur ({@link Partie#partieGardee}) ;
+ * - `rejoindre` : saisie du code (4 cases) ; refusé, il reste affiché et le premier caractère tapé en commence un nouveau (#790) ;
  * - `salle` du créateur (`createur: true`) : code, « Partager » (Web Share API, masqué si l'appareil ne l'a pas),
  *   « Copier le lien », joueurs arrivés, places, « Lancer la partie » actif à partir du minimum de joueurs ;
  *   « QR code » (#649) : à la demande, le lien d'invitation à scanner, par-dessus la salle ; pas sur une borne, dont la
@@ -38,49 +39,15 @@
  */
 import { image } from '../boutons/Boutons.js';
 import { erreurs } from '../erreurs/Erreurs.js';
+import { ALPHABET_CODE, CODE_INCONNU, LONGUEUR_CODE, REPRISE_PERDUE, modeleCode, nettoyerCode } from './Code.js';
 import { VueEntree } from './VueEntree.js';
+
+export { ALPHABET_CODE, LONGUEUR_CODE, nettoyerCode };
 
 /** Message du catalogue pour `JEU_OUVERT_AILLEURS` : déjà dit par l'écran `ailleurs` (#540). */
 const MESSAGE_AILLEURS = erreurs.decrire(erreurs.creer('JEU_OUVERT_AILLEURS')).message;
 /** Partie fermée faute de joueurs (#609, `etat.fermee`) : le joueur revient à l'accueil et sait pourquoi. */
 const MESSAGE_FERMEE = 'Ta partie s\'est arrêtée pendant ton absence. Tu peux en commencer une autre.';
-
-/** Caractères d'un code de partie : ni 0, O, 1 ni I (#426, comme le serveur). */
-export const ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-/** Longueur d'un code de partie (#426). */
-export const LONGUEUR_CODE = 4;
-
-/** Code inconnu : même phrase sur les écrans d'entrée et dans le panneau « Rejouer avec d'autres ». @private */
-export const CODE_INCONNU = 'Aucune partie en attente avec ce code. Vérifie-le auprès de son créateur.';
-
-/**
- * Modèle de la saisie d'un code (cases, ce qu'il reste à saisir), commun à {@link Entree} et {@link Rejouer}.
- * @param {string} code - Déjà remis en forme par {@link nettoyerCode}
- * @param {boolean} [occupe=false]
- * @returns {{code: string, cases: string[], complet: boolean, reste: string, peutRejoindre: boolean}}
- * @private
- */
-export function modeleCode(code, occupe = false) {
-    const reste = LONGUEUR_CODE - code.length;
-    return {
-        code, cases: Array.from({ length: LONGUEUR_CODE }, (_, i) => code[i] || ''),
-        complet: reste === 0, reste: reste ? `Encore ${pluriel(reste, 'caractère')}.` : '', peutRejoindre: reste === 0 && !occupe,
-    };
-}
-
-/**
- * Code saisi, remis en forme : majuscules, sans caractère hors de l'alphabet (espaces, tirets, 0, O, 1, I),
- * {@link LONGUEUR_CODE} caractères au plus.
- * @param {*} saisi
- * @returns {string}
- * @example
- * nettoyerCode(' k7-qm ');   // 'K7QM'
- */
-export function nettoyerCode(saisi) {
-    if (typeof saisi !== 'string') return '';
-    return [...saisi.toUpperCase()].filter(c => ALPHABET_CODE.includes(c)).join('').slice(0, LONGUEUR_CODE);
-}
 
 /**
  * L'appareil propose-t-il ses applications de partage (Web Share API) ? Sinon, « Partager » est masqué et
@@ -395,7 +362,7 @@ export class Entree {
             if (this.ecranLocal === 'rejoindre') {
                 return { ...base, ecran: 'rejoindre', ...modeleCode(this.code, Boolean(this.occupe)) };
             }
-            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), sortie: this.sortie(), message: this.message, montrer: Boolean(this.ouverteRefusee), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
+            const choix = { ...base, ecran: 'choix', seul: this.seulPropose(), sortie: this.sortie(), message: this.message, montrer: Boolean(this.ouverteRefusee), revenir: Boolean(this.partie.partieGardee?.()), invitations: this.invitationsRecues().map(i => this.vueInvitation(i)) };
             const ouverte = this.ouverte && this.invitationsRecues().find(i => i.id === this.ouverte);
             return ouverte ? { ...choix, ecran: 'invitation', invitation: this.vueInvitation(ouverte) } : choix;
         }
@@ -788,7 +755,7 @@ export class Entree {
     }
 
     /**
-     * « Reprendre » (écran `reprise`, #540) : revient dans la partie gardée, même après le délai d'inactivité. Partie
+     * « Reprendre » (écran `reprise`, #540) et « Revenir à ta partie » (écran `choix`, #790) : revient dans la partie gardée, même après le délai d'inactivité. Partie
      * finie entre-temps ou délai de retour passé : retour au choix, avec un message.
      * @returns {Promise<void>}
      */
@@ -797,7 +764,7 @@ export class Entree {
             const etat = await this.partie.reprendre({ forcer: true });
             const refus = etat ? null : this.partie.refusEntree();
             if (refus) throw refus.erreur; // partie d'une étape inaccessible (#591)
-            if (!etat) throw erreurs.creer('SESSION_INTROUVABLE', 'Cette partie n\'est plus disponible : elle est finie, ou tu es parti trop longtemps.');
+            if (!etat) throw erreurs.creer('SESSION_INTROUVABLE', REPRISE_PERDUE);
         });
     }
 
@@ -819,8 +786,9 @@ export class Entree {
         return this.agir(() => this.partie.abandonnerReprise());
     }
 
-    /** « Rejoindre une partie » : écran de saisie du code. */
+    /** « Rejoindre une partie » : écran de saisie du code, vide. */
     choisirRejoindre() {
+        this.code = '';
         this.ecranLocal = 'rejoindre';
         this.erreur = null;
         this.notifier();

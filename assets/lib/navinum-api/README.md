@@ -1045,7 +1045,8 @@ await partie.quitter();                         // départ définitif ; page fer
 Tous les jeux à plusieurs entrent en partie par les **mêmes écrans**, fournis par la librairie (thème : composant
 `nv-entree`) : « Créer une partie » / « Rejoindre une partie » (/ « Jouer seul » si le jeu le déclare), salle
 d'attente du créateur (code à 4 caractères, « Partager » par les applications du téléphone, « Envoyer par e-mail » sur un ordinateur (0.100.0), « Copier le lien », « QR code » à scanner (0.101.0, pas sur une borne),
-joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code, salle d'attente d'un invité. Le lien
+joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code (refusé, il reste affiché et le premier caractère
+tapé, ou un code collé, en commence un nouveau ; 0.117.1), salle d'attente d'un invité. Le lien
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
 que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
 Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (`ailleurs`,
@@ -1177,7 +1178,9 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
   ouvert, `reprendre()`) remplace la page par l'étape de la partie, une seule fois ; la promesse reste en attente. Dans la
   nouvelle page, `partie.reprendre()` termine l'entrée : **appelez-la au démarrage** (`entree.demarrer()` le fait), même
   si votre jeu n'a pas de retour. Refusée entre-temps (partie complète, lancée…), elle rend null et
-  `partie.refusEntree()` donne l'erreur, une fois. Étape qui n'est pas accessible : `ETAPE_INACCESSIBLE`, sans changer de
+  `partie.refusEntree()` donne l'erreur, une fois ; `partie.partieGardee()` (0.118.0, #790) dit alors si le joueur peut revenir dans la
+  partie d'où il venait, par `partie.reprendre({ forcer: true })` (« Revenir à ta partie » des écrans communs). Sans ce choix du joueur,
+  `reprendre()` rend null jusqu'à sa prochaine entrée : la page ne repart pas d'elle-même. Étape qui n'est pas accessible : `ETAPE_INACCESSIBLE`, sans changer de
   page.
 - **Partie en réserve** (0.117.0, #786) : `partie.mettreEnReserve()` met de côté la partie en cours (une mission jouée seul, par exemple)
   pendant que le joueur en choisit une autre. Les écrans communs montrent le choix, `etat.enReserve` est vrai, et la partie continue sur le

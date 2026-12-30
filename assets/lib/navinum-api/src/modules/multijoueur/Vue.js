@@ -4,7 +4,14 @@
  * @private
  */
 
+import { codeApresSaisie } from './Code.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
+
+/** Place du champ du code : de quoi coller un code, même avec des espaces, sur celui qui est déjà là. */
+const PLACE_CODE = 32;
+/** Touches qui parcourent le champ (lecteur d'écran) : le curseur est laissé où elles le mettent. */
+const PARCOURS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
 
 /** Icônes (tracés 24 × 24, trait de la couleur du texte). */
 const ICONES = {
@@ -82,20 +89,35 @@ export class Vue {
     /**
      * Saisie d'un code de partie : cases, champ réel posé dessus, message et « Rejoindre ». Commun à {@link VueEntree} et
      * {@link VueRejouer} ; ensuite, {@link Vue#mettreAJourCode} sans recréer le champ (le clavier du téléphone reste ouvert).
+     * Le champ est invisible (#790) : il ne garde que ce que montrent les cases, et son curseur est toujours à la fin.
      * @param {Object} m - Modèle (`modeleCode()` de `Entree.js`, plus `erreur` et `occupe`)
      * @param {{classe: string, id: string, saisir: function(string): void, rejoindre: function(): void}} options
      * @private
      */
     formulaireCode(m, { classe, id, saisir, rejoindre }) {
         const cases = m.cases.map(() => this.el('span', { class: 'nv-entree__case', 'aria-hidden': 'true' }));
+        let selection = null;
+        const curseurALaFin = () => {
+            const n = saisie.value.length;
+            if (saisie.selectionStart === saisie.selectionEnd && saisie.selectionStart !== n) saisie.setSelectionRange(n, n);
+        };
         const saisie = this.el('input', {
-            id, class: 'nv-entree__saisie', 'data-cle': 'code', maxlength: '8', autocomplete: 'off',
+            id, class: 'nv-entree__saisie', 'data-cle': 'code', maxlength: PLACE_CODE, autocomplete: 'off',
             autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-describedby': `${id}-etat`,
-            oninput: (ev) => saisir(ev.target.value),
+            onclick: curseurALaFin,
+            onkeydown: (ev) => { if (!PARCOURS.includes(ev.key)) curseurALaFin(); },
+            oninput: () => {
+                const { code: avant, refuse } = this.codeMontre;
+                saisir(codeApresSaisie({ avant, valeur: saisie.value, selection, refuse }));
+                selection = null;
+                if (saisie.value !== this.codeMontre.code) saisie.value = this.codeMontre.code; // rien de changé : caractère en trop retiré
+                curseurALaFin();
+            },
         });
+        saisie.addEventListener('beforeinput', () => { selection = [saisie.selectionStart, saisie.selectionEnd]; });
         const etat = this.el('p', { id: `${id}-etat`, role: 'status' });
         const valider = this.el('button', { type: 'submit', class: 'nv-bouton nv-bouton--principal nv-entree__action', 'data-cle': 'valider' }, 'Rejoindre');
-        Object.assign(this, { saisie, cases, etat, valider });
+        Object.assign(this, { saisie, cases, etat, valider, codeMontre: null });
         this.mettreAJourCode(m);
         return this.el('form', { class: classe, novalidate: true, onsubmit: (ev) => { ev.preventDefault(); rejoindre(); } },
             this.el('label', { class: 'nv-entree__libelle', for: id }, 'Code de la partie'),
@@ -106,15 +128,22 @@ export class Vue {
 
     /** Cases, message et bouton de la saisie du code, sans toucher au champ s'il porte déjà le code. @private */
     mettreAJourCode(m) {
+        const refuse = Boolean(m.complet && m.erreur);
+        const prochaine = refuse ? 0 : m.code.length; // case du prochain caractère : après un refus, il commence un nouveau code
+        const vientDEtreRefuse = refuse && Boolean(this.codeMontre && this.codeMontre.occupe);
+        this.codeMontre = { code: m.code, refuse, occupe: Boolean(m.occupe) };
         this.cases.forEach((c, i) => {
             c.textContent = m.cases[i];
-            c.className = `nv-entree__case${i === m.code.length && !m.complet ? ' nv-entree__case--active' : ''}${m.complet && m.erreur ? ' nv-entree__case--erreur' : ''}`;
+            c.className = `nv-entree__case${i === prochaine ? ' nv-entree__case--active' : ''}${refuse ? ' nv-entree__case--erreur' : ''}`;
         });
         if (this.saisie.value !== m.code) this.saisie.value = m.code;
+        if (refuse) this.saisie.setAttribute('aria-invalid', 'true'); else this.saisie.removeAttribute('aria-invalid');
         this.etat.textContent = m.erreur || m.reste;
         this.etat.className = `nv-entree__etat${m.erreur ? ' nv-entree__etat--erreur' : ''}`;
         this.valider.disabled = !m.peutRejoindre;
         if (m.occupe) this.valider.setAttribute('aria-busy', 'true'); else this.valider.removeAttribute('aria-busy');
+        // « Rejoindre », désactivé pendant l'appel, a perdu le focus : retour au champ, sauf si le joueur est allé ailleurs
+        if (vientDEtreRefuse && [null, this.doc.body, this.valider].includes(this.doc.activeElement)) this.saisie.focus({ preventScroll: true });
     }
 
     /** Clé (`data-cle`) du contrôle qui a le focus dans l'élément, ou null. @private */
