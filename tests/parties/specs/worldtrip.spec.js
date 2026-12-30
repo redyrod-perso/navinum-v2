@@ -44,10 +44,10 @@ const lireTutoriels = (...joueurs) => Promise.all(joueurs.map(async (j) => {
 /** Étape ouverte sans le tutoriel (`?tutoriel=non`), pour les parties qui contrôlent autre chose. */
 const sansTutoriel = (etape) => ({ ...etape, query: [etape.query, 'tutoriel=non'].filter(Boolean).join('&') });
 
-/** Écran de chargement de la destination : « Entrer » quand elle est prête, ou « Reprendre où j’en étais » au retour (#687). */
+/** Écran de chargement de la destination : « Entrer » quand elle est prête, ou « Continuer » au retour. */
 async function entrer(joueur) {
     const debut = Date.now();
-    const bouton = joueur.page.getByRole('button', { name: /^(Entrer|Reprendre où j’en étais)$/ });
+    const bouton = joueur.page.getByRole('button', { name: /^(Entrer|Continuer)$/ });
     await expect(bouton).toBeEnabled({ timeout: 30_000 });
     await bouton.click();
     await expect(enScene(joueur.page)).toBeVisible({ timeout: 15_000 });
@@ -539,10 +539,10 @@ test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est 
     const { url } = await (await context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`)).json();
     await page.goto(`${url}${url.includes('?') ? '&' : '?'}debug&tutoriel=non&niveau=decouverte`);
     await entrer({ page });
-    // Devant Pierrot, sans marcher jusqu'à lui
+    // Devant Jules, sans marcher jusqu'à lui
     await page.evaluate(() => {
         const { jeu } = window.worldtrip;
-        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Pierrot'));
+        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Jules'));
     });
     const accepter = async () => {
         await page.getByRole('button', { name: /^Parler/ }).click();
@@ -557,10 +557,10 @@ test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est 
     await lire(page);
     await panneau.getByRole('button', { name: 'Jouer' }).click();
     const enCours = () => page.evaluate(() => [window.worldtrip?.jeu.joueur?.pseudo, window.worldtrip?.jeu.missions.enCours?.id]);
-    await expect.poll(enCours).toEqual(['Léa', 'gabarrier-decouverte']);
+    await expect.poll(enCours).toEqual(['Léa', 'premier-tramway-decouverte']);
     await page.reload();
     await entrer({ page });
-    expect(await enCours()).toEqual(['Léa', 'gabarrier-decouverte']);
+    expect(await enCours()).toEqual(['Léa', 'premier-tramway-decouverte']);
     await context.close();
 });
 
@@ -577,12 +577,12 @@ test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille la
     await entrer(b);
     await page.evaluate(() => {
         const { jeu } = window.worldtrip;
-        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Pierrot'));
+        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Jules'));
     });
     await page.getByRole('button', { name: /^Parler/ }).click();
     await page.getByRole('button', { name: 'Accepter' }).click();
     const enCours = () => page.evaluate(() => window.worldtrip?.jeu.missions.enCours?.id);
-    await expect.poll(enCours).toBe('gabarrier-decouverte');
+    await expect.poll(enCours).toBe('premier-tramway-decouverte');
     await page.reload();
     await page.getByRole('button', { name: 'Nouvelle partie' }).click();
     await page.getByRole('button', { name: /^Jouer à plusieurs/ }).click();
@@ -639,7 +639,7 @@ test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille la
     await expect(page.getByRole('heading', { name: 'Bordeaux vers 1880' }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Continuer' }).click({ timeout: 30_000 });
     await expect(enScene(page)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Le gabarrier et la marée').first(), 'la mission continue').toBeVisible();
+    await expect(page.getByText('Le premier tramway').first(), 'la mission continue').toBeVisible();
     await capture(page, 'worldtrip-revenu');
     expect(pages.adresses, 'une page à l’aller, une au retour').toHaveLength(2);
     await fermer(a, b);

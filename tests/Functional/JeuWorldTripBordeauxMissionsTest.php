@@ -7,8 +7,8 @@ use App\Tests\Traits\MissionsWorldTripTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * WorldTrip, Bordeaux vers 1880 (#557) : les missions du parcours `bordeaux-1880` du jeu de données, deux courtes au
- * premier niveau et deux nouvelles au second (#697), jouées de bout en bout et jugées par le serveur, comme celles de
+ * WorldTrip, Bordeaux vers 1880 (#557) : les missions du parcours `bordeaux-1880` du jeu de données, trois au nord au
+ * premier niveau et deux au sud au second (#745), jouées de bout en bout et jugées par le serveur, comme celles de
  * Marseille. Le voyage est vérifié contre la scène (`interactifs/worldtrip/src/scenes/bordeaux/plan.json`) :
  * emplacements connus, et chaque mission faisable à son niveau.
  */
@@ -19,8 +19,8 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
     private const PLAN = 'interactifs/worldtrip/src/scenes/bordeaux/plan.json';
 
     private const MISSIONS = [
-        'explorateur' => ['chai-du-negociant', 'cloche-de-la-ville'],
-        'decouverte' => ['premier-tramway-decouverte', 'gabarrier-decouverte'],
+        'decouverte' => ['premier-tramway-decouverte', 'chai-du-negociant', 'lever-de-rideau'],
+        'explorateur' => ['gabarrier-decouverte', 'cloche-de-la-ville'],
     ];
 
     protected function setUp(): void
@@ -30,9 +30,8 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
 
     public function testLeChaiDuNegociant(): void
     {
-        $this->jouer(0, 'chai-du-negociant', [
+        $this->jouer(1, 'chai-du-negociant', [
             ['2', '1', 'phylloxéra'],
-            ['bordeaux/devant-la-tonnellerie', 'bordeaux/quai-du-merrain', 'fendu, pas scié'],
             ['bordeaux/quai-du-merrain', 'bordeaux/devant-la-tonnellerie', 'elle roule'],
             ['3', '2', '900 litres'],
         ]);
@@ -40,22 +39,30 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
 
     public function testLaClocheDeLaVille(): void
     {
-        $this->jouer(1, 'cloche-de-la-ville', [
+        $this->jouer(4, 'cloche-de-la-ville', [
             ['2', '1', 'beffroi'],
             ['bordeaux/quai-du-merrain', 'bordeaux/etal-de-louise', 'fondé en 1601'],
             ['2', '3', 'Le sol est marécageux'],
         ]);
     }
 
-    public function testDecouverteLePremierTramway(): void
+    public function testLePremierTramway(): void
     {
-        $this->jouer(2, 'premier-tramway-decouverte', [
+        $this->jouer(0, 'premier-tramway-decouverte', [
             ['3', '2', 'plus vite que l\'omnibus'],
             ['2', '3', 'la richesse de Bordeaux'],
         ]);
     }
 
-    public function testDecouverteLeGabarrierEtLaMaree(): void
+    public function testLeverDeRideau(): void
+    {
+        $this->jouer(2, 'lever-de-rideau', [
+            ['1', '2', 'Junon, Vénus et Minerve'],
+            ['1', '3', 'les cintres'],
+        ]);
+    }
+
+    public function testLeGabarrierEtLaMaree(): void
     {
         $this->jouer(3, 'gabarrier-decouverte', [
             ['bordeaux/billet-quinconces', 'bordeaux/quai-de-la-douane', 'port d\'Agen'],
@@ -72,8 +79,8 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
         $tous = [...$pnj, ...$objets];
         $this->assertSame([], array_diff($tous, array_keys($this->quartiers())), 'emplacements connus de la scène');
         $this->assertSame($tous, array_unique($tous), 'un seul élément par emplacement');
-        $this->assertSame([...self::MISSIONS['explorateur'], ...self::MISSIONS['decouverte']], array_column($destination['missions'], 'id'),
-            'l\'épreuve suit le rang : une nouvelle mission s\'ajoute à la fin');
+        $this->assertSame([...self::MISSIONS['decouverte'], ...self::MISSIONS['explorateur']], array_column($destination['missions'], 'id'),
+            'dans l\'ordre du trajet ; l\'épreuve suit le rang');
         foreach ($destination['missions'] as $mission) {
             foreach ($mission['etapes'] as $k => $etape) {
                 $ici = $mission['id'].', étape '.($k + 1);
@@ -101,7 +108,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
             $this->assertSame($ids, array_column($missions, 'id'), $niveau);
             $pnj = array_column($duNiveau('pnj', $niveau), 'emplacement');
             $objets = array_column($duNiveau('objets', $niveau), 'emplacement');
-            $this->assertSame('decouverte' === $niveau ? [3, 3] : [7, 6], [\count($pnj), \count($objets)], $niveau);
+            $this->assertSame('decouverte' === $niveau ? [4, 4] : [7, 6], [\count($pnj), \count($objets)], $niveau);
             $noms = array_column($duNiveau('pnj', $niveau), 'nom');
             $this->assertSame($noms, array_unique($noms), "$niveau : Pierrot n'est qu'à un endroit");
             foreach ($missions as $mission) {
@@ -109,19 +116,20 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
                     $ici = "$niveau, {$mission['id']}, étape ".($k + 1);
                     $devant = $etape['emplacement'] ?? $mission['pnj'];
                     $this->assertContains($devant, 'quiz' === $etape['type'] ? [...$pnj, ...$objets] : $pnj, $ici);
-                    $this->assertCount('decouverte' === $niveau ? 3 : 2, $etape['indices'], $ici);
+                    // Le gabarrier garde ses 3 indices du premier niveau (#745)
+                    $this->assertCount('cloche-de-la-ville' === $mission['id'] ? 2 : 3, $etape['indices'], $ici);
                     $aRapporter = 'collecte' === $etape['type'] ? $etape['solution'] : [];
                     $this->assertSame([], array_diff($aRapporter, $objets), "$ici : un objet du niveau");
                     foreach ([$mission['pnj'], $devant, ...$aRapporter] as $emplacement) {
                         // Au second niveau, toute la ville est ouverte dès l'arrivée (#697)
                         if ('decouverte' === $niveau) {
-                            $this->assertSame('q1', $quartiers[$emplacement], "$ici : $emplacement hors du cœur du port");
+                            $this->assertContains($quartiers[$emplacement], ['q1', 'q2'], "$ici : $emplacement hors du cœur du port et des Chartrons");
                         }
                     }
                 }
                 // Les personnages absents du niveau ne sont pas cités : le joueur les chercherait en vain
                 if ('decouverte' === $niveau) {
-                    $this->assertDoesNotMatchRegularExpression('/Delmas|Firmin|Louise|Baptiste/', (string) json_encode($mission, \JSON_UNESCAPED_UNICODE));
+                    $this->assertDoesNotMatchRegularExpression('/Pierrot|Louise|Baptiste/', (string) json_encode($mission, \JSON_UNESCAPED_UNICODE));
                 }
             }
         }

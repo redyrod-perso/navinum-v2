@@ -211,7 +211,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
     /** #557 : chaque ville a son événement ; les monuments de l'une ne donnent jamais la médaille de l'autre. */
     public function testLesMonumentsDeBordeauxDonnentLesMedaillesDeBordeaux(): void
     {
-        $gains = $this->monuments(4, 4, 'decouverte', 'bordeaux');
+        $gains = $this->monuments(3, 3, 'decouverte', 'bordeaux');
         $this->assertSame(['Premiers pas à Bordeaux'], self::medailles($gains));
         $this->assertSame([], $gains['xp'], 'une médaille, pas d’XP');
         $this->assertSame(['Bordeaux 1880'], self::medailles($this->monuments(9, 9, 'explorateur', 'bordeaux')));

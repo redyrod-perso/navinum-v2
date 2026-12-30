@@ -2101,7 +2101,7 @@ Comme Marseille (#492), par les mêmes écrans : tout tient dans le plan de la s
   pour Marseille).
 - **Voyage rapide** : 13 lieux, au moins un par quartier, tous libres sur les vrais terrains ; trois repères seulement nommés
   (Saint-Pierre, Saint-Louis, passerelle).
-- **Quartiers** (`ouvreApres`) : les Chartrons après une mission ; Saint-Michel et le pont, La Bastide (décision du porteur,
+- **Quartiers** (`ouvreApres`) : les Chartrons ouverts dès l'arrivée (#745 ; avant, après une mission) ; Saint-Michel et le pont, La Bastide (décision du porteur,
   21/12) et Saint-André (proposition) après deux. Sans mission dans la destination, tout est ouvert (#557 les apporte).
 - **Noms de 1880** : section `rues` de `outils/ign/bordeaux/1880.json`. Chaque rue renommée depuis a sa source et sa raison
   (cours Victor-Hugo : cours des Fossés ; quai Richelieu : quai de Bourgogne…). Sans source, le nom d'aujourd'hui est gardé,
@@ -2121,9 +2121,9 @@ Ce que le voyage demande à la scène ; les personnages, les objets et les missi
   `1880.json`). Les deux halles d'aujourd'hui et leur annexe sont ôtées ; la place est ouverte, avec huit étals de légumes de
   part et d'autre d'une allée. Nombre et place des étals : **dessin plausible**. Ils sont faits de boîtes seulement
   (`etal_leger()` de `outils/blender/bordeaux.py`) : ceux de Marseille auraient fait passer `q3` au-dessus de son plafond.
-- **Carnet** : neuf pages de monuments (textes validés par le porteur, #557), quatre en Découverte ; `medailles` : « Premiers pas à
+- **Carnet** : neuf pages de monuments (textes validés par le porteur, #557), trois en Découverte (la porte Cailhau est au niveau 2 depuis #745) ; `medailles` : « Premiers pas à
   Bordeaux » et « Bordeaux 1880 ». Le nom vient du plan depuis #574, rien n'est en dur dans `monuments.js`.
-- **Niveaux** : les quartiers `q2` à `q5` portent `niveaux: ["explorateur"]`. Au niveau 1, on reste au cœur du port.
+- **Niveaux** : les quartiers `q3` à `q5` portent `niveaux: ["explorateur"]`. Au niveau 1, on va du cœur du port aux Chartrons (`q2`, ouvert depuis #745).
 - **Emplacements** : douze de plus, pour les deux niveaux. Deux ont été déplacés : `quai-amont` était à moins d'un mètre des rails
   du tramway ; `quai-de-la-douane` était devant la Bourse, il est maintenant sur le quai de ce nom.
 - **Formes d'objets** : `billet`, `baril`, `plan`, `fagot`, `barrique` (tableau des formes plus haut), dans `objets.glb`, commun à toutes
@@ -2133,18 +2133,29 @@ Ce que le voyage demande à la scène ; les personnages, les objets et les missi
 
 ## Lot 8, partie 7/8 (2/2) : Bordeaux, les missions (#557)
 
-Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 7 personnages, 6 objets et 4 missions (deux par niveau depuis #697), textes validés par
-le porteur le 23/12, repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
+Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 7 personnages, 6 objets et 5 missions, textes validés par
+le porteur le 23/12 et le 28/12 (#745), repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
 |---|---|---|---|---|
-| Le chai du négociant (`chai-du-negociant`) | 2 | Monsieur Delmas | dialogue, collectes (merrain, barrique), quiz | q2 |
-| La cloche de la ville (`cloche-de-la-ville`) | 2 | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
 | Le premier tramway (`premier-tramway-decouverte`) | 1 | Jules | dialogue, quiz (colonnes) | q1 |
-| Le gabarrier et la marée (`gabarrier-decouverte`) | 1 | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
+| Le chai du négociant (`chai-du-negociant`) | 1 | Monsieur Delmas | dialogue, collecte (barrique), quiz | q2 |
+| Lever de rideau (`lever-de-rideau`) | 1 | Madeleine | quiz (Grand-Théâtre), quiz (les cintres) | q1 |
+| Le gabarrier et la marée (`gabarrier-decouverte`) | 2 | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
+| La cloche de la ville (`cloche-de-la-ville`) | 2 | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
 
-- **Pierrot est déclaré deux fois**, un emplacement par niveau : `quai-amont` au niveau 1, `pres-du-pont` au niveau 2, où il ne
-  confie plus de mission mais raconte toujours.
+- **Deux moitiés de ville (#745)** : le nord au niveau 1 (Quinconces, Chartrons, place de la Comédie), le sud puis la rive droite au niveau 2 (quai de
+  la Douane, porte Cailhau, Grosse Cloche, Saint-Michel). Avant, le niveau 2 repassait devant les Quinconces pour aller aux Chartrons.
+  L'ordre de la liste est celui du trajet : c'est celui que le jeu conseille. Un identifiant garde la progression du joueur : `gabarrier-decouverte`
+  n'a donc pas changé de nom en passant au niveau 2.
+- **Pierrot** n'est plus déclaré qu'une fois, sur `quai-amont`, au niveau 2. L'emplacement `pres-du-pont` reste libre. Le fagot de merrain ne sert
+  plus à une mission : il se découvre pour le carnet.
+- ⚠️ **Mise à jour d'un site installé** : importer le manifeste, puis recharger le jeu de données. Le rang des missions change : une mission de Bordeaux
+  en cours est à recommencer (y mettre à jour le site hors des heures de visite, une équipe en pleine partie serait gênée). Les missions réussies
+  restent, mais un joueur qui avait fini l'ancien niveau 1 doit y faire les deux missions ajoutées pour ouvrir le niveau 2. Le texte de la médaille
+  « Premiers pas à Bordeaux » (3 monuments au lieu de 4) se reporte à la main s'il est déjà en base.
+- **Fluidité au niveau 1** (28/12, téléphone simulé 812 × 375, cran « basse », processeur ralenti 4 fois) : 29 à 30 i/s aux Quinconces, aux Chartrons, devant la
+  tonnellerie et place de la Comédie (plafond : 30), 50 Mo de textures ; mêmes valeurs qu'au niveau 2, la 3D affichait déjà ce quartier. Vrai téléphone à essayer.
 - **Un événement par ville** : `evenementMonuments` du plan, `monuments.decouverts` pour Marseille (inchangé : rien à reporter dans
   l'admin d'un site installé) et `monuments.decouverts.bordeaux`. Les règles ne lisent pas `scene`, que le serveur ne contrôle pas
   (#477) : avec un seul événement, Bordeaux donnerait la médaille de Marseille. Une scène sans `evenementMonuments` n'envoie rien.
@@ -2152,7 +2163,7 @@ le porteur le 23/12, repris mot pour mot. La scène n'est plus `enPreparation` :
 - **Ville par ville** : l'événement part quand les monuments de **cette** ville sont complets, sans attendre le reste du voyage, et le
   carnet compte de même ce qui manque pour la médaille. Ville finie, d'autres non : « Tous les monuments de « … » sont dans
   ton carnet. »
-- **Médailles** : « Premiers pas à Bordeaux » (4 monuments, niveau 1) et « Bordeaux 1880 » (9, niveau 2).
+- **Médailles** : « Premiers pas à Bordeaux » (3 monuments, niveau 1) et « Bordeaux 1880 » (9, niveau 2).
 - **Reste à faire** : la description et le détail des niveaux (`DIFFICULTES`, écran de chargement) ne parlent que de Marseille, durée
   comprise ; des textes valables pour les deux villes sont proposés dans #557.
 - **Tests** : `JeuWorldTripBordeauxMissionsTest` (chaque mission jouée contre le serveur, faisable quand vient son tour ; code commun avec
@@ -3053,7 +3064,7 @@ Décision du porteur (27/12) : les niveaux ne sont plus deux difficultés au cho
 - **Quartiers** : au premier niveau, `ouvreApres` comme avant ; ensuite toute la ville est ouverte dès l'arrivée, équipe neuve comprise.
 - **Missions** : le niveau 2 ne reprend plus celles du niveau 1 en plus long. Cinq missions retirées du jeu de données : `passeur-de-1880`,
   `courses-du-restaurateur`, `premier-tramway`, `gabarrier-et-mascaret`, `tramway-sans-chevaux`. Reste au niveau 2 : deux à Marseille,
-  deux à Bordeaux, trois à Nantes. Leurs personnages et leurs objets sont gardés : ils parlent, ils remplissent le carnet.
+  deux à Bordeaux (redécoupé en #745), trois à Nantes. Leurs personnages et leurs objets sont gardés : ils parlent, ils remplissent le carnet.
 - **Durées annoncées** : 15 à 20 min, puis 30 à 45 min.
 - **Essais** : `?niveau=<id>` passe outre les verrous (bac à sable, recette, parties automatiques).
 - ⚠️ **Mise à jour d'un site installé** : recharger le jeu de données. Le rang des missions change : une mission en cours est à recommencer,
