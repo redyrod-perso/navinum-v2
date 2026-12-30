@@ -87,6 +87,9 @@ arrière : <code>x-navinum.retour.inactivite</code>, 15 s par défaut). Au-delà
 partie : les écrans communs (<code>Entree</code>) proposent « Reprendre » ou « Nouvelle partie »
 (<a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a>, <a href="Partie.html#abandonnerReprise"><code>Partie#abandonnerReprise</code></a>). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie »
 du portail), le jeu quitte la partie gardée au lieu de la reprendre.</p>
+<p>Partie lancée par un seul joueur (#809) : avec <code>x-navinum.retour.seul</code> (secondes, 47 h au plus), le serveur la garde tout ce
+temps ; <a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a> le dit (<code>seul: true</code>), et un jeu à un joueur y revient sans rien demander, à l'élément
+où il en était : <code>partie.reprendre({ forcer: true })</code>.</p>
 <p>Partie fermée sans le joueur (#609) : quand plus personne n'est là depuis le délai de retour, le serveur ferme la partie.
 Un joueur qui sort de veille l'apprend à la relecture de l'état (ou à son action suivante) : il passe à l'étape <code>hors</code> avec
 <code>fermee: true</code>, et les écrans communs affichent « Ta partie s'est arrêtée pendant ton absence ». Un jeu qui dessine ses
@@ -1292,6 +1295,63 @@ dernier reçu, est périmée et ignorée (#507). @private</p>
 
         
             
+<h4 class="name" id="gardeeSeul"><span class="type-signature"></span>gardeeSeul<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Partie lancée par un seul joueur et gardée plus longtemps (#809), dit par le serveur. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="liberationOnglet"><span class="type-signature"></span>liberationOnglet<span class="type-signature"></span></h4>
 
 
@@ -1299,6 +1359,63 @@ dernier reçu, est périmée et ignorée (#507). @private</p>
 
 <div class="description">
     <p>Verrou « un seul onglet » tenu pendant la partie (#506) : fonction qui le libère, ou null. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="noterReprise"><span class="type-signature"></span>noterReprise<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Écrit la partie sur l'appareil (<code>Partie#garderPourRevenir</code>) ; null hors partie. @private</p>
 </div>
 
 
@@ -10623,7 +10740,8 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 
 <div class="description">
     <p>Partie gardée sur l'appareil que <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> n'a pas reprise en silence (délai d'inactivité passé,
-#540) : les écrans communs proposent « Reprendre » ou « Nouvelle partie ». Sans appel au serveur.</p>
+#540) : les écrans communs proposent « Reprendre » ou « Nouvelle partie ». Sans appel au serveur.
+<code>seul</code> (#809) : partie lancée par ce seul joueur et gardée plus longtemps (<code>x-navinum.retour.seul</code>).</p>
 </div>
 
 
@@ -10714,6 +10832,13 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
     
 
 
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>// Jeu à un joueur, sans écrans d'entrée : revenir à l'élément où il en était, même des heures après
+let etat = await partie.reprendre();
+if (!etat &amp;&amp; partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });</code></pre>
 
 
 

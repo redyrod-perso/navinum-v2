@@ -88,3 +88,13 @@ test('le personnage tourne vers sa direction par le plus court chemin', () => {
     proche(tournerVers(0, 0.2, 0.05, 10), 0.2);
     proche(tournerVers(3, -3, 0.01, 10), 3.1);
 });
+
+test('tout petit appui sur le joystick (#809) : il se tourne sans avancer ; relu et gardé en mémoire', async () => {
+    const { lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } = await import('../src/logique/carnet.js');
+    const etat = { x: 1, z: 2, angle: 0 };
+    const pas = pasPersonnage(etat, { x: 1, y: 0, intensite: 0.1, tourner: true }, { lacet: 0, course: false, dt: 0.05, obstacles: [], limites: { minX: -9, maxX: 9, minZ: -9, maxZ: 9 } });
+    assert.deepEqual([pas.x, pas.z, pas.vitesse, pas.allure], [1, 2, 0, 'repos']);
+    assert.notEqual(pas.angle, 0);
+    const relu = (joystick) => lireMemoire(memoireAEcrire({ carnet: { lieux: [], objets: [], decouverts: {} }, destination: 0, options: { ...OPTIONS_PAR_DEFAUT, joystick }, missions: { reussies: [], enCours: null } }), []).options.joystick;
+    assert.deepEqual(['doux', 'moyen', 'vif', 'nimporte', undefined, 'toString'].map(relu), ['doux', 'moyen', 'vif', 'moyen', 'moyen', 'moyen']);
+});

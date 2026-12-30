@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
+    CHAMP_PHOTO, NEGATIF, cadreAvecFond, cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
 } from '../src/logique/photo.js';
 import { RienAEcrire, avecTenue, lireVoyageCommun, partirEnsemble } from '../src/logique/equipe.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -48,7 +48,7 @@ test('réglage : la configuration l’emporte, un champ vide prend celui de la s
     assert.equal(lirePhoto({ ville: 'Port' }, {}), null);
     for (const abime of [null, 3, 'x', [1]]) assert.deepEqual(lirePhoto(abime, plan), { ville: 'Ville', annee: '1880', ...jeu });
     const [d] = lireVoyage({ destinations: [{ scene: 'bordeaux', photo: { annee: 'vers 1881' } }] }, SCENES, { parDefaut: 'marche' });
-    assert.deepEqual(d.photo, { ville: 'Bordeaux', annee: 'vers 1881', ...jeu });
+    assert.deepEqual(d.photo, { ville: 'Bordeaux', annee: 'vers 1881', ...jeu, fonds: SCENES.bordeaux.photo.fonds });
     assert.equal(lireVoyage({ destinations: [{ scene: 'marche' }] }, SCENES, { parDefaut: 'marche' })[0].photo, null);
 });
 
@@ -119,6 +119,40 @@ test('fond demandé (#724) : le groupe se place devant, sinon la place habituell
         }
     }
 });
+
+test('fond demandé (#809) : l’appareil recule pour montrer le haut du monument, pieds compris ; pas la place : le cadre habituel', () => {
+    for (const n of [1, 2, 6, 8]) {
+        const { recul, hauteur, vise } = cadreAvecFond(n);
+        const regard = Math.atan((vise - hauteur) / recul);
+        assert.ok(hauteur + recul * Math.tan(regard - CHAMP_PHOTO / 2) < 0, `les pieds sont dans l’image, à ${n}`);
+        assert.ok(recul >= cadreDuGroupe(n).recul);
+    }
+    const haut = ({ recul, hauteur, vise }) => hauteur + 70 * Math.tan(Math.atan((vise - hauteur) / recul) + CHAMP_PHOTO / 2);
+    assert.ok(haut(cadreAvecFond(1)) > 20 && haut(cadreDuGroupe(1)) < 12, 'le Grand-Théâtre (23 m) à 70 m');
+    const place = (obstacles) => choisirPlace({ centre: { x: 0, z: 0 }, n: 1, obstacles: indexer(obstacles), vue: indexer(obstacles), ...plat, fond: { x: 0, z: 60 } });
+    const recul = (p) => Math.hypot(p.oeil.x - p.x, p.oeil.z - p.z);
+    assert.ok(Math.abs(recul(place([])) - cadreAvecFond(1).recul) < 1e-6);
+    // Une petite cour, 4 m sur 8 : le cadre d'avant
+    const mur = (min, max) => ({ min: [min[0], 0, min[1]], max: [max[0], 5, max[1]] });
+    const cour = [mur([-40, -40], [-2, 40]), mur([2, -40], [40, 40]), mur([-40, -40], [40, -4]), mur([-40, 4], [40, 40])];
+    assert.ok(Math.abs(recul(place(cour)) - cadreDuGroupe(1).recul) < 1e-6);
+});
+
+for (const plan of plansAvecPhoto) {
+    const scene = lieuDePhoto(plan);
+    test(`${plan.id} : la photo d’une mission qui finit un niveau a son monument derrière le groupe, bien dans le cadre (#809)`, { skip: scene ? false : 'terrains absents (hors Git)' }, () => {
+        const demiChamp = Math.atan(Math.tan(CHAMP_PHOTO / 2) * (NEGATIF.largeur / NEGATIF.hauteur));
+        for (const [id, fond] of Object.entries(plan.photo.fonds ?? {})) {
+            const centre = plan.emplacements.find((e) => e.id === id);
+            for (const n of [1, 2, 6]) {
+                const p = choisirPlace({ centre, n, photographe: PHOTOGRAPHE, ...scene, fond });
+                const l = Math.hypot(fond.x - p.oeil.x, fond.z - p.oeil.z);
+                const ecart = Math.acos(-(Math.sin(p.angle) * (fond.x - p.oeil.x) + Math.cos(p.angle) * (fond.z - p.oeil.z)) / l);
+                assert.ok(ecart < demiChamp / 2, `${id}, à ${n} : fond à ${(ecart * 180 / Math.PI).toFixed(0)}° de l’axe`);
+            }
+        }
+    });
+}
 
 // L'après-midi aussi (#680) : le soleil choisit la place, et cette lumière reste disponible dans le plan
 for (const [plan, ambiance] of plansAvecPhoto.flatMap((p) => [...new Set([p.ambiance, 'apres-midi'])].map((a) => [p, a]))) {

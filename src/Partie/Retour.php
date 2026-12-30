@@ -16,6 +16,11 @@ namespace App\Partie;
  * abandonnée faute d'activité). Le départ volontaire (`partie.quitter()`) retire le joueur comme avant, sauf s'il a fini sa
  * part d'une épreuve que d'autres jouent encore (#609) : il reste au classement, marqué `sorti` en plus, sans retour possible.
  *
+ * Partie lancée par un seul joueur (#809) : elle n'attend personne d'autre et ne bloque personne. Avec
+ * `"retour": { "seul": 86400 }` (secondes, borné à DELAI_SEUL_MAX), elle est gardée tout ce temps, même sans activité : un
+ * téléphone resté des heures en veille retrouve la partie telle que le serveur l'a jugée ({@see lancer()}). Rien sans cette
+ * déclaration, ni sur un écran du musée, où le joueur suivant n'est pas le même.
+ *
  * Abandon (#532) : une page fermée sans `pagehide` (téléphone) ne prévient pas. La tâche planifiée `app:parties:abandons`
  * ({@see Abandons}) relit la présence du hub : quand plus aucun joueur humain n'est là (ni abonné au canal de la partie,
  * ni présent sans être parti), la partie note `personneDepuis` ; passé le délai de retour, elle est close (supprimée,
@@ -36,12 +41,45 @@ final class Retour
      */
     public const DELAI_LOBBY = 15 * 60;
 
+    /** Délai maximal d'une partie lancée par un seul joueur (secondes, #809) : close par le suivi avant la fin de {@see Parties::CONSERVATION}. */
+    public const DELAI_SEUL_MAX = 47 * 3600;
+
     /** Délai déclaré par le `configSchema` d'un interactif (`x-navinum.retour.delai`), ou null. */
     public static function delaiDeclare(?array $schema): ?int
     {
         $valeur = $schema['x-navinum']['retour']['delai'] ?? null;
 
         return \is_int($valeur) && $valeur >= 0 ? $valeur : null;
+    }
+
+    /** Délai déclaré pour une partie lancée par un seul joueur (#809, `x-navinum.retour.seul`), borné à DELAI_SEUL_MAX, ou null. */
+    public static function delaiSeulDeclare(?array $schema): ?int
+    {
+        $valeur = $schema['x-navinum']['retour']['seul'] ?? null;
+
+        return \is_int($valeur) && $valeur > 0 ? min(self::DELAI_SEUL_MAX, $valeur) : null;
+    }
+
+    /**
+     * Lancement de la partie : le délai de retour devient celui d'une partie à un seul joueur (`retour.seul`, connu du
+     * joueur) s'il est déclaré, que le joueur est bien seul et qu'il n'est pas sur un écran du musée. Jamais plus court.
+     */
+    public static function lancer(array $session): array
+    {
+        $seul = $session['retour']['delaiSeul'] ?? null;
+        unset($session['retour']['delaiSeul']);
+        $joueurs = array_values($session['players'] ?? []);
+        if (\is_int($seul) && 1 === \count($joueurs) && !isset($joueurs[0]['ecran'])) {
+            $session['retour'] = ['delai' => max($seul, self::delaiPartie($session)), 'seul' => true];
+        }
+
+        return $session;
+    }
+
+    /** Partie lancée par un seul joueur, gardée plus longtemps (#809) ? */
+    public static function gardeeSeul(array $session): bool
+    {
+        return true === ($session['retour']['seul'] ?? null);
     }
 
     /** Délai appliqué (secondes) : celui de la configuration (ou le défaut), borné à 0..DELAI_MAX. */
@@ -52,10 +90,12 @@ final class Retour
         return min(self::DELAI_MAX, $delai);
     }
 
-    /** Délai de retour d'une partie (enregistré à l'ouverture du lobby). */
+    /** Délai de retour d'une partie (enregistré à l'ouverture du lobby, puis au lancement : {@see lancer()}). */
     public static function delaiPartie(array $session): int
     {
-        return self::delai($session['retour']['delai'] ?? null);
+        $delai = $session['retour']['delai'] ?? null;
+
+        return self::gardeeSeul($session) && \is_int($delai) ? min(self::DELAI_SEUL_MAX, $delai) : self::delai($delai);
     }
 
     /** Le joueur est-il parti (page fermée) en gardant sa place ? */

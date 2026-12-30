@@ -262,7 +262,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
   échappés : `tailleJson()`) et gardée sous 24 000 octets (#700 ; le reste est à la librairie, dont les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
-- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
+- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s ; `retour.seul` : 47 h depuis #809, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
   début (annoncé à l'entrée). Partir vers la destination suivante abandonne la mission en cours (dit dans le panneau de
   la sortie).
@@ -1428,7 +1428,7 @@ verre) est retiré depuis la 0.116.0 : seul le photographe la voyait, sous son v
   attendu. Le temps des plans vient de l'horloge de la partie (`creerTemps()`), pas des images rendues.
 - **En retard ou reconnecté** : on rejoint la séquence là où elle en est ; presque finie (1,5 s), droit à la photo. Un joueur revenu
   après une coupure pose avec les autres (`quiPose()`). Page rechargée après la fin de la mission : pas de photo chez lui.
-- **« Passer »** ne vaut que pour soi. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
+- **« Passer »** ne vaut que pour soi ; depuis #809, il passe aussi la photo. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
   remplacée. Une photo déjà téléchargée ou refermée ne change pas.
 - **Mouvements réduits** : une image fixe par plan (`fixe` de `PLANS`), mêmes textes, même pose, même durée ; puis la photo.
 - **Lecteur d'écran** : le premier texte décrit la fenêtre, chaque plan est ensuite annoncé une fois ; la photo a un texte de
@@ -4102,8 +4102,8 @@ Retours du porteur (29/12, seul, téléphone en portrait), maquette validée. Va
 - **Visage** : le portrait déjà livré pour l'apparence du personnage (`portraitLivre()`, `outils/portraits/`). Nouvelle apparence : relancer l'outil, un test
   le vérifie. Sans portrait : un rond avec un symbole.
 - **Compteurs** : dans le bouton du carnet, qui s'ouvre où qu'on le touche : objets de la destination, monuments et missions du voyage. En colonne debout, en
-  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Nom lu : « Carnet : 1 objet sur
-  3, 1 monument sur 3, 0 mission sur 2 » (`nomDuCarnet()`).
+  ligne couché ; en paysage étroit (720 px au plus), le carnet passe sous les autres boutons. Un compteur sur 0 est caché. Depuis #809, chaque compteur
+  est un bouton qui ouvre son onglet.
 - **XP** : l'étoile est partie. L'en-tête commun montre le total du joueur, tous jeux confondus, et chaque gain (« +40 XP ») au moment où il arrive.
 - **Tutoriel** : ses images sont refaites avec le nouvel affichage, et les repères replacés (`ECRANS_PAR_DEFAUT`, `outils/schema.js`).
 - **Tests** : `tests/bouton-action.test.js`, `tests/score.test.js`. Manifeste **0.134.0**. Jeu de données, ressources, socle et librairie : rien.
@@ -4231,3 +4231,68 @@ Vaut pour toutes les villes, sans réglage.
 - **Recette, dans toute ville** : Lou guide, partir par le travers ou à l'opposé pendant quelques secondes, s'arrêter. Le côté dit et le regard de Lou suivent la flèche.
 - **Tests** : `tests/lou-fleche.test.js` et les trajets témoins (56 changés sur 246, tous après un moment où Lou est à côté). Manifeste **0.139.0**. Jeu de données,
   ressources, socle et librairie : rien.
+
+## Retours de Bordeaux (#809)
+
+Retours du porteur (30/12, seul, téléphone). Vaut pour toutes les villes.
+
+### Une mission survit à une longue pause
+
+- **Avant** : 15 minutes sans rien faire (téléphone en veille, page fermée), et la mission était à refaire depuis le début, questions comprises.
+- **Maintenant** : seul, la mission attend **47 heures** (`x-navinum.retour.seul`, option du socle) et reprend à son étape, avec les objets, les
+  essais et les indices. C'est la même partie sur le serveur : le jeu ne déclare aucune étape réussie.
+- **Page tuée par le téléphone, puis rouverte** (`reprendrePartie()`, `src/partie.js`) : mission en cours dans la mémoire du joueur et partie lancée
+  seul → on y revient sans question. À plusieurs, rien ne change.
+- **Au-delà de 47 heures**, ou sur un autre appareil : comme avant, « Mission arrêtée », à reprendre auprès du même personnage.
+- **Tests** : `tests/partie-seule.test.js`, `tests/Functional/PartieSeulTest.php`, librairie (#809).
+
+### « Passer » le photographe passe aussi la photo
+
+« Passer » ou Échap pendant la séquence (`src/ecrans/sequence.js`, `surFermer(passee)`) : pas de photo, le bilan du niveau s'ouvre tout de suite. À
+plusieurs, seulement pour celui qui passe : les autres finissent la pose et gardent leur photo, où il figure toujours. Tests : `tests/photo-ecran.test.js`.
+
+### Carnet : chaque compteur ouvre son onglet
+
+Objets, monuments et missions sont trois boutons à côté du livre (44 px de haut, clavier, nom lu « Carnet, 2 monuments sur 5 ») ; chacun ouvre son
+onglet. Le livre et la touche J ouvrent le carnet comme avant. Tests : `tests/compteurs-carnet.test.js`, `tests/score.test.js`.
+
+### Joystick : trois réglages
+
+« Joystick », dans le menu, sur un écran tactile ; gardé dans la mémoire du joueur (`options.joystick`). Seuils : `JOYSTICKS`, `src/logique/commandes.js`.
+
+| Réglage | Tout petit appui | Marche | Course |
+|---|---|---|---|
+| **Doux** | se tourne sans avancer (jusqu'à 25 px du centre) | ensuite | tout au bord (47 px) |
+| **Moyen** (par défaut) | se tourne sans avancer (jusqu'à 20 px) | ensuite | bouton au bout de sa course (38 px) |
+| **Vif** | avance tout de suite (10 px) | ensuite | dès 35 px, comme avant #809 |
+
+Distances sur le joystick de 128 px (64 px de rayon) : on ne sort jamais du joystick pour courir (#515), et son bord devient doré quand on court.
+Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js`.
+
+### Plaques de rue : une flèche vers la rue
+
+- Chaque nom porte une **flèche vers sa rue**, tournée avec la caméra (en haut : tout droit) ; une rue qui traverse le carrefour a une flèche double,
+  une rue qui fait un coude en a deux (`flechesDeRue()`, `src/logique/carte.js`).
+- Une **place** où l'on se trouve n'en a pas ; vue du bout d'une rue qui y mène, si.
+- `outils/ign/carte.py` écrit les directions dans `plaques.json` (`vers`, degrés, 0 au sud, 90 à l'est), d'après les tracés qui dessinent la carte.
+  **Ville nouvelle** : rien à régler ; plaques d'avant #809 : `python3 outils/ign/carte.py <ville> --plaques`. Un test refuse une ville sans directions.
+
+### Recette d'une ville : la fin d'un niveau, du recul et une belle photo
+
+- **Du recul** : le personnage qui envoie voir un monument n'est pas au pied de celui-ci. Il est entre le joueur et le monument, assez loin pour que
+  toute la façade tienne sur un téléphone debout (champ de 25° en largeur : 47 m de façade de biais demandent environ 70 m), sans mur ni arbre devant.
+- **Photo** : pour la dernière mission de chaque niveau, `photo.fonds` du plan donne le monument à montrer derrière le groupe. L'appareil recule alors
+  à 7 m (`cadreAvecFond()`, `src/logique/photo.js`) au lieu de 4 : le haut de la façade entre dans l'image. Pas la place : le cadre habituel.
+  **Regarder la photo** avant de livrer : un mur sans porte ou un angle de rue se corrige en décalant `x`, `z`.
+
+| Ville | Fin du niveau 1 | Fin du niveau 2 |
+|---|---|---|
+| Marseille | Honoré, quai des Belges : le Vieux-Port | Titin, montée des Accoules : ruelle trop étroite, place habituelle |
+| Bordeaux | Madeleine, place de la Comédie : le Grand-Théâtre | Baptiste : la Grosse Cloche |
+| Nantes | Jeanne, Petite-Hollande : les maisons de l'île Feydeau | Mathurin : la cathédrale |
+| La Rochelle | Armand, cours Richard : les deux tours | Samuel : l'hôtel de ville |
+
+- **Bordeaux** : Madeleine était à 32 m de la façade, on n'en voyait qu'un morceau. Elle est maintenant à l'entrée de la place, à 70 m ; l'emplacement
+  `place-de-la-comedie` garde son nom, le jeu de données ne change pas, le repère, Lou et la flèche suivent.
+- **Tests** : `tests/bordeaux.test.js` (la façade entière dans l'écran), `tests/photo.test.js` (le monument dans le cadre), `PhotoDeFinDeNiveauTest` (chaque
+  fin de niveau a son fond). Trajets témoins de Bordeaux réécrits.

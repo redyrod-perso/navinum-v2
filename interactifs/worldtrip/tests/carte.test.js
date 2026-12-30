@@ -8,17 +8,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import viteConfig from '../vite.config.js';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     PORTEE_PLAQUE, RAYON_DECOUVERTE, RAYON_ICI, VUE_MIN, cadre, centreDe, destinationsRapides, glisser,
-    lieuxDecouverts, lireCarte, lireLieux, lirePlaques, placeEtiquette, plaquesProches, rotationSurCarte, voyageRapidePermis, zoomer,
+    flechesDeRue, lieuxDecouverts, lireCarte, lireLieux, lirePlaques, placeEtiquette, plaquesProches, rotationSurCarte, voyageRapidePermis, zoomer,
 } from '../src/logique/carte.js';
 import {
     MAX_LIEUX, OPTIONS_PAR_DEFAUT, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire,
 } from '../src/logique/carnet.js';
-import { libre, RAYON } from '../src/logique/deplacement.js';
+import { directionMonde, libre, RAYON } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { dansPolygone } from '../src/logique/terrain.js';
@@ -265,6 +265,50 @@ test('plaques : la forme courte du build (noms à part) redonne les mêmes, dans
         assert.deepEqual(lirePlaques({ plaques }), plaques);
         assert.ok(code.length < JSON.stringify(plaques).length * 0.6, `${ville} : ${code.length} octets`);
     }
+});
+
+test('plaques (#809) : une flèche vers la rue, juste quand la caméra tourne ; une rue qui traverse : flèche double', () => {
+    const rad = (d) => (d * Math.PI) / 180;
+    // 0 au sud, 90 à l'est. Caméra vers le nord (180) : l'est est à droite, le nord tout droit, le sud derrière
+    const est = (lacet) => flechesDeRue([90], rad(lacet));
+    assert.deepEqual(est(180), [{ signe: 'simple', degres: 90 }]);
+    assert.deepEqual(est(90), [{ signe: 'simple', degres: 0 }]);
+    assert.deepEqual(est(0), [{ signe: 'simple', degres: 270 }]);
+    // Le même repère que la commande « tout droit » du joueur
+    const droit = directionMonde({ x: 0, y: -1 }, rad(90));
+    assert.ok(droit.x > 0.99 && Math.abs(droit.z) < 0.01);
+    const droite = directionMonde({ x: 1, y: 0 }, rad(180));
+    assert.ok(droite.x > 0.99, 'est à droite quand on regarde le nord');
+    assert.deepEqual(flechesDeRue([10, 190], rad(190)), [{ signe: 'double', degres: 180 }]);
+    assert.deepEqual(flechesDeRue([0, 340], 0).length, 2);
+    assert.deepEqual(flechesDeRue([90, 180], rad(180)).map((f) => f.degres), [90, 0], 'un coude : deux flèches');
+    assert.deepEqual(flechesDeRue([], 1), []);
+});
+
+test('plaques (#809), toutes les villes : la direction de presque chaque rue ; une place où l’on est n’en a pas', () => {
+    const villes = readdirSync(new URL('../src/scenes/', import.meta.url)).filter((v) => existsSync(new URL(`../src/scenes/${v}/plaques.json`, import.meta.url)));
+    assert.ok(villes.length >= 4);
+    for (const ville of villes) {
+        const { plaques } = lire(`../src/scenes/${ville}/plaques.json`);
+        const rues = [];
+        for (const p of plaques) {
+            assert.equal(p.vers?.length, p.noms.length, `${ville} : plaques.json à refaire (python3 outils/ign/carte.py ${ville} --plaques)`);
+            p.noms.forEach((nom, i) => {
+                assert.ok(p.vers[i].length <= 2 && p.vers[i].every((d) => d % 10 === 0 && d >= 0 && d < 360), `${ville} : ${nom}`);
+                if (/^(Place|Square|Parvis)/.test(nom)) assert.ok(p.vers[i].length <= 1, `${ville} : ${nom}`);
+                else rues.push(p.vers[i].length);
+            });
+        }
+        assert.ok(rues.filter((n) => n === 0).length <= rues.length * 0.02, `${ville} : ${rues.filter((n) => n === 0).length} rues sans direction`);
+    }
+    // Repères connus : la rue Sainte-Catherine part au sud de la place de la Comédie, les cours de l'Intendance à l'ouest et du Chapeau-Rouge à l'est
+    const vers = (noms, nom) => {
+        const p = lire('../src/scenes/bordeaux/plaques.json').plaques.find((q) => noms.every((n) => q.noms.includes(n)));
+        return p.vers[p.noms.indexOf(nom)];
+    };
+    const comedie = ['Place de la Comédie', 'Cours de l\'Intendance', 'Rue Sainte-Catherine'];
+    assert.deepEqual([vers(comedie, 'Rue Sainte-Catherine'), vers(comedie, 'Cours de l\'Intendance'), vers(comedie, 'Place de la Comédie')], [[10], [280], []]);
+    assert.deepEqual(vers(['Place de la Comédie', 'Cours du Chapeau-Rouge'], 'Cours du Chapeau-Rouge'), [90]);
 });
 
 test('Marseille : plaques de rue écrites par outils/ign/carte.py, au moins deux noms de rues de 1880 chacune', () => {

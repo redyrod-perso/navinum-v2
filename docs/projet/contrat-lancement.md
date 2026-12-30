@@ -387,7 +387,8 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   part : tout de suite après `leave`, ou une fois le délai de retour passé après `leave` avec `revenir`.
 - Retour (#276) : `POST /api/session/{id}/leave` avec `{ revenir: true }` (page fermée) garde le joueur d'une partie en
   cours (`players[].parti: true`, rang, libellé et score conservés) pendant `session.retour.delai` secondes
-  (`x-navinum.retour.delai` à la racine du `configSchema`, défaut 120, 0..900) ; sans `revenir`, ou hors d'une partie
+  (`x-navinum.retour.delai` à la racine du `configSchema`, défaut 120, 0..900 ; partie lancée par un seul joueur : `x-navinum.retour.seul`,
+  jusqu'à 169200, publié `retour: { delai, seul: true }`, #809) ; sans `revenir`, ou hors d'une partie
   en cours, il est retiré ; exception (#609) : un joueur qui a fini sa part d'une épreuve sans partage que d'autres jouent
   encore reste au classement (`parti: true`), sans pouvoir revenir ; épreuves enchaînées : retiré à la suivante. `join` (nom ou code) par le même visiteur pendant le délai → 200, sa place ; après, ou autre
   visiteur → 409 `PARTIE_EN_COURS`. `{ reprendre: true }` dans `join` : partie finie ou abandonnée → 404

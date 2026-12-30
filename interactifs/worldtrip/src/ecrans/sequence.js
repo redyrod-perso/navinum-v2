@@ -9,7 +9,8 @@ import { ouvrirPanneau } from './panneau.js';
 
 /**
  * `etat` : sequenceA() de la première image ; `textes` : ceux de la configuration (lirePhoto()) ; `attente` : coéquipiers
- * attendus (#656). `surGeste()` : le joueur a bougé (touche, doigt, souris) ; `surFermer()` : fin, « Passer », ou groupe parti. Rend
+ * attendus (#656). `surGeste()` : le joueur a bougé (touche, doigt, souris) ; `surFermer(passee)` : fin ou groupe parti ; `passee` vrai pour
+ * « Passer » ou Échap : le joueur ne veut pas de la photo (#809). Rend
  * { montrer(etat, { bouge, attente }), fermer() }.
  */
 export function ouvrirSequence({ etat, textes = {}, attente = [], surGeste, surFermer }) {
@@ -17,7 +18,13 @@ export function ouvrirSequence({ etat, textes = {}, attente = [], surGeste, surF
         if (qui.length) return `Le photographe attend ${enumerer(qui)}…`;
         return bouge ? 'Tu as bougé : tu seras un peu flou sur la photo.' : texteDuPlan(e.plan, textes);
     };
-    const passer = el('button', { type: 'button', class: 'nv-bouton wt-sequence__passer', onclick: () => panneau.fermer() }, 'Passer');
+    let passee = false;
+    const passer = el('button', {
+        type: 'button', class: 'nv-bouton wt-sequence__passer', onclick: () => {
+            passee = true;
+            panneau.fermer();
+        },
+    }, 'Passer');
     const consigne = el('p', { class: 'wt-sequence__consigne', role: 'status' });
     const compte = el('p', { class: 'wt-sequence__compte', 'aria-hidden': 'true' });
     const texte = el('p', { class: 'wt-sequence__texte', id: 'wt-sequence-texte', role: 'status' }, texteDe(etat, { attente }));
@@ -29,8 +36,9 @@ export function ouvrirSequence({ etat, textes = {}, attente = [], surGeste, surF
         // Le premier texte est déjà là à l'ouverture : lu comme description, les suivants comme des annonces
         decrit: 'wt-sequence-texte',
         croix: false,
-        surFermer,
+        surFermer: () => surFermer(passee),
     });
+    panneau.racine.addEventListener('cancel', () => { passee = true; }); // Échap
     for (const type of ['keydown', 'pointerdown', 'pointermove']) {
         panneau.racine.addEventListener(type, (e) => { if (estUnMouvement(e, passer.contains(e.target))) surGeste(); });
     }

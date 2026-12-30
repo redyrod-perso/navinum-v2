@@ -20,7 +20,7 @@
     "matin-rasant": {"titre": "Matin rasant", "soleil": {"direction": [-0.78, -0.34, -0.53], "couleur": [1, 0.85, 0.66], "intensite": 3.4}, "hemisphere": 0.65, "environnement": 1.3, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.45}, "brume": 1, "ombres": {"obscurite": 0.12}, "tons": {"exposition": 1.45, "contraste": 1.12, "saturation": 24}}
   },
   "limites": {"minX": -1239, "maxX": 460, "minZ": -601, "maxZ": 508},
-  "photo": { "ville": "Marseille", "annee": "1880" },
+  "photo": {"ville": "Marseille", "annee": "1880", "fonds": {"devant-facades": {"x": -300, "z": -20}}},
   "depart": {"x": 6, "z": 0, "angle": -1.5708},
   "sortie": {"libelle": "Prendre le bateau", "x": -43, "z": -2.5, "angle": -1.5708},
   "emplacements": [

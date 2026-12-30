@@ -40,6 +40,10 @@ QUALITE = 82         # WebP avec perte : aplats et contours, sans perte visible 
 CROISEMENT = 3.0     # m : deux rues se croisent quand un sommet de l'une est à moins de ceci de l'autre
 REGROUPER = 12.0     # m : carrefours plus proches réunis en un seul
 LARGEUR_RUE = 5.0    # m : trait des rues sur le plan
+PORTEE_BRAS = 18.0   # m : la direction d'une rue est celle du point où elle est rendue, à cette distance du carrefour
+BRAS_MIN = 8.0       # m : un bout de rue plus court n'a pas de direction
+MEME_BRAS = 45.0     # ° : deux tracés plus proches vont dans la même rue (chaussées parallèles, places)
+PLACES = ('Place', 'Square', 'Parvis')  # on y est, on n'y va pas : fléchée seulement d'une rue qui y mène
 GABARIT = 2.0        # m : demi-largeur laissée libre de tout poteau, de chaque côté de l'axe d'une voie sur rails
 
 SOL = (214, 198, 164)
@@ -62,8 +66,56 @@ def distance_segment(px, pz, a, b):
     return math.hypot(px - (ax + t * dx), pz - (az + t * dz))
 
 
+def suivre(ligne, depart, pas, x, z):
+    """Le long de `ligne` depuis `depart` (rang du segment, point), le point à PORTEE_BRAS de (x, z), ou son bout."""
+    i, p = depart
+    suite = ligne[i + 1:] if pas > 0 else ligne[i::-1]
+    for q in suite:
+        if math.dist(q, (x, z)) >= PORTEE_BRAS:
+            a, b = 0.0, 1.0  # p est dans le cercle, q dehors
+            for _ in range(20):
+                m = (a + b) / 2
+                r = (p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m)
+                a, b = (m, b) if math.dist(r, (x, z)) < PORTEE_BRAS else (a, m)
+            return p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a
+        p = q
+    return p
+
+
+def directions(nom, lignes, x, z):
+    """Vers où part la rue `nom` au carrefour (x, z) : 0 à 2 angles (degrés, de 10 en 10 ; 0 au sud, 90 à l'est, comme le jeu)."""
+    bras = []
+    for ligne in lignes:
+        proches = [(distance_segment(x, z, a, b), i) for i, (a, b) in enumerate(zip(ligne, ligne[1:]))]
+        if not proches or min(proches)[0] > REGROUPER:
+            continue
+        i = min(proches)[1]
+        (ax, az), (bx, bz) = ligne[i], ligne[i + 1]
+        l2 = (bx - ax) ** 2 + (bz - az) ** 2
+        t = 0 if l2 == 0 else max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2))
+        pied = (ax + (bx - ax) * t, az + (bz - az) * t)
+        for pas in (1, -1):
+            bout = suivre(ligne, (i, pied), pas, x, z)
+            loin = math.dist(bout, (x, z))
+            if loin >= BRAS_MIN and math.dist(bout, pied) >= BRAS_MIN / 2:
+                bras.append((loin, math.degrees(math.atan2(bout[0] - x, bout[1] - z))))
+
+    def ecart(a, b):
+        return abs((a - b + 180) % 360 - 180)
+    gardes = []
+    for _, a in sorted(bras, key=lambda c: (-round(c[0], 3), c[1])):
+        if all(ecart(a, b) >= MEME_BRAS for b in gardes):
+            gardes.append(a)
+    if len(gardes) > 1 and nom.startswith(PLACES):
+        return []
+    if len(gardes) > 2:  # rue qui fourche : les deux directions les plus opposées
+        gardes = max(((a, b) for i, a in enumerate(gardes) for b in gardes[i + 1:]), key=lambda c: ecart(*c))
+    return sorted({round(a / 10) * 10 % 360 for a in gardes})
+
+
 def carrefours(rues):
-    """Carrefours [{ x, z, noms }] des rues de 1880 (voir l'en-tête), triés de l'ouest à l'est puis du nord au sud."""
+    """Carrefours [{ x, z, noms, vers }] des rues de 1880 (voir l'en-tête), triés de l'ouest à l'est puis du nord au sud. `vers` : pour
+    chaque nom, les directions de sa rue (directions())."""
     case = 20.0
     rues = [r for r in rues if r['nom']]
     grille = {}
@@ -93,7 +145,11 @@ def carrefours(rues):
             g['noms'] |= noms
         else:
             groupes.append({'x': x, 'z': z, 'noms': set(noms)})
-    res = [{'x': round(g['x'], 1), 'z': round(g['z'], 1), 'noms': sorted(g['noms'])} for g in groupes]
+    lignes = {}
+    for r in rues:
+        lignes.setdefault(r['nom'], []).extend(r['lignes'])
+    res = [{'x': round(g['x'], 1), 'z': round(g['z'], 1), 'noms': sorted(g['noms']),
+            'vers': [directions(nom, lignes[nom], g['x'], g['z']) for nom in sorted(g['noms'])]} for g in groupes]
     return sorted(res, key=lambda c: (c['x'], c['z']))
 
 
@@ -128,6 +184,12 @@ def visibles(liste, donnees):
     return [c for c in liste if terrain.dans(c['x'], c['z'], contour)
             and (not any(terrain.dans(c['x'], c['z'], b) for b in donnees['bassin'] + [n['contour'] for n in donnees.get('nappes', [])])
                  or any(distance_segment(c['x'], c['z'], p['de'], p['a']) < p['largeur'] / 2 for p in ponts))]
+
+
+def plaques_en_texte(description, liste):
+    """plaques.json, un carrefour par ligne : une différence se relit."""
+    lignes = ',\n'.join('  ' + json.dumps(c, ensure_ascii=False) for c in liste)
+    return f'{{\n "description": {json.dumps(description, ensure_ascii=False)},\n "plaques": [\n{lignes}\n ]\n}}\n'
 
 
 def couleur_toit(hexa):
@@ -201,14 +263,13 @@ if __name__ == '__main__':
     with open(PLAN) as f:
         limites = json.load(f)['limites']
     donnees, _ = terrain.charger()
-    largeur, hauteur = dessiner(donnees, limites, IMAGE, echelle=VILLE.get('carte', {}).get('echelle', ECHELLE),
-                                halles=HALLES if VILLE.get('halles') else [])
-    print(f'plan {largeur} × {hauteur} px → {os.path.relpath(IMAGE, JEU)} ({os.path.getsize(IMAGE)} octets)')
+    if '--plaques' not in sys.argv:  # les plaques seules : l'image publiée ne change pas
+        largeur, hauteur = dessiner(donnees, limites, IMAGE, echelle=VILLE.get('carte', {}).get('echelle', ECHELLE),
+                                    halles=HALLES if VILLE.get('halles') else [])
+        print(f'plan {largeur} × {hauteur} px → {os.path.relpath(IMAGE, JEU)} ({os.path.getsize(IMAGE)} octets)')
     liste = hors_des_rails(visibles(carrefours(donnees.get('rues', [])), donnees), donnees.get('rails', []))
     source = os.path.relpath(villes.chemin(VILLE, '1880.json'), JEU)
     with open(PLAQUES, 'w') as f:
-        json.dump({'description': 'Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues'
-                   f' de 1880 ({source}) : {{ x, z, noms }}. Noms provisoires (à valider par le musée).',
-                   'plaques': liste}, f, ensure_ascii=False, indent=1)
-        f.write('\n')
+        f.write(plaques_en_texte('Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues'
+                   f' de 1880 ({source}) : {{ x, z, noms, vers }} ; `vers` : directions de chaque rue (degrés, 0 au sud, 90 à l\'est). Noms provisoires (à valider par le musée).', liste))
     print(f'{len(liste)} carrefours → {os.path.relpath(PLAQUES, JEU)}')

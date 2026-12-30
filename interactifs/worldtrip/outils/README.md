@@ -137,7 +137,7 @@ zone, son origine, son eau, ses façades et ses bateaux sont dans `ign/villes.py
 python3 outils/ign/extraire.py bordeaux            # rarement : 3 à 4 min, réseau (le relief accepte 5 requêtes par seconde)
 blender -b -P outils/blender/bordeaux.py -- --detaille & blender -b -P outils/blender/bordeaux.py -- --allege & wait   # 1 min
 python3 outils/ign/terrain.py bordeaux
-python3 outils/ign/carte.py bordeaux               # 2 s : mini-carte et plaques.json ; AVANT Blender si les rues ou les rails changent (poteaux)
+python3 outils/ign/carte.py bordeaux               # 2 s : mini-carte et plaques.json (`--plaques` : les plaques seules, l'image ne change pas) ; AVANT Blender si les rues ou les rails changent (poteaux)
 python3 outils/ign/retouches.py bordeaux --plan /tmp/plans-bordeaux   # bilan, plans avant / après
 node outils/mesure/parcours.mjs --scene bordeaux --angle gl --sortie /tmp/mesures/bordeaux
 ```

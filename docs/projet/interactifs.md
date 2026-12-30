@@ -640,6 +640,11 @@ Lecture :
   son nom pris par une partie quittée, et l'attente de ceux qui ont fini quand le dernier joueur attendu a fermé sa page (Quiz :
   gagnant et XP affichés 5 à 6 min après ce départ ; les XP sont comptés même s'ils s'en vont). Un départ par « Quitter » ne
   fait jamais attendre.
+- **Partie lancée par un seul joueur** (#809, librairie 0.119.0) : `x-navinum.retour.seul` (secondes, 47 h au plus, rien par défaut). Au
+  lancement avec un seul joueur (`Retour::lancer()`), `session.retour` devient `{ delai, seul: true }` : la partie est gardée tout ce temps,
+  même sans activité (`LecturePartie::estFinie()`), avec ses étapes réussies ; le serveur reste seul juge. Elle n'est pas listée, personne
+  n'y entre, et son joueur n'est plus « en partie » dès que le suivi constate son absence. Jamais pour une partie lancée à plusieurs, même
+  s'il n'y reste qu'un joueur, ni sur un écran du musée. WorldTrip : 169200 (47 h). Tests : `PartieSeulTest`.
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`LecturePartie::estFinie()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
@@ -667,7 +672,7 @@ Lecture :
   `SESSION_INTROUVABLE` ; la librairie sort le joueur (`etat.fermee`, étape `hors`, `Partie#constaterFermeture`) et les écrans
   communs disent « Ta partie s'est arrêtée pendant ton absence ». Un 404 sans code (déploiement) ne ferme rien. Archives et
   Dévoilement ferment leur salle ou leur manche ; WorldTrip continue seul, et une mission solo est à recommencer auprès du
-  même personnage.
+  même personnage (depuis #809, seulement après 47 h d'absence).
 - **Librairie** : la partie (code, libellé, interactif, visiteur, délai, dernière activité, heure du départ) est gardée
   sur l'appareil (`navinum.partie`, aucun secret) ; `partie.reprendre()` au démarrage y revient par le code ; une page
   restaurée du cache de navigation (`pageshow` persistant) revient seule. L'état partagé est relu à la reconnexion.
@@ -703,7 +708,7 @@ Lecture :
   (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
   en cours propose dans sa présentation (#602) « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
   la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
-  (`inactivite: 900`, missions solo reprises sans l'entrée).
+  (`inactivite: 900`, missions solo reprises sans l'entrée, même des heures après : `repriseEnAttente().seul`, #809).
 - **Un seul onglet actif** (#540, partie 2/2, librairie 0.76.0, sur le verrou de #506) : la reprise refusée par le
   verrou rend null (plus d'erreur) et met l'état à `ailleurs: true` (`partie.ouverteAilleurs()`), comme une création ou
   une entrée refusée (`JEU_OUVERT_AILLEURS`) ; l'entrée commune affiche l'écran **`ailleurs`** (« Le jeu est ouvert dans
@@ -1479,7 +1484,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   « Étape 2/3 », barre par étape, consigne), replié en pastille en paysage court. Mémoire **version 3** (missions
   réussies, explications découvertes, mission en cours avec ses choix essayés et ses indices ; au-delà de `TAILLE_MEMOIRE`, les plus
   vieilles explications cèdent la place). Une page rechargée revient dans la mission (`partie.reprendre()`,
-  `x-navinum.retour.delai` 900 s) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
+  `x-navinum.retour.seul` 47 h, #809) ; au-delà, la mission reprend au début. **Socle : rien de nouveau** (épreuve
   existante). Le manifeste étant public, la mission d'exemple de Rosa (un quiz, un dialogue) est dans le jeu de données
   `data/jeux/worldtrip` (configuration du placement), pas dans les valeurs par défaut. Tests : `tests/missions.test.js`
   (lecture, enchaînement, reprise, mémoire), `JeuWorldTripMissionsTest` (épreuve partagée jugée par le serveur,
@@ -2010,7 +2015,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Manifeste 0.121.0. **Socle : rien.**
 - **La Rochelle vers 1880, partie 8/8 (#724) : missions, deux niveaux, médailles et fiche** : 4 missions, 8 monuments, « La Rochelle 1880 » et sa médaille de
   niveau 1 ; proposée dans l'admin. Dans une exposition à part (cinq parcours au plus par exposition). Nouveautés pour toutes les villes : mission au ton
-  sobre (`ton`), fond voulu de la photo (`photo.fonds`), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
+  sobre (`ton`), fond voulu de la photo (`photo.fonds` ; depuis #809 pour chaque fin de niveau des quatre villes, l'appareil un peu plus loin), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
   `JeuWorldTripLaRochelleMissionsTest`. Manifeste 0.123.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message

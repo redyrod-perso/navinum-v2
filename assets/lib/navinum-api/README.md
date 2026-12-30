@@ -2118,11 +2118,21 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 - **Délai d'inactivité** (#540) : le retour n'est **silencieux** que si la page a été quittée depuis peu
   (`"retour": { "inactivite": 15 }`, secondes, 15 par défaut, 0 : jamais ; option `inactivite` de
   `api.multijoueur.partie()`). Au-delà, `reprendre()` rend null **et garde la partie** : `partie.repriseEnAttente()`
-  la décrit (`{ code, nom, depuis }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
+  la décrit (`{ code, nom, depuis, seul }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
   `reprendre({ forcer: true })`, « Nouvelle partie » → `abandonnerReprise()`, qui quitte proprement l'ancienne partie
   sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la présentation du jeu sur le portail), le jeu quitte la
   partie gardée au lieu d'y revenir ; `api.multijoueur.nouvellePartieDemandee()` le lit (une fois, puis le retire de
   l'adresse).
+- **Partie lancée par un seul joueur** (0.119.0, #809) : avec `"retour": { "delai": 900, "seul": 169200 }` (secondes, 47 h au plus), le
+  serveur la garde tout ce temps, même sans activité, et le joueur y revient à l'élément où il en était, toujours jugé par le serveur.
+  `repriseEnAttente()` porte alors `seul: true`. Jeu à un joueur, sans écrans d'entrée :
+
+  ```javascript
+  let etat = await partie.reprendre();
+  if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
+  ```
+
+  Lancée à plusieurs, même si un seul joueur y reste, ou depuis un écran du musée : le délai habituel.
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
   Proposez un bouton « Quitter la partie » **pendant le jeu** (pas seulement à la fin) : sans lui, un joueur ne peut
   revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.

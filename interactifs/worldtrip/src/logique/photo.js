@@ -147,6 +147,16 @@ export function cadreDuGroupe(n) {
     return { recul: Math.max(enHauteur, enLargeur), hauteur: n > PAR_RANG ? 1.9 : 1.4, vise: 0.9 };
 }
 
+/** Recul (m) de l'appareil quand un monument est demandé derrière le groupe (#809) : à 4 m, le haut de sa façade était coupé. */
+const RECUL_FOND = 7;
+
+/** Cadre avec un fond demandé : plus loin, le regard relevé, les pieds toujours juste au-dessus du bord de l'image. */
+export function cadreAvecFond(n) {
+    const { recul: pres, hauteur } = cadreDuGroupe(n);
+    const recul = Math.max(pres, RECUL_FOND);
+    return { recul, hauteur, vise: hauteur + recul * Math.tan(CHAMP_PHOTO / 2 - Math.atan((hauteur + 0.2) / recul)) };
+}
+
 /** Rayon (m) dégagé autour du trépied et du photographe (#654), et dénivelé (m) du sol de l'un à l'autre. */
 const RAYON_AUTOUR = 0.35;
 const DENIVELE_CHAMBRE = 0.08;
@@ -176,11 +186,17 @@ const ECART_FOND = 0.5;
  * absent, pas de chambre.
  *
  * `obstacles` (sol, indexés), `vue` (obstacles de la caméra, indexés), `sol(x, z)`, `limites`, `soleil` : direction
- * { x, z } de la lumière. `fond` { x, z } : ce qu'on préfère voir derrière le groupe (#724). Un quartier fermé est déjà un obstacle au sol.
+ * { x, z } de la lumière. `fond` { x, z } : ce qu'on préfère voir derrière le groupe (#724), l'appareil un peu plus loin (#809). Un quartier fermé est déjà un obstacle au sol.
  */
-export function choisirPlace({ centre, n, obstacles, vue, sol, limites, soleil, photographe = null, fond: voulu = null }) {
+export function choisirPlace(reglages) {
+    // Un monument à montrer : d'abord plus loin ; pas la place de reculer (ou pas pour le photographe) : le cadre habituel
+    const loin = reglages.fond ? placeDansLeCadre({ ...reglages, cadre: cadreAvecFond(reglages.n) }) : null;
+    return loin && (loin.chambre || !reglages.photographe) ? loin : placeDansLeCadre({ ...reglages, cadre: cadreDuGroupe(reglages.n) });
+}
+
+function placeDansLeCadre({ centre, n, obstacles, vue, sol, limites, soleil, photographe = null, fond: voulu = null, cadre }) {
     const autour = photographe && autourDeLaChambre(photographe);
-    const { recul, hauteur, vise } = cadreDuGroupe(n);
+    const { recul, hauteur, vise } = cadre;
     const demi = demiLargeur(n);
     const places = placesDuGroupe(n);
     const dedans = (x, z) => x > limites.minX + 1 && x < limites.maxX - 1 && z > limites.minZ + 1 && z < limites.maxZ - 1;

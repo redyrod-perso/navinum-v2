@@ -12,6 +12,8 @@ import { ouvrirPanneau } from './panneau.js';
 
 /** Crans du curseur « Distance de la caméra ». */
 const CRANS_RECUL = 10;
+/** Réglage du joystick (#809) : JOYSTICKS, src/logique/commandes.js. */
+const REACTIONS = [['doux', 'Doux'], ['moyen', 'Moyen'], ['vif', 'Vif']];
 const QUALITES = [['auto', 'Auto'], ['basse', 'Basse'], ['haute', 'Haute']];
 
 export const AIDE_CLAVIER = [
@@ -26,7 +28,7 @@ export const AIDE_CLAVIER = [
     ['Échap', 'menu'],
 ];
 export const AIDE_TACTILE = [
-    ['Joystick en bas à droite', 'se déplacer (à fond : courir, puis très vite au bout de 5 s si la voie est libre)'],
+    ['Joystick en bas à droite', 'se déplacer (à peine poussé : se tourner ; à fond : courir, puis très vite au bout de 5 s si la voie est libre) ; « Joystick », dans ce menu, règle sa réaction'],
     ['Glisser sur la scène', 'tourner la caméra'],
     ['Pincer', 'zoomer (même joystick tenu) ; sans pincer : « Distance de la caméra », dans ce menu'],
     ['Bouton « Parler », en bas', 'parler ; « Examiner » ou « Monter » selon l’endroit'],
@@ -44,9 +46,9 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
  * celui-ci terminé, ou null. `surRevoir` (#582) : rouvre le tutoriel, qui
  * ramène ici ; null : pas d'écran à revoir. `recommencer` (#696) : { texte, ouvrir() }, ou null. `retour` : 'tutoriel' ou 'ville', on revient
  * d'un de ces deux boutons, qui reprend le focus. `conseils` : le jeu a des bulles. `recul` (#765) : { part(), regler(part) }, distance de la
- * caméra de 0 à 1, sur un écran tactile (pour qui ne pince pas), sinon null.
+ * caméra de 0 à 1, sur un écran tactile (pour qui ne pince pas), sinon null. `joystick` (#809) : écran tactile, son réglage est montré.
  */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRejouer = null, suivant = null, surRevoir = null, recommencer = null, conseils = false, retour = null, recul = null }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRejouer = null, suivant = null, surRevoir = null, recommencer = null, conseils = false, retour = null, recul = null, joystick = false }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -58,6 +60,10 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
     const action = (texte, faire, classe = '') => el('button', {
         type: 'button', class: `wt-menu__ligne wt-menu__action ${classe}`.trim(), onclick: () => { panneau.fermer(); faire(); },
     }, texte);
+
+    const liste = (texte, cle, choix) => el('label', { class: 'wt-menu__ligne' }, el('span', {}, texte),
+        el('select', { class: 'wt-menu__liste', onchange: (e) => changer(cle, e.target.value) },
+            choix.map(([valeur, nom]) => el('option', { value: valeur, selected: valeur === options[cle] }, nom))));
 
     /** Réglage au curseur ; la valeur est lue « 3 sur 5 ». */
     const curseur = (texte, { min, max, valeur, regler }) => el('label', { class: 'wt-menu__ligne' }, el('span', {}, texte),
@@ -80,9 +86,8 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
             info('Niveau', niveau),
             suivant ? action(suivant.texte, suivant.passer, 'wt-menu__action--forte') : null,
             surRejouer ? action('Rejouer avec d’autres', surRejouer) : null,
-            el('label', { class: 'wt-menu__ligne' }, el('span', {}, 'Qualité de l’image'),
-                el('select', { class: 'wt-menu__liste', onchange: (e) => changer('qualite', e.target.value) },
-                    QUALITES.map(([valeur, texte]) => el('option', { value: valeur, selected: valeur === options.qualite }, texte)))),
+            liste('Qualité de l’image', 'qualite', QUALITES),
+            joystick ? liste('Joystick', 'joystick', REACTIONS) : null,
             recul ? curseur('Distance de la caméra', { min: 0, max: CRANS_RECUL, valeur: Math.round(recul.part() * CRANS_RECUL), regler: (v) => recul.regler(v / CRANS_RECUL) }) : null,
             curseur('Vitesse de la caméra', { min: SENSIBILITES[0], max: SENSIBILITES.at(-1), valeur: options.sensibilite, regler: (v) => changer('sensibilite', v) }),
             inter('Inverser l’axe vertical de la caméra', options.inverser, 'inverser'),
