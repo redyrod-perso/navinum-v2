@@ -1,4 +1,6 @@
 {
- "description": "Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues de 1880 (outils/ign/paris/1880.json) : { x, z, noms }. Noms provisoires (à valider par le musée).",
- "plaques": []
+ "description": "Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues de 1880 (outils/ign/paris/1880.json) : { x, z, noms, vers } ; `vers` : directions de chaque rue (degrés, 0 au sud, 90 à l'est). Noms provisoires (à valider par le musée).",
+ "plaques": [
+
+ ]
 }

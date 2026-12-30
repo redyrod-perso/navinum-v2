@@ -792,15 +792,20 @@ def decor_leger(lots, detail):
     return n
 
 
+SECTEURS = 16  # secteurs de l'horizon, écartés un à un quand la caméra ne les voit pas
+
+
 def horizon(lots, detail):
     """Ville au-delà du décor (`horizon` de 1880.json, #751) : îlots sans détail sur les `terres`, jusque dans la brume, pour qu'on ne voie pas
-    la ville s'arrêter. Une trame oblique d'îlots, plus grands au loin ; ceux de la première distance ont des façades (immeubles_zinc.py)."""
+    la ville s'arrêter. Une trame oblique d'îlots, plus grands au loin ; ceux de la première distance ont des façades (immeubles_zinc.py).
+    Rangés par secteur autour du centre de la zone : d'un seul tenant, l'horizon entier serait dessiné dans toutes les vues (#754)."""
     h = D.get('horizon')
     if not h:
         return 0
     prises = [CONTOUR, *D['zones_decor'], *h.get('vides', [])]
     tirage = random.Random('horizon')
     ux, uz = math.cos(h['angle']), math.sin(h['angle'])
+    cx, cz = terrain.centre(CONTOUR)
     n = 0
     for t in D['terres']:
         if t['hauteur'] < 5:
@@ -822,14 +827,15 @@ def horizon(lots, detail):
                         continue
                     pied, haut = t['hauteur'] - 1, t['hauteur'] + h['hauteur'][0] + (h['hauteur'][1] - h['hauteur'][0]) * hasard[0]
                     n += 1
+                    cle = f'{q}-h{int((math.atan2(z - cz, x - cx) / math.tau + 1) * SECTEURS) % SECTEURS}-loin'
                     if rang == 0:
-                        immeubles_zinc.immeuble(sys.modules[__name__], lots, f'{q}-loin', e, pied + 1, haut, hasard[2], detail, 0.82, False)
+                        immeubles_zinc.immeuble(sys.modules[__name__], lots, cle, e, pied + 1, haut, hasard[2], detail, 0.82, False)
                         continue
-                    murs(lots, f'{q}-loin', e, pied, haut, 'couleurs', rgb(FACADES[hasard[2] % len(FACADES)], 0.66 + 0.12 * hasard[1]), None)
+                    murs(lots, cle, e, pied, haut, 'couleurs', rgb(FACADES[hasard[2] % len(FACADES)], 0.66 + 0.12 * hasard[1]), None)
                     faite = decaler(e, -4.0)
                     s = [(px, haut, pz) for px, pz in e] + [(px, haut + 3.5, pz) for px, pz in faite]
                     gris = rgb(immeubles_zinc.ZINC[hasard[2] % 4], 0.86)
-                    lots.ajouter(f'{q}-loin', 'couleurs', gris, s, [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)] + [(4, 5, 6, 7)])
+                    lots.ajouter(cle, 'couleurs', gris, s, [(k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k) for k in range(4)] + [(4, 5, 6, 7)])
     return n
 
 

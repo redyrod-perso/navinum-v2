@@ -2,7 +2,7 @@
   "id": "paris",
   "titre": "Paris, juillet 1880",
   "enPreparation": true,
-  "description": "Grande scène « Paris, juillet 1880 » (#749), première version (#750) : la ville d'aujourd'hui d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Seine et ses deux bras, les quais bas des quatre pontons, les ponts, le Champ-de-Mars rendu au sable (outils/ign/paris/1880.json, d'après un plan de 1880 et le guide Baedeker de 1881). Bâti et ponts de 1880 (#751), Notre-Dame (#752), palais de Justice, Sainte-Chapelle, tour de l'Horloge, Pont Neuf et marché aux fleurs (#753). Encore à venir : les monuments de la rive droite, rues, bateau, vie, missions. Trois niveaux prévus, chacun avec son départ : outils/ign/paris/niveaux.json ; en attendant (#760), `depart` est celui du premier. Même forme que nantes/plan.json.",
+  "description": "Grande scène « Paris, juillet 1880 » (#749), première version (#750) : la ville d'aujourd'hui d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Seine et ses deux bras, les quais bas des quatre pontons, les ponts, le Champ-de-Mars rendu au sable (outils/ign/paris/1880.json, d'après un plan de 1880 et le guide Baedeker de 1881). Bâti et ponts de 1880 (#751), Notre-Dame (#752), palais de Justice, Sainte-Chapelle, tour de l'Horloge, Pont Neuf et marché aux fleurs (#753), Hôtel de Ville en chantier, tour Saint-Jacques, place du Châtelet et Hôtel-Dieu (#754). Encore à venir : ruines des Tuileries, rues, bateau, vie, missions. Trois niveaux prévus, chacun avec son départ : outils/ign/paris/niveaux.json ; en attendant (#760), `depart` est celui du premier. Même forme que nantes/plan.json.",
   "texte": "Paris, le 13 juillet 1880, en fin d'après-midi. Ton personnage est sur le Pont Neuf, à la pointe de l'île de la Cité. La Seine passe des deux côtés de l'île ; à l'autre bout de l'île se trouve la cathédrale Notre-Dame.",
   "quartiers": [
     {"id": "q1", "nom": "L'île de la Cité", "modele": "modeles/paris-q1.glb", "allege": "modeles/paris-q1-allege.glb", "terrain": "terrains/paris-q1.bin", "polygone": [[-760, -560], [-560, -500], [-330, -430], [-160, -365], [-20, -310], [130, -235], [230, -150], [300, -85], [2450, 1000], [2450, 2600], [-760, 2600]]},
@@ -43,7 +43,7 @@
     {"id": "ponton-cite", "libelle": "sur le ponton de la Cité", "x": -2.7, "z": -245.9, "angle": 2.8, "pour": ["pnj", "objet"]},
     {"id": "hotel-de-ville", "libelle": "devant le chantier de l’Hôtel de Ville", "x": 196, "z": -338, "angle": -1.6, "pour": ["pnj", "objet"]},
     {"id": "tour-saint-jacques", "libelle": "au pied de la tour Saint-Jacques", "x": 24, "z": -494, "angle": -2.4, "pour": ["pnj", "objet"]},
-    {"id": "place-du-chatelet", "libelle": "place du Châtelet", "x": -108, "z": -462, "angle": 0.8, "pour": ["pnj", "objet"]},
+    {"id": "place-du-chatelet", "libelle": "place du Châtelet", "x": -99, "z": -470, "angle": 0.8, "pour": ["pnj", "objet"]},
     {"id": "place-du-chatelet-fontaine", "libelle": "place du Châtelet, près de la fontaine", "x": -123, "z": -473, "angle": 0.8, "pour": ["pnj", "objet"]},
     {"id": "quai-de-gesvres", "libelle": "au bord du quai, vers le pont au Change", "x": -88, "z": -414, "angle": 2.8, "pour": ["pnj", "objet"]},
     {"id": "ponton-hotel-de-ville", "libelle": "sur le ponton de l’Hôtel de Ville", "x": 54.1, "z": -328.5, "angle": 2.6, "pour": ["pnj", "objet"]},

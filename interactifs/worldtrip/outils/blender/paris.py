@@ -9,7 +9,8 @@
 - Monuments (monuments/<script>.py, appelés par ville.py) : Notre-Dame (#752) ; palais de Justice, Sainte-Chapelle, tour de l'Horloge et
   statue d'Henri IV (#753). Demi-lunes et consoles du Pont Neuf : `refuges` et `consoles` du pont.
 - Dessiné ici (#753) : le marché aux fleurs, la caisse du bouquiniste et les candélabres du Pont Neuf.
-- À venir : autres monuments (#754, #755), bateau (#756), vie (#757), Champ-de-Mars et Trocadéro (#758).
+- Rive droite et parvis (#754) : Hôtel de Ville en chantier, tour Saint-Jacques, place du Châtelet, Hôtel-Dieu ; blocs de pierre du chantier : ici.
+- À venir : autres monuments (#755), bateau (#756), vie (#757), Champ-de-Mars et Trocadéro (#758).
 """
 import math
 import os
@@ -22,7 +23,7 @@ import villes  # noqa: E402
 
 villes.choisir('paris')
 import terrain  # noqa: E402
-from ville import PONTS, Pieces, charrette, degage, lancer, plaques_de_rue, polygone_obstacle, reverbere, rgb, sol  # noqa: E402
+from ville import D, PONTS, Pieces, charrette, degage, lancer, plaques_de_rue, polygone_obstacle, reverbere, rgb, sol  # noqa: E402
 
 BOIS, BOIS_SOMBRE, TERRE, VERT, TOILE = '#8a6440', '#6b4a2e', '#b5653c', '#5d8040', '#e6dcc4'
 FLEURS = {'roses': ('#d9627a', '#f0d5d0', '#b8323f'), 'marguerites': ('#f4f0e2', '#f1d25a', '#f4f0e2'), 'geraniums': ('#c8322c', '#d9552f', '#e78fa0'),
@@ -34,6 +35,10 @@ MARCHE = {'centre': (-100.0, -235.0), 'axe': (-0.39, 0.92), 'rangs': ((-11.5, -2
 # Au bout du marché, côté parvis : quelques marchandes le long de la rue, dos au couchant (x, z, angle)
 BOUT_DU_MARCHE = ((-88.5, -31.0, 0.35), (-86.4, -25.2, 0.35), (-84.3, -19.4, 0.35))
 CAISSE = (-575.4, -402.2, -0.44)           # caisse du bouquiniste, à côté de l'emplacement de l'affiche
+# Blocs de pierre devant l'Hôtel de Ville (tableau de Dargaud, 1880), dans le repère du monument : u le long de la façade, v vers elle.
+# Une case sur la grille porte un tas ; `allees` : bandes de u laissées vides, dont celle qui ouvre la vue depuis l'emplacement du monument.
+BLOCS = {'monument': 'hotel-de-ville', 'u': (2.0, 140.0, 6.2), 'v': (-33.0, -10.5, 5.5), 'allees': ((38.0, 53.0), (90.0, 95.0)), 'autour': 5.5}
+PIERRES = ('#d2c6aa', '#c2b496', '#dad0b8', '#b3a88e')
 CANDELABRES = 5.5                          # m entre l'axe d'une demi-lune et son candélabre
 
 
@@ -135,6 +140,41 @@ def marche(lots, obstacles):
     return n
 
 
+def tas_de_blocs(geo, k):
+    """Blocs bruts en attente d'être taillés, dans une emprise de 3,6 × 2,6 m : couchés, debout, ou l'un sur l'autre."""
+    teinte = [rgb(c) for c in PIERRES]
+    formes = (
+        ((-0.6, 0, 0.2, 2.3, 0.95, 1.2, 0.04, 0), (1.15, 0, -0.35, 0.95, 1.7, 1.1, -0.1, 1), (-0.5, 0.95, 0.15, 1.3, 0.5, 0.9, 0.25, 2)),
+        ((0, 0, -0.5, 3.4, 0.8, 1.05, 0.02, 1), (-0.8, 0, 0.75, 1.3, 1.25, 0.95, -0.12, 2)),
+        ((-0.95, 0, 0, 1.2, 2.0, 1.5, 0.08, 2), (0.65, 0, 0.35, 1.7, 0.7, 1.4, -0.15, 0), (0.75, 0, -0.85, 1.4, 1.1, 0.7, 0.1, 3)),
+        ((-0.7, 0, -0.2, 1.9, 0.6, 1.9, 0.05, 3), (-0.7, 0.6, -0.2, 1.7, 0.6, 1.6, -0.1, 0), (1.05, 0, 0.1, 0.8, 1.35, 1.5, 0.12, 2)),
+    )[k]
+    for x, y, z, lx, h, lz, angle, c in formes:
+        ca, sa = math.cos(angle) / 2, math.sin(angle) / 2
+        s = [(x + a * lx * ca + b * lz * sa, y + e * h, z - a * lx * sa + b * lz * ca) for e in (0, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        # Un seul côté par face et pas de dessous : il y a des dizaines de tas, une boîte de Pieces pèse plus du double
+        geo.ajouter(teinte[c], s, [(7, 6, 5, 4)] + [(4 + i, 4 + (i + 1) % 4, (i + 1) % 4, i) for i in range(4)])
+
+
+def blocs(lots, obstacles):
+    m = next(m for m in D['monuments'] if m['id'] == BLOCS['monument'])
+    (cx, cz), (ux, uz) = m['repere']['centre'], m['repere']['axe']
+    (u0, u1, pu), (v0, v1, pv) = BLOCS['u'], BLOCS['v']
+    n, tirage, u = 0, random.Random('blocs'), u0
+    while u <= u1:
+        v = v0
+        while v <= v1:
+            du, dv, tour, sorte, vide = tirage.uniform(-0.35, 0.35), tirage.uniform(-0.35, 0.35), tirage.uniform(-0.25, 0.25), tirage.randrange(4), tirage.random() < 0.12
+            x, z = cx + ux * (u + du) - uz * (v + dv), cz + uz * (u + du) + ux * (v + dv)
+            v += pv
+            if vide or any(a < u < b for a, b in BLOCS['allees']) or not degage(x, z, BLOCS['autour']):
+                continue
+            poser(lots, obstacles, f'blocs-{n}', (f'blocs-{sorte}', lambda g, s=sorte: tas_de_blocs(g, s)), x, z, tour - math.atan2(uz, ux), (3.6, 2.6), 1.6)
+            n += 1
+        u += pu
+    return n
+
+
 def pont_neuf(lots, obstacles):
     """Candélabres contre le parapet, de part et d'autre des demi-lunes, et la caisse du bouquiniste."""
     n = 0
@@ -156,7 +196,7 @@ def habiller(lots, obstacles, detail):
     if not detail:
         return '0 étal'
     poteaux = plaques_de_rue(lots, obstacles)
-    return f'{poteaux} poteaux de plaques, {marche(lots, obstacles)} étals de fleurs, {pont_neuf(lots, obstacles)} candélabres'
+    return f'{poteaux} poteaux de plaques, {marche(lots, obstacles)} étals de fleurs, {pont_neuf(lots, obstacles)} candélabres, {blocs(lots, obstacles)} tas de blocs'
 
 
 lancer(habiller)

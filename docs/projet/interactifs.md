@@ -2042,6 +2042,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Paris, juillet 1880, partie 4/10 (#753) : palais de Justice, Sainte-Chapelle, tour de l'Horloge et Pont Neuf** : palais redessiné aile par aile (cours, trois tours rondes,
   restes de l'incendie de 1871), chapelle et flèche, horloge lisible, demi-lunes où l'on entre, statue d'Henri IV, marché aux fleurs. Nouveau dans la chaîne :
   `refuges` et `consoles` des ponts. Pire vue en « basse » : 120 appels et 228 k triangles. Manifeste 0.148.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 5/10 (#754) : Hôtel de Ville en chantier, tour Saint-Jacques, place du Châtelet et Hôtel-Dieu** : chantier d'après le tableau de Dargaud (1880), blocs
+  de pierre qu'on contourne, square ouvert, deux théâtres et fontaine du Palmier. Nouveau dans la chaîne : `monuments/repere.py`, horizon coupé en secteurs. Pire vue en
+  « basse » : 155 appels et 251 k triangles. Manifeste 0.149.0. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**

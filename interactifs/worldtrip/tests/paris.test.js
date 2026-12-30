@@ -146,10 +146,9 @@ test('aucun mur invisible : seuls arrêtent un bâtiment, le bord de l\'eau, un 
 const centreDe = (e) => [e.reduce((s, p) => s + p[0], 0) / e.length, e.reduce((s, p) => s + p[1], 0) / e.length];
 
 test('la ville de 1880 (#751) : ni édicule, ni immeuble récent plus haut que ses voisins', { skip: absent }, () => {
-    const tour = [9, -512]; // Saint-Jacques : l'IGN ne donne pas sa hauteur
     for (const b of [...ville.batiments, ...ville.decor]) {
         const [x, z] = centreDe(b.emprise);
-        assert.ok(b.hauteur > 0 || b.nature || dansPolygone(...tour, b.emprise), `édicule en ${x}, ${z}`);
+        assert.ok(b.hauteur > 0 || b.nature, `édicule en ${x}, ${z}`);
         if (b.remplace) assert.ok(b.hauteur <= 26, `${b.hauteur} m en ${x}, ${z}`);
         assert.ok(!(b.annee >= 1915 && b.hauteur <= 8), `bâtiment récent en ${x}, ${z}`);
     }
@@ -273,6 +272,93 @@ print(json.dumps(res))`);
         for (const axe of [0, 2]) for (const k of [0, 1]) assert.ok(Math.abs(a[axe][k] - b[axe][k]) < 2.5, `${id}, axe ${axe} : ${a[axe][k]} puis ${b[axe][k]}`);
         assert.ok(a[1][1] - b[1][1] < 3, `${id} : ${a[1][1]} puis ${b[1][1]}`);
     }
+});
+
+test('rive droite et Hôtel-Dieu (#754) : hauteurs publiées, matières connues, version allégée de même étendue, pieds de mur dans les obstacles', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, math, villes
+villes.choisir('paris')
+import terrain
+d, _ = terrain.charger()
+emprises = [b['emprise'] for b in d['batiments'] if b.get('monument')]
+proche = lambda x, z: any(terrain.dans(x + i, z + j, e) for e in emprises for i in (-.9, 0, .9) for j in (-.9, 0, .9))
+res = {}
+for ident in ('hotel-de-ville', 'tour-saint-jacques', 'place-du-chatelet', 'hotel-dieu'):
+    m = next(m for m in d['monuments'] if m['id'] == ident)
+    script = importlib.import_module(m['script'])
+    for detail in (True, False):
+        a = type('Atelier', (), {})()
+        a.monument, a.detail, a.pts, a.matieres, a.triangles, a.fautes = m, detail, [], set(), 0, 0
+        a.rgb = lambda h, f=1: tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+        a.sol = lambda x, z: max(terrain.altitude(d['relief'], x, z), 1.2)
+        def ajouter(matiere, couleur, sommets, faces, uvs=None):
+            a.matieres.add(matiere)
+            a.pts += sommets
+            for k, face in enumerate(faces):
+                a.triangles += len(face) - 2
+                a.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+                a.fautes += isinstance(couleur, list) and (len(couleur) != len(sommets) or any(not 0 <= v <= 1 for c in couleur for v in c))
+                a.fautes += matiere != 'couleurs' and detail and (not uvs or len(uvs[k]) != len(face))
+        a.ajouter = ajouter
+        script.construire(a)
+        # Le sable et l'herbe du square (au plus 10 cm au-dessus du sol) se marchent
+        res[ident + (' pres' if detail else ' loin')] = dict(triangles=a.triangles, fautes=a.fautes, inconnues=sorted(a.matieres - set(script.TEXTURES) - {'couleurs'}),
+            haut=max(p[1] for p in a.pts) - a.sol(*m['repere']['centre']), boite=[[min(p[i] for p in a.pts), max(p[i] for p in a.pts)] for i in range(3)],
+            hors=[p for p in a.pts if a.sol(p[0], p[2]) + .12 < p[1] < a.sol(p[0], p[2]) + 1.6 and not proche(p[0], p[2])][:3])
+print(json.dumps(res))`);
+    // Chantier : la charpente dépasse les pavillons (26,80 m) ; tour : balustrade à 54 m, puis la tourelle et saint Jacques (3,80 m)
+    for (const [id, bas, haut, pres, loin] of [['hotel-de-ville', 38, 46, 13000, 4500], ['tour-saint-jacques', 62, 67, 7500, 700], ['place-du-chatelet', 30, 36, 13000, 3200], ['hotel-dieu', 23, 26, 16000, 4000]]) {
+        for (const [suite, plafond] of [['pres', pres], ['loin', loin]]) {
+            const m = r[`${id} ${suite}`];
+            assert.equal(m.fautes, 0, `${id} ${suite}`);
+            assert.deepEqual(m.inconnues, [], `${id} ${suite}`);
+            assert.deepEqual(m.hors, [], `${id} ${suite} : pied de mur hors des obstacles`);
+            assert.ok(m.triangles < plafond, `${id} ${suite} : ${m.triangles} triangles`);
+            assert.ok(m.haut > bas && m.haut < haut, `${id} ${suite} : ${m.haut} m`);
+        }
+        const [a, b] = [r[`${id} pres`].boite, r[`${id} loin`].boite];
+        for (const axe of [0, 1, 2]) for (const k of [0, 1]) assert.ok(Math.abs(a[axe][k] - b[axe][k]) < 3, `${id}, axe ${axe} : ${a[axe][k]} puis ${b[axe][k]}`);
+    }
+});
+
+test('chantier de l\'Hôtel de Ville (#754) : on circule entre les blocs sans rester coincé, jamais sous les échafaudages', { skip: absent }, () => {
+    const vus = promenade(ile);
+    const blocs = lire('../outils/ign/paris/marche.json').filter((o) => /^blocs-/.test(o.nom));
+    assert.ok(blocs.length >= 60, `${blocs.length} tas de blocs`);
+    const { centre: [cx, cz], axe: [ax, az] } = retouches.monuments.find((m) => m.id === 'hotel-de-ville').repere;
+    const lg = Math.hypot(ax, az);
+    const [ux, uz] = [ax / lg, az / lg];
+    const point = (u, v) => [cx + ux * u - uz * v, cz + uz * u + ux * v];
+    // Toute la place : chaque endroit libre se rejoint à pied, aucune poche
+    for (let u = -2; u <= 145; u += 1) for (let v = -40; v <= -7; v += 1) {
+        const [x, z] = point(u, v).map(Math.round);
+        if (libre(x, z, RAYON, terrain.obstacles)) assert.ok(vus.has(`${x},${z}`), `coincé en ${x}, ${z}`);
+    }
+    for (let u = 1; u < 142; u += 2) {
+        const [x, z] = point(u, u > 40 && u < 103 ? -4.5 : -1.5);
+        assert.ok(!pres(vus, x, z, 0.5), `sous l'échafaudage en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    // Assez large pour laisser passer la foule à venir : 1,40 m, 70 cm de chaque côté
+    const coins = blocs.map((b) => b.polygone);
+    const ecart = (p, q) => Math.min(...[[p, q], [q, p]].flatMap(([s, t]) => s.flatMap(([x, z]) => t.map((a, k) => {
+        const b = t[(k + 1) % t.length];
+        const f = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)));
+        return Math.hypot(x - a[0] - f * (b[0] - a[0]), z - a[1] - f * (b[1] - a[1]));
+    }))));
+    coins.forEach((p, i) => coins.slice(i + 1).forEach((q) => assert.ok(ecart(p, q) >= 1.4, `passage de ${ecart(p, q).toFixed(2)} m entre deux tas en ${p[0]}`)));
+});
+
+test('rive droite (#754) : le square s\'ouvre, la tour, la fontaine et l\'Hôtel-Dieu non ; les emplacements ont de la place', { skip: absent }, () => {
+    const vus = promenade(ile);
+    for (const [x, z] of [[-4, -497], [30, -520]]) assert.ok(pres(vus, x, z, 2), `square fermé en ${x}, ${z}`);
+    for (const [x, z] of [[9.8, -511.8], [-112, -457], [-200, -490], [-55, -430], [-15, -140], [262, -340]]) assert.ok(!pres(vus, x, z, 1.5), `on marche dans un monument en ${x}, ${z}`);
+    for (const id of ['hotel-de-ville', 'tour-saint-jacques', 'place-du-chatelet', 'place-du-chatelet-fontaine', 'quai-de-gesvres', 'hotel-dieu']) {
+        const e = plan.emplacements.find((p) => p.id === id);
+        assert.ok(pres(vus, e.x, e.z), id);
+        assert.ok(libre(e.x, e.z, RAYON + 0.7, terrain.obstacles), `${id} : à l'étroit`);
+    }
+    // Monuments d'après 1880 absents : Nerval (1955) dans le square
+    assert.ok(!ville.batiments.some((b) => !b.monument && dansPolygone(37, -487.6, b.emprise)));
 });
 
 test('Pont Neuf (#753) : une demi-lune sur chaque pile, on y entre ; statue contournée ; la cour du Mai s\'ouvre, les cours du palais non', { skip: absent }, () => {

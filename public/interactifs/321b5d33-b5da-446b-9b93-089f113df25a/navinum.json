@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.148.0",
+  "version": "0.149.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -567,6 +567,11 @@
           "taille": 291528,
           "sha256": "72b5ba889a119c29442dcacc8857316fa99ef32f21a0d8fee46fac09159a92fb"
         },
+        "images/paris-carte.webp": {
+          "fichier": "paris-carte-9caa4caf.webp",
+          "taille": 141018,
+          "sha256": "9caa4cafcc3c48d70461e4400e066d2b14dbcffc4588e02ffe89e1371344e981"
+        },
         "modeles/ancien.glb": {
           "fichier": "ancien-5f2a7cc3.glb",
           "taille": 889920,
@@ -768,49 +773,49 @@
           "sha256": "a6eaec2da17f9da4284fef61afe43289617c775afcdd138bfbf926e90f168022"
         },
         "modeles/paris-lointain.glb": {
-          "fichier": "paris-lointain-8f01b3af.glb",
-          "taille": 89436,
-          "sha256": "8f01b3afb8180c90693388839c2fb4c03468b5882481a14b0b4e6ce41632ccdb"
+          "fichier": "paris-lointain-21f5098d.glb",
+          "taille": 113588,
+          "sha256": "21f5098dbc558a0a0259601112109e66783b17a505ff20b63b79a93f2644ed5e"
         },
         "modeles/paris-q1-allege.glb": {
-          "fichier": "paris-q1-allege-12a6b8ba.glb",
-          "taille": 2379384,
-          "sha256": "12a6b8ba0a2cf79ae8cd87f425d963fcb568534031abb781bbc41b7e1175f20c"
+          "fichier": "paris-q1-allege-bc0724d3.glb",
+          "taille": 2518672,
+          "sha256": "bc0724d3ef9c8390092c4887ce0b40229d61cc6327f34fbfe2a196860f949c3f"
         },
         "modeles/paris-q1.glb": {
-          "fichier": "paris-q1-95e9058f.glb",
-          "taille": 7112488,
-          "sha256": "95e9058f2778624ed03a5790b0ed7a3e74d42dd83c632f2c52131deef5a204d2"
+          "fichier": "paris-q1-cac1ca4a.glb",
+          "taille": 7588348,
+          "sha256": "cac1ca4a8445fd4f8d2f41d780ad635ecc8bb3571188d9abd791172258734f8d"
         },
         "modeles/paris-q2-allege.glb": {
-          "fichier": "paris-q2-allege-6b45291f.glb",
-          "taille": 1100072,
-          "sha256": "6b45291f2cb0058cc26bd097bfef73fcd738799908321d78406ccb7d6305ba1a"
+          "fichier": "paris-q2-allege-1265144a.glb",
+          "taille": 1341072,
+          "sha256": "1265144a43eee83307b55d2b80b41fb1adc4856da3fc913721f2a6da44a86b13"
         },
         "modeles/paris-q2.glb": {
-          "fichier": "paris-q2-f67c25cf.glb",
-          "taille": 2392524,
-          "sha256": "f67c25cfd7786ab547c2fb82d3818cc0ece62862e8ce17b92be24728b6e512cb"
+          "fichier": "paris-q2-db2662ed.glb",
+          "taille": 3957492,
+          "sha256": "db2662ed2a208ef55865e4cc8f33aebb7a4e84b72539f4abc240cc9b9bce685e"
         },
         "modeles/paris-q3-allege.glb": {
-          "fichier": "paris-q3-allege-181b4178.glb",
-          "taille": 1592952,
-          "sha256": "181b41787eabce47501305039cd9957843429a9a471336caa1b638c35575fe79"
+          "fichier": "paris-q3-allege-4423dbb9.glb",
+          "taille": 1606004,
+          "sha256": "4423dbb9df08377dd90316a6025536e590ccd06533fa56b933190353e8a8de9a"
         },
         "modeles/paris-q3.glb": {
-          "fichier": "paris-q3-031b3946.glb",
-          "taille": 2992320,
-          "sha256": "031b3946343d2d5d04e6d071e24415ef722cc50724877c9aba7816a9821b3bcd"
+          "fichier": "paris-q3-de43b5f5.glb",
+          "taille": 3031644,
+          "sha256": "de43b5f58039a884de247a8fe1d535ec5b8b44ce5606685a37ec149d71f28c5a"
         },
         "modeles/paris-q4-allege.glb": {
-          "fichier": "paris-q4-allege-0da80d35.glb",
-          "taille": 1762688,
-          "sha256": "0da80d35b7d52be52ede462985b72c41320f95ee317084efdb1c420a326b500a"
+          "fichier": "paris-q4-allege-cf0ffa8e.glb",
+          "taille": 1768720,
+          "sha256": "cf0ffa8ea0d77bb061794518312b1279becb7edd681335af40116609a6464183"
         },
         "modeles/paris-q4.glb": {
-          "fichier": "paris-q4-f7cad0d7.glb",
-          "taille": 2965136,
-          "sha256": "f7cad0d78b29d5065383dd60e2d636bd8a0663afe010d54d0126b39c4ceba949"
+          "fichier": "paris-q4-37d09898.glb",
+          "taille": 2978212,
+          "sha256": "37d09898466d5dd19cad686269d25cd7b087d885ec4984bcdc5cf836e0620838"
         },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",
@@ -893,14 +898,14 @@
           "sha256": "20602916d23b149450e9e84fe90c8a3fef7a470bcaa07c59a082b2f9446f2c59"
         },
         "terrains/paris-q1.bin": {
-          "fichier": "paris-q1-000044f7.bin",
-          "taille": 41608,
-          "sha256": "000044f7769566f859084c6d89a952a56bade32d8c51b10612fa4dd31f725bb4"
+          "fichier": "paris-q1-defefe85.bin",
+          "taille": 41470,
+          "sha256": "defefe85deeb07476d4dc84e822a4cb2c7ed0890e7ef62c84f7665dabec4d426"
         },
         "terrains/paris-q2.bin": {
-          "fichier": "paris-q2-48d90042.bin",
-          "taille": 60169,
-          "sha256": "48d90042629a920d1b3d35df64aa12a6f2b1acb993654e7cdee5407b71df1bd9"
+          "fichier": "paris-q2-4e732912.bin",
+          "taille": 64003,
+          "sha256": "4e7329120c21113e9b44b87b09f775e96e041c23eedf7a3d2cbac6ad3ed85f5f"
         },
         "terrains/paris-q3.bin": {
           "fichier": "paris-q3-42592f20.bin",

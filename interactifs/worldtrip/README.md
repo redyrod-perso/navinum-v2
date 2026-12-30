@@ -4521,6 +4521,32 @@ Sainte-Chapelle se voit par-dessus l'aile basse de la cour du Mai, comme sur les
 **Pire vue** en « basse », 12 directions par lieu, neuf lieux de l'île : **120 appels et 228 k triangles** en 812 × 375 (parvis), 97 et 211 k en 375 × 812,
 27 à 30 images par seconde (plafond de 30). Il reste peu de marge sous 250 k pour l'Hôtel-Dieu, l'Hôtel de Ville et la foule (#754, #757). `q1` : 7,1 Mo détaillé, 2,4 Mo allégé. Manifeste **0.148.0**.
 
+### L'Hôtel de Ville en chantier, la tour Saint-Jacques, le Châtelet et l'Hôtel-Dieu (#754)
+
+- **Hôtel de Ville** (`chantier_hotel_de_ville.py`) : rebâti de 1874 à 1882, il est dessiné comme sur le tableau de Victor Dargaud daté de 1880 (P1238) : murs montés,
+  échafaudages de bois sur toute la façade de la place, planchers, croix, fermes de fer rouge, maison de bois de l'horloge et tours de charpente plus hautes que les
+  toits. **Le tableau montre quatre tours** (deux par pavillon), pas deux. On ne passe pas sous l'échafaudage.
+- **Blocs de pierre** (`paris.py`, `BLOCS`) : des tas posés sur une grille, devant la façade. L'écart entre deux tas est d'au moins 1,40 m et deux allées restent vides : on
+  circule partout, et le vrai chemin comme Lou les contournent. Tout est tiré à graine fixe.
+- **Tour Saint-Jacques** (`tour_saint_jacques.py`) : 54 m, tourelle, statue du saint, animaux aux angles, Pascal sous la voûte ; seule dans son square, dont la grille est
+  ouverte. Silhouette au loin.
+- **Place du Châtelet** (`place_du_chatelet.py`) : deux théâtres face à face, fontaine du Palmier au milieu. L'emplacement `place-du-chatelet` est passé de (-108, -462)
+  à **(-99, -470)** : l'ancien tombait dans le bassin. `place-du-chatelet-fontaine` n'a pas bougé.
+- **Hôtel-Dieu** (`hotel_dieu.py`) : tout neuf, au nord du parvis, aile par aile, cours et galeries comprises. L'ancien, au sud, a disparu : la promenade de #752 est à sa place.
+- **Dessin plausible, sans source précise** : hauteur des tours de charpente, faces cachées de l'Hôtel de Ville, combles des théâtres, hauteur et place de la fontaine à
+  quelques mètres près, tracé du square, angle de la tourelle, niches.
+
+| | Hôtel de Ville | Tour Saint-Jacques | Châtelet | Hôtel-Dieu |
+|---|---|---|---|---|
+| Triangles, détaillé | 10 100 | 6 800 | 10 200 | 9 000 |
+| Triangles, allégé | 2 900 | 550 | 1 850 | 3 600 |
+
+**L'horizon est coupé en secteurs** (`SECTEURS` de `ville.py`) : d'un seul tenant, ses 50 000 triangles étaient dessinés dans toutes les vues, même dans le dos du joueur.
+**Pire vue** en « basse », 12 directions par lieu, onze lieux : **155 appels et 251 k triangles** en 812 × 375 (au milieu des blocs ; 268 k avant les secteurs), 101 et 195 k en
+375 × 812, 29 à 30 images par seconde (plafond de 30). Le jeu remplit de lui-même l'enveloppe de la ville (190 k, `qualite.js`) avec des cases détaillées : alléger un
+monument donne plus de détail autour, pas un total plus bas. La foule (#757) s'ajoutera à ce total. `q1` : 7,59 Mo détaillé, 2,52 Mo allégé ; `q2` : 3,96 et
+1,34 Mo. Manifeste **0.149.0**.
+
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 
 Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version (0.145.0 comprise). Manifeste **0.146.0**.

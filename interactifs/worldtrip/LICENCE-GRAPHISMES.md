@@ -69,6 +69,11 @@ Cité », « Tour de l'Horloge du palais de la Cité », « Pont Neuf » et « S
 copiée : Édouard Baldus et frères Bisson (Sainte-Chapelle, années 1850 et 1860), Charles Meryon (*La Tour de l'Horloge*, 1852), un dessin de 1867 (D.1925), la
 façade est du palais (Préfecture de police, service photographique), le Pont-Neuf vers 1860-1870 (Library of Congress), la statue de profil (Gallica, btv1b10665615t), et des
 photographies récentes de l'horloge et de la statue pour leurs couleurs.
+Hôtel de Ville en chantier, blocs de pierre, tour Saint-Jacques, place du Châtelet et Hôtel-Dieu (#754, `monuments/chantier_hotel_de_ville.py`, `tour_saint_jacques.py`,
+`place_du_chatelet.py`, `hotel_dieu.py`, `repere.py`, `paris.py`) : dessin du projet. Dimensions et dates : articles « Hôtel de ville de Paris », « Tour Saint-Jacques », « Square de
+la Tour-Saint-Jacques », « Place du Châtelet », « Fontaine du Palmier » et « Hôtel-Dieu de Paris » de Wikipédia. Images regardées, aucune copiée : Victor Dargaud, *L'Hôtel de
+Ville en reconstruction* (1880, musée Carnavalet, P1238, CC0) ; *Place du Châtelet et Pont au Change* (lithographie, 1876) et deux vues de la place par Charles Marville
+(domaine public, Wikimedia Commons) ; photographies d'aujourd'hui de la tour et de l'Hôtel-Dieu sur Wikimedia Commons, pour leurs étages et leurs couleurs.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

@@ -370,6 +370,14 @@ Avec le palais de Justice et le Pont Neuf (#753) :
 - **La matière `taille` des colonnes** (`ordonnance.py`) doit être dans `TEXTURES`, ou ramenée à celle du monument (classe `Patine`) : sinon Blender s'arrête à la fin.
 - **Mobilier répété** : un pot de fleurs sans dessous ni couvercle caché coûte moitié moins, et il y en a des centaines.
 
+Avec la rive droite (#754) :
+
+- **`monuments/repere.py`** : base des monuments posés dans leur propre repère (`repere` de `1880.json` : `centre` et `axe`), avec la pierre claire (`Pierre`), les baies
+  plates des faces qu'on ne voit pas de près (`vitre`, deux triangles) et les perches (`perche`, six triangles). À reprendre pour un nouveau monument.
+- **Une façade trop sombre** : l'ombre est cuite aux sommets ; sur un grand mur d'un seul tenant, l'ombre des angles s'étale partout. Coupez le mur en trois bandes.
+- **Tas répétés** : la boîte de `Pieces` a deux côtés par face et un dessous (24 triangles) ; pour un bloc plein posé au sol, dix suffisent (`tas_de_blocs`).
+- **Horizon** : rangé en `SECTEURS`, pour que la caméra écarte ce qu'elle ne voit pas. Tout ce qui entoure la ville se coupe ainsi, jamais en un seul objet.
+
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
 partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.
