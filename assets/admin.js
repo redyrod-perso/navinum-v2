@@ -22,6 +22,14 @@ const musee = document.querySelector('[data-musee]');
 // Glisser-déposer (#777) : sans lui, les boutons et les listes du panneau suffisent
 if (musee) import('sortablejs').then((m) => m.default, () => null).then((Sortable) => monterMusee(musee, { Sortable }));
 
+const parcours = document.querySelector('[data-parcours]');
+// Page d'un parcours (#819) : sans SortableJS, les flèches et « Avancer » / « Reculer » suffisent
+if (parcours) {
+    Promise.all([import('./admin/parcours.js'), import('sortablejs').then((m) => m.default, () => null)])
+        .then(([{ monterParcours }, Sortable]) => monterParcours(parcours, { Sortable }))
+        .catch(() => document.documentElement.classList.remove('js')); // module perdu : la liste et ses formulaires reviennent
+}
+
 const theme = document.querySelector('[data-theme]');
 if (theme) {
     const racine = document.documentElement;

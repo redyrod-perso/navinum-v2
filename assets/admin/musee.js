@@ -32,7 +32,7 @@ export function h(balise, attributs = {}, ...enfants) {
 }
 
 /** Les guillemets ne restent pas seuls en bout de ligne. */
-const insecable = (texte) => texte.replaceAll('« ', '«\u00a0').replaceAll(' »', '\u00a0»');
+export const insecable = (texte) => texte.replaceAll('« ', '«\u00a0').replaceAll(' »', '\u00a0»');
 
 export const compter = (n, un, des = `${un}s`) => `${n} ${n > 1 ? des : un}`;
 
@@ -64,8 +64,8 @@ function tousLesParcours(arbre) {
     return [...new Map([...arbre.expositions.flatMap((e) => e.parcours), ...arbre.sans_exposition].map((p) => [p.id, p])).values()];
 }
 
-/** Ne lève jamais d'erreur : { ok, error?, arbre?, element? }. `donnees` absent : lecture. */
-async function requete(adresse, donnees = null) {
+/** Ne lève jamais d'erreur : { ok, error?, arbre?, page?, element? }. `donnees` absent : lecture. */
+export async function requete(adresse, donnees = null) {
     try {
         const corps = donnees && new URLSearchParams(donnees);
         const reponse = await fetch(adresse, {
@@ -746,7 +746,7 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
         const liens = {
             exposition: () => [lien('Scène dans le portail', adresse('expositionScene', e.id)), portail, lien('Tous les réglages', adresse('exposition', e.id))],
             parcours: () => [qr && p.etapes.length > 0 && lien('QR codes à imprimer', adresse('planche', p.id) + qr, { dehors: true }), portail,
-                lien('Page du parcours', adresse('parcours', p.id)), lien('Tous les réglages', adresse('parcoursFiche', p.id))],
+                lien('Page du parcours', adresse('parcours', p.id), { fort: true }), lien('Tous les réglages', adresse('parcoursFiche', p.id))],
             etape: () => [lien('Régler le jeu', adresse('reglages', p.id, objet.id), { fort: true }), lien('Scène dans le portail', adresse('scene', p.id, objet.id)),
                 qr && lien('QR code', adresse('qr', p.id, objet.id) + qr, { dehors: true }), portail],
         };

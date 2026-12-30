@@ -86,6 +86,7 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_pages_legales_index' => 'admin',
         'admin_pages_legales_modifier' => 'admin',
         'admin_parcours_show' => 'ressource',
+        'admin_parcours_apercu' => 'ressource',
         'admin_parcours_add_interactif' => 'ressource',
         'admin_parcours_config' => 'ressource',
         'admin_parcours_config_export' => 'ressource',
@@ -653,6 +654,7 @@ final class AdminCloisonnementTest extends WebTestCase
                     default => $parcours,
                 })->getId()->toRfc4122(),
                 'placement' => $placement->getId()->toRfc4122(),
+                'exposition' => $expo->getId()->toRfc4122(),
                 'direction' => 'down',
             };
         }

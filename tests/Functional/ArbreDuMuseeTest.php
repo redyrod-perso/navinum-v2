@@ -494,6 +494,8 @@ final class ArbreDuMuseeTest extends WebTestCase
             yield "bilan $type" => ['admin_arbre_bilan', "/$type/{{$nom}}/bilan", []];
         }
         yield 'modifier son exposition' => ['admin_arbre_modifier', '/exposition/{C}/modifier', ['champ' => 'synopsis', 'valeur' => 'x']];
+        yield 'modifier son parcours' => ['admin_arbre_modifier', '/parcours/{P4}/modifier', ['champ' => 'successif', 'valeur' => '1']];
+        yield 'modifier son étape' => ['admin_arbre_modifier', '/etape/{J4}/modifier', ['champ' => 'minutes', 'valeur' => '5']];
         yield 'déplacer son exposition' => ['admin_arbre_deplacer', '/exposition/{C}/deplacer', ['position' => '0']];
         yield 'prendre un parcours' => ['admin_arbre_deplacer', '/parcours/{P4}/deplacer', ['position' => '0', 'depuis' => '{C}', 'vers' => '{A}']];
         yield 'donner un parcours' => ['admin_arbre_deplacer', '/parcours/{P1}/deplacer', ['position' => '0', 'depuis' => '{A}', 'vers' => '{C}']];

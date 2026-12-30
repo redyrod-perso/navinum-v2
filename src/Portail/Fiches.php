@@ -32,7 +32,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * { "sousTitre", "duree", "texte", "etapes": [{ "titre", "texte", "image": "/medias/…", "cachee": true }], "arrivee": { … }, "niveaux": { "<id>": { "texte" } } }
  * Une étape du chemin y est désignée par son rang. L'image de l'affiche est celle de l'étape (#650).
  *
- * Ordre de choix, pour chaque champ : le musée, le jeu, puis la description et l'image de l'interactif.
+ * Ordre de choix, pour chaque champ : le musée, le jeu, puis la description et l'image de l'interactif. Durée : le texte du musée,
+ * les minutes de l'étape (`ParcoursInteractif.minutes`, #819), puis le jeu.
  */
 final class Fiches
 {
@@ -93,7 +94,7 @@ final class Fiches
 
         return [
             'sousTitre' => $musee['sousTitre'] ?? $livree['sousTitre'],
-            'duree' => $musee['duree'] ?? $livree['duree'],
+            'duree' => $musee['duree'] ?? (null === $etape->getMinutes() ? $livree['duree'] : \sprintf('Environ %d min', $etape->getMinutes())),
             'texte' => $musee['texte'] ?? $livree['texte'],
             'image' => null === $etape->getImage() ? $livree['image'] : $image($etape->getImage()),
             'etapes' => array_values(array_filter($etapes)),

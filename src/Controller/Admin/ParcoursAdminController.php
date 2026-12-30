@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Arbre\PageDeParcours;
 use App\Entity\Interactif;
 use App\Entity\Exposition;
 use App\Entity\Parcours;
@@ -11,6 +12,7 @@ use App\Form\ImageMediaType;
 use App\Form\ParcoursType;
 use App\Partie\Difficultes;
 use App\Portail\Fiches;
+use App\Portail\PageExposition;
 use App\Portail\Portail;
 use App\Portail\QrCodes;
 use App\Portail\SaisieDeScene;
@@ -134,9 +136,12 @@ final class ParcoursAdminController extends AbstractCrudController
         return $this->redirectToRoute('admin_parcours_show', ['id' => $entity->getId()]);
     }
 
-    /** Page du parcours : ses interactifs, leur ordre, leur configuration, le lancement. */
+    /**
+     * Page du parcours (#819), dessinée par assets/admin/parcours.js : ses jeux, leur ordre, ce que voit le visiteur. Sans script, la
+     * liste et ses formulaires. `?exposition=` : celle que montre l'aperçu, sinon la première que gère ce compte.
+     */
     #[Route('/{id}', name: 'show', requirements: ['id' => self::ID], methods: ['GET'])]
-    public function show(string $id): Response
+    public function show(string $id, PageDeParcours $pages): Response
     {
         /** @var Parcours $parcours */
         $parcours = $this->findEntity($id);
@@ -155,12 +160,40 @@ final class ParcoursAdminController extends AbstractCrudController
 
         return $this->render('admin/parcours/show.html.twig', [
             'parcours' => $parcours,
+            'page' => $pages->decrire($this->perimetre(), $parcours),
             'catalogue' => $catalogue,
+            'titres' => array_map(Portail::titre(...), $etapes),
             'onglets' => $onglets,
             'sans_borne' => array_map(self::sansBorne(...), $etapes),
             // Fil en direct (canal privé, #95) : autorisation limitée au topic du parcours, envoyée au hub par la
             // librairie dans l'en-tête Authorization (pas de cookie : le hub peut être sur un autre domaine)
             'fil' => $this->tempsReel->abonnement([$topic = LaunchService::parcoursEventsTopic((string) $parcours->getId())]) + ['topics' => ['evenements' => $topic]],
+        ]);
+    }
+
+    /**
+     * Aperçu (#819), dans un cadre de la page du parcours : la vraie page de l'exposition, même en préparation ou terminée. Rien n'y est
+     * compté ni lancé (`apercu` du gabarit, contrôleur portail--apercu).
+     */
+    #[Route('/{id}/apercu/{exposition}', name: 'apercu', requirements: ['id' => self::ID, 'exposition' => self::ID], methods: ['GET'])]
+    public function apercu(string $id, string $exposition, Portail $portail): Response
+    {
+        /** @var Parcours $parcours */
+        $parcours = $this->findEntity($id);
+        $montree = $parcours->getExpositions()->findFirst(static fn (int $i, Exposition $e): bool => $e->getId()->toRfc4122() === $exposition)
+            ?? throw $this->createNotFoundException();
+        if (!$this->canManageExposition($montree)) {
+            throw $this->createAccessDeniedException();
+        }
+        $expo = PageExposition::completer($portail->apercu($montree));
+
+        return $this->render('portail/exposition.html.twig', [
+            'apercu' => true,
+            'expo' => $expo,
+            'retour' => null,
+            'index' => PageExposition::index([$expo]),
+            'ouverte' => null,
+            'rendezVous' => [],
         ]);
     }
 

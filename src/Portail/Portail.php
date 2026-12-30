@@ -72,7 +72,27 @@ final class Portail
         $expositions = $this->expositions();
         $textes = $this->textesDesImages($expositions);
 
-        return ['expositions' => array_map(fn (Exposition $e) => [
+        return ['expositions' => array_map(fn (Exposition $e): array => $this->exposition($e, $textes), $expositions)];
+    }
+
+    /**
+     * Une exposition, comme dans le catalogue, même si le portail ne la montre pas : aperçu de l'admin (#819).
+     *
+     * @return array<string, mixed>
+     */
+    public function apercu(Exposition $exposition): array
+    {
+        return $this->exposition($exposition, $this->textesDesImages([$exposition]));
+    }
+
+    /**
+     * @param array<string, string> $textes voir `textesDesImages()`
+     *
+     * @return array<string, mixed>
+     */
+    private function exposition(Exposition $e, array $textes): array
+    {
+        return [
             'id' => $e->getId()->toRfc4122(),
             'slug' => $e->getSlug(),
             'ordre' => $e->getOrdre(),
@@ -93,7 +113,7 @@ final class Portail
             'fin' => $e->getEndAt()?->format('Y-m-d'),
             'organisateur' => $e->getOrganisateurDiffuseur()?->getLibelle() ?? $e->getOrganisateurEditeur()?->getLibelle(),
             'parcours' => $this->parcours($e, $textes),
-        ], $expositions)];
+        ];
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Form;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\Regex;
 
@@ -18,12 +19,22 @@ final class ImageMediaType extends AbstractType
     {
         $resolver->setDefaults([
             'required' => false,
-            'constraints' => [
-                new Length(max: 255),
-                // Anciennes valeurs (V1) acceptées telles quelles ; seules les adresses exécutables sont refusées
-                new Regex(pattern: '/^\s*(javascript|vbscript|data):/i', match: false, message: 'Adresse d\'image non autorisée.'),
-            ],
+            'constraints' => self::contraintes(),
         ]);
+    }
+
+    /**
+     * Contrôles d'une adresse d'image, les mêmes hors d'un formulaire (page d'un parcours, #819).
+     *
+     * @return list<Constraint>
+     */
+    public static function contraintes(): array
+    {
+        return [
+            new Length(max: 255),
+            // Anciennes valeurs (V1) acceptées telles quelles ; seules les adresses exécutables sont refusées
+            new Regex(pattern: '/^\s*(javascript|vbscript|data):/i', match: false, message: 'Adresse d\'image non autorisée.'),
+        ];
     }
 
     public function getParent(): string

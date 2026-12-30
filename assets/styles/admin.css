@@ -340,6 +340,96 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
     .adm-rangee { grid-template-columns: 15.5rem minmax(0, 1fr) auto; }
 }
 
+/* ---------------------------------------------------------------- Page d'un parcours (#819, assets/admin/parcours.js) */
+.js .adm-parcours [data-secours], .adm-parcours [hidden] { display: none !important; }
+.adm-contenu:has(> .adm-parcours-pret) { max-width: none; padding-inline-end: 0; padding-bottom: 0; }
+.adm-contenu:has(> .adm-parcours-pret) > .alert { margin-inline-end: clamp(1rem, 2.2vw, 2.25rem); }
+.adm-haut:has(~ .adm-contenu > .adm-parcours) { position: sticky; top: 0; z-index: 7; background: var(--adm-fond); }
+.adm-parcours-pret { display: grid; grid-template-columns: minmax(24rem, 34rem) minmax(0, 1fr); gap: 0 clamp(1rem, 1.8vw, 1.75rem); }
+.adm-parcours-regler { min-width: 0; padding-bottom: 4rem; }
+.adm-parcours section { margin-bottom: 1.9rem; }
+.adm-parcours h2 { margin-bottom: .5rem; }
+.adm-parcours :is(ol, ul):not(.breadcrumb) { list-style: none; margin: 0; padding: 0; }
+.adm-parcours-tete { margin-bottom: 1.4rem; }
+.adm-parcours-tete .breadcrumb { margin-bottom: .4rem; }
+.adm-parcours-tete .adm-titre { align-items: center; margin-bottom: .5rem; }
+.adm-parcours-tete :is(h1, .form-control) { flex: 1 1 16rem; margin: 0; overflow-wrap: anywhere; }
+.adm-parcours .btn-link { padding: .2rem .3rem; min-height: 0; text-decoration: underline; }
+.adm-etats { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; }
+.adm-etats span { padding: .05rem .6rem; border: 1px solid var(--adm-trait); border-radius: 3px; background: var(--adm-creux); font-size: .9rem; }
+.adm-etats .adm-bon { border-color: var(--adm-action); background: var(--adm-action-pale); }
+.adm-etats .adm-attente { border-color: var(--adm-attente); background: var(--adm-attente-pale); color: var(--adm-attente-texte); }
+.adm-etapes { border-top: 2px solid var(--adm-encre); margin-bottom: .75rem !important; }
+.adm-etape { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .4rem; padding: .3rem 0; border-bottom: 1px solid var(--adm-trait); scroll-margin-top: 4.5rem; }
+.adm-etape.adm-choisi { background: var(--adm-action-pale); box-shadow: inset 4px 0 0 var(--adm-ici); }
+.adm-etape-image { width: 3.5rem; height: 2.75rem; flex: none; border-radius: 3px; background: var(--adm-colonne); object-fit: cover; }
+.adm-ouvre { flex: 1; min-width: 0; min-height: 3.25rem; padding: .3rem .5rem; border: 0; border-radius: 3px; background: none; color: inherit; text-align: start; overflow-wrap: anywhere; }
+.adm-ouvre:hover { background: var(--adm-action-pale); }
+.adm-ouvre strong, .adm-ouvre small, .adm-regle strong, .adm-regle small, .adm-total small, .adm-choix-jeu strong, .adm-choix-jeu small { display: block; }
+.adm-ouvre small, .adm-regle small, .adm-total small, .adm-choix-jeu small, .adm-attend { color: var(--adm-doux); font-size: .9rem; }
+.adm-attend { padding: .2rem 0 .2rem 3rem; border-bottom: 1px solid var(--adm-trait); }
+.adm-reglages { flex: 1 1 100%; min-width: 0; padding: .9rem 1rem 1.1rem 1.25rem; margin-inline-start: 4px; border-top: 1px solid var(--adm-trait); background: var(--adm-surface); }
+.adm-minutes { display: flex; align-items: center; gap: .6rem; }
+.adm-minutes .form-control { width: 6rem; }
+.adm-image { display: flex; align-items: center; gap: .9rem; }
+.adm-image p { margin: 0 0 .35rem; }
+.adm-image-montree { width: 7rem; height: 5rem; flex: none; border-radius: 3px; background: var(--adm-creux); object-fit: cover; }
+.adm-liens { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.adm-total { margin: .75rem 0 0; font-weight: 640; }
+.adm-total small { font-weight: 400; }
+.adm-parcours-vide { padding: 1.75rem 1rem; border: 1px dashed var(--adm-bord); border-radius: 3px; text-align: center; }
+.adm-regle { display: flex; gap: .7rem; margin-top: .5rem; padding: .65rem .75rem; border: 1px solid var(--adm-bord); border-radius: 3px; background: var(--adm-surface); cursor: pointer; }
+.adm-regle:has(:checked) { border-color: var(--adm-action); background: var(--adm-action-pale); }
+.adm-regle input { flex: none; margin-top: .2rem; }
+.adm-paires { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3rem 1rem; }
+.adm-paires dt { font-weight: 400; color: var(--adm-doux); }
+.adm-paires dd { margin: 0; overflow-wrap: anywhere; }
+.adm-direct > summary { padding: .5rem 0; border-top: 1px solid var(--adm-trait); cursor: pointer; }
+/* Ce que voit le visiteur : le portail, réduit à la place disponible */
+.adm-voir { position: sticky; top: 3.6rem; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 3.6rem); margin: -1.5rem 0 0 !important; border-inline-start: 1px solid var(--adm-trait); background: var(--adm-colonne); }
+.adm-voir-barre { display: flex; flex-wrap: wrap; gap: .4rem .9rem; padding: .5rem .85rem; border-bottom: 1px solid var(--adm-trait); background: var(--adm-fond); }
+.adm-voir-barre .btn { padding-inline: .7rem; white-space: nowrap; }
+.adm-voir-barre .btn.active { --bs-btn-active-bg: var(--adm-action-pale); --bs-btn-active-color: var(--adm-encre); box-shadow: inset 0 -3px 0 var(--adm-action); }
+.adm-voir-scene { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.adm-appareil { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; border-radius: 12px; background: var(--adm-barre); box-shadow: 0 .5rem 1.9rem var(--adm-ombre); }
+.adm-appareil iframe { display: block; border: 0; transform-origin: 0 0; }
+.adm-voir-absent { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1rem; text-align: center; color: var(--adm-doux); }
+.adm-bascule { display: none; }
+.adm-fenetre { width: min(40rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; border: 1px solid var(--adm-bord); border-radius: 4px; background: var(--adm-surface); color: var(--adm-encre); box-shadow: 0 1.2rem 3rem var(--adm-ombre); }
+.adm-fenetre[open] { display: flex; flex-direction: column; }
+.adm-fenetre::backdrop { background: var(--adm-voile); }
+.adm-fenetre-tete { display: flex; align-items: center; gap: .75rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--adm-trait); }
+.adm-fenetre-tete h2 { flex: 1; margin: 0; overflow-wrap: anywhere; }
+.adm-fenetre-corps { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.1rem; }
+.adm-fenetre-pied { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; padding: .75rem 1.1rem; border-top: 1px solid var(--adm-trait); }
+.adm-choix-jeu { display: grid; gap: .45rem; }
+.adm-choix-jeu button { display: flex; align-items: center; gap: .75rem; padding: .5rem; border: 1px solid var(--adm-trait); border-radius: 3px; background: var(--adm-surface); color: var(--adm-encre); text-align: start; }
+.adm-choix-jeu button:hover { border-color: var(--adm-action); background: var(--adm-action-pale); }
+.adm-choix-image { width: 5.25rem; height: 3.75rem; flex: none; border-radius: 3px; background: var(--adm-creux); object-fit: cover; }
+.adm-qr { width: 14rem; margin: 0 auto .75rem; text-align: center; overflow-wrap: anywhere; }
+.adm-qr img { width: 100%; margin-bottom: .4rem; }
+.adm-qr strong { display: block; }
+/* Pas la place des deux : l'un ou l'autre, choisi en bas de l'écran */
+@media (max-width: 1099.98px), (max-height: 480px) {
+    .adm-contenu:has(> .adm-parcours-pret) { padding-inline-end: clamp(1rem, 2.2vw, 2.25rem); }
+    .adm-parcours-pret { grid-template-columns: minmax(0, 1fr); }
+    .adm-parcours:not(.adm-sur-apercu) > .adm-voir, .adm-sur-apercu > .adm-parcours-regler { display: none; }
+    .adm-voir { position: static; height: calc(100dvh - 7.3rem); margin-inline: calc(-1 * clamp(1rem, 2.2vw, 2.25rem)) !important; border: 0; }
+    .adm-voir-barre { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+    .adm-voir-barre > * { flex: none; }
+    .adm-bascule { position: sticky; bottom: 0; z-index: 6; display: flex; margin-inline: calc(-1 * clamp(1rem, 2.2vw, 2.25rem)); border-top: 1px solid var(--adm-trait); background: var(--adm-surface); }
+    .adm-bascule button { flex: 1; min-height: 3.25rem; border: 0; border-top: 4px solid transparent; background: none; color: inherit; font-weight: 640; }
+    .adm-bascule button[aria-pressed="true"] { border-color: var(--adm-ici); background: var(--adm-fond); }
+    .adm-bascule button:focus-visible { outline-offset: -4px; }
+}
+@media (max-height: 480px) {
+    .adm-haut:has(~ .adm-contenu > .adm-sur-apercu) { display: none; }
+    .adm-voir { height: calc(100dvh - 2.8rem); }
+    .adm-voir-barre { padding-block: .25rem; }
+    .adm-bascule button { min-height: 2.75rem; }
+}
+@media (max-width: 575.98px) { .adm-parcours > .adm-message { top: 3.9rem; left: .75rem; right: .75rem; max-width: none; justify-content: space-between; } }
+
 /* ---------------------------------------------------------------- Écran étroit, doigt */
 @media (max-width: 991.98px) {
     .adm-haut { position: sticky; top: 0; z-index: 7; background: var(--adm-fond); }

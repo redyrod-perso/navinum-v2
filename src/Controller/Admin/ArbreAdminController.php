@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Arbre\ActionRefusee;
 use App\Arbre\ArbreDuMusee;
+use App\Arbre\PageDeParcours;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,7 +14,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * Actions de l'arbre du musée (#774), en JSON (docs/projet/admin.md, « Arbre du musée »). Chaque action porte le jeton CSRF
  * `arbre` (`_token`) et l'état connu ; elle répond avec l'arbre à jour. Refus : `{ error, code }`, et l'arbre à jour en plus
- * pour un conflit (409).
+ * pour un conflit (409). La page d'un parcours (#819) ajoute `page` et reçoit ce parcours au lieu de l'arbre.
  */
 #[Route('/admin/arbre', name: 'admin_arbre_')]
 #[IsGranted('ROLE_ORGANISATEUR')]
@@ -24,7 +25,7 @@ final class ArbreAdminController extends AbstractController
     private const ID = '[0-9a-f-]{36}';
     private const TYPE = ArbreDuMusee::EXPOSITION.'|'.ArbreDuMusee::PARCOURS.'|'.ArbreDuMusee::ETAPE;
 
-    public function __construct(private readonly ArbreDuMusee $arbre)
+    public function __construct(private readonly ArbreDuMusee $arbre, private readonly PageDeParcours $pages)
     {
     }
 
@@ -62,11 +63,20 @@ final class ArbreAdminController extends AbstractController
             $this->perimetre(), $type, $id, self::champ($request, 'nom'), self::champ($request, 'etat')));
     }
 
-    /** `champ` : `synopsis`, `mode`, `en_preparation`, `debut` ou `fin` ; `valeur` ; `etat`. */
-    #[Route('/exposition/{id}/modifier', name: 'modifier', requirements: ['id' => self::ID], methods: ['POST'])]
-    public function modifier(Request $request, string $id): JsonResponse
+    /**
+     * `champ`, `valeur`, `etat`. Exposition : `synopsis`, `mode`, `en_preparation`, `debut` ou `fin` ; parcours : `successif` ou `slug` ;
+     * étape : `minutes` ou `image` (#819).
+     */
+    #[Route('/{type}/{id}/modifier', name: 'modifier', requirements: ['type' => self::TYPE, 'id' => self::ID], methods: ['POST'])]
+    public function modifier(Request $request, string $type, string $id): JsonResponse
     {
-        return $this->agir($request, ArbreDuMusee::EXPOSITION, fn (): string => $this->arbre->modifierExposition(
+        $modifier = match ($type) {
+            ArbreDuMusee::EXPOSITION => $this->arbre->modifierExposition(...),
+            ArbreDuMusee::PARCOURS => $this->arbre->modifierParcours(...),
+            default => $this->arbre->modifierEtape(...),
+        };
+
+        return $this->agir($request, $type, fn (): string => $modifier(
             $this->perimetre(), $id, self::champ($request, 'champ'), self::champ($request, 'valeur'), self::champ($request, 'etat')));
     }
 
@@ -128,16 +138,27 @@ final class ArbreAdminController extends AbstractController
             }
             $id = $action();
         } catch (ActionRefusee $e) {
-            return $this->refus($e);
+            return $this->refus($e, self::champ($request, 'page'));
         }
 
-        return $this->json(['element' => ['type' => $type, 'id' => $id], 'arbre' => $this->arbre->lire($this->perimetre())], $statut);
+        return $this->json(['element' => ['type' => $type, 'id' => $id]] + $this->aJour(self::champ($request, 'page')), $statut);
     }
 
-    private function refus(ActionRefusee $e): JsonResponse
+    private function refus(ActionRefusee $e, string $page = ''): JsonResponse
     {
         return $this->json(['error' => $e->getMessage(), 'code' => $e->codeErreur] + $e->details
-            + (409 === $e->statut ? ['arbre' => $this->arbre->lire($this->perimetre())] : []), $e->statut);
+            + (409 === $e->statut ? $this->aJour($page) : []), $e->statut);
+    }
+
+    /**
+     * L'arbre à jour ; à la place, pour la page d'un parcours (#819, `page` : son identifiant), ce parcours en détail (null : il n'est
+     * plus là, ou plus à ce compte).
+     *
+     * @return array<string, mixed>
+     */
+    private function aJour(string $page): array
+    {
+        return '' === $page ? ['arbre' => $this->arbre->lire($this->perimetre())] : ['page' => $this->pages->lire($this->perimetre(), $page)];
     }
 
     private static function champ(Request $request, string $nom): string

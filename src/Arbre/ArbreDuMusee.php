@@ -8,6 +8,7 @@ use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\RendezVous;
+use App\Form\ImageMediaType;
 use App\Portail\Portail;
 use App\Service\ModeBorne;
 use Doctrine\DBAL\Exception\ConstraintViolationException;
@@ -216,6 +217,53 @@ final class ArbreDuMusee
             }
 
             return $exposition;
+        });
+    }
+
+    /** Change un champ d'un parcours, de sa page (#819) : `successif` (`1` ou `0`) ou `slug` (vide : calculé depuis son nom). */
+    public function modifierParcours(Perimetre $perimetre, string $id, string $champ, string $valeur, string $etat): string
+    {
+        return $this->agir(function () use ($perimetre, $id, $champ, $valeur, $etat): object {
+            $parcours = $this->trouver($perimetre, self::PARCOURS, $id);
+            self::verifier($etat, self::etat($parcours));
+            match ($champ) {
+                'successif' => $parcours->setSuccessif(match ($valeur) {
+                    '1' => true,
+                    '0' => false,
+                    default => throw ActionRefusee::regle('Choisis dans quel ordre on joue.'),
+                }),
+                'slug' => $parcours->setSlug($valeur),
+                default => throw ActionRefusee::regle('Ce champ ne se modifie pas ici.'),
+            };
+            if ('slug' === $champ) {
+                $this->valider($parcours, 'slug');
+            }
+
+            return $parcours;
+        });
+    }
+
+    /** Change un champ d'une étape, de la page de son parcours (#819) : `minutes` ou `image` (vides : aucune, celle du jeu). */
+    public function modifierEtape(Perimetre $perimetre, string $id, string $champ, string $valeur, string $etat): string
+    {
+        return $this->agir(function () use ($perimetre, $id, $champ, $valeur, $etat): object {
+            $etape = $this->trouver($perimetre, self::ETAPE, $id);
+            self::verifier($etat, self::etat($etape));
+            $valeur = trim($valeur);
+            if ('minutes' === $champ) {
+                $minutes = '' === $valeur ? null : filter_var($valeur, \FILTER_VALIDATE_INT);
+                $etape->setMinutes(false === $minutes ? throw ActionRefusee::regle('Indique un nombre entier de minutes.') : $minutes);
+                $this->valider($etape, 'minutes');
+            } elseif ('image' === $champ) {
+                foreach ($this->validateur->validate($valeur, ImageMediaType::contraintes()) as $erreur) {
+                    throw ActionRefusee::regle((string) $erreur->getMessage());
+                }
+                $etape->setImage($valeur);
+            } else {
+                throw ActionRefusee::regle('Ce champ ne se modifie pas ici.');
+            }
+
+            return $etape;
         });
     }
 
@@ -658,8 +706,8 @@ final class ArbreDuMusee
         return $parcours->getEtapesTriees();
     }
 
-    /** @return array<string, mixed> */
-    private static function parcours(Parcours $parcours): array
+    /** @return array<string, mixed> un parcours et ses étapes, comme dans l'arbre */
+    public static function parcours(Parcours $parcours): array
     {
         $etapes = self::etapesTriees($parcours);
 
@@ -704,6 +752,7 @@ final class ArbreDuMusee
             match (true) {
                 $element instanceof Exposition => [$element->getSynopsis(), $element->getMode(), $element->getStartAt()?->format('Y-m-d'), $element->getEndAt()?->format('Y-m-d'), $element->isEnPreparation()],
                 $element instanceof Parcours => [$element->isSuccessif()],
+                $element instanceof ParcoursInteractif => [$element->getMinutes(), $element->getImage()],
                 default => [],
             },
         ]);

@@ -1,7 +1,7 @@
 import { cadrer } from '../../portail/chemin/camera.js';
 import { carrefourPossible, tracerCarrefour } from '../../portail/chemin/carrefour.js';
 import { largeurNom, placerNom } from '../../portail/chemin/etiquette.js';
-import { api, etapesDeLaPage, reglages } from '../../portail/navinum.js';
+import { api, EN_APERCU, etapesDeLaPage, reglages } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
 import { nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties } from '../../portail/parties.js';
 import { etatJeu, jeuAttendu, progressionExposition, texteGains, texteJeu } from '../../portail/progression.js';
@@ -33,7 +33,7 @@ export default class extends PageChemin {
         }));
         this.largeur = null;
         this.gagne = null;
-        this.retour = partieDeRetour();
+        this.retour = EN_APERCU ? null : partieDeRetour();
         if (this.retour) this.ligneDuJoueur = this.ligneDe(this.rangDuJeu(this.retour.etape));
         this.ecouteur = new AbortController();
         window.addEventListener('resize', () => this.adapter(), { signal: this.ecouteur.signal });
@@ -123,6 +123,14 @@ export default class extends PageChemin {
         this.gainsTarget.hidden = true;
         this.sceneTargets[rang].querySelector('.portail-scene-lien').hidden = false;
         this.chemin.recompenser(-1);
+    }
+
+    /** Va devant un jeu, sans l'ouvrir (aperçu de l'admin, #819). */
+    montrerJeu(id) {
+        const rang = this.rangDuJeu(id);
+        if (rang < 0) return;
+        if (this.chemin) this.chemin.allerAScene(rang);
+        else this.sceneTargets[rang].scrollIntoView({ block: 'center' });
     }
 
     rangDuJeu(id) {
