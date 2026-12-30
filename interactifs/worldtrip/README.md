@@ -3549,7 +3549,7 @@ les pavés.
 - **Un seul maillage pour tous** (`src/scene/ombres.js`) : joueur, Lou, coéquipiers, habitants, conducteur et passants en sont chacun une
   instance (`thinInstance`), posée juste avant chaque image. Un appel de dessin au lieu d'un disque par personnage.
 - **Couchée sur le sol dessiné** (`hauteurAffichee()`, `src/logique/terrain.js`) : le modèle coupe chaque case de 10 m du relief en deux
-  triangles, par sa diagonale la plus courte ; `hauteurSol()`, lissée, s'en écarte jusqu'à 30 cm dans une rue en pente. Les personnages,
+  triangles, le plus souvent par sa diagonale la plus courte (#814, « Les pieds dans le sol ») ; `hauteurSol()`, lissée, s'en écarte jusqu'à 30 cm dans une rue en pente. Les personnages,
   les objets, les véhicules et la caméra s'y posent aussi, à tous les crans (0.115.1) : les pieds ne s'y enfoncent plus. `hauteurSol()` dit
   seulement où commence la mer. À bord, l'ombre suit le plancher.
 - **Crans « haute » et « moyenne »** (0.115.1) : les passants, qui ne portent pas de vraie ombre (trop d'appels de dessin), ont cette ombre
@@ -4323,3 +4323,30 @@ caméra et ce qu'elle regarde, d'une image à l'autre ; `src/scene/monde.js` ne 
 | Tour de Saint-Michel | 2,2 °/s | 1,0 °/s | 48° → 29° |
 
 - **Tests** : `tests/cadre.test.js`, `tests/camera.test.js`. Manifeste **0.142.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## Les pieds dans le sol : la diagonale réellement dessinée (#814)
+
+À quelques endroits de chaque ville, le personnage était enfoncé dans le sol, ou au-dessus. Le modèle et le jeu coupent chaque case de 10 m du relief en
+deux triangles, chacun de son côté : quand les deux diagonales se valent, Blender choisit au gré de ses arrondis, et le jeu n'en savait rien. Le modèle
+détaillé affine aussi certaines cases (bord d'un sol sans pavés à 5 m, bord de l'eau à 2 m), que le jeu coupait encore en deux.
+
+- **Relevé** : `outils/relief.mjs` lit les modèles livrés et écrit dans `src/scenes/relief.json` les seules cases qui s'écartent de la règle
+  (`parDiagonaleAD()`, `src/logique/terrain.js`), ville par ville. Aucun modèle n'est reconstruit. Les modèles détaillés et allégés coupent toujours une case
+  entière de la même façon.
+- **Dans le jeu** : `casesDuRelief()` prépare un octet par case, une fois au chargement ; `hauteurAffichee()` y lit une valeur. Sans relevé, ou si la grille
+  a changé, la règle seule s'applique.
+- **Mesures**, cases où l'on marche (hors de la mer), écart entre le sol du jeu et celui des modèles :
+
+| Ville | Cases | Plus de 10 cm, avant | après | Écart le plus grand, avant | après |
+|---|---|---|---|---|---|
+| Marseille | 15 171 | 313 | 11 | 1,60 m | 16 cm |
+| Bordeaux | 22 386 | 285 | 0 | 1,97 m | 8 cm |
+| Nantes | 10 562 | 410 | 12 | 1,40 m | 19 cm |
+| La Rochelle | 4 549 | 163 | 5 | 43 cm | 16 cm |
+| Paris (branche de #750) | 12 681 | 505 | 40 | 60 cm | 13 cm |
+
+  Ce qui reste est dans des cases affinées et très pentues, suivies par le sol lissé.
+- **Terrain reconstruit** : `node outils/relief.mjs <ville>`, puis commiter `relief.json`. `tests/relief.test.js` compare le relevé aux modèles et le dit
+  s'il est à refaire. Il vérifie aussi que personne n'a les pieds dans le sol (emplacements, lieux, départs), pour toute ville de `src/scenes/`. Les modèles étant
+  hors Git, la CI ne vérifie que la règle et la présence du relevé.
+- **Tests** : `tests/relief.test.js`. Manifeste **0.143.0**. Jeu de données, ressources, socle et librairie : rien.

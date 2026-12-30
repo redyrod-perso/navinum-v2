@@ -58,21 +58,47 @@ export function hauteurSol(relief, x, z) {
 export const NIVEAU_MER = 0.4;
 
 /**
- * Altitude (m) du sol tel que le modèle le dessine (#714) : chaque case du relief y est coupée en deux triangles par sa diagonale
- * la plus courte (outils/blender/ville.py, relief()). hauteurSol(), lissée, passe jusqu'à 30 cm au-dessous ou au-dessus dans une
- * rue en pente : les pieds s'y enfonceraient. Tout ce qui se voit se pose ici ; hauteurSol() dit seulement où commence la mer. Au bord de l'eau, où le modèle est affiné, les deux se valent.
+ * Une case d'altitudes a, b (z), c, d (z + pas) est-elle coupée de a à d ? Par sa diagonale la plus courte ; à égalité, de b à c, comme
+ * Blender le plus souvent. Altitudes au décimètre : un écart plus petit n'est qu'un arrondi.
+ */
+export const parDiagonaleAD = (a, b, c, d) => Math.abs(b - c) - Math.abs(a - d) > 0.05;
+
+const AUTRE_DIAGONALE = 1;
+const AFFINEE = 2;
+
+/**
+ * Cases où les modèles ne suivent pas parDiagonaleAD() (#814), prêtes à lire par hauteurAffichee() (`relief.cases`) : un octet par case.
+ * `releve` : la ville dans src/scenes/relief.json, écrit par outils/relief.mjs. null sans relevé, ou s'il est d'une autre grille (la règle seule).
+ */
+export function casesDuRelief(relief, releve) {
+    const { x0, z0, nx, nz } = relief;
+    if (!releve || [x0, z0, nx, nz].some((v, k) => v !== releve.grille[k])) return null;
+    const cases = new Uint8Array(nx * nz);
+    for (const [liste, sorte] of [[releve.autres, AUTRE_DIAGONALE], [releve.affinees, AFFINEE]]) {
+        let k = 0;
+        for (const ecart of liste) cases[k += ecart] = sorte;
+    }
+    return cases;
+}
+
+/**
+ * Altitude (m) du sol tel que le modèle le dessine (#714) : chaque case du relief y est coupée en deux triangles par une diagonale
+ * (outils/blender/ville.py, relief()). hauteurSol(), lissée, passe jusqu'à 30 cm au-dessous ou au-dessus dans une
+ * rue en pente : les pieds s'y enfonceraient. Tout ce qui se voit se pose ici ; hauteurSol() dit seulement où commence la mer. Au bord de l'eau
+ * et dans les cases affinées à 5 m (`relief.cases`, #814), les deux se valent.
  */
 export function hauteurAffichee(relief, x, z) {
     if (!relief || (relief.rampes?.length && hauteurRampe(relief.rampes, x, z) !== null)) return hauteurSol(relief, x, z);
-    const { x0, z0, pas, nx, nz, altitudes } = relief;
+    const { x0, z0, pas, nx, nz, altitudes, cases } = relief;
     const [fi, fj] = [(x - x0) / pas, (z - z0) / pas];
     const [i, j] = [Math.floor(fi), Math.floor(fj)];
     if (i < 0 || j < 0 || i > nx - 2 || j > nz - 2) return hauteurSol(relief, x, z);
+    const sorte = cases?.[j * nx + i];
     const coins = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, (j + 1) * nx + i + 1].map((k) => altitudes[k]);
-    if (Math.min(...coins) <= NIVEAU_MER) return hauteurSol(relief, x, z);
+    if (sorte === AFFINEE || Math.min(...coins) <= NIVEAU_MER) return hauteurSol(relief, x, z);
     const [a, b, c, d] = coins.map((h) => Math.max(h, relief.solMin ?? h));
     const [u, v] = [fi - i, fj - j];
-    if (Math.abs(a - d) <= Math.abs(b - c)) return u > v ? a + u * (b - a) + v * (d - b) : a + v * (c - a) + u * (d - c);
+    if (parDiagonaleAD(a, b, c, d) !== (sorte === AUTRE_DIAGONALE)) return u > v ? a + u * (b - a) + v * (d - b) : a + v * (c - a) + u * (d - c);
     return u + v < 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
 }
 

@@ -2777,6 +2777,8 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     par personnage dans un seul maillage : un appel de dessin pour tous.
   - **Sol lissé et sol dessiné** : une case de relief est dessinée en deux triangles ; l'interpolation bilinéaire s'en écarte jusqu'à 30 cm
     en pente. Tout ce qui se voit se pose sur les triangles, les pieds comme les ombres (`hauteurAffichee()` de WorldTrip).
+    Ne devinez pas la diagonale : à égalité, l'outil 3D choisit au gré de ses arrondis (jusqu'à 2 m d'écart, #814). Relevez-la dans le modèle livré
+    (`outils/relief.mjs` de WorldTrip), ou écrivez vous-même les triangles à la construction.
   - Poids : ombres, `DefaultRenderingPipeline` et `SSAO2RenderingPipeline` ajoutent environ 0,3 Mo au moteur.
 - **Matières, eau et ambiances (#520, partie 3)** :
   - **Chaîne de textures** : dessinées par script (fonctions `dessin(x, y)` de Blender, domaine public), teintées par
