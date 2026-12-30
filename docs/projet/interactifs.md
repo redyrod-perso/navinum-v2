@@ -2015,7 +2015,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   Manifeste 0.121.0. **Socle : rien.**
 - **La Rochelle vers 1880, partie 8/8 (#724) : missions, deux niveaux, médailles et fiche** : 4 missions, 8 monuments, « La Rochelle 1880 » et sa médaille de
   niveau 1 ; proposée dans l'admin. Dans une exposition à part (cinq parcours au plus par exposition). Nouveautés pour toutes les villes : mission au ton
-  sobre (`ton`), fond voulu de la photo (`photo.fonds`), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
+  sobre (`ton`), fond voulu de la photo (`photo.fonds` ; depuis #809 pour chaque fin de niveau des quatre villes, l'appareil un peu plus loin), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
   `JeuWorldTripLaRochelleMissionsTest`. Manifeste 0.123.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
