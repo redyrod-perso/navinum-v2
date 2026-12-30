@@ -10,7 +10,9 @@ namespace App\TempsReel;
  *
  * La partie est désignée par son code (celui des joueurs), sa clé (topic `/navinum/parties/<cle>`) ou un début de
  * clé (8 caractères au moins). Un même code peut avoir servi à plusieurs parties d'un groupe : toutes ses clés sont
- * suivies. Rien de personnel n'est repris des logs du hub (ni adresse IP, ni jeton).
+ * suivies. Le journal est lu ligne par ligne, en deux passages (#768) : les clés de la partie, puis ses événements ; seuls
+ * ces derniers restent en mémoire, quelle que soit la taille des journaux. Rien de personnel n'est repris des logs du hub
+ * (ni adresse IP, ni jeton).
  */
 final class Chronologie
 {
@@ -23,7 +25,8 @@ final class Chronologie
     private const LOGGER_HUB = 'http.handlers.mercure';
 
     /**
-     * @param iterable<string> $journal Lignes JSON du canal `temps_reel`
+     * @param iterable<string> $journal Lignes JSON du canal `temps_reel`, lues deux fois : un tableau ou {@see self::lignes()},
+     *                                  pas un générateur
      * @param iterable<string> $hub     Lignes de logs de FrankenPHP (JSON, éventuellement précédées d'un horodatage)
      * @param list<string>     $ignorer Types de publication à ne pas montrer (ex. `partie.signal`, avec les bilans des
      *                                  signaux de chaque minute, #609 ; leurs refus restent)
@@ -32,17 +35,12 @@ final class Chronologie
      */
     public static function assembler(string $partie, iterable $journal, iterable $hub = [], array $ignorer = []): array
     {
-        $lignes = [];
-        foreach ($journal as $texte) {
-            $ligne = self::json($texte);
-            if (null !== $ligne && \is_array($ligne['context'] ?? null) && \is_string($ligne['datetime'] ?? null)) {
-                $lignes[] = $ligne;
-            }
-        }
-        $cles = self::cles($partie, $lignes);
+        $partie = trim($partie);
+        // Premier passage : une ligne sans le code peut précéder celle qui relie sa clé à la partie
+        $cles = self::cles($partie, self::decoder($journal, [$partie]));
 
         $evenements = [];
-        foreach ($lignes as $ligne) {
+        foreach ([] === $cles ? [] : self::decoder($journal, $cles) as $ligne) {
             $c = $ligne['context'];
             $publie = match ($c['evenement'] ?? null) {
                 'publication' => $c['type'] ?? null,
@@ -90,21 +88,10 @@ final class Chronologie
      * Lignes des fichiers donnés (« - » : entrée standard), lues au fil de l'eau ; un fichier illisible est passé.
      *
      * @param list<string> $fichiers
-     *
-     * @return \Generator<string>
      */
-    public static function lignes(array $fichiers): \Generator
+    public static function lignes(array $fichiers): LignesFichiers
     {
-        foreach ($fichiers as $fichier) {
-            $flux = '-' === $fichier ? fopen('php://stdin', 'r') : (is_readable($fichier) ? fopen($fichier, 'r') : false);
-            if (false === $flux) {
-                continue;
-            }
-            while (false !== ($ligne = fgets($flux))) {
-                yield $ligne;
-            }
-            fclose($flux);
-        }
+        return new LignesFichiers($fichiers);
     }
 
     /**
@@ -130,11 +117,11 @@ final class Chronologie
     /**
      * Clés des parties désignées par `$partie` : code (lignes qui portent ce code), clé entière ou début de clé.
      *
-     * @param list<array<string, mixed>> $lignes
+     * @param iterable<array<string, mixed>> $lignes Lignes décodées
      *
      * @return list<string>
      */
-    public static function cles(string $partie, array $lignes): array
+    public static function cles(string $partie, iterable $lignes): array
     {
         $partie = trim($partie);
         if (1 === preg_match('/^[0-9a-f]{64}$/', $partie)) {
@@ -275,6 +262,29 @@ final class Chronologie
         $id = preg_replace('/^urn:uuid:/', '', $id);
 
         return \strlen($id) > 12 ? '…'.substr($id, -12) : $id;
+    }
+
+    /**
+     * Lignes décodées du journal, une à la fois. Seules celles dont le texte contient l'un des `$termes` sont décodées
+     * (casse ignorée) : un code ou une clé alphanumérique s'écrit tel quel en JSON ; un autre terme n'écarte rien.
+     *
+     * @param iterable<string> $journal
+     * @param list<string>     $termes
+     *
+     * @return \Generator<array<string, mixed>>
+     */
+    private static function decoder(iterable $journal, array $termes): \Generator
+    {
+        $filtrer = array_all($termes, static fn (string $t) => ctype_alnum($t));
+        foreach ($journal as $texte) {
+            if ($filtrer && !array_any($termes, static fn (string $t) => false !== stripos($texte, $t))) {
+                continue;
+            }
+            $ligne = self::json($texte);
+            if (null !== $ligne && \is_array($ligne['context'] ?? null) && \is_string($ligne['datetime'] ?? null)) {
+                yield $ligne;
+            }
+        }
     }
 
     /** Objet JSON d'une ligne (préfixe éventuel, ex. horodatage de `docker logs -t`, ignoré), sinon null. */

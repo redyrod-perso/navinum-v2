@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\User;
 use App\Partie\Parties;
+use App\Tests\Support\JournalSynthetique;
 use App\Tests\Traits\DatabaseTestTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -129,6 +130,21 @@ class SanteChronologieTest extends WebTestCase
         // Valeur de filtre inconnue : ignorée
         $crawler = $this->client->request('GET', '/admin/sante/chronologie?partie='.$this->code.'&joueur=Inconnu&source=autre');
         $this->assertCount(3, $crawler->filter('tbody tr'));
+    }
+
+    /** #768 : la page ne garde en mémoire que la partie demandée, même avec un gros journal. */
+    public function testGrosJournal(): void
+    {
+        $this->login($this->client);
+        $this->client->request('GET', '/admin/sante/chronologie?partie='.$this->code); // page déjà rendue une fois : seul le journal compte
+        JournalSynthetique::ecrire($this->journal, $this->code, Parties::cle($this->session));
+        $avant = memory_get_usage();
+        memory_reset_peak_usage();
+        $crawler = $this->client->request('GET', '/admin/sante/chronologie?partie='.$this->code);
+        $pic = memory_get_peak_usage() - $avant;
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(3, $crawler->filter('tbody tr'));
+        $this->assertLessThan(16 * 1024 * 1024, $pic);
     }
 
     public function testPartieInconnue(): void
