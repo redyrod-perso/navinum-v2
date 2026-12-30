@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
+    CHAMP_PHOTO, NEGATIF, cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
 } from '../src/logique/photo.js';
 import { RienAEcrire, avecTenue, lireVoyageCommun, partirEnsemble } from '../src/logique/equipe.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -48,7 +48,7 @@ test('réglage : la configuration l’emporte, un champ vide prend celui de la s
     assert.equal(lirePhoto({ ville: 'Port' }, {}), null);
     for (const abime of [null, 3, 'x', [1]]) assert.deepEqual(lirePhoto(abime, plan), { ville: 'Ville', annee: '1880', ...jeu });
     const [d] = lireVoyage({ destinations: [{ scene: 'bordeaux', photo: { annee: 'vers 1881' } }] }, SCENES, { parDefaut: 'marche' });
-    assert.deepEqual(d.photo, { ville: 'Bordeaux', annee: 'vers 1881', ...jeu });
+    assert.deepEqual(d.photo, { ville: 'Bordeaux', annee: 'vers 1881', ...jeu, fonds: SCENES.bordeaux.photo.fonds });
     assert.equal(lireVoyage({ destinations: [{ scene: 'marche' }] }, SCENES, { parDefaut: 'marche' })[0].photo, null);
 });
 
@@ -119,6 +119,22 @@ test('fond demandé (#724) : le groupe se place devant, sinon la place habituell
         }
     }
 });
+
+for (const plan of plansAvecPhoto) {
+    const scene = lieuDePhoto(plan);
+    test(`${plan.id} : la photo d’une mission qui finit un niveau a son monument derrière le groupe, bien dans le cadre (#809)`, { skip: scene ? false : 'terrains absents (hors Git)' }, () => {
+        const demiChamp = Math.atan(Math.tan(CHAMP_PHOTO / 2) * (NEGATIF.largeur / NEGATIF.hauteur));
+        for (const [id, fond] of Object.entries(plan.photo.fonds ?? {})) {
+            const centre = plan.emplacements.find((e) => e.id === id);
+            for (const n of [1, 2, 6]) {
+                const p = choisirPlace({ centre, n, photographe: PHOTOGRAPHE, ...scene, fond });
+                const l = Math.hypot(fond.x - p.oeil.x, fond.z - p.oeil.z);
+                const ecart = Math.acos(-(Math.sin(p.angle) * (fond.x - p.oeil.x) + Math.cos(p.angle) * (fond.z - p.oeil.z)) / l);
+                assert.ok(ecart < demiChamp / 2, `${id}, à ${n} : fond à ${(ecart * 180 / Math.PI).toFixed(0)}° de l’axe`);
+            }
+        }
+    });
+}
 
 // L'après-midi aussi (#680) : le soleil choisit la place, et cette lumière reste disponible dans le plan
 for (const [plan, ambiance] of plansAvecPhoto.flatMap((p) => [...new Set([p.ambiance, 'apres-midi'])].map((a) => [p, a]))) {

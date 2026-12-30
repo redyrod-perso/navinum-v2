@@ -4276,3 +4276,21 @@ Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js
 - Une **place** où l'on se trouve n'en a pas ; vue du bout d'une rue qui y mène, si.
 - `outils/ign/carte.py` écrit les directions dans `plaques.json` (`vers`, degrés, 0 au sud, 90 à l'est), d'après les tracés qui dessinent la carte.
   **Ville nouvelle** : rien à régler ; plaques d'avant #809 : `python3 outils/ign/carte.py <ville> --plaques`. Un test refuse une ville sans directions.
+
+### Recette d'une ville : la fin d'un niveau, du recul et une belle photo
+
+- **Du recul** : le personnage qui envoie voir un monument n'est pas au pied de celui-ci. Il est entre le joueur et le monument, assez loin pour que
+  toute la façade tienne sur un téléphone debout (champ de 25° en largeur : 47 m de façade de biais demandent environ 70 m), sans mur ni arbre devant.
+- **Photo** : pour la dernière mission de chaque niveau, `photo.fonds` du plan donne le monument à montrer derrière le groupe.
+
+| Ville | Fin du niveau 1 | Fin du niveau 2 |
+|---|---|---|
+| Marseille | Honoré, quai des Belges : le Vieux-Port | Titin, montée des Accoules : ruelle trop étroite, place habituelle |
+| Bordeaux | Madeleine, place de la Comédie : le Grand-Théâtre | Baptiste : la Grosse Cloche |
+| Nantes | Jeanne, Petite-Hollande : les maisons de l'île Feydeau | Mathurin : la cathédrale |
+| La Rochelle | Armand, cours Richard : les deux tours | Samuel : l'hôtel de ville |
+
+- **Bordeaux** : Madeleine était à 32 m de la façade, on n'en voyait qu'un morceau. Elle est maintenant à l'entrée de la place, à 70 m ; l'emplacement
+  `place-de-la-comedie` garde son nom, le jeu de données ne change pas, le repère, Lou et la flèche suivent.
+- **Tests** : `tests/bordeaux.test.js` (la façade entière dans l'écran), `tests/photo.test.js` (le monument dans le cadre), `PhotoDeFinDeNiveauTest` (chaque
+  fin de niveau a son fond). Trajets témoins de Bordeaux réécrits.

@@ -10,6 +10,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { RAYON, avancer, libre, obstaclesAuSol, pasPersonnage } from '../src/logique/deplacement.js';
+import { RECUL_JOUEUR } from '../src/logique/camera.js';
 import { indexer } from '../src/logique/grille.js';
 import { PORTEE } from '../src/logique/proximite.js';
 import { GABARITS, aBord, assiette, lireVehicule, positionBateau, toitDuBateau, traversee } from '../src/logique/ferry.js';
@@ -361,6 +362,29 @@ test('rails : hors des bâtiments et de l’eau, le tramway passe par ses quatre
     for (const e of [plan.depart, plan.sortie, ...plan.emplacements]) assert.ok(libre(e.x, e.z, RAYON, obstacles), `${e.id ?? e.libelle ?? 'départ'} encombré`);
     // Un personnage ou un objet n'est jamais au passage de la voiture (#557)
     for (const e of plan.emplacements) assert.ok(projeterSurTrace(lireVehicule(plan).trace, e).ecart > 3, `${e.id} sur les rails`);
+});
+
+test('place de la Comédie (#809) : devant Madeleine, toute la façade du Grand-Théâtre tient dans l’écran, portrait compris, sans rien devant', { skip: absent }, () => {
+    const madeleine = plan.emplacements.find((e) => e.id === 'place-de-la-comedie');
+    const { emprise } = retouches.monuments.find((m) => m.id === 'grand-theatre').pieces.find((p) => p.id === 'degres');
+    const [a1, a2] = [emprise[0], emprise[3]].map(([x, z]) => Math.atan2(x - madeleine.x, z - madeleine.z));
+    const vers = { x: Math.sin((a1 + a2) / 2), z: Math.cos((a1 + a2) / 2) };
+    // Le joueur 2 m devant elle, la caméra derrière lui : elle est entre lui et le théâtre
+    const joueur = { x: madeleine.x - vers.x * 2, z: madeleine.z - vers.z * 2 };
+    const oeil = { x: joueur.x - vers.x * RECUL_JOUEUR, z: joueur.z - vers.z * RECUL_JOUEUR };
+    for (const p of [joueur, oeil]) assert.ok(libre(p.x, p.z, RAYON, obstacles), 'pas la place de se tenir devant elle');
+    const cotes = [emprise[0], emprise[3]].map(([x, z]) => Math.atan2((x - oeil.x) * vers.z - (z - oeil.z) * vers.x, (x - oeil.x) * vers.x + (z - oeil.z) * vers.z));
+    const demiPortrait = Math.atan(Math.tan(0.9 / 2) * (375 / 812)); // champ vertical du jeu, téléphone debout
+    for (const a of cotes) assert.ok(Math.abs(a) < demiPortrait, `bord de la façade à ${(a * 180 / Math.PI).toFixed(1)}°, écran à ${(demiPortrait * 180 / Math.PI).toFixed(1)}°`);
+    const murs = indexer(terrains.obstacles.filter((o) => o.max[1] - o.min[1] > 3));
+    for (let i = 0; i <= 8; i += 1) {
+        const bout = { x: emprise[0][0] + ((emprise[3][0] - emprise[0][0]) * i) / 8, z: emprise[0][1] + ((emprise[3][1] - emprise[0][1]) * i) / 8 };
+        const court = { x: bout.x - vers.x * 2, z: bout.z - vers.z * 2 };
+        for (let t = 0; t <= 1; t += 1 / 200) {
+            const p = { x: oeil.x + (court.x - oeil.x) * t, z: oeil.z + (court.z - oeil.z) * t };
+            assert.ok(libre(p.x, p.z, 0.05, murs), `façade cachée en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+        }
+    }
 });
 
 test('tramway : sur les rails de 1880.json, quatre arrêts, deux en Découverte ; la voiture ne touche rien, on monte et on descend à pied', { skip: absent }, () => {

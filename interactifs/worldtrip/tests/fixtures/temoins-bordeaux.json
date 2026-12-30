@@ -100,40 +100,63 @@
    ]
   },
   "9 offre|lever-de-rideau (mauvais sens)": {
-   "empreinte": "7b6a00b55c4a05e3",
+   "empreinte": "bf828606858d0b7e",
    "lisibles": [
-    "0|-62|-772|-418|-148|718.4|0|devant nous||suivre|-63.12|-772.06|repos",
-    "1.5|-62|-772|-418|-148|718.4|0|devant nous||guider|-63.12|-772.06|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Suis-moi, place-de-la-comedie t’attend pour la suite.",
-    "5|-65.27|-766.27|-418|-148|711.8|-178|derrière nous||guider attend|-63.12|-772.06|repos",
-    "7.63|-59.26|-776.79|-418|-148|723.9|180|derrière nous||guider attend|-63.12|-772.06|signe|attente : Hé, c’est de ce côté !",
-    "9.6|-54.78|-784.65|-418|-148|733|180|derrière nous||guider attend|-56.02|-782.48|repos|reapparu",
-    "10|-53.87|-786.25|-418|-148|734.8|180|derrière nous||guider|-56.02|-782.48|repos",
-    "15|-60.86|-774|-418|-148|720.7|0|devant nous||guider attend|-55.49|-782.18|signe",
-    "16.17|-63.52|-769.34|-418|-148|715.3|0|devant nous||guider attend|-62.28|-771.51|repos|reapparu",
-    "18.9|-69.75|-758.42|-418|-148|702.8|0|devant nous||guider attend|-68.51|-760.59|repos|reapparu",
-    "20|-72.26|-754.02|-418|-148|697.7|0|devant nous||guider attend|-68.51|-760.59|signe",
-    "21.63|-75.98|-747.49|-418|-148|690.2|0|devant nous||guider attend|-74.74|-749.67|repos|reapparu",
-    "24.37|-82.21|-736.57|-418|-148|677.6|0|devant nous||guider attend|-80.97|-738.74|repos|reapparu",
-    "25|-83.66|-734.04|-418|-148|674.7|0|devant nous||guider|-80.97|-738.74|repos",
-    "27.1|-88.44|-725.65|-418|-148|665|0|devant nous||guider attend|-87.2|-727.82|repos|reapparu",
-    "29.83|-94.67|-714.73|-418|-148|652.5|0|devant nous||guider attend|-93.43|-716.9|repos|reapparu",
-    "30|-95.05|-714.07|-418|-148|651.7|0|devant nous||guider|-93.43|-716.9|repos",
-    "32.57|-100.9|-703.81|-418|-148|639.9|0|devant nous||guider attend|-99.66|-705.98|repos|reapparu",
-    "35|-106.45|-694.09|-418|-148|628.7|0|devant nous||guider attend|-99.66|-705.98|repos",
-    "35.3|-107.13|-692.89|-418|-148|627.3|0|devant nous||guider attend|-105.89|-695.06|repos|reapparu",
-    "38.03|-113.36|-681.97|-418|-148|614.8|0|devant nous||guider attend|-112.13|-684.14|repos|reapparu"
+    "0|-62|-772|-448|-174|711.8|0|devant nous||suivre|-63.11|-772.12|repos",
+    "1.5|-62|-772|-448|-174|711.8|0|devant nous||guider|-63.11|-772.12|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Suis-moi, place-de-la-comedie t’attend pour la suite.",
+    "5|-65.58|-766.46|-448|-174|705.2|-178|derrière nous||guider attend|-63.11|-772.12|repos",
+    "7.63|-59.01|-776.64|-448|-174|717.3|180|derrière nous||guider attend|-63.11|-772.12|signe|attente : Hé, c’est de ce côté !",
+    "9.6|-54.1|-784.24|-448|-174|726.3|180|derrière nous||guider attend|-55.46|-782.14|repos|reapparu",
+    "10|-53.1|-785.78|-448|-174|728.2|180|derrière nous||guider|-55.46|-782.14|repos",
+    "15|-60.75|-773.93|-448|-174|714.1|0|devant nous||guider attend|-54.95|-781.81|signe",
+    "16.17|-63.66|-769.42|-448|-174|708.7|0|devant nous||guider attend|-62.31|-771.52|repos|reapparu",
+    "18.9|-70.48|-758.86|-448|-174|696.1|0|devant nous||guider attend|-69.13|-760.96|repos|reapparu",
+    "20|-73.23|-754.61|-448|-174|691.1|0|devant nous||guider attend|-69.13|-760.96|signe",
+    "21.63|-77.3|-748.3|-448|-174|683.5|0|devant nous||guider attend|-75.94|-750.4|repos|reapparu",
+    "24.37|-84.12|-737.73|-448|-174|671|0|devant nous||guider attend|-82.76|-739.83|repos|reapparu",
+    "25|-85.7|-735.28|-448|-174|668.1|0|devant nous||guider|-82.76|-739.83|repos",
+    "27.1|-90.94|-727.17|-448|-174|658.4|0|devant nous||guider attend|-89.58|-729.27|repos|reapparu",
+    "29.83|-97.76|-716.6|-448|-174|645.8|0|devant nous||guider attend|-96.4|-718.71|repos|reapparu",
+    "30|-98.17|-715.96|-448|-174|645.1|0|devant nous||guider|-96.4|-718.71|repos",
+    "32.57|-104.58|-706.04|-448|-174|633.3|0|devant nous||guider attend|-103.22|-708.14|repos|reapparu",
+    "35|-110.65|-696.64|-448|-174|622.1|0|devant nous||guider attend|-103.22|-708.14|repos",
+    "35.3|-111.39|-695.48|-448|-174|620.7|0|devant nous||guider attend|-110.04|-697.58|repos|reapparu",
+    "38.03|-118.21|-684.91|-448|-174|608.1|0|devant nous||guider attend|-116.86|-687.01|repos|reapparu"
    ]
   },
-  "10 lever-de-rideau|0 (par le travers)": {
-   "empreinte": "9c86b74bbadd9e25",
+  "10 lever-de-rideau|0|voir (par le travers)": {
+   "empreinte": "78e17c1c60060d65",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
+    "0|-448|-174|-416|-126|57.7|0|devant nous||suivre|-448.55|-173.03|repos",
+    "0.57|-448|-174|-416.75|-127.25|57.7|0|devant nous||guider|-448.55|-173.03|repos|objectifVoir : Et si on regardait le Grand-Théâtre de plus près ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre voir.",
+    "5|-435.22|-163.41|-416.75|-127.25|42.1|-90|à droite||guider à côté|-436.06|-158.62|course",
+    "5.57|-433.09|-164.22|-416.75|-127.25|41.9|-90|à droite||guider à côté|-434.23|-160.83|course|tourne : Le chemin est à droite !",
+    "10|-413.39|-167.31|-416.75|-127.25|41.7|-90|à droite||guider à côté|-413.05|-166.28|course",
+    "14.6|-412.22|-150.3|-416.75|-127.25|25|0|devant nous||guider|-412.47|-147.94|course|presque : C’est tout près, regarde autour de toi.",
+    "15|-412.57|-148.5|-416.75|-127.25|23.1|0|devant nous||guider|-412.88|-145.95|course",
+    "18.77|-415.91|-131.49|-416.75|-127.25|5.8|0|juste ici||guider|-416.71|-127.46|signe|arrive : Voilà voir !",
+    "19.33|-416.42|-128.94|-416.75|-127.25|3.2|0|juste ici||suivre|-416.11|-127.34|marche|fin",
+    "19.47|-416.42|-128.33|-416|-126|2.4|10|juste ici||suivre|-416.45|-127.16|marche"
    ]
   },
-  "11 lever-de-rideau|1 (arret)": {
-   "empreinte": "d043dcb519a2e86a",
+  "11 lever-de-rideau|0 (arret)": {
+   "empreinte": "7f40d8d55b718c84",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Madeleine attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-de-la-comedie !"
+    "0|-416|-126|-447.25|-172.75|57.7|0|devant nous||guider|-415.45|-126.97|repos|objectifEtape : Madeleine attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-de-la-comedie !",
+    "5|-426.14|-141.17|-447.25|-172.75|39.4|0|devant nous||guider|-428.42|-145.72|marche",
+    "5.4|-426.14|-141.17|-447.25|-172.75|39.4|0|devant nous||guider attend|-428.97|-146.51|signe|attente : Je t’attends !",
+    "10|-426.14|-141.17|-447.25|-172.75|39.4|0|devant nous||guider attend|-428.97|-146.51|repos",
+    "14.13|-434.24|-153.28|-447.25|-172.75|24.9|0|devant nous||guider|-436.84|-157.88|course|presque : C’est tout près, regarde autour de toi.",
+    "15|-436.45|-156.59|-447.25|-172.75|20.9|0|devant nous||guider|-439.34|-161.49|course",
+    "18.1|-444.38|-168.45|-447.25|-172.75|6.6|0|devant nous||guider|-446.83|-172.31|signe|arrive : C’est ici : place-de-la-comedie !",
+    "18.9|-446.42|-171.51|-448|-174|2.9|-1|juste ici||suivre|-446.4|-172.59|signe|fin|devant : C’est ici !",
+    "19|-446.67|-171.9|-448|-174|2.5|0|juste ici||suivre|-446.5|-173|course"
+   ]
+  },
+  "12 lever-de-rideau|1 (camera tournee)": {
+   "empreinte": "5d60b087b619e252",
+   "lisibles": [
+    "0|-448|-174|-448|-174|0|0|juste ici||guider|-449|-173.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
    ]
   }
  },
@@ -238,40 +261,63 @@
    ]
   },
   "9 offre|lever-de-rideau (mauvais sens)": {
-   "empreinte": "7b6a00b55c4a05e3",
+   "empreinte": "bf828606858d0b7e",
    "lisibles": [
-    "0|-62|-772|-418|-148|718.4|0|devant nous||suivre|-63.12|-772.06|repos",
-    "1.5|-62|-772|-418|-148|718.4|0|devant nous||guider|-63.12|-772.06|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Suis-moi, place-de-la-comedie t’attend pour la suite.",
-    "5|-65.27|-766.27|-418|-148|711.8|-178|derrière nous||guider attend|-63.12|-772.06|repos",
-    "7.63|-59.26|-776.79|-418|-148|723.9|180|derrière nous||guider attend|-63.12|-772.06|signe|attente : Hé, c’est de ce côté !",
-    "9.6|-54.78|-784.65|-418|-148|733|180|derrière nous||guider attend|-56.02|-782.48|repos|reapparu",
-    "10|-53.87|-786.25|-418|-148|734.8|180|derrière nous||guider|-56.02|-782.48|repos",
-    "15|-60.86|-774|-418|-148|720.7|0|devant nous||guider attend|-55.49|-782.18|signe",
-    "16.17|-63.52|-769.34|-418|-148|715.3|0|devant nous||guider attend|-62.28|-771.51|repos|reapparu",
-    "18.9|-69.75|-758.42|-418|-148|702.8|0|devant nous||guider attend|-68.51|-760.59|repos|reapparu",
-    "20|-72.26|-754.02|-418|-148|697.7|0|devant nous||guider attend|-68.51|-760.59|signe",
-    "21.63|-75.98|-747.49|-418|-148|690.2|0|devant nous||guider attend|-74.74|-749.67|repos|reapparu",
-    "24.37|-82.21|-736.57|-418|-148|677.6|0|devant nous||guider attend|-80.97|-738.74|repos|reapparu",
-    "25|-83.66|-734.04|-418|-148|674.7|0|devant nous||guider|-80.97|-738.74|repos",
-    "27.1|-88.44|-725.65|-418|-148|665|0|devant nous||guider attend|-87.2|-727.82|repos|reapparu",
-    "29.83|-94.67|-714.73|-418|-148|652.5|0|devant nous||guider attend|-93.43|-716.9|repos|reapparu",
-    "30|-95.05|-714.07|-418|-148|651.7|0|devant nous||guider|-93.43|-716.9|repos",
-    "32.57|-100.9|-703.81|-418|-148|639.9|0|devant nous||guider attend|-99.66|-705.98|repos|reapparu",
-    "35|-106.45|-694.09|-418|-148|628.7|0|devant nous||guider attend|-99.66|-705.98|repos",
-    "35.3|-107.13|-692.89|-418|-148|627.3|0|devant nous||guider attend|-105.89|-695.06|repos|reapparu",
-    "38.03|-113.36|-681.97|-418|-148|614.8|0|devant nous||guider attend|-112.13|-684.14|repos|reapparu"
+    "0|-62|-772|-448|-174|711.8|0|devant nous||suivre|-63.11|-772.12|repos",
+    "1.5|-62|-772|-448|-174|711.8|0|devant nous||guider|-63.11|-772.12|repos|objectifOffre : Madeleine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Suis-moi, place-de-la-comedie t’attend pour la suite.",
+    "5|-65.58|-766.46|-448|-174|705.2|-178|derrière nous||guider attend|-63.11|-772.12|repos",
+    "7.63|-59.01|-776.64|-448|-174|717.3|180|derrière nous||guider attend|-63.11|-772.12|signe|attente : Hé, c’est de ce côté !",
+    "9.6|-54.1|-784.24|-448|-174|726.3|180|derrière nous||guider attend|-55.46|-782.14|repos|reapparu",
+    "10|-53.1|-785.78|-448|-174|728.2|180|derrière nous||guider|-55.46|-782.14|repos",
+    "15|-60.75|-773.93|-448|-174|714.1|0|devant nous||guider attend|-54.95|-781.81|signe",
+    "16.17|-63.66|-769.42|-448|-174|708.7|0|devant nous||guider attend|-62.31|-771.52|repos|reapparu",
+    "18.9|-70.48|-758.86|-448|-174|696.1|0|devant nous||guider attend|-69.13|-760.96|repos|reapparu",
+    "20|-73.23|-754.61|-448|-174|691.1|0|devant nous||guider attend|-69.13|-760.96|signe",
+    "21.63|-77.3|-748.3|-448|-174|683.5|0|devant nous||guider attend|-75.94|-750.4|repos|reapparu",
+    "24.37|-84.12|-737.73|-448|-174|671|0|devant nous||guider attend|-82.76|-739.83|repos|reapparu",
+    "25|-85.7|-735.28|-448|-174|668.1|0|devant nous||guider|-82.76|-739.83|repos",
+    "27.1|-90.94|-727.17|-448|-174|658.4|0|devant nous||guider attend|-89.58|-729.27|repos|reapparu",
+    "29.83|-97.76|-716.6|-448|-174|645.8|0|devant nous||guider attend|-96.4|-718.71|repos|reapparu",
+    "30|-98.17|-715.96|-448|-174|645.1|0|devant nous||guider|-96.4|-718.71|repos",
+    "32.57|-104.58|-706.04|-448|-174|633.3|0|devant nous||guider attend|-103.22|-708.14|repos|reapparu",
+    "35|-110.65|-696.64|-448|-174|622.1|0|devant nous||guider attend|-103.22|-708.14|repos",
+    "35.3|-111.39|-695.48|-448|-174|620.7|0|devant nous||guider attend|-110.04|-697.58|repos|reapparu",
+    "38.03|-118.21|-684.91|-448|-174|608.1|0|devant nous||guider attend|-116.86|-687.01|repos|reapparu"
    ]
   },
-  "10 lever-de-rideau|0 (par le travers)": {
-   "empreinte": "9c86b74bbadd9e25",
+  "10 lever-de-rideau|0|voir (par le travers)": {
+   "empreinte": "78e17c1c60060d65",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
+    "0|-448|-174|-416|-126|57.7|0|devant nous||suivre|-448.55|-173.03|repos",
+    "0.57|-448|-174|-416.75|-127.25|57.7|0|devant nous||guider|-448.55|-173.03|repos|objectifVoir : Et si on regardait le Grand-Théâtre de plus près ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre voir.",
+    "5|-435.22|-163.41|-416.75|-127.25|42.1|-90|à droite||guider à côté|-436.06|-158.62|course",
+    "5.57|-433.09|-164.22|-416.75|-127.25|41.9|-90|à droite||guider à côté|-434.23|-160.83|course|tourne : Le chemin est à droite !",
+    "10|-413.39|-167.31|-416.75|-127.25|41.7|-90|à droite||guider à côté|-413.05|-166.28|course",
+    "14.6|-412.22|-150.3|-416.75|-127.25|25|0|devant nous||guider|-412.47|-147.94|course|presque : C’est tout près, regarde autour de toi.",
+    "15|-412.57|-148.5|-416.75|-127.25|23.1|0|devant nous||guider|-412.88|-145.95|course",
+    "18.77|-415.91|-131.49|-416.75|-127.25|5.8|0|juste ici||guider|-416.71|-127.46|signe|arrive : Voilà voir !",
+    "19.33|-416.42|-128.94|-416.75|-127.25|3.2|0|juste ici||suivre|-416.11|-127.34|marche|fin",
+    "19.47|-416.42|-128.33|-416|-126|2.4|10|juste ici||suivre|-416.45|-127.16|marche"
    ]
   },
-  "11 lever-de-rideau|1 (arret)": {
-   "empreinte": "d043dcb519a2e86a",
+  "11 lever-de-rideau|0 (arret)": {
+   "empreinte": "7f40d8d55b718c84",
    "lisibles": [
-    "0|-418|-148|-418|-148|0|0|juste ici||guider|-419|-147.5|repos|objectifEtape : Madeleine attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-de-la-comedie !"
+    "0|-416|-126|-447.25|-172.75|57.7|0|devant nous||guider|-415.45|-126.97|repos|objectifEtape : Madeleine attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-de-la-comedie !",
+    "5|-426.14|-141.17|-447.25|-172.75|39.4|0|devant nous||guider|-428.42|-145.72|marche",
+    "5.4|-426.14|-141.17|-447.25|-172.75|39.4|0|devant nous||guider attend|-428.97|-146.51|signe|attente : Je t’attends !",
+    "10|-426.14|-141.17|-447.25|-172.75|39.4|0|devant nous||guider attend|-428.97|-146.51|repos",
+    "14.13|-434.24|-153.28|-447.25|-172.75|24.9|0|devant nous||guider|-436.84|-157.88|course|presque : C’est tout près, regarde autour de toi.",
+    "15|-436.45|-156.59|-447.25|-172.75|20.9|0|devant nous||guider|-439.34|-161.49|course",
+    "18.1|-444.38|-168.45|-447.25|-172.75|6.6|0|devant nous||guider|-446.83|-172.31|signe|arrive : C’est ici : place-de-la-comedie !",
+    "18.9|-446.42|-171.51|-448|-174|2.9|-1|juste ici||suivre|-446.4|-172.59|signe|fin|devant : C’est ici !",
+    "19|-446.67|-171.9|-448|-174|2.5|0|juste ici||suivre|-446.5|-173|course"
+   ]
+  },
+  "12 lever-de-rideau|1 (camera tournee)": {
+   "empreinte": "5d60b087b619e252",
+   "lisibles": [
+    "0|-448|-174|-448|-174|0|0|juste ici||guider|-449|-173.5|repos|objectifEtape : Allons répondre : Madeleine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre place-de-la-comedie."
    ]
   }
  },
