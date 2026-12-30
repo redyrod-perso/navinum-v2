@@ -22,10 +22,10 @@
    ]
   },
   "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
-   "empreinte": "3c6eb384ad044a73",
+   "empreinte": "fc30c210f4f05a58",
    "lisibles": [
     "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
-    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la place de la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
     "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
     "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
     "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
@@ -39,21 +39,22 @@
    ]
   },
   "1 premier-tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "b8117d048efa5916",
+   "empreinte": "8783c0dbe87a6e30",
    "lisibles": [
-    "0|3|9|15.75|8.75|14.2|-3|devant nous||guider|3.57|9.96|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "2.33|13.73|8.79|15.75|8.75|3.5|0|juste ici||guider|15.09|8.28|signe|arrive : C’est ici : recherche !",
-    "2.43|14.19|8.78|15.75|8.75|3|0|juste ici||suivre|15.08|8.14|marche|fin",
-    "2.53|14.64|8.69|17|8|2.5|4|juste ici||suivre|15.39|8.39|course"
+    "0|3|9|15|2.5|13.6|0|devant nous||suivre|3.92|9.64|repos",
+    "0.03|3|9|13.75|3.25|13.6|0|devant nous||guider|3.92|9.64|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "2.27|12.06|4.15|13.75|3.25|3.4|0|juste ici||guider|13.27|3.61|signe|arrive : C’est ici : recherche !",
+    "2.37|12.46|3.94|15|2.5|2.9|1|juste ici||suivre|13.36|3.76|marche|fin",
+    "2.47|12.86|3.71|15|2.5|2.5|0|juste ici||suivre|13.78|3.74|course"
    ]
   },
   "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
-   "empreinte": "a791047eb8d6439e",
+   "empreinte": "11c983545f1ef57a",
    "lisibles": [
-    "0|17|8|8.25|13.25|11.7|0|devant nous||guider|16.06|7.4|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
-    "1.83|9.77|12.34|8.25|13.25|3.2|0|juste ici||guider|8.7|12.76|signe|arrive : Nous y sommes : ferry-bourse.",
-    "1.9|9.51|12.5|7|14|2.9|0|juste ici||suivre|8.65|12.69|signe|fin",
-    "2|9.11|12.73|7|14|2.5|0|juste ici||suivre|8.18|12.67|course"
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
+    "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
+    "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"
    ]
   },
   "2 premier-tramway-decouverte|0 (par le travers)": {
@@ -236,10 +237,10 @@
    ]
   },
   "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
-   "empreinte": "c72b00d8758398df",
+   "empreinte": "31843a5acde4bed1",
    "lisibles": [
     "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
-    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la place de la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
     "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
     "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
     "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
@@ -253,21 +254,22 @@
    ]
   },
   "1 premier-tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "7b97fd09b3165fbc",
+   "empreinte": "3f4c9876c083dfd8",
    "lisibles": [
-    "0|3|9|15.75|8.75|14.2|-3|devant nous||guider|3.43|7.97|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "2.33|13.73|8.79|15.75|8.75|3.5|0|juste ici||guider|15.07|8|signe|arrive : C’est ici : recherche !",
-    "2.43|14.19|8.78|15.75|8.75|3|0|juste ici||suivre|15.07|8|signe|fin",
-    "2.53|14.64|8.69|17|8|2.5|4|juste ici||suivre|15.43|7.82|course"
+    "0|3|9|15|2.5|13.6|0|devant nous||suivre|2.96|7.88|repos",
+    "0.03|3|9|13.75|3.25|13.6|0|devant nous||guider|2.96|7.88|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "2.27|12.06|4.15|13.75|3.25|3.4|0|juste ici||guider|13.13|3.34|signe|arrive : C’est ici : recherche !",
+    "2.37|12.46|3.94|15|2.5|2.9|1|juste ici||suivre|13.04|3.19|marche|fin",
+    "2.47|12.86|3.71|15|2.5|2.5|0|juste ici||suivre|13.3|2.85|course"
    ]
   },
   "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
-   "empreinte": "a791047eb8d6439e",
+   "empreinte": "11c983545f1ef57a",
    "lisibles": [
-    "0|17|8|8.25|13.25|11.7|0|devant nous||guider|16.06|7.4|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
-    "1.83|9.77|12.34|8.25|13.25|3.2|0|juste ici||guider|8.7|12.76|signe|arrive : Nous y sommes : ferry-bourse.",
-    "1.9|9.51|12.5|7|14|2.9|0|juste ici||suivre|8.65|12.69|signe|fin",
-    "2|9.11|12.73|7|14|2.5|0|juste ici||suivre|8.18|12.67|course"
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
+    "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
+    "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"
    ]
   },
   "2 premier-tramway-decouverte|0 (par le travers)": {

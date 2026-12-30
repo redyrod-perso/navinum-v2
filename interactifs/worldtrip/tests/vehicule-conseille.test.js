@@ -51,11 +51,11 @@ test('mission acceptée sans billet : le tramway dans l’autre sens ; billet tr
         return avecVehicule(o, suivi.pas({ objectif: o, position, vehicule: tram }), tram);
     };
     const retour = la({ x: chez.x + 1, z: chez.z });
-    assert.equal(retour.texte, 'Prends le tramway jusqu’à la place de la Bourse');
+    assert.equal(retour.texte, 'Prends le tramway jusqu’à la Bourse');
     assert.equal(retour.cible.id, 'ferry-quinconces');
     assert.match(la(arret('bourse').arrivee).texte, /^Trouve le billet de tramway/);
     p.ramasses = ['arret-de-la-bourse'];
-    assert.equal(la({ x: 17, z: 8 }).texte, 'Prends le tramway jusqu’aux Quinconces');
+    assert.equal(la({ x: 15, z: 2.5 }).texte, 'Prends le tramway jusqu’aux Quinconces');
     assert.equal(la(arret('quinconces').arrivee).texte, 'Rapporte le billet de tramway à Jules');
 });
 
@@ -116,7 +116,7 @@ test('le billet : visible du départ, à côté de l’arrêt sans gêner la mon
     // Bouton d'action : au départ de l'arrêt et à la descente, le cocher reste le plus proche
     for (const p of [arret('bourse').passeur, arret('bourse').arrivee]) assert.ok(loin(p) > 10, `${loin(p)} m`);
     const cap = Math.atan2(billet.x - depart.x, billet.z - depart.z) - depart.angle;
-    assert.ok(Math.abs(Math.atan2(Math.sin(cap), Math.cos(cap))) < 0.6, 'devant le joueur qui arrive');
+    assert.ok(Math.abs(Math.atan2(Math.sin(cap), Math.cos(cap))) < 0.2, 'à l’écran, même sur un téléphone en portrait');
 });
 
 test('progression d’avant #811 : mission réussie gardée avec ses XP ; mission en cours et ancien billet au carnet relus sans erreur', () => {
