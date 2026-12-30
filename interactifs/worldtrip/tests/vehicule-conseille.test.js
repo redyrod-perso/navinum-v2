@@ -1,13 +1,14 @@
 /* Véhicule conseillé (#811) : « À faire », la flèche et Lou mènent à l'arrêt quand il épargne une longue marche ; marcher reste possible. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SCENES, configs, partie, trajetsDe } from './aide-parcours.js';
 import { lireMemoire, ramassesDe } from '../src/logique/carnet.js';
 import { suiteDeLaMission } from '../src/logique/annonces.js';
 import { choisirCible } from '../src/logique/compagnon.js';
-import { lireVehicule } from '../src/logique/ferry.js';
+import { lireVehicule, pointsDuFerry } from '../src/logique/ferry.js';
 import { missionAcceptee } from '../src/logique/missions.js';
-import { LIGNE_MAX, NOTE_VEHICULE, detailDeLObjectif, paroleDeLObjectif } from '../src/logique/objectif.js';
+import { LIGNE_MAX, NOTE_VEHICULE, dansLaPhrase, detailDeLObjectif, paroleDeLObjectif } from '../src/logique/objectif.js';
 import { lireQuartiers } from '../src/logique/quartiers.js';
 import { tireur } from '../src/logique/repliques.js';
 import { CONSEIL, avecVehicule, suiviVehicule, trajetConseille } from '../src/logique/vehicule-conseille.js';
@@ -133,4 +134,12 @@ test('progression d’avant #811 : mission réussie gardée avec ses XP ; missio
         p.ramasses = ramassesDe(lu.carnet, d);
         assert.match(p.objectif().texte, etape ? /^Va voir les colonnes/ : /^Trouve le billet de tramway/);
     }
+});
+
+test('Lou mène au cocher : pas de majuscule au milieu de sa phrase', () => {
+    const [{ libelle }] = pointsDuFerry(tram);
+    const phrases = tireur(() => 0.5);
+    assert.equal(phrases.dire('guideDecouverte', { pnj: dansLaPhrase(libelle) }), 'Suis-moi, je te montre le cocher du tramway.');
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    assert.doesNotMatch(main, /annoncerCompagnon\([^\n]*pnj: libelle\(/);
 });

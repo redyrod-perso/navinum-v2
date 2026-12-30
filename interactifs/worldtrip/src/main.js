@@ -2031,7 +2031,7 @@ function surCompagnon(evenements) {
             annoncerCompagnon('tourne', { cote: coteVers(regard, point).cote });
         }
         if (e === 'arrive' && point) {
-            annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: libelle(point) });
+            annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: dansLaPhrase(libelle(point)) });
             if (point.id === jeu.objectif?.cible?.id) jeu.compagnon.paroles.dite('devant');
         }
         if (e === 'fin') jeu.compagnon.guide = null;
@@ -2066,7 +2066,7 @@ function ouAller() {
     }
     Object.assign(jeu.compagnon, { guide: point, guideSur: jeu.objectif?.cle });
     const situation = { recherche: 'guideRecherche', etape: 'guideEtape', rapport: 'guideEtape', offre: 'guideOffre' }[choix.raison] ?? 'guideDecouverte';
-    annoncerCompagnon(situation, { pnj: libelle(point) });
+    annoncerCompagnon(situation, { pnj: dansLaPhrase(libelle(point)) });
 }
 
 /** Indices restants de l'étape `rang` de la mission en cours, s'ils sont connus (réponse du serveur), sinon null. */
@@ -3577,6 +3577,8 @@ function remettreANeuf() {
         remise: false, repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null, tourVu: null,
     });
     jeu.conseils.objet = null;
+    // Le choix de marcher, ou l'objet déjà signalé, était celui de la partie effacée (#811)
+    jeu.conseilVehicule = suiviVehicule();
     jeu.signal = suiviSignal();
     Object.assign(jeu.compagnon, { reste: null, paroles: suiviParoles(), aide: suiviAide() });
 }
