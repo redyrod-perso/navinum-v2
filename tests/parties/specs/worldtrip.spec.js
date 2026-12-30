@@ -51,7 +51,19 @@ async function entrer(joueur) {
     await expect(bouton).toBeEnabled({ timeout: 30_000 });
     await bouton.click();
     await expect(enScene(joueur.page)).toBeVisible({ timeout: 15_000 });
-    await joueur.page.locator('canvas').first().click(); // le clavier va à la scène
+    // Le clavier va à la scène : un clic là où rien ne la couvre (« À faire » déplié peut descendre jusqu'au milieu de l'écran, #811)
+    const canvas = joueur.page.locator('canvas').first();
+    const position = await canvas.evaluate((c) => {
+        const { left, top, width, height } = c.getBoundingClientRect();
+        for (const y of [0.5, 0.6, 0.7, 0.8, 0.4, 0.3]) {
+            for (const x of [0.5, 0.6, 0.4, 0.7, 0.3]) {
+                if (document.elementFromPoint(left + x * width, top + y * height) === c) return { x: x * width, y: y * height };
+            }
+        }
+        return null;
+    });
+    expect(position, 'un point de la scène à découvert').not.toBeNull();
+    await canvas.click({ position });
     return Date.now() - debut;
 }
 
