@@ -577,12 +577,12 @@ test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille la
     await entrer(b);
     await page.evaluate(() => {
         const { jeu } = window.worldtrip;
-        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Pierrot'));
+        jeu.monde.teleporterPres(jeu.voyage[0].points.find((p) => p.donnees?.nom === 'Jules'));
     });
     await page.getByRole('button', { name: /^Parler/ }).click();
     await page.getByRole('button', { name: 'Accepter' }).click();
     const enCours = () => page.evaluate(() => window.worldtrip?.jeu.missions.enCours?.id);
-    await expect.poll(enCours).toBe('gabarrier-decouverte');
+    await expect.poll(enCours).toBe('premier-tramway-decouverte');
     await page.reload();
     await page.getByRole('button', { name: 'Nouvelle partie' }).click();
     await page.getByRole('button', { name: /^Jouer à plusieurs/ }).click();
@@ -639,7 +639,7 @@ test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille la
     await expect(page.getByRole('heading', { name: 'Bordeaux vers 1880' }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Continuer' }).click({ timeout: 30_000 });
     await expect(enScene(page)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Le gabarrier et la marée').first(), 'la mission continue').toBeVisible();
+    await expect(page.getByText('Le premier tramway').first(), 'la mission continue').toBeVisible();
     await capture(page, 'worldtrip-revenu');
     expect(pages.adresses, 'une page à l’aller, une au retour').toHaveLength(2);
     await fermer(a, b);
