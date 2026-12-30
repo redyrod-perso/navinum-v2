@@ -268,7 +268,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
                 }
             }
         }
-        $this->assertSame(15, $avec);
-        $this->assertSame(2, $avant);
+        $this->assertSame(16, $avec);
+        $this->assertSame(1, $avant);
     }
 }

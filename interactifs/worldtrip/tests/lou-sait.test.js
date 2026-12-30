@@ -71,7 +71,7 @@ function verifier(d, mission, rang, nom) {
 }
 
 test('le billet déjà dans le carnet : Lou ne dit plus de le chercher, à Bordeaux ni à Nantes', async () => {
-    for (const [scene, billet] of [['bordeaux', 'billet-quinconces'], ['nantes', 'billet-commerce']]) {
+    for (const [scene, billet] of [['bordeaux', 'arret-de-la-bourse'], ['nantes', 'billet-commerce']]) {
         const d = configs.flatMap((c) => lireVoyage(c, SCENES, { niveau: 'decouverte' })).find((x) => x.scene.id === scene);
         const mission = d.missions[0];
         const pnj = d.points.find((p) => p.id === mission.pnj);
@@ -88,7 +88,7 @@ test('le billet déjà dans le carnet : Lou ne dit plus de le chercher, à Borde
         assert.match(dite, new RegExp(`^Lou : Tu as trouvé le billet de tramway ! .*${pnj.donnees.nom}`));
         assert.ok(!dite.includes('Cherchons'));
         // Trouvé par un coéquipier : pareil
-        assert.equal(objectif(d, mission, 0, { equipe: { objets: [{ id: billet, par: 'Léa' }], lieu: false, refuses: [] } }).type, 'etape');
+        assert.equal(objectif(d, mission, 0, { equipe: { objets: [{ id: billet, par: 'Léa' }], lieu: false, refuses: [] } }).type, mission.etapes[0].type === 'collecte' ? 'rapport' : 'etape');
     }
 });
 

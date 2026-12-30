@@ -2878,6 +2878,9 @@ plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.vo
 Ce que l'un trouve entre dans le carnet de tous, avec son nom (#770) : le garder dans l'état partagé pour toute la partie, pas seulement pour l'étape, et
 le recopier à chaque lecture (un joueur absent le reçoit en revenant). Ne pas garder le nom d'un coéquipier dans la mémoire d'un autre joueur.
 
+**Signaler ce que le guide ferait manquer** (WorldTrip, #811) : quand l'objectif emmène loin d'un objet utile et tout proche, le personnage d'aide le fait remarquer une
+fois, avant de parler de l'objectif, sans jamais dire les deux à la suite. Sa bulle, comme un bloc déplié du HUD, ne couvre pas ce qu'elle montre.
+
 **D'une épreuve d'équipe à la suivante** (WorldTrip, #769) : une ligne qui change ne se voit pas. Dire à chacun que c'est gagné, ce qui vient et qui décide.
 Garder ces annonces dans une file, montrée une fois l'écran libre ; au retour d'une veille, l'état peut déjà porter l'épreuve suivante : comparer les
 rangs pour ne pas manquer la fin de la précédente. Tester avec `Page.setWebLifecycleState` (Chrome), page gelée pendant que l'autre joueur avance.

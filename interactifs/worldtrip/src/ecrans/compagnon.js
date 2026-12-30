@@ -4,7 +4,7 @@
  * que son bouton ouvre : bulle-lou.js (#709). Décisions : src/logique/compagnon.js.
  */
 import { el } from '../affichage/dom.js';
-import { ecarterBulle, placerBulle } from '../logique/compagnon.js';
+import { autourDuPoint, ecarterBulle, placerBulle } from '../logique/compagnon.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (balise, attributs = {}, ...enfants) => {
@@ -41,7 +41,7 @@ export function boutonCompagnon(nom, onclick) {
 /**
  * Bulle du compagnon, dans le calque des repères (visuelle : chaque parole est aussi annoncée, main.js).
  * `obstacles()` : éléments qu'elle ne couvre pas et qui ne la couvrent pas (boutons, ligne « À faire », #690). Rend
- * { noeud, visible, montrer(texte, duree), placer(projection, ecran), cacher() } ; une seule bulle à la fois (la nouvelle
+ * { noeud, visible, montrer(texte, duree), placer(projection, ecran, montre), cacher() } ; une seule bulle à la fois (la nouvelle
  * remplace l'ancienne).
  */
 export function bulleCompagnon({ obstacles = () => [] } = {}) {
@@ -62,8 +62,8 @@ export function bulleCompagnon({ obstacles = () => [] } = {}) {
             noeud.classList.add('wt-bulle--entree');
             minuterie = setTimeout(() => { noeud.hidden = true; }, duree);
         },
-        /** `projection` : { x, y, derriere } de sa tête ; `ecran` : { largeur, hauteur } du calque. */
-        placer(projection, ecran) {
+        /** `projection` : { x, y, derriere } de sa tête ; `ecran` : { largeur, hauteur } du calque ; `montre` : le point de l'écran dont il parle, à laisser visible (#811). */
+        placer(projection, ecran, montre = null) {
             if (noeud.hidden || !projection) return;
             const p = placerBulle(projection, { ...ecran, marge: 24 });
             // Au-dessus de lui : la bulle entière reste dans l'écran (compagnon près d'un bord)
@@ -82,6 +82,8 @@ export function bulleCompagnon({ obstacles = () => [] } = {}) {
             const cadre = noeud.offsetParent.getBoundingClientRect();
             const genes = obstacles().filter((o) => o && o.getClientRects().length).map((o) => o.getBoundingClientRect())
                 .map((r) => ({ gauche: r.left - cadre.left, haut: r.top - cadre.top, droite: r.right - cadre.left, bas: r.bottom - cadre.top }));
+            const objet = autourDuPoint(montre);
+            if (objet) genes.push(objet);
             const { dx, dy } = ecarterBulle({ gauche, haut, droite: gauche + l, bas: haut + h }, genes, ecran);
             noeud.style.transform = `translate(${(p.x + dx).toFixed(1)}px, ${(p.y + dy).toFixed(1)}px)`;
             // Écartée, la flèche ne montrerait plus le compagnon

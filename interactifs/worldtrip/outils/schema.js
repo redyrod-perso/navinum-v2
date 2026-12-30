@@ -528,6 +528,22 @@ const mission = () => ({
         ton: choixParmi('Ton', ['', 'sobre'], ['Habituel', 'Sobre : un sujet grave'], {
             description: 'Sobre : le compagnon ne saute pas, ne danse pas et ne plaisante pas pendant cette mission.',
         }),
+        proposerVehicule: {
+            title: 'Proposer le véhicule de la ville',
+            description: 'Pour une mission loin d\'un arrêt à l\'autre : la ligne « À faire », la flèche et le compagnon mènent d\'abord à l\'arrêt du tramway ou du '
+                + 'ferry-boat, quand il épargne une longue marche. Le joueur peut toujours y aller à pied : il lui suffit de s\'éloigner de l\'arrêt.',
+            type: 'boolean',
+            format: 'checkbox',
+            default: false,
+        },
+        signalerObjet: {
+            title: 'Signaler l\'objet de la première étape',
+            description: 'Avec « Proposer le véhicule de la ville » : si l\'objet que la première étape fait chercher (« Où chercher ») est tout près et que la mission '
+                + 'n\'est pas encore acceptée, le compagnon le fait remarquer une fois, avant de parler du véhicule. Il évite un aller-retour à qui partirait sans l\'objet.',
+            type: 'boolean',
+            format: 'checkbox',
+            default: false,
+        },
         titre: chaine('Titre', 1, 60),
         introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
         conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),

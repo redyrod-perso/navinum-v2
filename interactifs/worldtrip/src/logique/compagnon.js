@@ -619,7 +619,7 @@ export function arreterGuide(c) {
  * ou 'decouverte' }, ou null (« On a tout vu ici ! ») ; `point` est null quand l'objet demandé reste à trouver sans qu'on sache où.
  */
 export function choisirCible({ position, points, objectif = null, vus = new Set() }) {
-    if (objectif?.cible || objectif?.type === 'recherche') return { point: objectif.cible, raison: objectif.type };
+    if (objectif?.cible || objectif?.type === 'recherche') return { point: objectif.cible, raison: objectif.vehicule ? 'vehicule' : objectif.type };
     const [decouverte] = points.filter((p) => p.type === 'objet' || !vus.has(p.id)).sort((a, b) => distance(position, a) - distance(position, b));
     return decouverte ? { point: decouverte, raison: 'decouverte' } : null;
 }
@@ -785,6 +785,9 @@ export function suiviAide() {
         },
     };
 }
+
+/** Autour d'un point de l'écran { x, y, derriere } à ne pas couvrir (#811) : son rectangle, ou null (rien, ou derrière la caméra). */
+export const autourDuPoint = (p, marge = 24) => (p && !p.derriere ? { gauche: p.x - marge, haut: p.y - marge, droite: p.x + marge, bas: p.y + marge } : null);
 
 /** Marge (px) entre la bulle et un bouton. */
 const ECART_BULLE = 6;

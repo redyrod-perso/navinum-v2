@@ -196,6 +196,9 @@ function ligneDe({ action, cible, type }, lieux) {
     return proche && !action.toLowerCase().includes(proche.nom.toLowerCase()) && ligne.length <= LIGNE_MAX ? ligne : action;
 }
 
+/** Véhicule conseillé (#811) : marcher reste possible. */
+export const NOTE_VEHICULE = 'Tu peux aussi y aller à pied.';
+
 /**
  * Ce que montre la ligne « À faire » dépliée : { titre, note, liste: [{ texte, etat: 'faite' | 'en-cours' | 'suivante' }] }. Mission en
  * cours : ses étapes ; sinon les missions de la ville, dans l'ordre conseillé, s'il en reste. `consigne` : celle de l'étape en cours
@@ -206,7 +209,7 @@ export function detailDeLObjectif(objectif, destination, suivi, monument = null,
         const { titre, etapes } = objectif.mission;
         return {
             titre: `${titre} · étape ${objectif.rang + 1} sur ${etapes.length}`,
-            note: '',
+            note: objectif.vehicule ? NOTE_VEHICULE : '',
             liste: etapes.map((e, i) => ({ texte: (i === objectif.rang && consigne) || e.consigne, etat: i < objectif.rang ? 'faite' : i === objectif.rang ? 'en-cours' : 'suivante' })),
         };
     }
@@ -215,13 +218,14 @@ export function detailDeLObjectif(objectif, destination, suivi, monument = null,
     const nomDuPnj = (m) => destination.points.find((p) => p.id === m.pnj)?.donnees.nom ?? '';
     return {
         titre: objectif.type === 'offre' ? 'Prochaine mission' : objectif.action,
-        note: { offre: 'Tu peux aussi parler à un autre personnage.', monument: texteObjectif(monument), ferme: objectif.note }[objectif.type] ?? '',
+        note: objectif.vehicule ? NOTE_VEHICULE : { offre: 'Tu peux aussi parler à un autre personnage.', monument: texteObjectif(monument), ferme: objectif.note }[objectif.type] ?? '',
         liste: objectif.type === 'offre' ? destination.missions.map((m) => ({ texte: `${m.titre}, avec ${dansLaPhrase(nomDuPnj(m))}`, etat: etat(m) })) : [],
     };
 }
 
 /** Situation de src/logique/repliques.js pour annoncer cet objectif, et ses valeurs (sans `cote`) ; null : rien à dire. */
-export function paroleDeLObjectif({ type, cible, quoi }) {
+export function paroleDeLObjectif({ type, cible, quoi, vehicule }) {
+    if (vehicule) return { situation: 'objectifVehicule', valeurs: vehicule };
     const situation = {
         recherche: cible ? 'objectifRecherche' : 'objectifRechercheSansLieu', rapport: 'objectifRapport', voir: 'objectifVoir', etape: 'objectifEtape',
         offre: 'objectifOffre', monument: cible ? 'objectifMonument' : null, niveau: 'objectifNiveau', sortie: 'objectifSortie',

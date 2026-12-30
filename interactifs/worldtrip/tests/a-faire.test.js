@@ -73,10 +73,10 @@ test('Bordeaux, Découverte : les lignes, moment par moment', () => {
     const ligne = () => p.objectif().texte;
     assert.equal(ligne(), 'Va voir Jules · Esplanade des Quinconces');
     p.suivi = missionAcceptee(p.suivi, jules);
-    assert.equal(ligne(), 'Trouve le billet de tramway');
+    assert.equal(ligne(), 'Trouve le billet de tramway · Place de la Bourse');
     assert.equal(p.objectif().cible.type, 'recherche');
-    p.ramasses = ['billet-quinconces'];
-    assert.equal(ligne(), 'Réponds à Jules · Esplanade des Quinconces');
+    p.ramasses = ['arret-de-la-bourse'];
+    assert.equal(ligne(), 'Rapporte le billet de tramway à Jules');
     p.suivi = etapeReussie(p.suivi, '');
     assert.equal(ligne(), 'Va voir les colonnes rostrales des Quinconces');
     p.aller(p.objectif().cible);
@@ -104,7 +104,7 @@ test('Bordeaux (#745) : le nord au premier niveau, le sud au second, sans repass
     };
     const un = etapes('decouverte');
     assert.deepEqual(un.missions, ['premier-tramway-decouverte', 'chai-du-negociant', 'lever-de-rideau']);
-    assert.ok(un.lieux.every((l) => l.z <= 0), 'tout est au nord de la place de la Bourse');
+    assert.ok(un.lieux.every((l) => l.z <= 10), 'tout est place de la Bourse ou au nord');
     const deux = etapes('explorateur');
     assert.deepEqual(deux.missions, ['gabarrier-decouverte', 'cloche-de-la-ville']);
     assert.ok(deux.lieux.length > 4 && deux.lieux.every((l) => l.z >= 0 && Math.hypot(l.x - x, l.z - z) > 400), 'tout est au sud');
@@ -148,7 +148,7 @@ test('configuration d’avant #690, sans `aChercher` ni `aVoir` : la ligne se li
     const d = lireVoyage(config, SCENES, { niveau: 'decouverte' }).find((x) => x.scene.id === 'bordeaux');
     const p = partie(d);
     p.suivi = missionAcceptee(p.suivi, d.missions[0]);
-    assert.equal(p.objectif().texte, 'Lis le billet de tramway, puis réponds à Jules');
+    assert.equal(p.objectif().texte, 'Cherche ce que Jules demande · Place de la Bourse');
     p.suivi = etapeReussie(missionAcceptee(p.suivi, d.missions[1]), '');
     assert.match(p.objectif().texte, /^Cherche ce que Monsieur Delmas demande/);
     // Élision (#767)
@@ -160,7 +160,7 @@ test('configuration d’avant #690, sans `aChercher` ni `aVoir` : la ligne se li
     assert.deepEqual(['Armand', 'Honoré', 'Le passeur', "L'officier de santé"].map(lignePour),
         ['Cherche ce qu’Armand demande', 'Cherche ce qu’Honoré demande', 'Cherche ce que le passeur demande', "Cherche ce que l'officier de santé demande"]);
     const dits = [];
-    config.destinations.find((x) => x.scene === 'bordeaux').missions.find((m) => m.niveaux?.includes('decouverte')).etapes[0].aVoir = 'bordeaux/gare-d-orleans';
+    config.destinations.find((x) => x.scene === 'bordeaux').missions.find((m) => m.niveaux?.includes('decouverte')).etapes[1].aVoir = 'bordeaux/gare-d-orleans';
     lireVoyage(config, SCENES, { niveau: 'decouverte', signaler: (m) => dits.push(m) });
     assert.ok(dits.some((m) => m.includes('gare-d-orleans')), dits.join(' ; '));
     assert.deepEqual(["L'officier de santé", 'Le passeur', 'Les pêcheurs', 'Rosa', 'La marchande'].map(aQui), ["à l'officier de santé", 'au passeur', 'aux pêcheurs', 'à Rosa', 'à la marchande']);
