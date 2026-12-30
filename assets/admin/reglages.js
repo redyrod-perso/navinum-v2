@@ -211,7 +211,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
         const id = identifiant(p);
         const nom = ETAPE === p ? null : m.titre(p);
         const cache = m.secret(p) && !m.secret(parent(p)) && h('small', { class: 'adm-cache' }, 'caché aux joueurs');
-        const aide = h('p', { class: 'form-text', id: `${id}-aide` }, s['x-navinum']?.ui?.aide ?? s.description ?? '');
+        const aide = h('p', { class: 'form-text', id: `${id}-aide` }, s['x-navinum']?.ui?.aide ?? (m.designes(p) ? null : s.description) ?? ''); // désigné par son texte : l'aide sur le numéro ne sert plus
         const attributs = (classe) => ({ class: `${classe}${estChange(p) ? ' adm-change' : ''}`, 'data-champ': p });
         if (m.estPage(p) && 'liste' !== g) {
             return h('ul', { class: 'adm-rangees', 'data-champ': p }, h('li', { class: 'adm-rangee-reglage' }, ouvrir(p, m.titre(p), court(s.description ?? '', 130))));
@@ -331,7 +331,9 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
         if (!focus) return;
         racine.scrollIntoView?.({ block: 'start' });
         (null === page ? q : zone.querySelector('[data-titre]'))?.focus({ preventScroll: true });
-        plan.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
+        // Le sommaire seul défile : `scrollIntoView` arrêterait le défilement de la page, demandé juste avant
+        const ici = plan.querySelector('[aria-current]');
+        if (ici) plan.scrollTop = ici.offsetTop - plan.clientHeight / 2;
     }
     function preparer() {
         const cible = page && estSection(page) ? m.seul(page) : page;
@@ -469,6 +471,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
             dire('Enregistré. Les prochaines parties prennent ces réglages.');
             return;
         }
+        message.replaceChildren(); // « Enregistré » d'avant
         erreurs = reponse.erreurs?.length ? reponse.erreurs : [{ section: 'complet', messages: [reponse.error ?? 'Pas enregistré : réessaie.'] }];
         if (null === page) page = m.sections[0];
         preparer();

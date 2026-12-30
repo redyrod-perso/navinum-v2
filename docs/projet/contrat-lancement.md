@@ -285,8 +285,8 @@ exposition, son mode décide, #313), `joueursMax`
 (`x-navinum.difficultes.champs`, `niveauxProposes` et `niveauParDefaut` si absent, #570), `vocal` (`x-navinum.vocal`).
 Une déclaration
 d'onglets fautive est refusée à l'import ; voir `docs/projet/kit-developpeur.md`, « Le manifeste ». Sur un champ,
-`x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre` et `aide` (#465) ne changent que le formulaire de
-l'admin, jamais `config`.
+`x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre`, `aide` (#465),
+`avance`, `resume`, `designe`, `depart` et `images` (#822) ne changent que le formulaire de l'admin, jamais `config`.
 
 Scène du portail (#597) : `x-navinum.scene`, à la racine du `configSchema`, est lue par le portail seulement ; elle ne change
 rien au lancement ni à `config`. Format et contrôles : `docs/projet/kit-developpeur.md`, « Le manifeste ».

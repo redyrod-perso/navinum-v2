@@ -91,12 +91,13 @@ test('sommaire : les réglages du jeu d’abord, les communs, puis l’étape ; 
 
 test('sans aucune indication ni section du jeu, la page marche', async () => {
     const d = DONNEES();
-    d.schema = { type: 'object', properties: { a: { type: 'string' }, b: { type: 'array', items: { type: 'array' } } } };
-    d.sections = [{ id: 'jeu', titre: 'Jeu', champs: ['a', 'b'] }];
+    d.schema = { type: 'object', properties: { c: { type: 'boolean', propertyOrder: 2000 }, a: { type: 'string' }, b: { type: 'array', items: { type: 'array' } } } };
+    d.sections = [{ id: 'jeu', titre: 'Jeu', champs: ['c', 'a', 'b'] }];
     d.page.config = { a: 'x', b: [[1]] };
     const p = await ouvrir({ donnees: d });
     assert.deepEqual(p.plan(), ['Réglages du jeu', 'Titre, image et adresse']);
     assert.equal(p.champ('a').value, 'x');
+    assert.deepEqual([...document.querySelectorAll('[data-champ]')].map((e) => e.dataset.champ), ['a', 'b', 'c'], 'place demandée par le jeu');
     const json = p.champ('b');
     json.value = '[[2]]';
     json.dispatchEvent(new p.window.Event('change', { bubbles: true }));

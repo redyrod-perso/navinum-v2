@@ -71,6 +71,7 @@
   `admin_parcours_adresse`) ; un champ refusé, rien n'est enregistré.
   Changer le titre ne change pas l'adresse ; vider l'adresse la recalcule depuis le nouveau titre. Le titre n'est pas
   un réglage du jeu : il n'est pas dans la configuration (JSON) de l'étape.
+  Aussi réglables, avec le jeu, dans la nouvelle page des réglages (#822, plus bas).
 - **Configuration en onglets (#410)** : pages de configuration d'un interactif (`/admin/interactifs/<id>/configuration`)
   et d'une étape (`…/config`), communes (`_config_formulaire.html.twig`, `_config_script.html.twig`, module
   `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
@@ -442,6 +443,24 @@ ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, 
 - Parcours partagé : un changement vaut pour toutes ses expositions ; celle d'un autre organisateur est comptée, jamais nommée ni montrée.
 - Sans JavaScript : la liste et ses formulaires (`data-secours`).
 - Tests : `PageDeParcoursTest`, `parcours-admin.test.cjs` (tests de la librairie).
+
+### Réglages d'un jeu, nouvelle page (#822)
+
+`/admin/parcours/<id>/interactifs/<étape>/reglages` (organisateur, dans son périmètre), en essai : la page « …/config » reste celle par
+défaut, et y mène par un lien, tant que la nouvelle ne fait pas tout ce qu'elle fait (listes : #823 ; import, export, aperçu, essai : #824).
+
+- **Une page à la fois** : sommaire à gauche, un élément au centre, l'essentiel d'abord, « Autres réglages » replié (réglage avancé,
+  identifiant, facultatif encore vide). Ordre : réglages du jeu, réglages communs, puis titre, image et adresse de l'étape. Écran étroit en
+  portrait : le sommaire, ou une page et son bouton de retour. La page ouverte est dans l'adresse (`#…`), le bouton Retour du navigateur marche.
+- **Fabriquée depuis le JSON Schema**, sans rien de propre à un jeu : `assets/admin/reglages-modele.js` (chemins, pages, noms, recherche,
+  changements ; n'affiche rien) et `assets/admin/reglages.js` (affichage, saisie). Ce que la page ne sait pas dessiner (types multiples, listes
+  de listes, objet sans `properties`) se règle en JSON sur place. Indications facultatives des jeux : `x-navinum.ui`, kit du développeur.
+- **Recherche** dans les noms des réglages et dans les textes, sans accent ; jamais dans la valeur d'un secret.
+- **Enregistrer** envoie tout d'un coup (`donnees` : `{ config, etape, etat }`) ; mêmes contrôles que la page habituelle (`controler()`,
+  `retenir()`, `poserEtape()`, communs aux deux). Un refus (422) : rien n'est enregistré, messages par section. `etat` est l'empreinte des
+  réglages, de l'étape et des valeurs reprises du jeu : s'ils ont changé depuis l'ouverture, 409. Une partie en cours garde les siens (#821).
+- Sans script, ou sans JSON Schema : la page habituelle.
+- Tests : `ReglagesDEtapeTest`, `reglages-admin.test.cjs`.
 
 ### Page du portail (#820)
 

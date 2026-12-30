@@ -93,7 +93,9 @@ export function creerModele({ schema, sections, base, page }) {
     const schemaDe = (p) => seg(p).reduce((s, x) => vers('array' === s.type || (undefined === s.type && s.items) ? s.items : s.properties?.[x]), racine);
     const lire = (p, ou = conf) => seg(p).reduce((v, s) => (null !== v && 'object' === typeof v && Object.hasOwn(v, s) ? v[s] : undefined), ou);
     const estRang = (p) => p.includes('.') && Array.isArray(lire(parent(p)));
-    const props = (p) => Object.keys(schemaDe(p).properties ?? {}).map((k) => joindre(p, k));
+    /** Dans l'ordre du schéma, ou celui que demande le jeu (`x-navinum.ui.ordre`) : 1000 sans demande, comme la page habituelle. */
+    const ranger = (l) => l.map((p) => [p, schemaDe(p).propertyOrder ?? 1000]).sort((a, b) => a[1] - b[1]).map(([p]) => p);
+    const props = (p) => ranger(Object.keys(schemaDe(p).properties ?? {}).map((k) => joindre(p, k)));
     const obligatoire = (p) => estRang(p) || (parent(p) ? schemaDe(parent(p)) : racine).required?.includes(feuille(p)) === true;
     const ui = (p) => ({ ...(REPLIES.includes(p) ? { avance: true } : {}), ...(schemaDe(p)['x-navinum']?.ui ?? {}) });
 
@@ -136,7 +138,7 @@ export function creerModele({ schema, sections, base, page }) {
         return estRang(p) ? !surPlace(schemaDe(parent(p))) : !petit(s);
     }
     const sectionDe = (p) => plan.find((s) => (estSection(p) ? `§${s.id}` === p : s.champs.includes(seg(p)[0])));
-    const champsDe = (s) => s.champs.map((c) => (ETAPE === c ? c : coder(c)));
+    const champsDe = (s) => ranger(s.champs.map((c) => (ETAPE === c ? c : coder(c))));
     /** Section d'une seule liste, ou d'un seul objet : elle le montre directement. */
     const seul = (section) => { const c = champsDe(sectionDe(section)); return 1 === c.length && estPage(c[0]) ? c[0] : null; };
     /** Seule page sous celle qui la contient, une liste y est montrée en entier : elle n'a pas besoin de la sienne. */

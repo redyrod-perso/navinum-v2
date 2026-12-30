@@ -2021,6 +2021,23 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - `ordre` (entier) : place du champ parmi ses voisins (les plus petits d'abord).
   - `aide` (texte) : affichée sous le champ à la place de `description` (qui reste la doc du schéma).
 
+  La nouvelle page « Réglages d'un jeu » (#822) lit aussi, toutes facultatives (sans elles, la page marche) :
+
+  - `avance` (`true`) : réglage rarement utile, replié sous « Autres réglages ». Un champ `id` avec un `pattern` et un champ facultatif
+    encore vide le sont déjà.
+  - `resume` (`true`) : valeur montrée sous le nom de son élément, dans la liste (jamais celle d'un secret). Un élément est nommé par
+    `replie`, sinon par `x-navinum.titre` de la liste, sinon par son premier texte.
+  - `designe` (nom d'une liste voisine) : le champ garde le **rang** d'un élément de cette liste (la bonne réponse) ; l'admin choisit
+    l'élément par son texte. `depart` : rang du premier, `0` (par défaut) ou `1`.
+  - `images` (sur un `enum`) : l'image de chaque choix, un chemin du dossier du jeu avec `{valeur}`.
+
+  ```json
+  "correcte": { "type": "integer", "enum": [0, 1, 2, 3], "x-navinum": { "ui": { "designe": "reponses" } } },
+  "visage":   { "type": "string", "enum": ["marin", "peintre"], "x-navinum": { "ui": { "images": "portraits/{valeur}.webp" } } }
+  ```
+
+  Une de ces quatre indications mal écrite est signalée à l'import (avertissement), jamais bloquante. Exemples : le quiz, 7 différences.
+
   L'admin a aussi une **recherche** (titre, nom, aide d'un champ, texte des éléments ; jamais un secret) qui ouvre le
   bon onglet, un **export et un import JSON** de la configuration complète, et une **vignette** pour chaque image
   (`format: navinum-media`, choisie dans la médiathèque ou parmi les images livrées) : rien à déclarer pour cela.
