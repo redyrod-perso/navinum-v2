@@ -1428,7 +1428,7 @@ verre) est retiré depuis la 0.116.0 : seul le photographe la voyait, sous son v
   attendu. Le temps des plans vient de l'horloge de la partie (`creerTemps()`), pas des images rendues.
 - **En retard ou reconnecté** : on rejoint la séquence là où elle en est ; presque finie (1,5 s), droit à la photo. Un joueur revenu
   après une coupure pose avec les autres (`quiPose()`). Page rechargée après la fin de la mission : pas de photo chez lui.
-- **« Passer »** ne vaut que pour soi. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
+- **« Passer »** ne vaut que pour soi ; depuis #809, il passe aussi la photo. **Le flou se voit chez tous** : si un coéquipier bouge ensuite, la photo déjà ouverte est
   remplacée. Une photo déjà téléchargée ou refermée ne change pas.
 - **Mouvements réduits** : une image fixe par plan (`fixe` de `PLANS`), mêmes textes, même pose, même durée ; puis la photo.
 - **Lecteur d'écran** : le premier texte décrit la fenêtre, chaque plan est ensuite annoncé une fois ; la photo a un texte de
@@ -4245,3 +4245,26 @@ Retours du porteur (30/12, seul, téléphone). Vaut pour toutes les villes.
   seul → on y revient sans question. À plusieurs, rien ne change.
 - **Au-delà de 47 heures**, ou sur un autre appareil : comme avant, « Mission arrêtée », à reprendre auprès du même personnage.
 - **Tests** : `tests/partie-seule.test.js`, `tests/Functional/PartieSeulTest.php`, librairie (#809).
+
+### « Passer » le photographe passe aussi la photo
+
+« Passer » ou Échap pendant la séquence (`src/ecrans/sequence.js`, `surFermer(passee)`) : pas de photo, le bilan du niveau s'ouvre tout de suite. À
+plusieurs, seulement pour celui qui passe : les autres finissent la pose et gardent leur photo, où il figure toujours. Tests : `tests/photo-ecran.test.js`.
+
+### Carnet : chaque compteur ouvre son onglet
+
+Objets, monuments et missions sont trois boutons à côté du livre (44 px au moins, clavier, nom lu « Carnet, 2 monuments sur 5 ») ; chacun ouvre son
+onglet. Le livre et la touche J ouvrent le carnet comme avant. Tests : `tests/compteurs-carnet.test.js`, `tests/score.test.js`.
+
+### Joystick : trois réglages
+
+« Joystick », dans le menu, sur un écran tactile ; gardé dans la mémoire du joueur (`options.joystick`). Seuils : `JOYSTICKS`, `src/logique/commandes.js`.
+
+| Réglage | Tout petit appui | Marche | Course |
+|---|---|---|---|
+| **Doux** | se tourne sans avancer (jusqu'à 25 px du centre) | ensuite | tout au bord (47 px) |
+| **Moyen** (par défaut) | se tourne sans avancer (jusqu'à 20 px) | ensuite | un peu plus loin qu'avant (42 px) |
+| **Vif** | avance tout de suite (10 px) | ensuite | dès 35 px, comme avant #809 |
+
+Distances sur le joystick de 128 px (64 px de rayon) : on ne sort jamais du joystick pour courir (#515), et son bord devient doré quand on court.
+Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js`.

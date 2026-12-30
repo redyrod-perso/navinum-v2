@@ -1,6 +1,7 @@
 // Écran de la photo souvenir (#656) : téléchargement, tirage remplacé, appareil partagé sans trace, textes lus.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './faux-dom-images.js';
 
 const ecoutes = new Map();
@@ -92,4 +93,31 @@ test('séquence : le premier texte décrit la fenêtre ; coéquipiers attendus, 
     assert.match(texte().textContent, /Tu as bougé/);
     assert.equal(app.querySelector('.wt-sequence__consigne').textContent, 'Chut !');
     ecran.fermer();
+});
+
+test('« Passer » ou Échap : le joueur ne veut pas de la photo ; fin de la séquence ou groupe parti : elle se montre (#809)', () => {
+    const ouvrir = () => {
+        const recus = [];
+        const ecran = ouvrirSequence({ etat: sequenceA(0, PHOTOGRAPHE.gestes), surGeste() {}, surFermer: (passee) => recus.push(passee) });
+        return { recus, ecran, racine: app.querySelector('dialog') };
+    };
+    const passe = ouvrir();
+    const bouton = app.querySelector('.wt-sequence__passer');
+    (bouton.ecoutes.click ?? bouton.onclick)();
+    assert.deepEqual(passe.recus, [true]);
+    const echap = ouvrir();
+    echap.racine.ecoutes.cancel(); // le navigateur ferme ensuite le dialogue
+    echap.racine.close();
+    assert.deepEqual(echap.recus, [true]);
+    const fin = ouvrir();
+    fin.ecran.fermer();
+    assert.deepEqual(fin.recus, [false]);
+    const parti = ouvrir();
+    fermerPanneau();
+    assert.deepEqual(parti.recus, [false]);
+    // Et le jeu va droit au bilan : aucune photo ouverte après un « Passer »
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const corps = main.match(/async function montrerPhoto\(photo, rang\) \{([\s\S]*?)\n\}\n/)[1];
+    assert.match(corps, /if \(passee\) \{[^}]*ranger\(\);\s*apresPanneau\(\);\s*return;/);
+    assert.ok(corps.indexOf('if (passee)') < corps.indexOf('ouvrirPhoto('));
 });

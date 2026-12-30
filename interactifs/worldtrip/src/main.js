@@ -922,7 +922,7 @@ async function chargerDestination() {
         // Le canvas doit avoir sa taille pour créer le moteur : l'écran d'exploration est posé derrière, invisible (styles.css)
         jeu.carte = preparerCarte(ici());
         choix.destination = ici(); // au niveau coché pour l'instant ; contenuAuNiveau() la refait s'il change
-        const exploration = ecranExploration({ carnet: () => carnet(), menu, interagir, lou: boutonDeLou, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false), avis: ouvrirAvis, bandeauVu: () => jeu.annonces.retirer(jeu.annonces.premier) }, destination,
+        const exploration = ecranExploration({ carnet: (onglet) => carnet({ onglet }), menu, interagir, lou: boutonDeLou, carte: voirSurLaCarte, zoomer: (sens) => jeu.commandes?.zoomer(sens), compris: conseilVu, couper: couperConseils, sons: () => reglerSons(jeu.options.sons === false), avis: ouvrirAvis, bandeauVu: () => jeu.annonces.retirer(jeu.annonces.premier) }, destination,
             jeu.compagnon.present ? { nom: jeu.compagnon.reglage.nom } : null, jeu.carte?.mini ?? null,
             { touchesOuvertes: !jeu.options.touchesVues && !etatLocal.mobile, sons: jeu.options.sons !== false });
         // Rappel des touches déplié au premier lancement seulement (#513) : gardé à la prochaine sauvegarde
@@ -1213,7 +1213,7 @@ function entrer(exploration, monde, place) {
         joystick: exploration.joystick,
         camera: cameraDepart((place ?? plan.depart).angle),
         // reculMax : recul maximal du cran de qualité en cours (#521)
-        options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax }),
+        options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax, joystick: jeu.options.joystick }),
         actif: () => !panneauOuvert(),
         surGeste: () => { if (!panneauOuvert()) jeu.monde?.passerTour(); },
         raccourcis: {
@@ -2788,7 +2788,7 @@ const TROP_TARD = 1.5;
 const DERNIERS_FLOUS = 4000;
 
 /**
- * Séquence du photographe (#655) : résolue à la fin ou à « Passer », avec vrai si le joueur a bougé pendant la pose. Caméra et
+ * Séquence du photographe (#655) : résolue avec { bouge, passee } : le joueur a bougé pendant la pose, il a passé (#809). Caméra et
  * écran sont alors rendus au jeu. `rang` : celui de la mission de l'équipe (#656, départ commun), ou null seul.
  */
 function jouerLaSequence(seance, textes, rang) {
@@ -2809,12 +2809,12 @@ function jouerLaSequence(seance, textes, rang) {
                 bouge = true;
                 if (rang !== null) bougerSurPhoto(rang);
             },
-            surFermer: () => {
+            surFermer: (passee) => {
                 arreter?.();
                 arreterVeille?.();
                 jeu.sequence = false;
                 if (!fini) for (const nom of ['bouchon', 'tirette']) sons.couper(nom);
-                r(bouge);
+                r({ bouge, passee });
             },
         });
         jeu.sequence = true;
@@ -2836,7 +2836,7 @@ function jouerLaSequence(seance, textes, rang) {
 
 /**
  * Montre la photo (promesse de prendreLaPhoto()) dès que l'écran est libre, après la séquence du photographe ; résolue une fois
- * refermée. Ratée avant : rien. `rang` : celui de la mission de l'équipe (#656), ou null seul.
+ * refermée. Ratée avant, ou séquence passée par ce joueur (#809) : rien. `rang` : celui de la mission de l'équipe (#656), ou null seul.
  */
 async function montrerPhoto(photo, rang) {
     if (!photo) return;
@@ -2865,7 +2865,12 @@ async function montrerPhoto(photo, rang) {
     const depart = () => (rang === null ? null : photoDuGroupe(rang)?.depart ?? null);
     /** Secondes de la séquence commune encore à voir ; Infinity avant son départ. */
     const reste = () => (depart() === null ? Infinity : prete.seance.duree - (horlogeCommune() - depart()) / 1000);
-    const moi = prete && reste() > TROP_TARD ? await jouerLaSequence(prete.seance, reglage?.textes, rang) : false;
+    const { bouge: moi, passee } = prete && reste() > TROP_TARD ? await jouerLaSequence(prete.seance, reglage?.textes, rang) : { bouge: false, passee: false };
+    if (passee) { // droit au bilan ; à plusieurs, les autres gardent leur photo
+        ranger();
+        apresPanneau();
+        return;
+    }
     if (!await ecranLibre(encore)) return ranger(); // le groupe est parti pendant la séquence, ou un message l'a remplacée
     avantPanneau();
     annoncer('Photo souvenir.');
@@ -3535,6 +3540,7 @@ function menu({ retour = null } = {}) {
         surRevoir: ecransIci(ici())[monAppareil()].length ? revoirTutoriel : null,
         recommencer: villeARecommencer(),
         conseils: Object.keys(MOMENTS).some(texteConseil),
+        joystick: etatLocal.mobile,
         recul: etatLocal.mobile ? jeu.commandes.recul : null, // plus de boutons + / − au doigt (#765)
         retour,
         surChanger: (options) => {

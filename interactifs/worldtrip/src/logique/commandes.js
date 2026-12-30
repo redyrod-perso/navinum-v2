@@ -46,18 +46,35 @@ export function zoomDeTouche(e) {
 export const SEUIL_COURSE_JOYSTICK = 0.6;
 
 /**
+ * Réglage « Joystick » du menu (#809), en intensité de la librairie : en deçà de `tourner`, le personnage se tourne sans avancer ; à
+ * partir de `course`, il court. Le bouton dessiné s'arrête à 0,69 mais le doigt, lui, a 1 bien avant le bord du joystick (0,8 du rayon) :
+ * aucun réglage n'oblige à en sortir (#515), et le bord du joystick s'allume quand on court.
+ */
+export const JOYSTICKS = Object.freeze({
+    doux: { tourner: 0.35, course: 0.9 },
+    moyen: { tourner: 0.25, course: 0.78 },
+    vif: { tourner: 0, course: SEUIL_COURSE_JOYSTICK },
+});
+/** Au-dessus de `tourner`, on marche au moins à cette part de la vitesse : on voit tout de suite qu'on avance. */
+const MARCHE_MIN = 0.4;
+
+/**
  * Déplacement et allure demandés : `direction` = { x, y, intensite } des commandes communes ; `maj` : Maj enfoncée ;
  * `joystick` : la direction vient du joystick tenu (sinon du clavier). Rend { direction, course }.
  * - Clavier : l'intensité vaut toujours 1, on court seulement avec Maj (avant #515, l'intensité 1 dépassait le seuil
  *   du joystick : le personnage courait toujours et Maj ne changeait rien).
  * - Joystick : au-delà du seuil, course à pleine vitesse (intensité 1) ; en deçà, marche dont l'intensité est ramenée
- *   sur 0 à 1 (pleine marche juste avant de courir).
+ *   sur 0 à 1 (pleine marche juste avant de courir). `reglage` : nom d'un des JOYSTICKS ; tout petit appui, sauf en « vif » :
+ *   `direction.tourner`, le personnage se tourne sur place.
  */
-export function allureDemandee(direction, { maj = false, joystick = false } = {}) {
+export function allureDemandee(direction, { maj = false, joystick = false, reglage = 'moyen' } = {}) {
     const intensite = direction.intensite ?? 0;
     if (!joystick || intensite <= 0) return { direction, course: maj && intensite > 0 };
-    if (intensite >= SEUIL_COURSE_JOYSTICK) return { direction: { ...direction, intensite: 1 }, course: true };
-    return { direction: { ...direction, intensite: intensite / SEUIL_COURSE_JOYSTICK }, course: false };
+    const seuils = JOYSTICKS[reglage] ?? JOYSTICKS.moyen;
+    if (intensite >= seuils.course) return { direction: { ...direction, intensite: 1 }, course: true };
+    if (intensite < seuils.tourner) return { direction: { ...direction, tourner: true }, course: false };
+    const part = (intensite - seuils.tourner) / (seuils.course - seuils.tourner);
+    return { direction: { ...direction, intensite: seuils.tourner ? MARCHE_MIN + (1 - MARCHE_MIN) * part : part }, course: false };
 }
 
 /** Pincement : écart entre deux doigts avant et après → facteur de recul de la caméra (doigts écartés = on avance). */

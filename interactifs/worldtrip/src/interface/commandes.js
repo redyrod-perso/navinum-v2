@@ -101,7 +101,11 @@ export function ecouterCommandes({ zone, deplacement, joystick = null, camera, o
     joystick?.addEventListener('pointerdown', surJoystick);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) joystick?.addEventListener(type, finJoystick);
     /** Direction et allure de l'image : Maj au clavier, seuil au joystick (src/logique/commandes.js). */
-    const demande = () => allureDemandee(deplacement.direction(), { maj: maj.size > 0, joystick: doigtJoystick !== null });
+    const demande = () => {
+        const d = allureDemandee(deplacement.direction(), { maj: maj.size > 0, joystick: doigtJoystick !== null, reglage: options().joystick });
+        joystick?.classList.toggle('wt-joystick--course', d.course && doigtJoystick !== null); // le bouton est déjà au bout : on voit quand on court
+        return d;
+    };
 
     /** Une touche encore tenue depuis l'écran d'avant (Entrée sur « Entrer ») n'est pas un geste. */
     const geste = (e) => { if (!e.repeat) surGeste(); };

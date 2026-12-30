@@ -205,10 +205,17 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 .wt-jeu--reduit :is(.wt-avis, .wt-hud__bouton--nouveau > .wt-icone) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wt-avis, .wt-hud__bouton--nouveau > .wt-icone { animation: none; } }
 
-/* Compteurs du carnet (#780), dans son bouton : icône et « 1/3 », séparés par un filet ; en ligne, en colonne sur téléphone debout */
-.wt-hud__boutons .wt-hud__carnet { border: 2px solid var(--nv-or); }
+/* Carnet (#780, #809) : un bloc doré, son livre puis un bouton par compteur (icône et « 1/3 »), qui ouvre son onglet ; séparés par un
+   filet ; en ligne, en colonne sur téléphone debout. 44 px au moins sous le doigt */
+.wt-hud__carnet { display: flex; box-sizing: border-box; border: 2px solid var(--nv-or); border-radius: var(--nv-rayon); background: var(--wt-fond-hud); box-shadow: var(--nv-ombre); }
+.wt-hud__carnet > .wt-hud__bouton { border: 0; background: none; box-shadow: none; }
 .wt-score { display: flex; color: var(--nv-texte); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wt-score__compteur { display: flex; align-items: center; gap: 4px; padding: 0 var(--nv-esp-2); border-left: 1px solid color-mix(in srgb, var(--nv-texte) 25%, transparent); }
+.wt-score__compteur {
+    display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 0 var(--nv-esp-2); border: 0;
+    border-left: 1px solid color-mix(in srgb, var(--nv-texte) 25%, transparent); background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.wt-score__compteur:focus-visible { outline: 3px solid var(--nv-focus); outline-offset: -2px; border-radius: var(--nv-rayon); }
+@media (hover: hover) { .wt-score__compteur:hover { background: color-mix(in srgb, var(--nv-texte) 12%, transparent); } }
 .wt-score__compteur[hidden] { display: none; }
 .wt-score__compteur .wt-icone { width: 18px; height: 18px; }
 .wt-score__compteur--objets .wt-icone { color: var(--nv-or); }
@@ -662,6 +669,8 @@ label.wt-menu__ligne { cursor: pointer; }
 /* Joystick commun (composant nv-joystick du thème, api.commandes) : en bas à droite de l'écran de jeu, au-dessus de la
    scène (hors d'elle : le toucher sur le joystick ne tourne pas la caméra) */
 .wt-jeu .wt-joystick { position: absolute; z-index: 1; }
+/* On court (#809) : le bouton est déjà au bout de sa course, le bord le dit */
+.wt-jeu .wt-joystick--course { border-color: var(--nv-or); box-shadow: 0 0 0 3px color-mix(in srgb, var(--nv-or) 45%, transparent); }
 /* Suivre un lead (#781) : « Tu suis Léa » à la place du joystick ; à la souris, à gauche du bouton d'action */
 .wt-jeu--mene .wt-joystick, .wt-jeu--a-bord .wt-suite { display: none; }
 .wt-suite {
@@ -1188,7 +1197,6 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-hud__libelle, .wt-compagnon__nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .wt-hud__boutons .wt-hud__bouton { width: 44px; padding: 0; }
     .wt-mission__pastille { gap: var(--nv-esp-2); padding-inline-end: var(--nv-esp-2); }
-    .wt-hud__boutons .wt-hud__carnet { width: auto; padding-inline: 9px 2px; }
     .wt-score__compteur { padding: 0 6px; }
     .wt-titre { font-size: var(--nv-taille-titre-2); }
 }
@@ -1201,9 +1209,10 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
         grid-template-rows: auto 1fr;
     }
     .wt-hud__boutons { flex-flow: column; }
-    .wt-hud__boutons .wt-hud__carnet { flex-direction: column; gap: var(--nv-esp-1); width: 44px; padding: 9px 0 4px; }
+    .wt-hud__carnet { flex-direction: column; width: 44px; }
+    .wt-hud__boutons .wt-hud__carnet > .wt-hud__bouton { width: 100%; min-width: 0; }
     .wt-score { flex-direction: column; align-self: stretch; }
-    .wt-score__compteur { flex-direction: column; gap: 0; margin-inline: 4px; padding: 4px 0; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--nv-texte) 25%, transparent); }
+    .wt-score__compteur { flex-direction: column; gap: 0; min-width: 0; margin-inline: 4px; padding: 2px 0; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--nv-texte) 25%, transparent); }
     .wt-hud__infos { justify-self: stretch; justify-items: stretch; width: auto; }
     .wt-titre { font-size: var(--nv-taille-titre-3); }
 }
@@ -1325,7 +1334,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
 /* Paysage étroit : le carnet et ses compteurs passent sous les autres boutons, pour laisser sa place à « À faire » (#780) */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 720px) {
     .wt-hud__boutons { max-width: 13.5rem; }
-    .wt-hud__boutons .wt-hud__carnet { order: 2; }
+    .wt-hud__carnet { order: 2; }
     .wt-jeu .wt-bulle { max-width: 16.5rem; } /* tient à droite de « À faire » déplié */
     .wt-mission { max-width: 21.5rem; } /* déplié, il laisse libre le bouton d'action */
 }
