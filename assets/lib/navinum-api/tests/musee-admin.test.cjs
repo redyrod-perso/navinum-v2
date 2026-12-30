@@ -519,3 +519,14 @@ test('recherche rapide : tous les mots, sans accents, les titres les plus proche
     assert.deepEqual(titres(''), ['Médiathèque', 'Les secrets du musée']);
     assert.deepEqual(titres('zzz'), []);
 });
+
+test('exposition cachée : dite aussi quand elle est repliée (#818)', async () => {
+    const arbre = { ...ARBRE(), expositions: [exposition('e1', [parcours('p1', [etape('s1', 'Le quiz')])], { en_preparation: true })] };
+    const { $ } = await page(undefined, arbre);
+    const infos = () => $('.adm-expo .adm-infos').textContent;
+    assert.equal(infos(), 'En préparation : cachée aux visiteurs');
+    $('[data-replier]').click();
+    await tour();
+    assert.equal($('.adm-expo-tete [aria-expanded]').getAttribute('aria-expanded'), 'false');
+    assert.equal(infos(), 'En préparation : cachée aux visiteurs');
+});

@@ -38,6 +38,7 @@ export default class extends Controller {
         this.progression = await progressionDuJoueur();
         if (!this.choisie) return;
         this.montrerEtat();
+        this.montrerPresents();
         // Revenu d'une partie qui a rapporté : la présentation se referme, et la scène montre les gains (portail--exposition)
         if (this.choisie === partieDeRetour()?.etape && texteGains(this.progression?.gains)) this.fermer();
     }
@@ -234,10 +235,11 @@ export default class extends Controller {
     montrerPresents() {
         if (!this.choisie) return;
         const { nombres, visibles } = etatPresence();
-        const { lancable } = this.index[this.choisie];
-        this.presentsTarget.hidden = !nombres?.disponible || !lancable;
+        const nombre = nombres?.disponible ? nombreAu(nombres, 'etape', this.choisie) : 0;
+        // Pas encore ouvert à ce joueur (#818) : ceux qui y jouent, sans l'inviter à lancer une partie
+        const ferme = ['verrou', 'apres'].includes(etatJeu(this.choisie, this.index[this.choisie], this.progression));
+        this.presentsTarget.hidden = !nombres?.disponible || !this.index[this.choisie].lancable || (ferme && !nombre);
         if (this.presentsTarget.hidden) return;
-        const nombre = nombreAu(nombres, 'etape', this.choisie);
         const liste = estUnCompte() && visibles ? montresAEtape(nombre, visibles, this.choisie) : null;
         this.pastillesTarget.replaceChildren(...(liste ?? []).slice(0, 3).map((joueur) => pastille(joueur, 'portail-pastille portail-pastille--petite')));
         this.pastillesTarget.hidden = !liste?.length;

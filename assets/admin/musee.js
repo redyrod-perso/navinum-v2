@@ -567,8 +567,8 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
     function dessinerExposition(e) {
         const plie = replies.has(e.id);
         const jeux = e.parcours.reduce((n, p) => n + p.etapes.length, 0);
-        const infos = plie ? `${e.parcours.length} parcours, ${compter(jeux, 'jeu', 'jeux')}`
-            : e.en_preparation && !e.terminee ? 'En préparation : cachée aux visiteurs'
+        const infos = e.en_preparation && !e.terminee ? 'En préparation : cachée aux visiteurs' // dit aussi quand elle est repliée (#818)
+            : plie ? `${e.parcours.length} parcours, ${compter(jeux, 'jeu', 'jeux')}`
                 : jeux || e.terminee ? quand(e) : 'Pas encore dans le portail : ajoute un jeu';
         return h('section', { class: 'adm-expo', 'data-chemin': e.id },
             h('div', { class: 'adm-expo-tete' },
