@@ -4266,11 +4266,11 @@ La durée compte la marche, la lecture, les étapes et le bateau (70 et 90 s, hy
 | `q3` Les Tuileries | 2,99 Mo | 1,59 Mo | 74 Ko |
 | `q4` Le Champ-de-Mars | 2,97 Mo | 1,76 Mo | 73 Ko |
 
-Mesures du 28/12, sur un ordinateur (carte graphique intégrée) : « haute » 1920 × 1080, 60 images par seconde sur huit étapes, 199 appels et 144 k triangles au
+Mesures du 28/12 (avant la ville de #751), sur un ordinateur (carte graphique intégrée) : « haute » 1920 × 1080, 60 images par seconde sur huit étapes, 199 appels et 144 k triangles au
 pire ; « basse » 812 × 375, pire vue de chaque lieu dans 12 directions : 108 appels, 86 k triangles, 35 Mo de textures, 30 images par seconde (plafond).
 Essai sur un vrai téléphone à faire.
 
-- **Tests** : `tests/paris.test.js`, et les tests communs aux scènes. Manifeste **0.130.0**. Socle et librairie : rien.
+- **Tests** : `tests/paris.test.js`, et les tests communs aux scènes. Manifeste **0.141.0**. Socle et librairie : rien.
 
 ### La ville, ses ponts, ses toits et ses façades (#751)
 
@@ -4287,7 +4287,7 @@ Essai sur un vrai téléphone à faire.
   375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
   pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
 - **Encore de simples volumes**, habillés de façades ordinaires : Notre-Dame, Palais de Justice, Hôtel de Ville, Louvre, tour Saint-Jacques, ruines des
-  Tuileries (#752 à #755). Manifeste **0.131.0**.
+  Tuileries (#752 à #755). Manifeste **0.141.0**.
 
 ### Notre-Dame et le parvis (#752)
 
@@ -4311,4 +4311,18 @@ d'Édouard Baldus.
 
 Le détaillé dépasse la règle, écrite pour une tour de 37 m : l'église fait 128 m de long, et les 28 rois en prennent 2 600 à eux seuls. Elle est rangée case
 par case (`reparti`), donc on n'en dessine jamais plus que ce qu'on voit. **Pire vue** en « basse », 812 × 375, 12 directions par lieu : **107 appels et
-180 k triangles** (104 et 165 k avant), 30 images par seconde (plafond). `q1` passe à 5,44 Mo détaillé et 2,20 Mo allégé. Manifeste **0.132.0**.
+180 k triangles** (104 et 165 k avant), 30 images par seconde (plafond). `q1` passe à 5,44 Mo détaillé et 2,20 Mo allégé. Manifeste **0.141.0**.
+
+### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
+
+Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version. Manifeste **0.141.0**.
+
+- **Guidage** (#779, #792) : tous les trajets prévus des trois niveaux se font en suivant la flèche, sans « on s'éloigne » ni demi-tour (`tests/paris.test.js`).
+  Lou et la flèche visent le même point (essayé dans Chrome, du Pont Neuf vers le palais de Justice, avec des monuments d'essai).
+- **Pieds dans le sol** : les emplacements `champ-de-mars` (9 m) et `place-du-chatelet-fontaine` (6 m) sont déplacés. Ils étaient dans une case du relief dont les deux diagonales se valent : le modèle
+  et le jeu (`hauteurAffichee()`, #714) n'y prennent pas toujours la même, d'où 33 et 14 cm d'écart. **Toutes les villes ont de telles cases** (jusqu’à 4 %) ; un test vérifie
+  qu'aucun emplacement, lieu ni départ de Paris n'y est.
+- **Poids pour les autres villes** : 1,6 Ko de plus au chargement du jeu (compressé). Aucun modèle de Paris n'est téléchargé tant qu'on n'ouvre pas la scène.
+- **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
+- **Reste, avant de retirer `enPreparation`** : missions, `carte` (sans elle, le jeu ne propose pas les monuments), foule, relevé des trajets témoins
+  (`tests/temoins-paris.test.js`), trois niveaux (#753 à #760).
