@@ -40,7 +40,7 @@ import { chemin, commandeVers, ligneLibre, nouveauTrajet, suivreTrajet } from '.
 import { progresModeles } from '../logique/chargement.js';
 import { departDuRang, pointPres } from '../logique/equipe.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, obstaclesDeDestination, pieceVisible } from '../logique/voyage.js';
-import { fusionnerReliefs, hauteurAffichee, lireRampes, lireTerrain } from '../logique/terrain.js';
+import { casesDuRelief, fusionnerReliefs, hauteurAffichee, lireRampes, lireTerrain } from '../logique/terrain.js';
 import { avecObstacle, indexer } from '../logique/grille.js';
 import { estCache } from '../logique/vue.js';
 import { RECUL_DRONE, RACCORD_MAX, cercleDuTour, creerDrone, creerRaccord, creerTour, versLeDrone, vueDeDrone, vueDegagee } from '../logique/drone.js';
@@ -236,7 +236,7 @@ export async function creerMonde(canvas, {
     choisi.catch(() => {}); // l'erreur remonte à l'attente
     await imageVue(); // « Entrer » s'ouvre d'abord
     const grille = fusionnerReliefs(lus.map((t) => t.relief));
-    const relief = grille && planDeBase.rampes ? { ...grille, rampes: lireRampes(planDeBase.rampes) } : grille;
+    const relief = grille && { ...grille, rampes: lireRampes(planDeBase.rampes), cases: casesDuRelief(grille, planDeBase.releveRelief) };
     const plan = relief
         ? { ...planDeBase, obstacles: [...planDeBase.obstacles, ...lus.flatMap((t) => t.obstacles), { nom: 'mer', mer: relief }] }
         : planDeBase;

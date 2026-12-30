@@ -1734,6 +1734,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Caméra en rue étroite, lever les yeux, dézoom (#810)** : `src/logique/cadre.js`. Entre deux hauts murs, la caméra reste basse au lieu de monter
   au-dessus du joueur ; glisser vers le haut lève les yeux jusqu'au sommet d'un monument, repartir les baisse ; dézoomer garde l'angle choisi, la vue
   de dessus ne vient que près du recul maximal. Mesures avant / après : README du jeu. Tests : `tests/cadre.test.js`. Manifeste 0.142.0. **Socle : rien.**
+- **Les pieds dans le sol (#814)** : le jeu reprend la diagonale que les modèles dessinent vraiment dans chaque case du relief, relevée par
+  `outils/relief.mjs` dans `src/scenes/relief.json` (à refaire quand un terrain est reconstruit). Tests : `tests/relief.test.js`. Manifeste 0.143.0. **Socle : rien.**
 - **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
   tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
   qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**

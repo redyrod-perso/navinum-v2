@@ -17,6 +17,7 @@ import planMarseille from './marseille/plan.json';
 import plaquesMarseille from './marseille/plaques.json';
 import planNantes from './nantes/plan.json';
 import plaquesNantes from './nantes/plaques.json';
+import reliefs from './relief.json';
 import village from './village/plan.json';
 
 /** Grandes scènes (#492, #556, #663) : plaques de rue des carrefours, écrites par outils/ign/carte.py à côté du plan. */
@@ -27,6 +28,8 @@ const nantes = { ...planNantes, ambiances: { ...ambiances, ...planNantes.ambianc
 const laRochelle = { ...planLaRochelle, ambiances: { ...ambiances, ...planLaRochelle.ambiances }, plaques: lirePlaques(plaquesLaRochelle) };
 
 export const SCENES = { marche, village, marseille, bordeaux, nantes, 'la-rochelle': laRochelle };
+// Cases du sol dessinées autrement que la règle (#814, outils/relief.mjs) ; une ville relevée d'avance attend sa scène
+for (const [id, releve] of Object.entries(reliefs)) if (SCENES[id]) SCENES[id].releveRelief = releve;
 export const SCENE_PAR_DEFAUT = 'marche';
 
 /** Scène d'identifiant `id`, ou null si le catalogue ne la connaît pas. */

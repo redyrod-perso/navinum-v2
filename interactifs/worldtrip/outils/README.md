@@ -62,6 +62,9 @@ blender -b -P outils/blender/marseille.py
 #                                                        plaques.json : rien n'est posé sur un point du plan)
 #     outils/ign/bateaux.json                            (bateaux posés ; aucun sur la route du ferry-boat)
 
+# Cases du sol dessinées autrement que la règle du jeu (#814) : à refaire après chaque reconstruction du terrain, 1 s
+node outils/relief.mjs [ville…]            # → src/scenes/relief.json (versionné) ; --bilan : l'écart, sans rien écrire
+
 # Terrains seuls, sans Blender (même résultat que l'étape 2 pour les .bin)
 python3 outils/ign/terrain.py
 
@@ -178,7 +181,8 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 **Une ville de plus** : une entrée dans `ign/villes.py`, `quartiers.json` et `1880.json` à la main dans
 `ign/<ville>/`, un lanceur `blender/<ville>.py` (copie de `bordeaux.py`), `src/scenes/<ville>/plan.json` avec
 `"enPreparation": true` (la scène s'ouvre par `?scene=<ville>` sans être proposée dans l'admin) et une ligne dans
-`src/scenes/index.js`. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
+`src/scenes/index.js`. **Les pieds sur le sol** (#814) : une fois les modèles construits, `node outils/relief.mjs <ville>` ; `tests/relief.test.js` échoue
+tant que ce n'est pas fait, et vérifie chaque emplacement, lieu et départ. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
 
 ## Images de la fiche d'une ville (#724)
