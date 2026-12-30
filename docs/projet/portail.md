@@ -182,7 +182,28 @@
   ni sur le chemin, ni dans les listes, ni dans `GET /api/portail/catalogue`, ni dans `GET /api/expositions` ; son
   adresse répond 404. Dans une exposition montrée, un parcours sans étape n'est pas proposé (adresse : 404). Aucun réglage : la
   première étape placée les fait apparaître, la dernière retirée les cache. Règle : `Exposition::aDesJeux()` et
-  `estDansLePortail()` (qui compte aussi la date de fin), `ExpositionRepository::avecJeu()` dans une requête. Tests : `ExpositionSansJeuTest`.
+  `estDansLePortail()` (qui compte aussi la date de fin et la préparation), `ExpositionRepository::montree()` dans une requête. Tests : `ExpositionSansJeuTest`.
+- **Exposition en préparation (#818)** : case « En préparation » de sa fiche, ou panneau « Le musée » (`Exposition::isEnPreparation()`, faux par
+  défaut). Ni elle ni ses jeux ne s'ouvrent aux visiteurs : absente du chemin, des listes, des crédits, de `GET /api/portail/catalogue` et de
+  `GET /api/expositions` ; ses adresses et ses QR codes répondent 404 (sauf ancienne adresse d'un élément montré ailleurs), aucun
+  lancement (`INTROUVABLE`), ni rendez-vous annoncé ou ouvert, ni partie dans les parties ouvertes, ni présence. Un écran du musée réglé sur
+  elle dit « Une exposition se prépare », sans son nom, et l'ouvre dès qu'elle est montrée. L'admin la voit et essaie ses jeux.
+  - Un parcours aussi dans une exposition montrée s'ouvre dans celle-là (`Parcours::expositionPour()`, `estEnPreparation()`).
+  - Un jeu **déjà ouvert** quand on la cache se termine normalement : son lancement reste valable, 12 h au plus.
+  - `GET /api/interactifs` reste le catalogue des jeux, placés ou non : il ne dit rien des expositions ni des réglages d'une étape.
+  - Règle : `Exposition::estDansLePortail()`, `ExpositionRepository::montree()` dans une requête. Toute nouvelle page ou API publique
+    passe par elles. Tests : `ExpositionEnPreparationTest`.
+- **Jeux d'un parcours l'un après l'autre (#818)** : `Parcours::isSuccessif()`, « Libre » par défaut. Un jeu s'ouvre quand le joueur a fini au
+  moins une fois tous ceux d'avant. Service `App\Portail\OuvertureDesJeux`, appelé par **tout** ce qui crée ou rattache un lancement de joueur :
+  `lancer`, `lancerInteractif`, `POST /api/launch/{jeton}/visiteur` (409 `VERROUILLE`, `avant: { id, titre }`), partie d'une autre étape
+  (`ETAPE_INACCESSIBLE`, `EtapePartie`). Tests : `JeuxSuccessifsTest`.
+  - **Fini** : le jeu a envoyé un événement qui se termine par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (`LogVisite::FIN`,
+    colonne `fini`). Dans un jeu à niveaux, un niveau ou une mission suffit. Plus large que l'état `termine` de la progression.
+  - Un jeu **déjà commencé** reste ouvert, même si l'ordre ou le réglage change. Un jeu sans adresse ne bloque pas les suivants.
+  - **Sans joueur**, seul le premier jeu s'ouvre : la présentation invite à se connecter ou à prendre un pseudo.
+  - **Écran du musée réglé sur un jeu** : il l'ouvre toujours, l'organisateur l'a choisi.
+  - Affichage : `apres` de chaque étape (catalogue) comparé à `fini` (progression) par `assets/portail/progression.js` : « Après « X » » sur
+    la scène, « Finis d'abord « X » : ce jeu s'ouvrira ensuite. » dans la présentation, sans bouton. L'adresse (QR code) s'ouvre quand même.
 - **Ordre, question et nombre de parcours d'une exposition (#598)** :
   - **Ordre** : le catalogue trie par `ordre` (entier de 0 à 9999), puis date de début, puis nom. Sans ordre, une
     exposition vient après celles qui en ont un ; sans date, après celles qui en ont une.
@@ -672,7 +693,7 @@
     d'elle-même son formulaire, ou par un bouton sans script. Lien expiré, déjà utilisé, remplacé ou inconnu : même page, 410.
   - **`/poste`** : renvoie à la destination du poste, et prolonge son cookie (400 jours). Destination « étape » avec un joueur en
     place : lance le jeu, sans repasser par sa présentation. Étape retirée : la page de l'exposition ;
-    exposition terminée, ou écran ordinaire : l'accueil. Exposition sans jeu (#775) : une page « Les jeux de cette exposition
+    exposition terminée, ou écran ordinaire : l'accueil. Exposition en préparation : une page sans son nom (#818). Exposition sans jeu (#775) : une page « Les jeux de cette exposition
     arrivent bientôt » ; toutes les minutes, si personne ne se sert de l'écran, `portail--attente` redemande `/poste`, qui ouvre la
     destination dès le premier jeu.
   - **Mode** : les pages communes (accueil, profil…) prennent, sur un poste, le mode de son exposition ; la page d'une exposition

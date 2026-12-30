@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.120.0] - 2026-12-30
+
+### Added
+- **Jeux d'un parcours l'un après l'autre** (#818) : le catalogue donne `successif` pour chaque parcours et `apres` pour chaque étape (jeux à
+  finir avant, `[{ id, titre }]`, vide dans un parcours libre) ; `progression().etapes[id].fini` dit ce que le joueur a fini. Le serveur le
+  contrôle : `lancer()` et `lancerInteractif()` peuvent être refusés avec `VERROUILLE` (`error.body.avant`), et un lien d'un autre joueur vers
+  un jeu pas encore ouvert n'est pas rattaché (`joueur.motif` : `VERROUILLE`). Rien à changer dans un jeu.
+
 ## [0.119.0] - 2026-12-30
 
 ### Added

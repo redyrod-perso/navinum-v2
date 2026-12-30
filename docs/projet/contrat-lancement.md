@@ -78,7 +78,8 @@ logique → adresse sous `RESSOURCES_URL` ; `[]` s'il n'en déclare pas. Lues pa
 ### `POST /api/launch/{jeton}/visiteur` → 200 (contexte à jour)
 En-tête `Authorization: Bearer <jeton visiteur>` (obtenu par `POST /api/visiteur/invite` `{ "pseudo": "Alice" }`,
 ou par une connexion au compte). Rattache le visiteur au lancement et au `LogVisite`
-déjà commencé. 401 `NON_IDENTIFIE` jeton visiteur invalide, 409 `DEJA_RATTACHE` lancement déjà rattaché à un autre visiteur.
+déjà commencé. 401 `NON_IDENTIFIE` jeton visiteur invalide, 409 `DEJA_RATTACHE` lancement déjà rattaché à un autre visiteur, 409
+`VERROUILLE` jeu que ce visiteur n'a pas encore ouvert dans un parcours où ils s'ouvrent l'un après l'autre (`avant: { id, titre }`, #818).
 
 ### `POST /api/launch/{jeton}/joueur` → 200 (remise du joueur, #118)
 Un interactif servi sur le sous-domaine des interactifs ne voit pas le joueur conservé par le navigateur sur le site.
@@ -121,6 +122,8 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - `payload.score` (entier) met à jour le score du `LogVisite` (historique du joueur) ; il n'entre dans un classement
   que s'il est contrôlé par le serveur ;
 - un type finissant par `.completed` ou `.ended` clôt la session ;
+- ces types, et ceux finissant par `.termine(s)` ou `.terminee(s)` (jeu, niveau, mission), disent que le joueur a **fini** : ils ouvrent le jeu
+  suivant d'un parcours où les jeux s'ouvrent l'un après l'autre (#818). Un jeu qui n'en envoie aucun bloquerait ce parcours ;
 - résultat d'une épreuve (#563, #577, événement de `scoreSession`), finie ou qui a déjà rapporté un gain : la réponse
   porte en plus `resultat` (UUID). Le même résultat envoyé de nouveau (même joueur, partie, épreuve et `type`) reçoit
   exactement la même réponse, sans rien compter ni publier de plus ;

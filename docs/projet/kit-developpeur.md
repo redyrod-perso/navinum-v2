@@ -93,6 +93,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
 | XP et médailles, à la fin de la partie, même pour qui finit avant les autres | `api.gamification.resultat(partie, 'enigmes.terminees', …)` (`src/jeu/partie.js`, #609) + règles du manifeste |
+| Dire que le joueur a fini : dans un parcours dont les jeux s'ouvrent l'un après l'autre (#818), cela ouvre le suivant | type d'événement finissant par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (jeu, niveau ou mission) ; sans aucun, le parcours resterait bloqué à ce jeu |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
 | Logique testée | `npm test` (`tests/logique.test.js`), lancé par la CI |
