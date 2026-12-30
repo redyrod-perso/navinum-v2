@@ -2039,6 +2039,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Paris, juillet 1880, partie 3/10 (#752) : Notre-Dame et le parvis** : façade aux 28 rois, chimères, flèche de 1859, arcs-boutants, chevet, sacristie ; parvis
   vide au sud, promenade plantée. Version proche, allégée et silhouette au loin (`paris-lointain.glb`). Pire vue en « basse » : 107 appels et 180 k triangles.
   Manifeste 0.146.0. **Socle : rien.**
+- **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
+  (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
+  où commencer ». Manifeste 0.147.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

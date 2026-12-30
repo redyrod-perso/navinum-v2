@@ -23,6 +23,26 @@ blender -b -P outils/blender/photographe.py         # photographe et chambre en 
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
 ```
 
+## Recette d'une ville : par où commencer
+
+**À lire en entier avant de commencer une ville** : les défauts déjà corrigés dans les autres villes y sont écrits en règles. Dans l'ordre où l'on en a besoin :
+
+1. [La lumière](#recette-dune-ville--la-lumière) : azimut et hauteur du soleil, façades à l'ombre.
+2. [La vue au loin](#recette-dune-ville--la-vue-au-loin) : brume, budgets de mesure, arrivée des quartiers.
+3. [Les passants et les attelages](#recette-dune-ville--les-passants-et-les-attelages) : place libre à côté d'eux.
+4. [La ligne « À faire »](#recette-dune-ville--la-ligne--à-faire-) : ordre des missions, consignes, `aChercher` et `ouChercher`, indices.
+5. [La fin d’un niveau, du recul et une belle photo](#recette-dune-ville--la-fin-dun-niveau-du-recul-et-une-belle-photo) : place du personnage, monument derrière le groupe.
+6. [La fiche et le choix du niveau](#recette-dune-ville--la-fiche-et-le-choix-du-niveau) : textes et images.
+
+Et pour toutes :
+
+- **Trajets dès le terrain, sans attendre les missions** : `tests/lieux-a-pied.test.js` (#785) lit toutes les scènes et vérifie que chaque lieu et chaque emplacement
+  s'atteint à pied, depuis le départ ou un arrêt de véhicule, sans détour de plus de `GRAND_DETOUR` (360 m). Une zone reliée plus tard par un véhicule
+  s'écrit dans `EN_ATTENTE`, avec le numéro de son ticket et son futur arrêt : ses lieux sont vérifiés depuis cet arrêt, et le test demande de la retirer une fois reliée.
+- **Missions écrites** : `tests/guidage-villes.test.js` les marche toutes ; [trajets témoins](#trajets-témoins--changer-lou-ou-le-guidage-sans-régression-792) à écrire pour la ville.
+- **À plusieurs** : l'essai [« Suivre un lead »](#suivre-un-lead-à-plusieurs--essai-781-étape-1) (#781, `?suivre`, éteint par défaut) marche dans toute ville, sans réglage.
+  L'essayer une fois, véhicule compris.
+
 ## Lot 1, partie 1/2
 
 - **Scène** : place dallée, façades blanchies à la chaux (fenêtres, volets, portes, toits de tuiles, bougainvillier),
@@ -3181,7 +3201,7 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
 6. Chaque endroit d'une mission et chaque monument s'atteint **à pied** depuis le précédent, à moins de `GRAND_DETOUR` (360 m) de la ligne droite :
    boussole, chevrons et Lou suivent ce chemin (#779). `tests/guidage-villes.test.js` marche tous les trajets de la ville, à tous les niveaux, et nomme
-   celui qui n'a pas de chemin.
+   celui qui n'a pas de chemin. Avant les missions : `tests/lieux-a-pied.test.js` (#785).
 7. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
@@ -4486,5 +4506,7 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
   qu'aucun emplacement, lieu ni départ de Paris n'y est.
 - **Poids pour les autres villes** : 1,6 Ko de plus au chargement du jeu (compressé). Aucun modèle de Paris n'est téléchargé tant qu'on n'ouvre pas la scène.
 - **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
+- **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), sauf les Tuileries et le Champ-de-Mars, qui
+  attendent le bateau (#756) : vérifiés depuis leur ponton. Manifeste **0.147.0** (tests et doc seulement).
 - **Reste, avant de retirer `enPreparation`** : missions, `carte` (sans elle, le jeu ne propose pas les monuments), foule, relevé des trajets témoins
   (`tests/temoins-paris.test.js`), trois niveaux (#753 à #760).

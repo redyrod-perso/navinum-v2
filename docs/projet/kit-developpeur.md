@@ -5,6 +5,8 @@
 > `assets/lib/navinum-api/README.md` ; détails des interactifs :
 > `docs/projet/interactifs.md` ; contrat de lancement : `docs/projet/contrat-lancement.md`.
 
+> **Nouvelle ville de WorldTrip ?** Lire d'abord [« Recette d'une ville : par où commencer »](../../interactifs/worldtrip/README.md#recette-dune-ville--par-où-commencer).
+
 ## En cinq minutes
 
 ```bash
@@ -2802,6 +2804,9 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     d'un modèle Blender n'a pas de coordonnées de texture : on les calcule au chargement depuis les positions.
 
 ### WorldTrip : décliner une ville, réglages des personnages (#519)
+
+> **Avant de commencer une ville, lire [« Recette d'une ville : par où commencer »](../../interactifs/worldtrip/README.md#recette-dune-ville--par-où-commencer)** (README du jeu) : la liste
+> des recettes à suivre (lumière, vue au loin, passants, ligne « À faire », fin de niveau, fiche), les tests de trajets et l'essai « Suivre un lead » (#781).
 
 Les personnages de WorldTrip (joueur, coéquipiers, PNJ, passants, compagnon Lou) sortent d'une seule chaîne réglée par
 fichier : pour une autre ville ou une autre époque, on change les réglages, pas le code. Références : README du jeu
