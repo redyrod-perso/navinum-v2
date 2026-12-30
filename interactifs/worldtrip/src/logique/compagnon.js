@@ -602,6 +602,20 @@ export function guider(c, cible, { obstacles, limites, maintenant, calcul }) {
     return true;
 }
 
+/**
+ * Le guide passe à une autre `cible` en route (#792 : la flèche montre un autre monument), sans rien dire de plus : la cadence de ses paroles
+ * continue. Rend faux si elle est inaccessible : il ne guide plus, surtout pas vers l'ancienne.
+ */
+export function rediriger(c, cible, options) {
+    const { attenteDite } = c;
+    if (!guider(c, cible, options)) {
+        arreterGuide(c);
+        return false;
+    }
+    c.attenteDite = attenteDite;
+    return true;
+}
+
 /** Fin du guide sans arriver (« Ne me guide plus », panneau de mission, autre destination). */
 export function arreterGuide(c) {
     if (c.mode !== 'guider') return;

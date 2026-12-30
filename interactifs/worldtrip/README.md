@@ -4232,6 +4232,17 @@ Vaut pour toutes les villes, sans réglage.
 - **Tests** : `tests/lou-fleche.test.js` et les trajets témoins (56 changés sur 246, tous après un moment où Lou est à côté). Manifeste **0.139.0**. Jeu de données,
   ressources, socle et librairie : rien.
 
+### En découverte, elle suit la flèche vers un autre monument
+
+Sans mission, la flèche montre le monument le plus proche ; il peut changer en route (`choisirMonument()`). Lou, qui guidait, continuait vers l'ancien.
+
+- **Maintenant** : elle repart vers le nouveau, sans cesser de guider ni rien dire de plus (`autreMonument()`, `src/logique/objectif.js` ; `rediriger()`,
+  `src/logique/compagnon.js` ; `redirigerLeGuide()`, `src/main.js`). La cadence de ses paroles continue.
+- **Aucun chemin vers le nouveau** : elle le dit et ne guide plus, jamais vers l'ancien. Tous dans un quartier fermé : elle revient près du joueur.
+- **La `cle` de l'objectif ne dépend pas du monument**, exprès : une clé qui change relance l'annonce et arrête le guide. Monument découvert, mission : c'est ce cas, comme avant.
+- **Menée ailleurs** (un objet, un lieu) : rien ne change.
+- **Tests** : `tests/lou-monument.test.js` ; trajets témoins identiques. Manifeste **0.145.0**. Jeu de données, ressources, socle et librairie : rien.
+
 ## Retours de Bordeaux (#809)
 
 Retours du porteur (30/12, seul, téléphone). Vaut pour toutes les villes.

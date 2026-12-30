@@ -1949,6 +1949,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `tests/nouvelle-partie.test.js`. Manifeste 0.138.0. **Librairie 0.117.0** : `partie.mettreEnReserve()` (kit, « Quitter une partie en cours pour une autre »).
 - **Lou montre le même point que la flèche (#792)** : à côté du joueur, elle ne suit plus un ancien chemin ; elle repart devant sur celui de la flèche
   (`montrerLeCote()`). Tests : `tests/lou-fleche.test.js`, trajets témoins `tests/temoins-*.test.js` (terrains nécessaires). Manifeste 0.139.0. **Socle : rien.**
+  En découverte, si la flèche passe à un autre monument en route, Lou qui guide y va aussi, sans un mot (`autreMonument()`, `rediriger()`). Tests :
+  `tests/lou-monument.test.js`. Manifeste 0.145.0.
 - **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
   mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
   ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**
