@@ -8,9 +8,6 @@
  */
 import { VITESSE_COURSE, VITESSE_MARCHE } from './deplacement.js';
 
-/** Animations attendues de tout personnage humain (mêmes noms que le personnage low poly d'avant). */
-export const ANIMATIONS = Object.freeze(['repos', 'marche', 'course', 'interaction']);
-
 /** Vitesse de lecture bornée : un personnage à peine poussé ne piétine pas au ralenti extrême. */
 export const CADENCE_MIN = 0.3;
 export const CADENCE_MAX = 2.5;

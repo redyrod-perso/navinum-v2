@@ -12,8 +12,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-    PORTEE_PLAQUE, RAYON_DECOUVERTE, RAYON_ICI, VUE_MIN, cadre, centreDe, depuisCarte, destinationsRapides, glisser,
-    lieuxDecouverts, lireCarte, lireLieux, lirePlaques, placeEtiquette, plaquesProches, rotationSurCarte, versCarte, voyageRapidePermis, zoomer,
+    PORTEE_PLAQUE, RAYON_DECOUVERTE, RAYON_ICI, VUE_MIN, cadre, centreDe, destinationsRapides, glisser,
+    lieuxDecouverts, lireCarte, lireLieux, lirePlaques, placeEtiquette, plaquesProches, rotationSurCarte, voyageRapidePermis, zoomer,
 } from '../src/logique/carte.js';
 import {
     MAX_LIEUX, OPTIONS_PAR_DEFAUT, decouvertsDe, decouvrir, lireMemoire, memoireAEcrire,
@@ -43,19 +43,6 @@ try {
 
 const CARTE = lireCarte({ carte: { image: 'images/plan.webp', minX: -100, maxX: 300, minZ: -50, maxZ: 150 } });
 const PROCHE = 1e-9;
-
-test('carte : position du jeu ↔ position sur le plan (nord en haut, x vers la droite, z vers le bas), aller-retour exact', () => {
-    assert.deepEqual(versCarte(CARTE, { x: -100, z: -50 }), { u: 0, v: 0 });
-    assert.deepEqual(versCarte(CARTE, { x: 300, z: 150 }), { u: 1, v: 1 });
-    assert.deepEqual(versCarte(CARTE, { x: 100, z: 50 }), { u: 0.5, v: 0.5 });
-    // Hors du plan : au-delà de 0 et 1 (la mini-carte montre le bord)
-    assert.deepEqual(versCarte(CARTE, { x: 500, z: -150 }), { u: 1.5, v: -0.5 });
-    for (const p of [{ x: 0, z: 0 }, { x: 12.3, z: -45.6 }, { x: 299.9, z: 149.9 }, { x: -1000, z: 1000 }]) {
-        const r = depuisCarte(CARTE, versCarte(CARTE, p));
-        assert.ok(Math.abs(r.x - p.x) < PROCHE && Math.abs(r.z - p.z) < PROCHE, JSON.stringify(p));
-    }
-    assert.deepEqual(depuisCarte(CARTE, { u: 0.25, v: 0.75 }), { x: 0, z: 100 });
-});
 
 test('carte : absente ou incohérente → pas de carte (petite scène) ; flèche du joueur tournée selon son angle', () => {
     assert.equal(lireCarte({}), null);

@@ -420,6 +420,9 @@ function suivre(c, joueur, contexte, evenements) {
 /** Prochain endroit du chemin que montre le compagnon : la première étape à plus de 1 m de `depuis`, sinon la cible. */
 const suiteDuChemin = (c, depuis) => c.guide.chemin?.etapes.find((e) => distance(depuis, e) > 1) ?? c.guide.cible;
 
+/** Le chemin de la flèche (`contexte.fleche`), s'il mène à la cible du guide ; sinon null : la flèche vise autre chose, ou n'a pas de chemin. */
+const flecheVers = (fleche, cible) => (fleche?.etat === 'chemin' && fleche.but.x === cible.x && fleche.but.z === cible.z ? fleche : null);
+
 /** Point à `metres` m de `depuis` en allant vers `vers`. */
 function vers(depuis, but, metres) {
     const d = distance(depuis, but);
@@ -427,15 +430,28 @@ function vers(depuis, but, metres) {
     return { x: depuis.x + (but.x - depuis.x) * t, z: depuis.z + (but.z - depuis.z) * t };
 }
 
+/** Elle part sur le chemin de la flèche, si elle en atteint tout droit la première étape ; sinon rend faux. */
+function reprendreLaFleche(c, { etapes }, { maintenant, obstacles, limites }) {
+    if (!etapes.length || !ligneLibre(c, etapes[0], obstacles, limites, MARGE_PLACE)) return false;
+    c.trajet = nouveauTrajet(etapes, maintenant);
+    c.vers = { x: c.guide.cible.x, z: c.guide.cible.z };
+    c.guide.chemin = c.trajet;
+    return true;
+}
+
 /**
  * Le joueur ne regarde pas du côté du chemin, elle marcherait derrière la caméra : elle se tient à côté de lui, tournée vers le chemin, et le
  * dit. Rend vrai tant que c'est le cas. Tant que le chemin se calcule (#731), le côté n'est pas connu : rien à montrer.
+ * À côté du joueur, son propre chemin n'avance plus et vieillit : elle montre le prochain point de la flèche, et repart sur ce chemin (#792).
  */
-function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
+function montrerLeCote(c, joueur, { maintenant, visible, lacet, fleche, obstacles, limites }, evenements) {
     const g = c.guide;
     if (!visible || lacet === undefined || !g.chemin) return false;
     const enVue = (p) => visible(p) && (p.x - joueur.x) * Math.sin(lacet) + (p.z - joueur.z) * Math.cos(lacet) > -A_COTE.derriere; // pas entre la caméra et lui
-    const suite = suiteDuChemin(c, joueur);
+    const guide = flecheVers(fleche, g.cible);
+    const sienne = suiteDuChemin(c, joueur);
+    const suite = guide?.prochain ?? sienne;
+    const revient = g.aCote;
     if (!g.aCote) {
         g.horsVue = enVue(c) ? null : g.horsVue ?? maintenant;
         const perdue = g.horsVue !== null && maintenant - g.horsVue >= SUIVI.horsVue;
@@ -447,10 +463,13 @@ function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
         faireGeste(c, 'signe', maintenant);
     }
     if (enVue(vers(joueur, suite, SUIVI.devant))) {
-        // Il regarde du bon côté : elle repart devant ; trop loin du chemin calculé, elle en cherche un autre
+        // Il regarde du bon côté : elle repart devant, sur le chemin de la flèche, ou en cherche un si un mur l'en sépare. Sortie de l'écran un
+        // instant, en avance sur ce même chemin, elle continue le sien, sans revenir sur ses pas ; trop loin de lui, elle en cherche un autre
         Object.assign(g, { aCote: false, horsVue: null });
         c.recherche = null;
-        c.trajet = g.chemin && distance(c, suite) < SUIVI.perdu ? { ...g.chemin, progres: { distance: Infinity, depuis: maintenant } } : null;
+        const reprise = guide && (revient || !enVue(vers(joueur, sienne, SUIVI.devant))) && reprendreLaFleche(c, guide, { maintenant, obstacles, limites });
+        if (!reprise && guide && revient) c.trajet = c.vers = g.chemin = null; // oublié : un vieux chemin l'arrêterait au bord de l'écran
+        else if (!reprise) c.trajet = g.chemin && distance(c, sienne) < SUIVI.perdu ? { ...g.chemin, progres: { distance: Infinity, depuis: maintenant } } : null;
         c.regard = null;
         return false;
     }
@@ -464,7 +483,7 @@ function montrerLeCote(c, joueur, { maintenant, visible, lacet }, evenements) {
 
 /**
  * Une image du compagnon `c` (modifié). `joueur` : { x, z, angle, allure, elan? (super course : il suit au même rythme) } ; `contexte` : { dt (s), maintenant (ms),
- * obstacles, limites, calcul (ms de recherche de chemin par image, CALCUL par défaut), visible(point), voisins (coéquipiers arrêtés, [{ x, z }]), mobiles (passants et attelages affichés, mobiles.js ; absent : il ne s'écarte pas non plus du joueur), lacet (de la caméra : il se tient à côté du joueur, #713) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
+ * obstacles, limites, calcul (ms de recherche de chemin par image, CALCUL par défaut), visible(point), voisins (coéquipiers arrêtés, [{ x, z }]), mobiles (passants et attelages affichés, mobiles.js ; absent : il ne s'écarte pas non plus du joueur), lacet (de la caméra : il se tient à côté du joueur, #713), fleche (le guide de l'image d'avant, guidage.js, ou null : ce que montre la flèche, #792) }. Rend les événements de l'image : 'reapparu', 'attend' (il attend le joueur
  * resté loin, en montrant le chemin : une fois toutes les CADENCE_GUIDE ms au plus, son geste suffit entre-temps), 'tourne' (le chemin n'est pas du
  * côté que regarde le joueur : il le lui dit, resté à côté de lui), 'arrive' (devant la cible), 'fin' (le joueur est arrivé à la cible : le guide
  * est fini), 'perdu' (cible devenue inaccessible).
@@ -537,7 +556,7 @@ function unPas(c, joueur, contexte) {
             if (c.trajet) g.chemin = c.trajet;
             if (vitesse === null && !c.trajet && distance(c, g.cible) > PORTEE) {
                 // Coincé en chemin : il réessaie une fois depuis derrière le joueur ; jamais parti : la cible est inaccessible, il le dit tout de suite
-                if (g.chemin && !g.reessai) {
+                if ((g.chemin || g.partie) && !g.reessai) {
                     g.reessai = true;
                     teleporter(c, pointDeReapparition(joueur, contexte), joueur);
                     evenements.push('reapparu');

@@ -4059,6 +4059,7 @@ pour toutes les villes, sans réglage.
   virage à la vitesse du moment (35° au moins, mesurés sur 12 m avant et après). Ils partent quand le joueur a tourné ou passé le virage. Virages rapprochés :
   l'un après l'autre. Dans le mauvais sens : du côté le plus court pour se retourner. Jamais sur un bouton. Rien à moins de 8 m du but, avec une fenêtre, ou
   arrêté depuis 5 s. Lecteurs d'écran : « C'est à gauche. », « Fais demi-tour. ». Mouvements réduits : fixes.
+- **Lou montre le même point que la flèche** quand elle se tient à côté du joueur (#792, plus bas).
 - **Lou** (`suiviParoles()`), chaque phrase une fois par but, à sa cadence habituelle (20 s entre deux paroles : arrivé vite, on n'entend pas tout) :
 
 | Situation | Phrase |
@@ -4203,5 +4204,19 @@ angle de la flèche, côté, chevron, mode et place de Lou, phrases. Le relevé 
 - **Ignorés sans les terrains** (hors Git), donc en CI : à lancer sur un poste qui les a, à jour. `tests/cotes-limites.test.js` (45°, 110°, 135°, tout près du but, sans
   chemin, en véhicule) tourne partout.
 - **Limites** : ce qui relie les décisions dans `src/main.js` et la caméra sont refaits en plus simple dans `tests/aide-temoins.js`, sans passants ni panneaux.
-- ⚠️ Le relevé décrit le jeu tel qu'il est, défaut compris : à côté du joueur, Lou peut montrer une étape de son ancien chemin, déjà passée (`montrerLeCote()`), pendant
-  que la flèche montre la suite. Correction à décider dans #792.
+- **Relire une différence voulue** : comparer image par image, pas seulement les fixtures. La flèche, ses mètres, les chevrons et les phrases de distance ne
+  dépendent pas de Lou : ils restent identiques quand on ne change qu'elle.
+
+## Lou montre le même point que la flèche (#792)
+
+À côté du joueur, Lou gardait son ancien chemin : s'il s'en écartait, elle montrait une étape dépassée et disait « à gauche » quand la flèche montrait la droite.
+Vaut pour toutes les villes, sans réglage.
+
+- **À côté du joueur** (`montrerLeCote()`, `src/logique/compagnon.js`) : elle montre `prochain` du guide (`suiviChemin()`), et dit le côté de ce point. Le jeu le lui
+  donne à chaque image (`fleche` de `pasCompagnon()`).
+- **Elle repart devant** sur le chemin de la flèche, sans nouveau calcul ; si un mur l'en sépare, elle en cherche un depuis où elle est.
+- **Sortie de l'écran un instant**, en avance sur le même chemin : elle continue le sien, sans revenir sur ses pas.
+- **La flèche vise autre chose** que ce vers quoi Lou guide, n'a pas encore de chemin, ou se tait (véhicule) : Lou garde son propre chemin, comme avant.
+- **Recette, dans toute ville** : Lou guide, partir par le travers ou à l'opposé pendant quelques secondes, s'arrêter. Le côté dit et le regard de Lou suivent la flèche.
+- **Tests** : `tests/lou-fleche.test.js` et les trajets témoins (56 changés sur 246, tous après un moment où Lou est à côté). Manifeste **0.139.0**. Jeu de données,
+  ressources, socle et librairie : rien.

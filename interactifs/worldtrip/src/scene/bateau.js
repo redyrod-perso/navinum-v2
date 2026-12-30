@@ -9,8 +9,6 @@
 import { GABARITS, TENDELET } from '../logique/ferry.js';
 import { PAS_FIL, mul, nouveauMaillage, piece, rond, suite } from './tracer.js';
 
-/** Encombrement de la coque (m), bourrelets compris. */
-export const COQUE = { longueur: 13.4, largeur: 4 };
 /** Côté (pixels) de la carte du bois, qui couvre une planche en largeur et PAS_FIL m dans le sens du fil. */
 export const TAILLE_BOIS = 64;
 
