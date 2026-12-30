@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     CIRCUIT, ECART_MIN, FORMES_CIRCUIT, FOULE, POSTE, SILHOUETTES, VITESSE_MAX, VITESSE_MIN, balancement, boucleDe, bouffee, claquement, foule, habitants,
-    lesPlusProches, lireVie, obstaclesDesPostes, passants, positionCircuit, positionPassant, vehiculesDesCircuits, vitesseAnimation, vitesseSilhouette, vol,
+    lesPlusProches, lireVie, obstaclesDesPostes, passants, positionCircuit, positionPassant, vehiculesDesCircuits, vitesseSilhouette, vol,
 } from '../src/logique/vie.js';
 import { CRANS, cranDepart } from '../src/logique/qualite.js';
 import { APPARENCES } from '../src/logique/voyage.js';
-import { RAYON, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
+import { RAYON, VITESSE_MARCHE, libre, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import { ligneLibre } from '../src/logique/trajet.js';
 import { hauteurSol, NIVEAU_MER } from '../src/logique/terrain.js';
@@ -59,7 +59,7 @@ test('passants : répartis sur les trajets et les silhouettes, les mêmes quand 
         assert.ok(x.vitesse >= VITESSE_MIN && x.vitesse <= VITESSE_MAX);
         assert.ok(x.depart >= 0 && x.depart < 2 * TRAJET.longueur);
         assert.equal(x.vitesse, vitesseSilhouette(x.silhouette)); // même pas que l'animation de sa silhouette
-        assert.ok(vitesseAnimation(x.silhouette) > 0 && vitesseAnimation(x.silhouette) < 1); // plus lents que le joueur
+        assert.ok(x.vitesse > 0 && x.vitesse < VITESSE_MARCHE); // plus lents que le joueur
     }
     assert.deepEqual(passants(6, trajets), p.slice(0, 6));
     assert.deepEqual(passants(4, []), []);

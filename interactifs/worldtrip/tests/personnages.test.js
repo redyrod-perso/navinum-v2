@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { GABARITS } from '../src/logique/ferry.js';
 import {
     MARGE_VUE, horsDeVue,
-    ANIMATIONS, CADENCE_MAX, CADENCE_MIN, DISTANCES_DETAIL, HYSTERESIS, MODELES_HUMAINS, cadence, distanceDetail, estEnScene, modeleDe,
+    CADENCE_MAX, CADENCE_MIN, DISTANCES_DETAIL, HYSTERESIS, MODELES_HUMAINS, cadence, distanceDetail, estEnScene, modeleDe,
     modelesNecessaires, niveauDetail, vitesseAuSol,
 } from '../src/logique/personnages.js';
 import { CRANS } from '../src/logique/qualite.js';
@@ -18,6 +18,8 @@ import { APPARENCES, APPARENCE_PAR_DEFAUT } from '../src/logique/voyage.js';
 
 const PERSONNAGES = JSON.parse(readFileSync(new URL('../src/personnages.json', import.meta.url), 'utf8'));
 const joueur = PERSONNAGES.personnage;
+/** Animations attendues de tout personnage humain (mêmes noms que le personnage low poly d'avant). */
+const ANIMATIONS = ['repos', 'marche', 'course', 'interaction'];
 const MATIERES = ['peau', 'cheveux', 'sourcils', 'yeux', 'vetement', 'pantalon', 'chaussures', 'ombre-personnage'];
 const lou = PERSONNAGES.compagnon;
 

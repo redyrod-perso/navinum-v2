@@ -100,7 +100,7 @@ import { suiviCaches } from './logique/vue.js';
 import { ecartAngle } from './logique/deplacement.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, angleVers, autourDeMoi, distance, distancesDes, pointsPresents, texteDistance } from './logique/proximite.js';
 import {
-    HAUTEUR_TETE, cadenceParoles, choisirCible, compagnonPresent, coteDuBut, direCote, dureeBulle, lireCompagnon, reactionAuVerdict, suiviAide, veilleImmobile,
+    HAUTEUR_TETE, cadenceParoles, choisirCible, compagnonPresent, coteDuBut, dureeBulle, lireCompagnon, reactionAuVerdict, suiviAide, veilleImmobile,
 } from './logique/compagnon.js';
 import { tireur } from './logique/repliques.js';
 import {
@@ -1982,9 +1982,9 @@ function surCompagnon(evenements) {
     const point = jeu.compagnon.guide;
     for (const e of evenements) {
         if (e === 'attend') annoncerCompagnon('attente');
-        if (e === 'tourne') {
+        if (e === 'tourne' && point) {
             const { regard } = jeu.monde.compagnon.etat;
-            annoncerCompagnon('tourne', { cote: point ? coteVers(regard, point).cote : direCote(jeu.monde.etat, jeu.commandes.camera.etat().lacet, regard) });
+            annoncerCompagnon('tourne', { cote: coteVers(regard, point).cote });
         }
         if (e === 'arrive' && point) {
             annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: libelle(point) });

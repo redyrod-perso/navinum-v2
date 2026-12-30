@@ -19,7 +19,6 @@
  * Le nombre de passants et de mouettes suit le cran de qualité (src/logique/qualite.js). Mouvements réduits : foule
  * immobile (au repos, chacun à sa place de départ), bateaux et pavillons arrêtés, mouettes absentes, fumée figée.
  */
-import { VITESSE_MARCHE } from './deplacement.js';
 import { lireTrace, pointDuTrace } from './ligne.js';
 import { APPARENCES } from './voyage.js';
 
@@ -55,7 +54,7 @@ export const POSTE = Object.freeze({ poses: ['debout', 'ouvrage'], gensMax: 8, o
 /** Apparences des passants (src/logique/voyage.js APPARENCES) : une silhouette animée par apparence, des copies. */
 export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880', 'dame1880'];
 
-/** Vitesse de marche des passants (m/s), entre ces deux bornes : plus lents que le joueur (VITESSE_MARCHE). */
+/** Vitesse de marche des passants (m/s), entre ces deux bornes : plus lents que le joueur (VITESSE_MARCHE, deplacement.js). */
 export const VITESSE_MIN = 1.0;
 export const VITESSE_MAX = 1.4;
 
@@ -240,11 +239,6 @@ export function positionCircuit(vehicule, circuit, secondes, { reduit = false } 
     const a = en(s - demi);
     const b = en(s + demi);
     return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, angle: Math.atan2(b.x - a.x, b.z - a.z), metres };
-}
-
-/** Vitesse de l'animation de marche d'une silhouette (1 = celle du joueur à VITESSE_MARCHE) : pas de pied qui glisse. */
-export function vitesseAnimation(silhouette) {
-    return vitesseSilhouette(silhouette) / VITESSE_MARCHE;
 }
 
 /**

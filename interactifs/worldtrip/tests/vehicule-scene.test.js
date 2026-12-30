@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { CAISSE, GABARITS, PLACES, TENDELET } from '../src/logique/ferry.js';
 import { formesVoiture } from '../src/scene/attelage.js';
-import { COQUE, TAILLE_BOIS, cartesBois, formesBateau } from '../src/scene/bateau.js';
+import { TAILLE_BOIS, cartesBois, formesBateau } from '../src/scene/bateau.js';
 
 // Les sources importent Babylon.js sans extension (résolues par Vite) : Node a besoin du « .js »
 register(`data:text/javascript,${encodeURIComponent(`export const resolve = (nom, contexte, suite) =>
@@ -22,6 +22,8 @@ const { PBRMaterial } = await import('@babylonjs/core/Materials/PBR/pbrMaterial'
 const { RawTexture } = await import('@babylonjs/core/Materials/Textures/rawTexture');
 const { construireVehicule } = await import('../src/scene/vehicule.js');
 
+/** Encombrement de la coque du ferry-boat (m), bourrelets compris. */
+const COQUE = { longueur: 13.4, largeur: 4 };
 const COULEURS = Object.fromEntries(['coque', 'toile', 'caisse', 'bois', 'toit', 'fer', 'reservoir', 'robe', 'crin'].map((n) => [n, new Color3(0.5, 0.5, 0.5)]));
 
 function construire(t, forme) {

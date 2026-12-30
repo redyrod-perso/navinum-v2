@@ -1,7 +1,6 @@
 /*
- * Carte d'une grande scène (#492), sans DOM ni moteur 3D (testé par `npm test`) : conversion entre positions du jeu et
- * plan vu du dessus, lieux découverts, destinations du voyage rapide, cadre de la mini-carte et de la carte agrandie,
- * plaques de rue proches.
+ * Carte d'une grande scène (#492), sans DOM ni moteur 3D (testé par `npm test`) : lieux découverts, destinations du
+ * voyage rapide, cadre de la mini-carte et de la carte agrandie, plaques de rue proches.
  *
  * Le plan de la scène (src/scenes/<id>/plan.json) donne :
  * - `carte` : { image, minX, minZ, maxX, maxZ, source } : l'image du plan (ressource hors Git, outils/ign/carte.py),
@@ -32,16 +31,6 @@ export function lireCarte(plan) {
     const c = plan.carte;
     if (!c || typeof c.image !== 'string' || !(c.maxX > c.minX) || !(c.maxZ > c.minZ)) return null;
     return { ...c, largeur: c.maxX - c.minX, hauteur: c.maxZ - c.minZ };
-}
-
-/** Position du jeu { x, z } → position sur le plan { u, v }, en fraction de sa largeur et de sa hauteur (0 à 1 dedans). */
-export function versCarte(carte, { x, z }) {
-    return { u: (x - carte.minX) / carte.largeur, v: (z - carte.minZ) / carte.hauteur };
-}
-
-/** Position sur le plan { u, v } → position du jeu { x, z } (inverse de versCarte()). */
-export function depuisCarte(carte, { u, v }) {
-    return { x: carte.minX + u * carte.largeur, z: carte.minZ + v * carte.hauteur };
 }
 
 /**

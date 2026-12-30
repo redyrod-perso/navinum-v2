@@ -1365,7 +1365,7 @@ def coque(geo, longueur, largeur, hauteur, couleur, mats=0):
 
 TEINTES_BARQUES = ['#f2efe6', '#2f5d8a', '#b8432f', '#e8c34a', '#3e7d5a', '#f2efe6']
 
-# Route du ferry-boat (#516) : couloir balayé par sa coque (13,4 × 4 m, COQUE de src/scene/bateau.js) d'un
+# Route du ferry-boat (#516) : couloir balayé par sa coque (13,4 × 4 m, COQUE de tests/vehicule-scene.test.js) d'un
 # embarcadère à l'autre, à quai aux deux bouts compris, élargi de DEGAGEMENT_FERRY de chaque côté. Aucun bateau du
 # décor n'y est posé (tests/ferry.test.js le vérifie sur outils/ign/bateaux.json, avec la même géométrie).
 COQUE_FERRY = (13.4, 4.0)
