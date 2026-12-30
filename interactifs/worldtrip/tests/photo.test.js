@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    CHAMP_PHOTO, NEGATIF, cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
+    CHAMP_PHOTO, NEGATIF, cadreAvecFond, cadreDuGroupe, choisirPlace, demiLargeur, lirePhoto, lireTenue, nomDuFichier, placesDuGroupe, tenueDuGenre, texteDuCarton,
 } from '../src/logique/photo.js';
 import { RienAEcrire, avecTenue, lireVoyageCommun, partirEnsemble } from '../src/logique/equipe.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -118,6 +118,24 @@ test('fond demandé (#724) : le groupe se place devant, sinon la place habituell
             assert.deepEqual(lirePhoto(null, plan).fonds[id], f);
         }
     }
+});
+
+test('fond demandé (#809) : l’appareil recule pour montrer le haut du monument, pieds compris ; pas la place : le cadre habituel', () => {
+    for (const n of [1, 2, 6, 8]) {
+        const { recul, hauteur, vise } = cadreAvecFond(n);
+        const regard = Math.atan((vise - hauteur) / recul);
+        assert.ok(hauteur + recul * Math.tan(regard - CHAMP_PHOTO / 2) < 0, `les pieds sont dans l’image, à ${n}`);
+        assert.ok(recul >= cadreDuGroupe(n).recul);
+    }
+    const haut = ({ recul, hauteur, vise }) => hauteur + 70 * Math.tan(Math.atan((vise - hauteur) / recul) + CHAMP_PHOTO / 2);
+    assert.ok(haut(cadreAvecFond(1)) > 20 && haut(cadreDuGroupe(1)) < 12, 'le Grand-Théâtre (23 m) à 70 m');
+    const place = (obstacles) => choisirPlace({ centre: { x: 0, z: 0 }, n: 1, obstacles: indexer(obstacles), vue: indexer(obstacles), ...plat, fond: { x: 0, z: 60 } });
+    const recul = (p) => Math.hypot(p.oeil.x - p.x, p.oeil.z - p.z);
+    assert.ok(Math.abs(recul(place([])) - cadreAvecFond(1).recul) < 1e-6);
+    // Une petite cour, 4 m sur 8 : le cadre d'avant
+    const mur = (min, max) => ({ min: [min[0], 0, min[1]], max: [max[0], 5, max[1]] });
+    const cour = [mur([-40, -40], [-2, 40]), mur([2, -40], [40, 40]), mur([-40, -40], [40, -4]), mur([-40, 4], [40, 40])];
+    assert.ok(Math.abs(recul(place(cour)) - cadreDuGroupe(1).recul) < 1e-6);
 });
 
 for (const plan of plansAvecPhoto) {

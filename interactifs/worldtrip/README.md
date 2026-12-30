@@ -4252,7 +4252,7 @@ plusieurs, seulement pour celui qui passe : les autres finissent la pose et gard
 
 ### Carnet : chaque compteur ouvre son onglet
 
-Objets, monuments et missions sont trois boutons à côté du livre (44 px au moins, clavier, nom lu « Carnet, 2 monuments sur 5 ») ; chacun ouvre son
+Objets, monuments et missions sont trois boutons à côté du livre (44 px de haut, clavier, nom lu « Carnet, 2 monuments sur 5 ») ; chacun ouvre son
 onglet. Le livre et la touche J ouvrent le carnet comme avant. Tests : `tests/compteurs-carnet.test.js`, `tests/score.test.js`.
 
 ### Joystick : trois réglages
@@ -4280,7 +4280,9 @@ Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js
 
 - **Du recul** : le personnage qui envoie voir un monument n'est pas au pied de celui-ci. Il est entre le joueur et le monument, assez loin pour que
   toute la façade tienne sur un téléphone debout (champ de 25° en largeur : 47 m de façade de biais demandent environ 70 m), sans mur ni arbre devant.
-- **Photo** : pour la dernière mission de chaque niveau, `photo.fonds` du plan donne le monument à montrer derrière le groupe.
+- **Photo** : pour la dernière mission de chaque niveau, `photo.fonds` du plan donne le monument à montrer derrière le groupe. L'appareil recule alors
+  à 7 m (`cadreAvecFond()`, `src/logique/photo.js`) au lieu de 4 : le haut de la façade entre dans l'image. Pas la place : le cadre habituel.
+  **Regarder la photo** avant de livrer : un mur sans porte ou un angle de rue se corrige en décalant `x`, `z`.
 
 | Ville | Fin du niveau 1 | Fin du niveau 2 |
 |---|---|---|
