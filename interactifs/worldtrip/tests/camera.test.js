@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, cameraDepart, directionRecul, distanceBoite,
-    DISTANCE_ENSEMBLE, DISTANCE_MONTEE, PAS_TOUCHE, TANGAGE_DESSUS, TANGAGE_ENSEMBLE, lisserZoom, orbiter, partDuRecul, placerCamera, reculDeLaPart, reculLibre, tangageVue,
+    DISTANCE_MAX, DISTANCE_MIN, MARGE, RECUL_MIN, TANGAGE_MAX, TANGAGE_MIN, TANGAGE_YEUX, cameraDepart, directionRecul, distanceBoite,
+    DISTANCE_ENSEMBLE, PART_DESSUS, PAS_TOUCHE, TANGAGE_DESSUS, TANGAGE_ENSEMBLE, lisserZoom, orbiter, partDuRecul, placerCamera, reculDeLaPart, reculLibre, tangageVue,
     visee, zoomer, FACTEUR_TOUCHER, monteeVoulue, monteePente, GARDE_SOL,
 } from '../src/logique/camera.js';
 import { aBord, TENDELET, toitDuBateau } from '../src/logique/ferry.js';
@@ -25,7 +25,7 @@ test('orbiter : glisser à droite regarde à droite, tangage et zoom bornés, ax
     // Regarder vers le nord puis tourner à droite : la caméra regarde un peu vers l'est (+x)
     assert.ok(Math.sin(droite.lacet) > 0);
     assert.equal(orbiter(cam, 0, 10000).tangage, TANGAGE_MAX);
-    assert.equal(orbiter(cam, 0, -10000).tangage, TANGAGE_MIN);
+    assert.equal(orbiter(cam, 0, -10000).tangage, TANGAGE_YEUX);
     assert.ok(orbiter(cam, 0, 50, { inverser: true }).tangage < cam.tangage);
     assert.equal(zoomer(cam, 100).distance, DISTANCE_MAX);
     assert.equal(zoomer(cam, 0.01).distance, DISTANCE_MIN);
@@ -62,35 +62,24 @@ test('collé au mur, la caméra garde un recul minimal ; au-dessus du parapet ba
     proche(parapet, 5);
 });
 
-test('zoom (#517) : de tout près à la vue d’ensemble, la caméra monte quand on recule', () => {
-    assert.ok(DISTANCE_MIN <= 2 && DISTANCE_MAX >= 20, 'amplitude : jusqu’à une vue d’ensemble');
-    // Près : le tangage du joueur est gardé
-    assert.equal(tangageVue(0.35, 5), 0.35);
-    assert.equal(tangageVue(0.35, DISTANCE_MONTEE), 0.35);
-    // On recule : la caméra monte sans à-coup, presque au-dessus au recul maximal
-    let avant = 0.35;
-    for (let d = DISTANCE_MONTEE; d <= DISTANCE_MAX; d += 0.5) {
-        const t = tangageVue(0.35, d);
-        assert.ok(t >= avant && t - avant < 0.06, `monte doucement à ${d} m`);
-        avant = t;
-    }
-    // Vue d'ensemble à 30 m, puis vue de dessus au recul maximal (#525)
-    proche(tangageVue(0.35, DISTANCE_ENSEMBLE), TANGAGE_ENSEMBLE);
-    proche(tangageVue(0.35, DISTANCE_MAX), TANGAGE_DESSUS);
-    assert.ok(DISTANCE_MAX >= 2.5 * DISTANCE_ENSEMBLE, 'on dézoome bien plus loin que l’ancienne vue d’ensemble');
+test('zoom (#517, #810) : dézoomer garde l’angle du joueur, la vue de dessus ne vient que près du recul maximal', () => {
+    assert.ok(DISTANCE_MIN <= 2 && DISTANCE_MAX >= 2.5 * DISTANCE_ENSEMBLE, 'amplitude : jusqu’à une vue de dessus');
     assert.ok(TANGAGE_DESSUS > TANGAGE_ENSEMBLE && TANGAGE_DESSUS < Math.PI / 2, 'jamais à la verticale (la visée resterait indéfinie)');
-    // Recul maximal plus court (cran léger, petite scène) : vue d'ensemble puis dessus, sans à-coup
-    avant = 0.35;
-    for (let d = DISTANCE_MONTEE; d <= 40; d += 0.5) {
-        const t = tangageVue(0.35, d, 40);
-        assert.ok(t >= avant && t - avant < 0.06, `monte doucement à ${d} m (max 40)`);
-        avant = t;
+    // Recul maximal de chaque cran, et d'une petite scène (30 m : la vue d'ensemble comme avant)
+    for (const max of [30, 40, 55, 75, 90]) for (const tangage of [TANGAGE_MIN, 0.35]) {
+        for (let d = DISTANCE_MIN; d <= max * PART_DESSUS; d += 0.5) assert.equal(tangageVue(tangage, d, max), tangage, `${d} m sur ${max}`);
+        let avant = tangage;
+        for (let d = max * PART_DESSUS; d <= max; d += 0.5) {
+            const t = tangageVue(tangage, d, max);
+            assert.ok(t >= avant && t - avant < 0.07, `monte doucement à ${d} m (max ${max})`);
+            avant = t;
+        }
+        proche(tangageVue(tangage, max, max), max > DISTANCE_ENSEMBLE ? TANGAGE_DESSUS : TANGAGE_ENSEMBLE);
     }
-    proche(tangageVue(0.35, 40, 40), TANGAGE_DESSUS);
-    proche(tangageVue(0.35, 30, 30), TANGAGE_ENSEMBLE); // recul maximal de 30 m : la vue d’ensemble comme avant
     // Un joueur qui regarde déjà de haut n'est pas rabaissé
-    assert.equal(tangageVue(TANGAGE_MAX, DISTANCE_MAX), Math.max(TANGAGE_MAX, TANGAGE_ENSEMBLE));
-    // Vue d'ensemble : la caméra est haut au-dessus du personnage
+    assert.equal(tangageVue(TANGAGE_MAX, DISTANCE_MAX), TANGAGE_MAX);
+    assert.equal(tangageVue(1.1, 30, 30), 1.1);
+    // Vue de dessus : la caméra est haut au-dessus du personnage
     const { position } = placerCamera({ x: 0, z: 0 }, { lacet: 0, tangage: tangageVue(0.35, DISTANCE_MAX) }, DISTANCE_MAX);
     assert.ok(position.y > 20);
 });

@@ -1896,6 +1896,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     déplacer : le personnage descend dans l'image. Testez les deux bords : haut de l'image à 15° au moins au-dessus de l'horizon, pieds visibles,
     debout et couché. Un compagnon qui suit *derrière* le joueur sort alors de l'écran : faites-le marcher à côté,
     et s'écarter quand la caméra tourne et que le joueur le cache.
+  - **Rue étroite** (WorldTrip 0.142.0, #810, `src/logique/cadre.js`) : monter au-dessus du joueur fait des allers-retours à chaque porte. Restez bas et
+    laissez les murs rapprocher la caméra ; mesurez la largeur de la rue autour du joueur, pas le long du regard, sinon le réglage change en tournant.
+  - **Lever les yeux** : quand la caméra est au plus bas, continuez le geste en relevant le regard seul. Et dézoomer ne change pas l'angle choisi.
   - **À tester en jeu** : buter contre chaque sorte d'objet, le longer, tourner la caméra autour. Une course en ligne droite ne montre
     presque rien ; rejouer la caméra hors du jeu, avec des virages, sur les vrais obstacles désigne vite les fautifs.
 - **Dire « à gauche » ou « à droite »** (WorldTrip, #675) : le côté se compte depuis la **caméra**, pas depuis le personnage, et se teste avec

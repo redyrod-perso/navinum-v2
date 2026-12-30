@@ -15,11 +15,18 @@ export const TANGAGE_MIN = 0.05;
 export const TANGAGE_MAX = 1.25;
 export const DISTANCE_MIN = 2;
 /**
- * Recul maximal (#517, #525) : jusqu'à une vue de dessus pour se repérer dans une grande scène. Au-delà de
- * DISTANCE_MONTEE, la caméra monte peu à peu vers TANGAGE_ENSEMBLE (atteint à DISTANCE_ENSEMBLE), puis vers
- * TANGAGE_DESSUS au recul maximal. Les crans et les petites scènes le bornent plus court (qualite.js reculMaximal()).
+ * Plus bas que TANGAGE_MIN, le joueur lève les yeux (#810) : la caméra reste où elle est et le regard monte, jusqu'à ce réglage (assez pour
+ * le sommet d'une tour dont on est au pied).
+ */
+export const TANGAGE_YEUX = -0.95;
+/**
+ * Recul maximal (#517, #525) : jusqu'à une vue de dessus pour se repérer dans une grande scène. L'angle choisi par le joueur est gardé
+ * jusqu'à PART_DESSUS du recul maximal (#810), puis la caméra monte vers TANGAGE_DESSUS (TANGAGE_ENSEMBLE si ce maximum ne dépasse pas
+ * DISTANCE_ENSEMBLE). Les crans et les petites scènes le bornent plus court (qualite.js reculMaximal()).
  */
 export const DISTANCE_MAX = 90;
+export const PART_DESSUS = 0.55;
+/** Recul (m) jusqu'auquel le regard reste relevé derrière le joueur. */
 export const DISTANCE_MONTEE = 8;
 /** Vue d'ensemble plongeante (le recul maximal de #521) : au-delà, la vue de dessus (#525). */
 export const DISTANCE_ENSEMBLE = 30;
@@ -72,9 +79,12 @@ export function orbiter(camera, dx, dy, { sensibilite = 0.005, inverser = false,
     return {
         ...camera,
         lacet: camera.lacet - dx * k,
-        tangage: borner(camera.tangage + sens * dy * k, TANGAGE_MIN, TANGAGE_MAX),
+        tangage: borner(camera.tangage + sens * dy * k, TANGAGE_YEUX, TANGAGE_MAX),
     };
 }
+
+/** De combien le joueur lève les yeux (radians, ≥ 0) avec ce réglage ; la caméra, elle, ne descend pas sous TANGAGE_MIN. */
+export const leverDesYeux = (tangage) => Math.max(0, TANGAGE_MIN - tangage);
 
 /**
  * Zoom : `facteur` > 1 recule (molette vers soi, doigts qui se rapprochent), < 1 avance ; borné à `max` (recul maximal
@@ -405,14 +415,14 @@ export const VITESSE_APPROCHE = 10;
  * reculLibre() ; `distance` : le recul choisi par le joueur (zoom lissé). Un mur raccourcit le recul en douceur
  * (VITESSE_APPROCHE ; aussitôt en mouvements réduits) ; il ne revient qu'après DELAI_RETOUR sans nouveau raccourcissement, puis en
  * douceur (aussitôt en mouvements réduits) : le long d'une façade ou d'un coin, plus d'aller-retour du zoom. Sans mur,
- * le recul suit le zoom du joueur sans délai.
+ * le recul suit le zoom du joueur sans délai. `delai`, `approche` : plus calmes dans une rue étroite (cadre.js).
  */
-export function suivreRecul(etat, voulu, distance, dt, { reduit = false } = {}) {
+export function suivreRecul(etat, voulu, distance, dt, { reduit = false, delai = DELAI_RETOUR, approche = VITESSE_APPROCHE } = {}) {
     const gene = voulu < distance - 1e-6;
     if (voulu <= etat.recul) {
         if (!gene) return { recul: voulu, attente: 0, retour: false };
-        const suite = reduit ? voulu : etat.recul + (voulu - etat.recul) * Math.min(1, Math.max(dt, 0) * VITESSE_APPROCHE);
-        return { recul: suite - voulu < 1e-3 ? voulu : suite, attente: DELAI_RETOUR, retour: true };
+        const suite = reduit ? voulu : etat.recul + (voulu - etat.recul) * Math.min(1, Math.max(dt, 0) * approche);
+        return { recul: suite - voulu < 1e-3 ? voulu : suite, attente: delai, retour: true };
     }
     if (!etat.retour) return { recul: voulu, attente: 0, retour: false };
     if (etat.attente > 0) return { ...etat, attente: Math.max(0, etat.attente - Math.max(dt, 0)) };
@@ -424,15 +434,18 @@ export function suivreRecul(etat, voulu, distance, dt, { reduit = false } = {}) 
 export const PLAN_PROCHE = 0.1;
 /** Place gardée devant le personnage (m) : le plan proche ne le coupe jamais. */
 const DEVANT_PERSONNAGE = 0.5;
+/** Plan proche contre un mur (m) : la pierre dessinée peut dépasser l'obstacle (voûte de la Grosse Cloche, #810), la caméra serait dedans. */
+const PLAN_AU_MUR = MARGE + 0.1;
 
 /**
  * Plan proche pendant que la caméra sort d'un mur (suivreRecul()) : `recul` affiché, `libre` : reculLibre(). Repoussé
- * jusqu'à la face du mur, il fait disparaître ce mur au lieu de le montrer de l'intérieur ; PLAN_PROCHE sinon.
+ * jusqu'à la face du mur, il fait disparaître ce mur au lieu de le montrer de l'intérieur ; PLAN_PROCHE sinon. `contre` : un mur raccourcit
+ * le recul.
  */
-export function planProche(recul, libre) {
+export function planProche(recul, libre, contre = false) {
     const dedans = recul - libre;
-    if (dedans < 1e-3) return PLAN_PROCHE;
-    return Math.max(PLAN_PROCHE, Math.min(dedans + MARGE, recul - DEVANT_PERSONNAGE));
+    if (dedans < 1e-3 && !contre) return PLAN_PROCHE;
+    return Math.max(PLAN_PROCHE, Math.min(Math.max(dedans + MARGE, contre ? PLAN_AU_MUR : 0), recul - DEVANT_PERSONNAGE));
 }
 
 export function reculDepart(distance) {
@@ -455,12 +468,17 @@ const PART_REGARD = 0.7;
 const PAS_MONTEE = 0.15;
 
 /**
+ * Recul (m) au-delà duquel un mur ne fait plus monter la caméra : RECUL_COURT, ou PART_RECUL du recul choisi, sans dépasser RECUL_JOUEUR (#810 :
+ * dézoomer près d'un monument n'impose pas une vue plongeante).
+ */
+export const reculSuffisant = (distance) => Math.min(distance, Math.max(RECUL_COURT, Math.min(distance * PART_RECUL, RECUL_JOUEUR)));
+
+/**
  * Supplément de tangage (radians, ≥ 0) qui dégage la vue quand un mur raccourcit trop le recul (#518) : la caméra monte
- * par pas jusqu'à TANGAGE_MONTEE, jusqu'au premier tangage qui laisse au moins RECUL_COURT ou PART_RECUL (ou le recul voulu s'il est
- * plus court) ; sinon celui qui laisse le plus de recul. 0 si le recul est déjà assez long.
+ * par pas jusqu'à TANGAGE_MONTEE, jusqu'au premier tangage qui laisse reculSuffisant() ; sinon celui qui laisse le plus de recul. 0 si le recul est déjà assez long.
  */
 export function monteeVoulue(depuis, camera, distance, obstacles, mobiles = []) {
-    const assez = Math.min(distance, Math.max(RECUL_COURT, distance * PART_RECUL));
+    const assez = reculSuffisant(distance);
     // Recul laissé par un tangage ; 0 si la caméra finirait dans un petit objet (étal, pile) : elle passe au-dessus
     const recul = (tangage) => {
         const d = directionRecul({ ...camera, tangage });
@@ -557,20 +575,18 @@ export function lisserZoom(actuel, cible, dt, { reduit = false } = {}) {
 }
 
 /**
- * Hauteur de la caméra pour un recul donné : le tangage du joueur jusqu'à DISTANCE_MONTEE, puis la caméra monte
- * progressivement jusqu'à TANGAGE_ENSEMBLE à DISTANCE_ENSEMBLE (ou au recul maximal `max` s'il est plus court), puis
- * jusqu'à TANGAGE_DESSUS au recul maximal `max` (vue de dessus, #525). Jamais plus bas que le tangage choisi.
+ * Hauteur de la caméra pour un recul donné : le tangage du joueur jusqu'à PART_DESSUS du recul maximal `max` (#810 : dézoomer garde son
+ * regard), puis la caméra monte jusqu'à la vue de dessus au recul maximal (#525). Jamais plus bas que le tangage choisi.
  */
 export function tangageVue(tangage, distance, max = DISTANCE_MAX) {
-    const ensemble = Math.min(max, DISTANCE_ENSEMBLE);
-    const douce = (t) => t * t * (3 - 2 * t);
-    const t1 = douce(borner((distance - DISTANCE_MONTEE) / Math.max(1e-6, ensemble - DISTANCE_MONTEE), 0, 1));
-    let v = tangage + (TANGAGE_ENSEMBLE - tangage) * t1;
-    if (max > ensemble) {
-        const t2 = douce(borner((distance - ensemble) / (max - ensemble), 0, 1));
-        v += (TANGAGE_DESSUS - v) * t2;
-    }
-    return Math.max(tangage, v);
+    const haut = max > DISTANCE_ENSEMBLE ? TANGAGE_DESSUS : TANGAGE_ENSEMBLE;
+    return Math.max(tangage, tangage + (haut - tangage) * partDessus(distance, max));
+}
+
+/** Part de la vue de dessus (0 à 1) à ce recul : les yeux levés s'effacent d'autant. */
+export function partDessus(distance, max = DISTANCE_MAX) {
+    const t = borner((distance - max * PART_DESSUS) / (max * (1 - PART_DESSUS)), 0, 1);
+    return t * t * (3 - 2 * t);
 }
 
 function borner(v, min, max) {
