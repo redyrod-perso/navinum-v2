@@ -30,7 +30,7 @@ const UNIQUES = ['toutVu', 'partageMonuments', 'partageMonumentsSobre', 'partage
 test('3 à 5 phrases par situation (sauf les uniques), sans accolade inconnue', () => {
     for (const [situation, liste] of Object.entries(REPLIQUES)) {
         if (!UNIQUES.includes(situation)) assert.ok(liste.length >= 3 && liste.length <= 5, situation);
-        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|cote\}|joueur\}|a\}|avoir\})/.test(phrase), phrase);
+        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|vers\}|cote\}|joueur\}|a\}|avoir\})/.test(phrase), phrase);
     }
 });
 

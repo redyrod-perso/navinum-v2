@@ -2051,7 +2051,8 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
 `MOTS_LIGNE`). Aucun nom de Bordeaux dans le moteur. **Le ferry de Marseille ne change pas** : ses tests sont intacts.
 
 - **Plan** : `vehicule` = `{ nom, passeur, apparence, histoire, vitesse (m/s, 2 à 15, 9 par défaut), trace: [[x, z], …],
-  arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. La voiture s'arrête sur
+  arrets, desserte }` ; un arrêt = `{ id, nom, passeur: { x, z, angle }, arrivee: { x, z, angle } }`. Facultatifs (#811) : `court` (« Le tramway »)
+  et `jusqua` d'un arrêt (« jusqu’aux Quinconces »). La voiture s'arrête sur
   le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
   `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
   facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin` (et `voitureReservoir`, #662).
@@ -2137,7 +2138,7 @@ le porteur le 23/12 et le 28/12 (#745), repris mot pour mot. La scène n'est plu
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
 |---|---|---|---|---|
-| Le premier tramway (`premier-tramway-decouverte`) | 1 | Jules | dialogue, quiz (colonnes) | q1 |
+| Le premier tramway (`premier-tramway-decouverte`) | 1 | Jules | collecte (billet, #811), quiz (colonnes) | q1 |
 | Le chai du négociant (`chai-du-negociant`) | 1 | Monsieur Delmas | dialogue, collecte (barrique), quiz | q2 |
 | Lever de rideau (`lever-de-rideau`) | 1 | Madeleine | quiz (Grand-Théâtre), quiz (les cintres) | q1 |
 | Le gabarrier et la marée (`gabarrier-decouverte`) | 2 | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
@@ -4350,3 +4351,25 @@ détaillé affine aussi certaines cases (bord d'un sol sans pavés à 5 m, bord 
   s'il est à refaire. Il vérifie aussi que personne n'a les pieds dans le sol (emplacements, lieux, départs), pour toute ville de `src/scenes/`. Les modèles étant
   hors Git, la CI ne vérifie que la règle et la présence du relevé.
 - **Tests** : `tests/relief.test.js`. Manifeste **0.143.0**. Jeu de données, ressources, socle et librairie : rien.
+
+## La mission propose le tramway (#811)
+
+À Bordeaux, les deux étapes de Jules étaient deux questions au même endroit, et rien n'invitait à prendre le tramway. Le billet est maintenant à
+l'arrêt de la place de la Bourse, à côté du départ ; la première étape est une collecte (le rapporter à Jules), et la mission propose le tramway.
+
+- **Réglage** : `proposerVehicule: true` sur une mission (schéma : « Proposer le véhicule de la ville »). Vaut pour toute ville qui a un `ferry` ou un
+  `vehicule`, de l'offre à la dernière étape. Sans lui, rien ne change.
+- **Quand** (`src/logique/vehicule-conseille.js`, `CONSEIL`) : un arrêt à moins de 120 m, et au moins 200 m de marche épargnés, à vol d'oiseau, jusqu'au but
+  de l'objectif, dans un sens ou dans l'autre. Jamais vers un arrêt fermé, à bord, ni pour un joueur mené par un lead.
+- **Effet** : `avecVehicule()` remplace la cible de l'objectif par le passeur de l'arrêt (`but` : la vraie). Ligne « À faire », flèche, mètres, repère, carte et
+  Lou la lisent tous : ils montrent le même point. « Prends le tramway jusqu’aux Quinconces » ; déplié : « Tu peux aussi y aller à pied. »
+- **Marcher reste possible** : s'éloigner de 35 m de l'arrêt (depuis le plus près qu'on en a été) suffit ; tout mène alors au but, et le véhicule n'est
+  plus proposé avant l'objectif suivant.
+- **Phrases de Lou** : `objectifVehicule` (`{quoi}` : « le tramway », `{vers}` : « jusqu’aux Quinconces »). Sans `court` ni `jusqua` dans le plan, « jusqu’à l’arrêt
+  <nom> » ; trop long pour la ligne (50 caractères) : « Prends <véhicule> ».
+- **Ordre libre** : billet pris avant de voir Jules, il est « déjà trouvé » ; mission acceptée sans billet, le tramway est proposé vers la Bourse. À plusieurs, le billet
+  est partagé (#770).
+- **Mise à jour d'un site** : importer le manifeste, recharger le jeu de données. Missions réussies et XP gardées ; l'ancien billet (`billet-quinconces`, emplacement
+  gardé dans le plan) ne compte plus au carnet : le nouveau est à ramasser.
+- **Tests** : `tests/vehicule-conseille.test.js` ; les trajets témoins comptent à part (`v0`, `v1`…) ceux qui vont à un arrêt. Manifeste **0.144.0** : recharger le jeu de
+  données. Socle et librairie : rien.

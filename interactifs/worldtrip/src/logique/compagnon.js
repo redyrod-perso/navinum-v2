@@ -619,7 +619,7 @@ export function arreterGuide(c) {
  * ou 'decouverte' }, ou null (« On a tout vu ici ! ») ; `point` est null quand l'objet demandé reste à trouver sans qu'on sache où.
  */
 export function choisirCible({ position, points, objectif = null, vus = new Set() }) {
-    if (objectif?.cible || objectif?.type === 'recherche') return { point: objectif.cible, raison: objectif.type };
+    if (objectif?.cible || objectif?.type === 'recherche') return { point: objectif.cible, raison: objectif.vehicule ? 'vehicule' : objectif.type };
     const [decouverte] = points.filter((p) => p.type === 'objet' || !vus.has(p.id)).sort((a, b) => distance(position, a) - distance(position, b));
     return decouverte ? { point: decouverte, raison: 'decouverte' } : null;
 }

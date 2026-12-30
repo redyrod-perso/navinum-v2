@@ -531,7 +531,7 @@ parcours:
                     - "La porte date du XVe siècle. La cloche, elle, a été coulée en 1775 : elle a un peu plus de cent ans."
                     - "Pas du tout ! Je n'ai pas beaucoup de visites, là-haut. Il y a trop de marches."
               objets:
-                - emplacement: bordeaux/billet-quinconces
+                - emplacement: bordeaux/arret-de-la-bourse
                   nom: Un billet de tramway
                   texte: "Un billet pour le tramway de Bordeaux, dont la première ligne a été inaugurée le 4 mai 1880. La voiture roule sur des rails de fer, tirée par des chevaux. Sur les rails, elle glisse mieux que sur les pavés : elle va plus vite que l'omnibus, et on y est moins secoué."
                   forme: billet
@@ -563,29 +563,24 @@ parcours:
                 - id: premier-tramway-decouverte
                   niveaux: [decouverte]
                   pnj: bordeaux/quinconces
+                  proposerVehicule: true
                   titre: Le premier tramway
-                  introduction: "Mon tramway roule depuis le mois de mai ! Trouve le billet tombé sur l'esplanade et lis-le : il t'aidera à me répondre. Ensuite, va voir les deux grandes colonnes au bord du fleuve."
-                  conclusion: "Bravo, tu connais mon tramway et mon esplanade ! Au nord commence le quartier des Chartrons. Monsieur Delmas, un négociant en vins, y cherche de l'aide."
+                  introduction: "Mon tramway roule depuis le mois de mai ! Un billet est tombé près de l'arrêt de la place de la Bourse : rapporte-le-moi, je dois le contrôler. Ensuite, va voir les deux grandes colonnes au bord du fleuve."
+                  conclusion: "Bravo, tu connais mon tramway et l'esplanade ! Maintenant, va plus au nord, sur le quai des Chartrons, chez Monsieur Delmas : ce négociant en vins cherche de l'aide."
                   etapes:
-                    - type: dialogue
-                      consigne: Lis le billet de tramway, puis réponds à Jules
-                      ouChercher: bordeaux/billet-quinconces
+                    - type: collecte
+                      consigne: Rapporte à Jules le billet de la place de la Bourse
+                      ouChercher: bordeaux/arret-de-la-bourse
                       aChercher: le billet de tramway
-                      replique: "Cherchons d'abord ce billet : il doit être tout près."
-                      texte: "À ton avis, comment avance mon tramway ?"
-                      choix:
-                        - texte: "Grâce à une machine à vapeur"
-                          reaction: "Tu vois une cheminée, toi ? Moi, non !"
-                        - texte: "Sur des rails, tiré par des chevaux"
-                          reaction: "Hmm… regarde par terre, puis devant la voiture."
-                        - texte: "Sur l'eau, comme un bateau"
-                          reaction: "Sur l'eau ? Mes voyageurs auraient les pieds mouillés !"
-                      solution: ['2']
+                      replique: "Cherchons d'abord ce billet : il doit être près de l'arrêt, place de la Bourse."
+                      texte: "Contrôle des billets ! Tu as trouvé celui de la place de la Bourse ?"
+                      reaction: "Ce n'est pas un billet de tramway, ça !"
+                      solution: [bordeaux/arret-de-la-bourse]
                       indices:
-                        - Regarde le sol, le long du trajet.
-                        - Regarde ce qu'il y a devant la voiture.
-                        - "Relis la fiche du billet de tramway : la réponse y est écrite."
-                      explication: "Une roue de fer glisse bien mieux sur un rail que sur des pavés. Le tramway va donc plus vite que l'omnibus, et on y est moins secoué."
+                        - "Va place de la Bourse, près de l'arrêt du tramway."
+                        - "Il est par terre, sur le quai, à quelques pas du cocher."
+                        - "L'objet s'appelle « Un billet de tramway »."
+                      explication: "Billet contrôlé, tout est en règle ! Regarde : mon tramway roule sur des rails, tiré par des chevaux. Une roue de fer glisse bien mieux sur un rail que sur des pavés. Le tramway va donc plus vite que l'omnibus, et on y est moins secoué."
                     - type: quiz
                       consigne: Va voir les deux colonnes au bord du fleuve, puis réponds à Jules
                       aVoir: bordeaux/quinconces

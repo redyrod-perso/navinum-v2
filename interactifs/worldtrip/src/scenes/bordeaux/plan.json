@@ -27,6 +27,7 @@
   "sortie": {"libelle": "Prendre le bateau", "x": 44, "z": 20, "angle": 1.5708},
   "vehicule": {
     "nom": "Le tramway à chevaux",
+    "court": "Le tramway",
     "passeur": "Le cocher",
     "apparence": "officier",
     "voyageurs": ["officier", "dame1880", "cordier", "poissonniere", "portefaix", "passeur"],
@@ -35,10 +36,10 @@
     "vitesse": 9,
     "trace": [[-112, -470], [-88, -300], [-52, -160], [-14, -60], [14, 20], [48, 105], [95, 195], [140, 285], [190, 375], [232, 438], [262, 478], [290, 540], [338, 602], [392, 662]],
     "arrets": [
-      {"id": "quinconces", "nom": "Quinconces", "passeur": {"x": -109, "z": -432, "angle": 1.5708}, "arrivee": {"x": -111, "z": -436, "angle": -1.5708}},
-      {"id": "bourse", "nom": "Place de la Bourse", "passeur": {"x": 7, "z": 14, "angle": 1.5708}, "arrivee": {"x": 3, "z": 9, "angle": -1.5708}},
-      {"id": "pont-de-pierre", "nom": "Pont de pierre", "passeur": {"x": 276, "z": 498, "angle": -1.5708}, "arrivee": {"x": 281, "z": 501, "angle": 1.5708}},
-      {"id": "saint-michel", "nom": "Saint-Michel", "passeur": {"x": 372, "z": 646, "angle": 0.8}, "arrivee": {"x": 367, "z": 642, "angle": -2.3}}
+      {"id": "quinconces", "nom": "Quinconces", "jusqua": "jusqu’aux Quinconces", "passeur": {"x": -109, "z": -432, "angle": 1.5708}, "arrivee": {"x": -111, "z": -436, "angle": -1.5708}},
+      {"id": "bourse", "nom": "Place de la Bourse", "jusqua": "jusqu’à la place de la Bourse", "passeur": {"x": 7, "z": 14, "angle": 1.5708}, "arrivee": {"x": 3, "z": 9, "angle": -1.5708}},
+      {"id": "pont-de-pierre", "nom": "Pont de pierre", "jusqua": "jusqu’au pont de pierre", "passeur": {"x": 276, "z": 498, "angle": -1.5708}, "arrivee": {"x": 281, "z": 501, "angle": 1.5708}},
+      {"id": "saint-michel", "nom": "Saint-Michel", "jusqua": "jusqu’à Saint-Michel", "passeur": {"x": 372, "z": 646, "angle": 0.8}, "arrivee": {"x": 367, "z": 642, "angle": -2.3}}
     ],
     "desserte": {"decouverte": ["quinconces", "bourse"]}
   },
@@ -86,6 +87,7 @@
     {"id": "quai-face-au-fleuve", "libelle": "au bord du fleuve, face à La Bastide", "x": 40, "z": 50, "angle": 1.5708, "pour": ["pnj", "objet"]},
     {"id": "quai-de-la-douane", "libelle": "sur le quai de la Douane", "x": 48, "z": 72, "angle": 1.5708, "pour": ["pnj", "objet"]},
     {"id": "place-de-la-bourse", "libelle": "au milieu de la place de la Bourse", "x": -50, "z": 20, "angle": 1.5708, "pour": ["pnj", "objet"]},
+    {"id": "arret-de-la-bourse", "libelle": "sur le quai, près de l'arrêt du tramway de la place de la Bourse", "x": 17, "z": 8, "angle": 1.5708, "pour": ["pnj", "objet"]},
     {"id": "quinconces", "libelle": "sur l'esplanade des Quinconces, près de l'arrêt du tramway", "x": -122, "z": -450, "angle": 0.8, "pour": ["pnj", "objet"]},
     {"id": "billet-quinconces", "libelle": "sur l'esplanade des Quinconces, vers les colonnes", "x": -142, "z": -470, "angle": 1.5708, "pour": ["pnj", "objet"]},
     {"id": "place-de-la-comedie", "libelle": "sur la place de la Comédie, devant le Grand-Théâtre", "x": -448, "z": -174, "angle": -2.27, "pour": ["pnj", "objet"]},

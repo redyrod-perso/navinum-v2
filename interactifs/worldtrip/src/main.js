@@ -111,6 +111,7 @@ import {
     choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuPartage,
     apportDeLaNouvelle, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
 } from './logique/objectif.js';
+import { avecVehicule, suiviVehicule } from './logique/vehicule-conseille.js';
 import { avisDuMonument, suiviAvis } from './logique/avis.js';
 import { DUREE_BANDEAU, notificationDe, resumeDeLaMission, suiteDeLaMission, textesDeLaProposition } from './logique/annonces.js';
 import { suiviConseils } from './logique/conseils.js';
@@ -147,6 +148,7 @@ const jeu = {
     conseils: { suivi: suiviConseils(), objet: null, /** La présentation de la boussole est à l'écran. */ boussole: false },
     /** Chemin jusqu'à l'objectif (#779, src/logique/guidage.js) : son suivi, et ce qu'il dit à cette image (null : rien à montrer). Chevrons : src/logique/direction.js. */
     chemin: suiviChemin(),
+    conseilVehicule: suiviVehicule(),
     guidage: null,
     direction: suiviDirection(),
     /**
@@ -1527,19 +1529,26 @@ function majObjectif(q) {
     const leader = !enGroupe() || suisLeader();
     // Refait seulement si ce dont il dépend a changé : la ligne ne se redessine pas à chaque image
     const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader, Boolean(leadSuivi())];
-    if (!jeu.objectif || depend.some((v, i) => v !== jeu.depend[i])) {
+    const refait = !jeu.objectif || depend.some((v, i) => v !== jeu.depend[i]);
+    const suivi = () => suiviDesOffres(jeu.missions, faitesEnGroupe());
+    if (refait) {
         jeu.depend = depend;
-        const suivi = suiviDesOffres(jeu.missions, faitesEnGroupe());
-        jeu.objectif = objectifCourant({
-            destination: ici(), suivi, marques: jeu.marques, monument: jeu.monument, suivant: jeu.suivant, leader,
+        jeu.aPied = objectifCourant({
+            destination: ici(), suivi: suivi(), marques: jeu.marques, monument: jeu.monument, suivant: jeu.suivant, leader,
             lieux: jeu.carte?.lieux ?? [], objets: jeu.objetsRestants, quartiers: q.quartiers, fermes: q.barres,
         });
-        const o = jeu.objectif;
+    }
+    // Le véhicule de la ville, s'il épargne une longue marche (#811)
+    const vehicule = vehiculeIci();
+    const trajet = jeu.conseilVehicule.pas({ objectif: jeu.aPied, position: etat, vehicule, quartiers: q.quartiers, fermes: q.barres, libre: !enTraversee() && !leadSuivi() });
+    if (refait || trajet !== jeu.trajetConseille) {
+        jeu.trajetConseille = trajet;
+        const o = jeu.objectif = avecVehicule(jeu.aPied, trajet, vehicule);
         jeu.ecran.objectif({
             texte: o.texte,
             etape: o.rang === undefined ? null : [o.rang + 1, o.mission.etapes.length],
             icone: { monument: 'monuments', niveau: 'drapeau', ferme: 'cadenas', sortie: 'drapeau', libre: 'coche' }[o.type],
-            detail: detailDeLObjectif(o, ici(), suivi, jeu.monument, o.rang === undefined ? null : consigneIci(o.mission, o.rang)),
+            detail: detailDeLObjectif(o, ici(), suivi(), jeu.monument, o.rang === undefined ? null : consigneIci(o.mission, o.rang)),
             actions: actionsDeLObjectif(o, leader),
         });
         // Objectif rempli ou changé (#708) : la bulle qui en parlait n'a plus lieu d'être

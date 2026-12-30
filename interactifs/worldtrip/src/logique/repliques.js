@@ -2,7 +2,7 @@
  * Phrases du compagnon (#484) : 3 à 5 par situation, tirées au hasard sans répéter la dernière dite dans la même
  * situation. Remplacements : `{nom}` (nom du compagnon, configuration), `{lieu}` (titre de la destination), `{pnj}`
  * (nom du point d'intérêt montré : personnage, objet, sortie), `{quoi}` (l'objet à trouver) et `{cote}` (« à gauche »,
- * « devant nous »… : après « c’est »), `{a}` (« à Rosa », « au passeur ») et `{avoir}` (« tu as », « on a »). Génériques : aucune ne dépend d'une solution ni d'un
+ * « devant nous »… : après « c’est »), `{vers}` (« jusqu’aux Quinconces »), `{a}` (« à Rosa », « au passeur ») et `{avoir}` (« tu as », « on a »). Génériques : aucune ne dépend d'une solution ni d'un
  * jeu de données. Sans DOM (testé par `npm test`).
  */
 
@@ -22,6 +22,12 @@ export const REPLIQUES = {
         'Allons voir {pnj}, c’est {cote} !',
         '{pnj} cherche de l’aide. On y va ? C’est {cote}.',
         'Je crois qu’on a besoin de nous : {pnj}, c’est {cote}.',
+    ],
+    /** Le véhicule de la ville épargne une longue marche (#811) ; `{quoi}` : « le tramway », `{vers}` : « jusqu’aux Quinconces ». */
+    objectifVehicule: [
+        'C’est loin à pied ! Si on prenait {quoi} {vers} ? C’est {cote}.',
+        'Prenons {quoi} {vers}, c’est {cote}. On peut aussi marcher !',
+        'Et si on montait dans {quoi} ? Il nous mène {vers}. C’est {cote}.',
     ],
     /** L'objet à trouver, quand on sait où. */
     objectifRecherche: [
@@ -307,7 +313,7 @@ const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', a: 'au pe
 
 /** Remplace les `{…}` de `phrase` (une valeur absente laisse un texte neutre) ; la première lettre reste une majuscule. */
 export function remplacer(phrase, valeurs = {}) {
-    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote|avoir|a)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
+    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|vers|cote|avoir|a)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
     return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
