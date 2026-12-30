@@ -49,7 +49,8 @@ terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})
 b = max(d['bassin'], key=len)
 print(json.dumps({'bassin': b, 'batiments': d['batiments'], 'decor': d['decor'], 'ponts': d['ponts'], 'loin': d['ponts_decor'],
     'tabliers': [[terrain.point_pont(p, t, v)[:2] for t, v in ((-2, -p['largeur'] / 2 - 1), (terrain.repere_pont(p)[4] + 2, -p['largeur'] / 2 - 1),
-        (terrain.repere_pont(p)[4] + 2, p['largeur'] / 2 + 1), (-2, p['largeur'] / 2 + 1))] for p in d['ponts'] + d['ports']]}))`);
+        (terrain.repere_pont(p)[4] + 2, p['largeur'] / 2 + 1), (-2, p['largeur'] / 2 + 1))] for p in d['ponts'] + d['ports']]
+    + [[terrain.point_pont(p, *s)[:2] for s in terrain.contour_refuge(p, t, c, p['refuges']['rayon'])] for p in d['ponts'] if 'refuges' in p for t in p['refuges']['t'] for c in (-1, 1)]}))`);
     octets = plan.quartiers.map((q) => readFileSync(path.join(dossier, path.basename(q.terrain))));
     terrain = terrainDeMarche(plan, octets);
 }
@@ -138,7 +139,7 @@ test('aucun mur invisible : seuls arrêtent un bâtiment, le bord de l\'eau, un 
     for (let x = limites.minX; x < limites.maxX; x += 7) for (let z = limites.minZ; z < limites.maxZ; z += 7) {
         if (!dansPolygone(x, z, decoupage.contour) || dansPolygone(x, z, ville.bassin) || libre(x, z, RAYON, terrain.obstacles)) continue;
         assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1.6)
-            || mobilier.some((o) => cotes(o).some((c) => distance(x, z, c) < RAYON + 0.05)), `arrêté par rien en ${x}, ${z}`);
+            || mobilier.some((o) => dansPolygone(x, z, o) || cotes(o).some((c) => distance(x, z, c) < RAYON + 0.05)), `arrêté par rien en ${x}, ${z}`);
     }
 });
 
@@ -224,6 +225,79 @@ print(json.dumps(dict(res, rois=rois)))`);
     assert.ok(Math.abs(r.pres.boite[1][1] - r.pres.sol - 96) < 1, `${r.pres.boite[1][1] - r.pres.sol} m`);
     r.pres.boite.forEach((bornes, axe) => bornes.forEach((v, k) => assert.ok(Math.abs(v - r.loin.boite[axe][k]) < 0.6, `axe ${axe} : ${v} puis ${r.loin.boite[axe][k]}`)));
     assert.equal(plan.lointain, 'modeles/paris-lointain.glb');
+});
+
+test('Palais, Sainte-Chapelle, tour de l\'Horloge, Henri IV (#753) : hauteurs publiées, matières connues, version allégée de même étendue, pieds de mur dans les obstacles', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, math, villes
+villes.choisir('paris')
+import terrain
+d, _ = terrain.charger()
+res = {}
+for ident in ('palais-de-justice', 'sainte-chapelle', 'tour-de-l-horloge', 'henri-iv'):
+    m = next(m for m in d['monuments'] if m['id'] == ident)
+    script = importlib.import_module(m['script'])
+    emprises = [b['emprise'] for b in d['batiments'] if b.get('monument')]
+    proche = lambda x, z: any(terrain.dans(x + i, z + j, e) for e in emprises for i in (-.9, 0, .9) for j in (-.9, 0, .9))
+    for detail in (True, False):
+        a = type('Atelier', (), {})()
+        a.monument, a.detail, a.pts, a.matieres, a.triangles, a.fautes = m, detail, [], set(), 0, 0
+        a.rgb = lambda h, f=1: tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+        a.sol = lambda x, z: max(terrain.altitude(d['relief'], x, z), 1.2)
+        def ajouter(matiere, couleur, sommets, faces, uvs=None):
+            a.matieres.add(matiere)
+            a.pts += sommets
+            for k, face in enumerate(faces):
+                a.triangles += len(face) - 2
+                a.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+                a.fautes += isinstance(couleur, list) and (len(couleur) != len(sommets) or any(not 0 <= v <= 1 for c in couleur for v in c))
+                a.fautes += matiere != 'couleurs' and detail and (not uvs or len(uvs[k]) != len(face))
+        a.ajouter = ajouter
+        script.construire(a)
+        c = m['repere']['centre'] if 'repere' in m else m['pieces'][0]['emprise'][1]
+        res[ident + (' pres' if detail else ' loin')] = dict(triangles=a.triangles, fautes=a.fautes, inconnues=sorted(a.matieres - set(script.TEXTURES) - {'couleurs'}),
+            haut=max(p[1] for p in a.pts) - a.sol(*c), boite=[[min(p[i] for p in a.pts), max(p[i] for p in a.pts)] for i in range(3)],
+            hors=[p for p in a.pts if a.sol(p[0], p[2]) - .3 < p[1] < a.sol(p[0], p[2]) + 1.6 and not proche(p[0], p[2])][:3])
+print(json.dumps(res))`);
+    for (const [id, haut, pres, loin] of [['palais-de-justice', null, 20000, 3000], ['sainte-chapelle', 75.75, 9000, 1000], ['tour-de-l-horloge', 47, 3500, 300], ['henri-iv', null, 3500, 1200]]) {
+        for (const [suite, plafond] of [['pres', pres], ['loin', loin]]) {
+            const m = r[`${id} ${suite}`];
+            assert.equal(m.fautes, 0, `${id} ${suite}`);
+            assert.deepEqual(m.inconnues, [], `${id} ${suite}`);
+            assert.deepEqual(m.hors, [], `${id} ${suite} : pied de mur hors des obstacles`);
+            assert.ok(m.triangles < plafond, `${id} ${suite} : ${m.triangles} triangles`);
+            if (haut) assert.ok(Math.abs(m.haut - haut) < 1, `${id} ${suite} : ${m.haut} m`);
+        }
+        const [a, b] = [r[`${id} pres`].boite, r[`${id} loin`].boite];
+        // En largeur, moulures et gargouilles en moins ; la hauteur, elle, se lit de loin
+        for (const axe of [0, 2]) for (const k of [0, 1]) assert.ok(Math.abs(a[axe][k] - b[axe][k]) < 2.5, `${id}, axe ${axe} : ${a[axe][k]} puis ${b[axe][k]}`);
+        assert.ok(a[1][1] - b[1][1] < 3, `${id} : ${a[1][1]} puis ${b[1][1]}`);
+    }
+});
+
+test('Pont Neuf (#753) : une demi-lune sur chaque pile, on y entre ; statue contournée ; la cour du Mai s\'ouvre, les cours du palais non', { skip: absent }, () => {
+    const vus = promenade(ile);
+    for (const id of ['pont-neuf-nord', 'pont-neuf-sud']) {
+        const pont = ville.ponts.find((p) => p.id === id);
+        const lg = Math.hypot(pont.a[0] - pont.de[0], pont.a[1] - pont.de[1]);
+        const [ux, uz] = [(pont.a[0] - pont.de[0]) / lg, (pont.a[1] - pont.de[1]) / lg];
+        const point = (t, v) => [pont.de[0] + ux * t - uz * v, pont.de[1] + uz * t + ux * v];
+        const eau = [];
+        for (let t = 0; t <= lg; t += 0.5) if (dansPolygone(...point(t, 0), ville.bassin)) eau.push(t);
+        const [debut, fin] = [eau[0], eau.at(-1)];
+        assert.equal(pont.refuges.t.length, pont.arches - 1);
+        pont.refuges.t.forEach((t, k) => {
+            assert.ok(Math.abs(t - debut - ((fin - debut) * (k + 1)) / pont.arches) < 0.6, `${id} : demi-lune à ${t} m, pas sur sa pile`);
+            for (const cote of [-1, 1]) {
+                const [x, z] = point(t, cote * (pont.largeur / 2 + 1));
+                if (t < pont.ferme) assert.ok(pres(vus, x, z, 1), `${id} : demi-lune ${k} fermée`);
+                assert.ok(Math.abs(hauteurSol(terrain.relief, x, z) - hauteurSol(terrain.relief, ...point(t, 0))) < 0.5, `${id} : demi-lune ${k} pas de niveau`);
+            }
+        });
+    }
+    assert.ok(!pres(vus, -579.5, -419.7, 2), 'on marche dans le piédestal');
+    assert.ok(pres(vus, -240, -240, 2), 'cour du Mai');
+    for (const [x, z] of [[-330, -250], [-300, -300], [-260, -190], [-230, -282]]) assert.ok(!pres(vus, x, z, 3), `cour fermée atteinte en ${x}, ${z}`);
 });
 
 test('parvis de 1880 (#752) : vide jusqu\'à la Seine au sud, sans statue de Charlemagne (1882) ni construction d\'aujourd\'hui sur le quai', { skip: absent }, () => {

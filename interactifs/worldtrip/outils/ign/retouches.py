@@ -99,6 +99,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
   `style` (#751) : `pierre` (bandeau d'arche, corniche, avant-becs) ou `fer` (arcs minces, garde-corps à jour) ; les `arches` se partagent alors
   la partie du pont qui passe au-dessus de l'eau ; `pile` : largeur d'une pile (m), `naissance` : altitude des naissances.
+  `refuges` (#753) : { t : [m depuis `de`, …], rayon } : demi-lunes à banc au-dessus des piles, des deux côtés, où l'on entre (`t` : l'axe
+  de chaque pile) ; `consoles` : pas (m) des consoles à tête sculptée sous la corniche. Pour un pont de pierre à `style`.
 - `horizon` (#751) : { raison, sources, provisoire?, angle, ilots : [[long, large], …], distances : [[min, max], …], hauteur, vides } : îlots sans
   détail sur les `terres` hautes, à telle distance du contour, jamais dans le contour, le `decor` ni les `vides`. Tirage à graine fixe.
 - `rampes` (#665) : [{ id, nom, raison, sources, provisoire?, monument, de, a, largeur, profil, creux? }] : escalier ou galerie où l'on

@@ -63,6 +63,12 @@ et îlots au loin (#751) : dessin du projet, d'après des textes consultés (Fon
 Notre-Dame, sa sacristie et la maison du parvis (#752, `monuments/notre_dame.py`) : dessin du projet. Dimensions : article « Cathédrale Notre-Dame de Paris » de
 Wikipédia. Proportions relevées sur des photographies du XIXe siècle, domaine public, sur Wikimedia Commons : Édouard Baldus (façade et abside, années 1850 à
 1870), Ernest Ladrey (vers 1875), et une vue de la maison au sud-ouest (Médiathèque du patrimoine, APMH00005275). Référence seulement, aucune image copiée.
+Palais de Justice, Sainte-Chapelle, tour de l'Horloge, statue d'Henri IV, demi-lunes du Pont Neuf et marché aux fleurs (#753, `monuments/palais_de_justice.py`,
+`sainte_chapelle.py`, `tour_de_l_horloge.py`, `statue_equestre.py`, `ville.py`, `paris.py`) : dessin du projet. Dimensions et dates : articles « Sainte-Chapelle », « Palais de la
+Cité », « Tour de l'Horloge du palais de la Cité », « Pont Neuf » et « Statue équestre d'Henri IV » de Wikipédia. Images regardées sur Wikimedia Commons, aucune
+copiée : Édouard Baldus et frères Bisson (Sainte-Chapelle, années 1850 et 1860), Charles Meryon (*La Tour de l'Horloge*, 1852), un dessin de 1867 (D.1925), la
+façade est du palais (Préfecture de police, service photographique), le Pont-Neuf vers 1860-1870 (Library of Congress), la statue de profil (Gallica, btv1b10665615t), et des
+photographies récentes de l'horloge et de la statue pour leurs couleurs.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

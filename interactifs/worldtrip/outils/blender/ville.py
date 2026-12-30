@@ -1123,6 +1123,8 @@ def pont_soigne(lots, pont, detail):
     pierre, clair, sombre = rgb(PIERRE, 1.12), rgb(PIERRE, 1.24), rgb(PIERRE, 0.8)
     metal, garde = rgb(FER), rgb(GARDE_CORPS)
     epais = 0.7 if fer else CHAUSSEE
+    refuges = pont.get('refuges') if detail else None
+    refuges = refuges or {'t': [], 'rayon': 0}
 
     def p(t, v, y):
         x, z = terrain.point_pont(pont, t, v)
@@ -1156,6 +1158,9 @@ def pont_soigne(lots, pont, detail):
         ouverture = travee / 2 - pile / 2
         d = debut + travee * a
         ts = [d] + [d + travee / 2 - ouverture * math.cos(math.pi * k / PAS_ARCHE) for k in range(PAS_ARCHE + 1)] + [d + travee]
+        bords = [r + s * refuges['rayon'] for r in refuges['t'] for s in (-1, 1)]  # le parapet s'ouvre devant les refuges (#753)
+        if bords:
+            ts = sorted(set(ts) | {b for b in bords if d < b < d + travee})
         if a == 0 and debut > 0:  # abords, sur la terre : morceaux de 8 m au plus, le tablier suit le relief
             ts = decoupe(0, debut, 8)[:-1] + ts
         if a == arches - 1 and fin < lg:
@@ -1186,6 +1191,8 @@ def pont_soigne(lots, pont, detail):
                     s = v + cote * 0.06
                     if b0 > naissance or b1 > naissance:  # bandeau de l'arche, un peu en avant du tympan
                         plaque([p(t0, s, b0), p(t1, s, b1), p(t1, s, min(b1 + 0.6, h1)), p(t0, s, min(b0 + 0.6, h0))], (0, cote, 0), clair)
+                    if any(abs((t0 + t1) / 2 - r) < refuges['rayon'] for r in refuges['t']):
+                        continue
                     c = v + cote * 0.45  # corniche au pied du parapet
                     plaque([p(t0, c, h0 - 0.35), p(t1, c, h1 - 0.35), p(t1, c, h1), p(t0, c, h0)], (0, cote, 0), clair)
                     plaque([p(t0, v, h0 - 0.35), p(t1, v, h1 - 0.35), p(t1, c, h1 - 0.35), p(t0, c, h0 - 0.35)], (0, 0, -1), sombre)
@@ -1205,6 +1212,10 @@ def pont_soigne(lots, pont, detail):
                     plaque([p(t0, v, h0), p(t1, v, h1), p(t1, v, h1 + hp), p(t0, v, h0 + hp)], (0, -cote, 0), pierre)
                     plaque([p(t0, v, h0 + hp), p(t1, v, h1 + hp), p(t1, w, h1 + hp), p(t0, w, h0 + hp)], (0, 0, 1), clair)
                     plaque([p(t0, w, h0), p(t1, w, h1), p(t1, w, h1 + hp), p(t0, w, h0 + hp)], (0, cote, 0), pierre)
+    for r in refuges['t']:
+        refuge(pont, r, refuges['rayon'], min(naissance + 2.4, dessus(r) - 2.5), plaque, p, dessus, pierre, clair)
+    if pont.get('consoles') and detail:
+        consoles(pont, lg, debut, fin, plaque, p, dessus, clair, sombre)
     for a in range(1, arches):  # piles et leurs becs, coiffés d'un chaperon
         t, r = debut + travee * a, pile / 2
         haut = min(naissance + 2.4, intrados(debut + travee * (a + 0.5), a) - 0.4)
@@ -1226,6 +1237,51 @@ def pont_soigne(lots, pont, detail):
             plaque([p(t, cote * demi, -3), p(u, cote * demi, -3), p(u, cote * demi, naissance), p(t, cote * demi, naissance)], (0, cote, 0), pierre)
     if pont.get('ferme') is not None and detail:
         barriere(lots, pont, dessus)
+
+
+def refuge(pont, t, rayon, bas, plaque, p, dessus, pierre, clair):
+    """Demi-lunes d'une pile (#753) : tourelle montée sur le bec, sol, parapet arrondi, banc de pierre à l'intérieur."""
+    y, banc, hp = dessus(t), 0.46, terrain.HAUT_PARAPET
+    for cote in (-1, 1):
+        dehors, mur, siege = (terrain.contour_refuge(pont, t, cote, r) for r in (rayon, rayon - terrain.PARAPET, rayon - terrain.BANC))
+        for k in range(terrain.PANS_REFUGE):
+            (ta, va), (tb, vb) = dehors[k], dehors[k + 1]
+            (tc, vc), (td, vd) = mur[k], mur[k + 1]
+            (te, ve), (tf, vf) = siege[k], siege[k + 1]
+            vers = ((ta + tb) / 2 - t, (va + vb) / 2 - cote * pont['largeur'] / 2, 0)
+            rentre = (-vers[0], -vers[1], 0)
+            plaque([p(ta, va, bas), p(tb, vb, bas), p(tb, vb, y + hp), p(ta, va, y + hp)], vers, pierre, 'pierre',
+                   [(rayon * 0.4 * k / MOTIF, bas / MOTIF), (rayon * 0.4 * (k + 1) / MOTIF, bas / MOTIF),
+                    (rayon * 0.4 * (k + 1) / MOTIF, (y + hp) / MOTIF), (rayon * 0.4 * k / MOTIF, (y + hp) / MOTIF)])
+            for y0, y1, e in ((y - 0.35, y, 0.3), (y + hp - 0.16, y + hp, 0.1)):  # corniche et tablette en saillie
+                (tg, vg), (th, vh) = ((t + (a - t) * (1 + e / rayon), b + vers_v * e) for a, b, vers_v in
+                                      ((ta, va, cote * math.sin(math.pi * k / terrain.PANS_REFUGE)), (tb, vb, cote * math.sin(math.pi * (k + 1) / terrain.PANS_REFUGE))))
+                plaque([p(tg, vg, y0), p(th, vh, y0), p(th, vh, y1), p(tg, vg, y1)], vers, clair)
+                plaque([p(tg, vg, y1), p(th, vh, y1), p(tb, vb, y1), p(ta, va, y1)], (0, 0, 1), clair)
+                plaque([p(tg, vg, y0), p(th, vh, y0), p(tb, vb, y0), p(ta, va, y0)], (0, 0, -1), pierre)
+            plaque([p(ta, va, y + hp), p(tb, vb, y + hp), p(td, vd, y + hp), p(tc, vc, y + hp)], (0, 0, 1), clair)
+            plaque([p(tc, vc, y + banc), p(td, vd, y + banc), p(td, vd, y + hp), p(tc, vc, y + hp)], rentre, pierre)
+            plaque([p(tc, vc, y + banc), p(td, vd, y + banc), p(tf, vf, y + banc), p(te, ve, y + banc)], (0, 0, 1), clair)
+            plaque([p(te, ve, y - 0.1), p(tf, vf, y - 0.1), p(tf, vf, y + banc), p(te, ve, y + banc)], rentre, pierre)
+            v0 = cote * pont['largeur'] / 2  # sol, du tablier au pied du banc
+            plaque([p(te, v0, y), p(tf, v0, y), p(tf, vf, y), p(te, ve, y)], (0, 0, 1), rgb(SOL, 1.12))
+
+
+def consoles(pont, lg, debut, fin, plaque, p, dessus, clair, sombre):
+    """Consoles à tête sculptée sous la corniche, tous les `consoles` m, entre les refuges (#753) : un coin et un visage à peine indiqué."""
+    demi, r = pont['largeur'] / 2, pont.get('refuges')
+    n = int((fin - debut) / pont['consoles'])
+    for k in range(n):
+        t = debut + (fin - debut) * (k + 0.5) / n
+        if r and any(abs(t - x) < r['rayon'] + 0.3 for x in r['t']):
+            continue
+        y = dessus(t) - 0.36
+        for cote in (-1, 1):
+            v, e = cote * demi, cote * (demi + 0.42)
+            plaque([p(t - 0.2, v + cote * 0.08, y - 0.75), p(t + 0.2, v + cote * 0.08, y - 0.75), p(t + 0.24, e, y), p(t - 0.24, e, y)], (0, cote, -0.3), clair)
+            for s in (-1, 1):
+                plaque([p(t + s * 0.2, v, y - 0.75), p(t + s * 0.24, v, y), p(t + s * 0.24, e, y), p(t + s * 0.2, v + cote * 0.08, y - 0.75)], (s, 0, 0), sombre)
+            plaque([p(t - 0.13, v + cote * 0.34, y - 0.28), p(t + 0.13, v + cote * 0.34, y - 0.28), p(t + 0.13, v + cote * 0.42, y - 0.18), p(t - 0.13, v + cote * 0.42, y - 0.18)], (0, cote, 0), sombre)
 
 
 def barriere(lots, pont, dessus):

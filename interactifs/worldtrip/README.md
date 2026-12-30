@@ -4495,6 +4495,32 @@ Le détaillé dépasse la règle, écrite pour une tour de 37 m : l'église fait
 par case (`reparti`), donc on n'en dessine jamais plus que ce qu'on voit. **Pire vue** en « basse », 812 × 375, 12 directions par lieu : **107 appels et
 180 k triangles** (104 et 165 k avant), 30 images par seconde (plafond). `q1` passe à 5,44 Mo détaillé et 2,20 Mo allégé. Manifeste **0.146.0**.
 
+### Le palais de Justice, la Sainte-Chapelle, la tour de l'Horloge et le Pont Neuf (#753)
+
+L'IGN fait du palais un seul bloc de 23 m, cours et chapelle comprises. Il est redessiné aile par aile sur la même emprise : les cours existent, et la
+Sainte-Chapelle se voit par-dessus l'aile basse de la cour du Mai, comme sur les photographies.
+
+- **Sainte-Chapelle** (`sainte_chapelle.py`) : quatre travées et sept pans de verrières, gâbles, pinacles, ange du chevet, flèche à 75,75 m. On la découvre depuis
+  le boulevard, sans détour ; aucun objet dans la cour.
+- **Tour de l'Horloge** (`tour_de_l_horloge.py`) : 47 m. Le cadran est sur la face du **boulevard**, pas sur le quai. Il mesure 1,50 m en vrai ; il est agrandi à
+  2,20 m pour rester lisible au téléphone. Il marque 5 h 25 (la scène est en fin d'après-midi).
+- **Palais de Justice** (`palais_de_justice.py`) : tours de César et d'Argent, tour Bonbec, cour du Mai où l'on entre par la grille ouverte, façade de la rue de Harlay. L'incendie du
+  24 mai 1871 : l'aile de la Cour de cassation (finie en 1881) est en chantier sur le quai de l'Horloge, une aile du quai des Orfèvres est vide et noircie.
+  **La place exacte de ces restes en juillet 1880 n'est pas sourcée.** Au sud-ouest, des maisons : elles n'ont été expropriées qu'en 1904.
+- **Pont Neuf** : demi-lunes à banc sur chaque pile, on y entre ; consoles à têtes sculptées, candélabres. Henri IV (`statue_equestre.py`) sur le
+  terre-plein, dans sa grille, et la caisse de livres de Félix à côté de l'emplacement de l'affiche.
+- **Marché aux fleurs** (`paris.py`) : 38 étals en plein air, dont certains qu'on déballe encore, et trois au bout de la rue, près d'Augustine. **Hypothèse** : le guide de 1881
+  donne les jours (mercredi et samedi), pas la disposition.
+- **Emplacements** : `tour-de-l-horloge` et `sainte-chapelle` sont reculés (30 m du cadran, 85 m de la chapelle). De plus près, l'en-tête et le bloc « À faire » les cachent.
+
+| | Palais | Sainte-Chapelle | Tour de l'Horloge | Henri IV |
+|---|---|---|---|---|
+| Triangles, détaillé | 16 100 | 6 900 | 2 200 | 2 750 |
+| Triangles, allégé | 2 400 | 640 | 120 | 990 |
+
+**Pire vue** en « basse », 12 directions par lieu, neuf lieux de l'île : **120 appels et 228 k triangles** en 812 × 375 (parvis), 97 et 211 k en 375 × 812,
+27 à 30 images par seconde (plafond de 30). Il reste peu de marge sous 250 k pour l'Hôtel-Dieu, l'Hôtel de Ville et la foule (#754, #757). `q1` : 7,1 Mo détaillé, 2,4 Mo allégé. Manifeste **0.148.0**.
+
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 
 Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version (0.145.0 comprise). Manifeste **0.146.0**.

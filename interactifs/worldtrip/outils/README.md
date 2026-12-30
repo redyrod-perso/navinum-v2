@@ -360,6 +360,16 @@ Avec Notre-Dame (#752) :
 - **Hauteurs relevées sur une photo de face** : prenez une hauteur publiée (tours, 69 m) comme échelle, puis lisez chaque étage en pixels.
 - **Compter les triangles par fonction** avant de rendre : l'essentiel est toujours dans ce qui se répète (statues, colonnes, fenêtres).
 
+Avec le palais de Justice et le Pont Neuf (#753) :
+
+- **Un grand ensemble aile par aile** (`monuments/palais_de_justice.py`) : chaque pièce de `1880.json` est un rectangle `[p, q, q', p']` dont p → q est la
+  façade ; le script ne garde que le style de chaque aile. Déplacer une aile ne touche que les données. Faites se chevaucher les ailes aux angles : un
+  vide de 50 cm suffit pour entrer dans une cour fermée (un test le vérifie).
+- **`refuges` et `consoles`** d'un pont de pierre : demi-lunes où l'on entre au-dessus des piles (`t` : l'axe de chaque pile, vérifié par un test), têtes sculptées
+  sous la corniche. Absents, le pont est dessiné comme avant.
+- **La matière `taille` des colonnes** (`ordonnance.py`) doit être dans `TEXTURES`, ou ramenée à celle du monument (classe `Patine`) : sinon Blender s'arrête à la fin.
+- **Mobilier répété** : un pot de fleurs sans dessous ni couvercle caché coûte moitié moins, et il y en a des centaines.
+
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
 partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.

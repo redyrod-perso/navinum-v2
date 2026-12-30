@@ -1810,6 +1810,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   par mur et par bande suffit, et chaque morceau de ville coûte un appel de rendu de moins qu'avec une matière par étage.
 - **Un détail dont dépend une question se vérifie depuis la place du joueur** (WorldTrip, Paris, #752) : les 28 rois de Notre-Dame sont comptés par un test, puis
   regardés à l'écran du téléphone depuis l'endroit où la question est posée. Les voir dans Blender ne prouve rien.
+- **Un monument haut se regarde de loin** (même ville, #753) : à 14 m d'une tour de 47 m, l'en-tête et le bloc « À faire » cachent son horloge. Placez le point de vue à deux
+  fois la hauteur du détail à voir, au moins, et vérifiez-le sur téléphone, debout et couché, bloc déplié.
 - **Calculer les trajets avant de modeler** (même ville) : longueur, durée et retours sur ses pas se mesurent dès que le terrain existe
   (`outils/ign/trajets.mjs`), quand déplacer un personnage ne coûte encore rien.
 - **Un monument beau de près sans image de plus** (La Rochelle, #719) : modelez ce qui porte une ombre (baies creusées, corbeaux, cordon), laissez les

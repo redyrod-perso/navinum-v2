@@ -271,7 +271,7 @@ def poser_ponts(relief, ponts):
         for j in range(relief['nz']):
             for i in range(nx):
                 t, v = sur_pont(pont, relief['x0'] + i * pas, relief['z0'] + j * pas)
-                if 0 <= t <= lg and abs(v) <= pont['largeur'] / 2 + marge:
+                if 0 <= t <= lg and abs(v) <= pont['largeur'] / 2 + marge + pont.get('refuges', {}).get('rayon', 0):
                     res[j * nx + i] = round(niveau_tablier(pont, t), 1)
     return dict(relief, altitudes=res)
 
@@ -319,6 +319,41 @@ def bande(xa, za, xb, zb, nx, nz, dedans, dehors):
     return [[round(x, 1), round(z, 1)] for x, z in e]
 
 
+BANC = 0.9            # m : épaisseur du parapet d'un refuge et de son banc
+PANS_REFUGE = 8
+
+
+def contour_refuge(pont, t, cote, rayon):
+    """Sommets (t, v) de l'arc d'un refuge (`refuges`, #753) : demi-lune au-dessus d'une pile, en dehors du parapet."""
+    demi = pont['largeur'] / 2
+    return [(t - rayon * math.cos(math.pi * k / PANS_REFUGE), cote * (demi + rayon * math.sin(math.pi * k / PANS_REFUGE))) for k in range(PANS_REFUGE + 1)]
+
+
+def obstacles_refuges(pont):
+    """(centre, obstacle) du parapet et du banc de chaque refuge, un par pan."""
+    refuges = pont.get('refuges')
+    res = []
+    for i, t in enumerate(refuges['t'] if refuges else []):
+        for cote in (-1, 1):
+            dehors, dedans = (contour_refuge(pont, t, cote, r) for r in (refuges['rayon'], refuges['rayon'] - BANC))
+            for k in range(PANS_REFUGE):
+                e = [[round(c, 1) for c in point_pont(pont, *p)] for p in (dehors[k], dehors[k + 1], dedans[k + 1], dedans[k])]
+                x0, z0, x1, z1 = boite(e)
+                res.append((centre(e), {'nom': f"{pont['id']}-refuge-{i}-{k}-{cote}", 'min': [x0, -1000, z0],
+                                        'max': [x1, round(niveau_tablier(pont, t) + HAUT_PARAPET, 1), z1], 'polygone': e}))
+    return res
+
+
+def morceaux_parapet(pont, lg, n):
+    """(t0, t1) des morceaux de parapet : `n` parts égales, ouvertes devant les refuges."""
+    parts = [(lg * k / n, lg * (k + 1) / n) for k in range(n)]
+    refuges = pont.get('refuges')
+    for t in refuges['t'] if refuges else []:
+        a, b = t - refuges['rayon'], t + refuges['rayon']
+        parts = [m for t0, t1 in parts for m in ((t0, min(t1, a)), (max(t0, b), t1)) if m[1] - m[0] > 0.01]
+    return parts
+
+
 def obstacles_ponts(donnees):
     """(centre, obstacle) des parapets de chaque pont, et des garde-corps de chaque rampe : un rectangle par morceau de
     PAS_BORD m (PAS_RAMPE pour une rampe) et par côté."""
@@ -329,13 +364,13 @@ def obstacles_ponts(donnees):
         n = math.ceil(lg / (PAS_RAMPE if pont in rampes else PAS_BORD))
         for cote in (-1, 1):
             v0, v1 = cote * pont['largeur'] / 2, cote * (pont['largeur'] / 2 + PARAPET)
-            for k in range(n):
-                t0, t1 = lg * k / n, lg * (k + 1) / n
+            for k, (t0, t1) in enumerate(morceaux_parapet(pont, lg, n)):
                 e = [[round(c, 1) for c in point_pont(pont, t, v)] for t, v in ((t0, v0), (t1, v0), (t1, v1), (t0, v1))]
                 x0, z0, x1, z1 = boite(e)
                 haut = round(max(niveau_tablier(pont, t0), niveau_tablier(pont, t1)) + HAUT_PARAPET, 1)
                 res.append((centre(e), {'nom': f"{pont['id']}-parapet-{k}-{cote}", 'min': [x0, -1000, z0],
                                         'max': [x1, haut, z1], 'polygone': e}))
+        res += obstacles_refuges(pont)
         if pont.get('ferme') is not None:  # barrière en travers du tablier (#660)
             t, demi = pont['ferme'], pont['largeur'] / 2
             e = [[round(c, 1) for c in point_pont(pont, t + dt, v)] for dt, v in ((-0.2, -demi), (0.2, -demi), (0.2, demi), (-0.2, demi))]

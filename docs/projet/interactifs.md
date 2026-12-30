@@ -2039,6 +2039,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Paris, juillet 1880, partie 3/10 (#752) : Notre-Dame et le parvis** : façade aux 28 rois, chimères, flèche de 1859, arcs-boutants, chevet, sacristie ; parvis
   vide au sud, promenade plantée. Version proche, allégée et silhouette au loin (`paris-lointain.glb`). Pire vue en « basse » : 107 appels et 180 k triangles.
   Manifeste 0.146.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 4/10 (#753) : palais de Justice, Sainte-Chapelle, tour de l'Horloge et Pont Neuf** : palais redessiné aile par aile (cours, trois tours rondes,
+  restes de l'incendie de 1871), chapelle et flèche, horloge lisible, demi-lunes où l'on entre, statue d'Henri IV, marché aux fleurs. Nouveau dans la chaîne :
+  `refuges` et `consoles` des ponts. Pire vue en « basse » : 120 appels et 228 k triangles. Manifeste 0.148.0. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**
