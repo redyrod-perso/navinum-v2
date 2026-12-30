@@ -55,7 +55,7 @@ final class ReglagesPortailAdminController extends AbstractController
 
     /**
      * Ce que verrait le visiteur avec ces changements, dessiné par les pages du portail ; rien n'est enregistré. `vue` : `accueil` ou une
-     * exposition ; `devant` : l'exposition devant laquelle se placer à l'accueil, `question` : devant sa question ; `joueurs` : des nombres
+     * exposition ; `devant` : l'exposition devant laquelle se placer à l'accueil, `surprise` : devant sa surprise, ouverte ; `joueurs` : des nombres
      * d'exemple.
      */
     #[Route('/admin/portail/apercu', name: 'admin_portail_apercu', methods: ['POST'])]
@@ -72,7 +72,7 @@ final class ReglagesPortailAdminController extends AbstractController
         $expo = 1 === \count($expositions) ? $expositions[0] : array_find($expositions, static fn (array $e): bool => $e['id'] === $vue);
 
         return $this->render(null === $expo ? 'portail/accueil.html.twig' : 'portail/exposition.html.twig', [
-            'apercu' => ['devant' => $request->request->getString('devant'), 'question' => $request->request->getBoolean('question'), 'joueurs' => $request->request->getBoolean('joueurs')],
+            'apercu' => ['devant' => $request->request->getString('devant'), 'surprise' => $request->request->getBoolean('surprise'), 'joueurs' => $request->request->getBoolean('joueurs')],
             'reglages' => $reglages->pourLesPages($expo['mode'] ?? null, $essayes),
             'expositions' => $expositions,
             'index' => PageExposition::index($expositions),

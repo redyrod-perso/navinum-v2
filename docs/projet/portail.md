@@ -254,6 +254,8 @@
     `portail-accueil--anime`, dessine le chemin et déplace **ces mêmes liens** à côté de leur scène.
   - **Texte d'une scène** : progression, nom, présentation (écran large, scène devant soi), « Entrer ». Écran debout : pas de
     présentation, faute de place. Toucher la scène suit le même lien ; encore fermée, on s'en approche d'abord.
+    Un nom rapetisse, jusqu'à 0,8 rem, plutôt que de couper son plus long mot (#820) : `--portail-mot`, ses lettres, écrit par `mot_le_plus_long()` ; de
+    même pour les noms des jeux d'une exposition. Trop long encore (écran de 320 px) : coupé avec un trait d'union.
   - **Joueur connecté** : son avatar avance sur le chemin, entre les scènes (`assets/portail/jeton.js` : avatar dessiné, de
     la galerie, ou initiale) ; « 2 sur 7 explorés » ou « Tout exploré », segments de l'anneau (`assets/portail/progression.js`),
     et « Reprendre » à la place d'« Entrer » si sa partie en cours est dans l'exposition (elle lance le jeu ; en cas
@@ -645,6 +647,7 @@
       ligne »), le nombre de parties à rejoindre, sans bouton sur place, et, pour celui d'une exposition, le mode borne de ses
       jeux (`visiteurs.md`, « Borne partagée »). Il **ne ferme pas la session** du visiteur sur un écran
       partagé et n'affiche pas de veille : #583.
+    - Réglés, avec l'ordre et les réglages des expositions, dans la page du portail de l'admin, qui les montre avant de les mettre en ligne (`admin.md`, « Page du portail »).
     - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`, `ModeExpositionTest`,
       `tests/Portail/parties.test.mjs`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le

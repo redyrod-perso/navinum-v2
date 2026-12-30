@@ -166,6 +166,8 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_parcours_remove_interactif' => 'placement{id}',
         'admin_parcours_launch' => 'placement{id}',
         'admin_parcours_adresse' => 'placement{id}',
+        'admin_portail_mettre_en_ligne' => 'portail',
+        'admin_portail_apercu' => 'portail',
         'admin_poste_revoquer' => 'revoquer{id}',
         'admin_poste_enregistrer' => 'enregistrer{id}',
         'admin_poste_fermer_session' => 'fermer_session{id}',

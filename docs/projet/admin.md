@@ -305,7 +305,7 @@
 - **Points d'extension du contrôleur commun** : `preparerListe()` complète les éléments de la page affichée, `beforeDelete()` est
   appelé juste avant une suppression.
 - **Données de plus sur une fiche** : `donneesFiche()` (`AbstractCrudController`) les passe au gabarit spécifique.
-- **Réglages du portail (#504)** : Admin › Réglages › Portail (`/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
+- **Réglages du portail (#504)** : dans la page du portail (#820, plus bas ; `/admin/portail`, `ReglagesPortailAdminController`, admin seulement :
   le réglage vaut pour tout le musée). Mode « en ligne » (au départ) ou « sur place » des pages communes (accueil, « En ce
   moment », profil), proposé aussi à la création d'une exposition, et textes de présence du musée, d'une
   exposition et d'un jeu, au singulier et au pluriel : 40 caractères au plus, `{n}` obligatoire à la place du nombre, vide pour le
@@ -441,6 +441,27 @@ ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, 
 - Parcours partagé : un changement vaut pour toutes ses expositions ; celle d'un autre organisateur est comptée, jamais nommée ni montrée.
 - Sans JavaScript : la liste et ses formulaires (`data-secours`).
 - Tests : `PageDeParcoursTest`, `parcours-admin.test.cjs` (tests de la librairie).
+
+### Page du portail (#820)
+
+`/admin/portail`, Réglages › Portail, administrateur seulement (`templates/admin/reglages_portail.html.twig`, `assets/admin/portail.js`, données et règles :
+`App\Arbre\PageDuPortail`). Un organisateur règle ses expositions dans « Le musée » et leur fiche.
+
+- **Expositions dans l'ordre du portail**, en préparation et sans jeu comprises ; les terminées sont comptées et gardent leur rang. Ordre : poignée, flèches
+  du clavier ou boutons. Réglages sur place : montrée ou en préparation (#818), présentation, couleur et forme de la scène, question à découvrir et sa réponse,
+  où l'on joue. Le nom et les dates restent dans « Le musée », le sol et les objets dans l'onglet « Scène ».
+- **Couleur ou forme d'une scène automatique** : la scène tirée de l'image de l'exposition devient une scène composée, avec cette image au sol ; changer ensuite
+  l'image de l'exposition ne la change plus. Sans image de la médiathèque, il n'y a rien à colorer.
+- **Pages communes** : mode et textes de présence (#504).
+- **Mettre en ligne** : rien n'est public avant ; les changements ne sont que dans la page (pas de brouillon, elle prévient avant d'être quittée). La fenêtre les
+  liste, avec « Défaire » pour chacun. `POST /admin/portail/mettre-en-ligne` : `changements` (JSON, seulement les différences), `etat` ; tout est enregistré, ou
+  rien. Refus : `erreurs` par champ ; portail changé par quelqu'un d'autre (409) : les changements sont reposés sur le portail à jour, à relire. « Annuler »,
+  8 secondes, remet l'ancien portail.
+- **Aperçu** : les vraies pages (`POST /admin/portail/apercu`), avec les changements posés sur des copies que Doctrine n'enregistre pas ; accueil ou exposition,
+  quatre appareils, nombres de joueurs d'exemple, « Voir l'actuel ». Toucher une exposition, une question ou le nombre de joueurs ouvre son réglage (messages
+  du contrôleur `portail--apercu`).
+- Sans JavaScript : le formulaire du mode et des textes de présence.
+- Tests : `PageDuPortailTest`, `ReglagesPortailTest`, `portail-admin.test.cjs` (tests de la librairie).
 
 ### Rôles de l'admin
 

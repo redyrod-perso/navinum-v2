@@ -82,8 +82,14 @@ test('rien ne part avant « Mettre en ligne », qui liste les changements ; Annu
     assert.equal($('[data-barre]').hidden, true);
     assert.equal($('dialog').open, false);
 
+    // Un changement fait depuis n'est ni envoyé, ni perdu
+    saisir('a.question', 'Pourquoi ?');
     $('[data-message] button').click();
     await tour();
+    assert.match($('[data-barre]').textContent, /manque la réponse/);
+    assert.equal(cle('a.question').value, 'Pourquoi ?');
+    saisir('a.question', '');
+    assert.equal($('[data-barre]').hidden, true, 'rien d’autre à mettre en ligne');
     assert.deepEqual(envois[1], { _token: 'J', etat: 'etat-2', changements: { ordre: ['a', 'b', 'c'], expositions: { a: { synopsis: '' } } } });
 });
 
@@ -161,6 +167,7 @@ test('couleur, scène sans image, jeux non prévus sur place', async () => {
     depart.expositions[2].scene_reglable = false;
     const { $, cle, cocher, publier, envois } = await ouvrir(null, depart);
     cle('ouvre:c').click();
+    assert.match($('.adm-reglages').textContent, /1 parcours : Parcours c\. Nom et dates : dans Le musée\./);
     assert.equal(cle('c.couleur:#e9c46a'), undefined);
     cle('ouvre:b').click();
     cle('b.couleur:#e9c46a').click();

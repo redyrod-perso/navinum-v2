@@ -24,7 +24,7 @@ const texte = (v) => v || 'vide';
 /** Réglages d'une exposition : nom dans la liste des changements, valeur en clair. */
 const CHAMPS = {
     visible: ['dans le portail', (v) => (v ? 'montrée' : 'cachée')], synopsis: ['présentation', texte],
-    couleur: ['couleur de la scène', (v) => COULEURS[v] ?? v ?? 'celle du thème'], forme: ['forme de la scène', (v) => FORMES[v]],
+    couleur: ['couleur de la scène', (v) => COULEURS[v] ?? (v ? `Personnalisée (${v})` : 'celle du thème')], forme: ['forme de la scène', (v) => FORMES[v]],
     question: ['question à découvrir', texte], reponse: ['réponse', texte], mode: ['où joue-t-on ?', (v) => MODES[v]],
 };
 /** Attente après la dernière frappe avant de redessiner l'aperçu, en ms. */
@@ -153,7 +153,8 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
 
     // --- Mettre en ligne ------------------------------------------------------------------------------------------
 
-    async function envoyerTout(page, reussi) {
+    /** Met `page` en ligne ; `base` : d'où partent les changements qui n'en font pas partie, à garder. */
+    async function envoyerTout(page, base, reussi) {
         if (envoi) return;
         envoi = true;
         suivre();
@@ -161,8 +162,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
         envoi = false;
         if (reponse.ok) {
             const avant = enLigne;
-            // Saisi pendant l'envoi : reste à mettre en ligne
-            b = reposer(reponse.page, page, b);
+            b = reposer(reponse.page, base, b);
             enLigne = reponse.page;
             refus = {};
             fenetre.close();
@@ -202,7 +202,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
                     h('div', {}, h('strong', {}, titre), h('del', { 'aria-label': `Avant : ${avant}` }, avant), h('ins', { 'aria-label': `Après : ${apres}` }, apres)),
                     h('button', { type: 'button', class: 'btn btn-outline-secondary', 'aria-label': `Défaire : ${titre}`, click: () => { remettre(b); dessiner(); relire(); fenetre.querySelector('.btn-primary')?.focus(); } }, 'Défaire'))))),
             h('div', { class: 'adm-fenetre-pied' }, h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => fenetre.close() }, 'Continuer à régler'),
-                h('button', { type: 'button', class: 'btn btn-primary', click: (e) => { e.currentTarget.disabled = true; envoyerTout(copie(b), (avant) => dire('C’est en ligne', () => remettre(avant))); } }, 'Mettre en ligne')));
+                h('button', { type: 'button', class: 'btn btn-primary', click: (e) => { e.currentTarget.disabled = true; const page = copie(b); envoyerTout(page, page, (avant) => dire('C’est en ligne', () => remettre(avant))); } }, 'Mettre en ligne')));
         if (!fenetre.open) fenetre.showModal();
     }
 
@@ -212,7 +212,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
         for (const e of voulue.expositions) for (const c of Object.keys(CHAMPS)) e[c] = parId(avant, e.id)?.[c] ?? e[c];
         for (const e of voulue.expositions) if (parId(avant, e.id)?.couleur === null) e.couleur = null;
         rangerComme(voulue, ids(avant));
-        envoyerTout(Object.assign(voulue, { mode: avant.mode, presence: copie(avant.presence) }), () => dire('Annulé : l’ancien portail est de nouveau en ligne'));
+        envoyerTout(Object.assign(voulue, { mode: avant.mode, presence: copie(avant.presence) }), enLigne, () => dire('Annulé : l’ancien portail est de nouveau en ligne'));
     }
 
     function toutAnnuler() {
@@ -278,7 +278,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
             champ('reponse', etiquette('reponse', 'Réponse'), saisie('textarea', cle('reponse'), e.reponse, { rows: 2, maxlength: 400 }, (v) => regler('reponse', v))),
             champ('mode', h('div', { role: 'radiogroup', 'aria-label': 'Où joue-t-on ?' }, h('span', { class: 'form-label d-block' }, 'Où joue-t-on ?'), choix(`mode-${e.id}`, MODES, e.mode, cle('mode'), (v) => regler('mode', v))),
                 'sur_place' === e.mode && e.sans_borne.length > 0 && h('p', { class: 'alert alert-warning mt-2 mb-0' }, `Pas prévu pour un appareil partagé : ${e.sans_borne.join(', ')}.`)),
-            h('p', { class: 'form-text' }, e.parcours.length > 0 && [compter(e.parcours.length, 'parcours', 'parcours'), ' : ', e.parcours.flatMap((p, i) => [i ? ', ' : '', h('a', { href: adresse('parcours', p.id) }, p.libelle)]), '. '],
+            h('p', { class: 'form-text' }, e.parcours.length > 0 && [compter(e.parcours.length, 'parcours', 'parcours'), ' : ', ...e.parcours.flatMap((p, i) => [i ? ', ' : '', h('a', { href: adresse('parcours', p.id) }, p.libelle)]), '. '],
                 'Nom et dates : ', h('a', { href: `${adresses.musee}#${e.id}` }, 'dans Le musée'), '.'));
     }
 
@@ -450,7 +450,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
     function rafraichir() {
         clearTimeout(attente);
         if (voir.hidden || (etroit?.matches && !racine.classList.contains('adm-sur-apercu'))) return;
-        const donnees = { changements: JSON.stringify(comparer ? {} : differences(enLigne, b)), vue, devant: devant.devant, question: devant.question ? '1' : '', joueurs: joueurs ? '1' : '' };
+        const donnees = { changements: JSON.stringify(comparer ? {} : differences(enLigne, b)), vue, devant: devant.devant, surprise: devant.question ? '1' : '', joueurs: joueurs ? '1' : '' };
         const demande = JSON.stringify([donnees, enLigne.etat]);
         if (demande === dernier) return;
         dernier = demande;
@@ -491,8 +491,12 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
         if (data.etape) dire('Les jeux se règlent dans la page de leur parcours');
     });
 
+    let defile = 0; // où en étaient les réglages, sur un écran étroit
     function basculer(apercu) {
+        const change_ = apercu !== racine.classList.contains('adm-sur-apercu');
+        if (change_ && apercu) defile = window.scrollY;
         racine.classList.toggle('adm-sur-apercu', apercu);
+        if (change_ && etroit?.matches) window.scrollTo(0, apercu ? 0 : defile);
         [...bascule.children].forEach((x, i) => x.setAttribute('aria-pressed', (1 === i) === apercu ? 'true' : 'false'));
         tailler();
         rafraichir();
@@ -502,7 +506,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
     // --- Départ ---------------------------------------------------------------------------------------------------
 
     window.addEventListener('beforeunload', (e) => { if (enClair(enLigne, b).length) e.preventDefault(); });
-    voir.replaceChildren(h('div', { class: 'adm-voir-barre' }, pages, formats, avecJoueurs, actuel), scene);
+    voir.replaceChildren(h('div', { class: 'adm-voir-barre' }, pages, actuel, formats, avecJoueurs), scene);
     [zone, voir, bascule].forEach((e) => { e.hidden = false; });
     racine.classList.add('adm-parcours-pret');
     dessiner();

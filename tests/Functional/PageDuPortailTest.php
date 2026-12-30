@@ -163,7 +163,7 @@ final class PageDuPortailTest extends WebTestCase
             'presence' => ['musee' => ['plusieurs' => '{n} curieux']],
             'expositions' => [$this->id['A'] => ['question' => 'Pourquoi <b> ?', 'couleur' => '#d9a0e0'], $this->id['B'] => ['visible' => false]],
         ];
-        $crawler = $this->apercu($changements, ['devant' => $this->id['A'], 'question' => '1', 'joueurs' => '1']);
+        $crawler = $this->apercu($changements, ['devant' => $this->id['A'], 'surprise' => '1', 'joueurs' => '1']);
         $this->assertSame([$this->id['C'], $this->id['A']], $this->scenes($crawler));
         $this->assertSame('Pourquoi <b> ?', $crawler->filter('.portail-question-texte')->text(), 'réponse encore vide : montrée quand même');
         $this->assertStringContainsString('#d9a0e0', (string) $crawler->filter('.portail-scene')->last()->attr('data-scene'));

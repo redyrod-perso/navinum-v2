@@ -40,8 +40,8 @@ export default class extends PageChemin {
     }
 
     /** Aperçu de l'admin (#820) : devant l'exposition qu'on règle, ou devant sa question, ouverte. */
-    seMettreDevant({ apercuDevant: exposition, apercuQuestion }) {
-        const question = apercuQuestion === undefined ? -1 : this.questionTargets.findIndex((el) => el.dataset.question === exposition);
+    seMettreDevant({ apercuDevant: exposition, apercuSurprise }) {
+        const question = apercuSurprise === undefined ? -1 : this.questionTargets.findIndex((el) => el.dataset.question === exposition);
         const rang = this.sceneTargets.findIndex((el) => el.dataset.exposition === exposition);
         if (question >= 0) {
             this.chemin.allerA(this.haltes[question].v, { doux: false });
