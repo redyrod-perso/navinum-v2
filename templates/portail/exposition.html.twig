@@ -58,7 +58,7 @@
                                 {# Joueurs en ce moment (#400), caché quand personne n'y joue #}
                                 <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="etape:{{ etape.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n aria-hidden="true"></span><span class="nv-lecteur" data-phrase></span></span>
                             </span>
-                            <span class="portail-scene-nom">{{ etape.titre }}</span>
+                            <span class="portail-scene-nom" style="--portail-mot: {{ mot_le_plus_long(etape.titre) }}">{{ etape.titre }}</span>
                             <span class="portail-scene-entrer"><span data-portail--exposition-target="action">{{ jouable ? 'Jouer' }}</span></span>
                         </a>
                         {% include 'portail/_partie.html.twig' with { controleur: 'portail--exposition' } only %}

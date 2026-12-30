@@ -134,6 +134,13 @@ body.portail {
     .portail-accueil--anime :is(.portail-scene-compte, .portail-scene-texte, .portail-scene-entrer, .portail-question) { font-size: 1.1rem; }
 }
 
+/* Écran debout : un nom d'exposition rapetisse un peu plutôt que de couper son plus long mot (#820, `--portail-mot` : ses lettres) */
+@media (max-aspect-ratio: 21/20) and (max-width: 61.99rem) {
+    .portail-accueil--anime:not(.portail-accueil--expo, .portail-accueil--profil) .portail-scene { container-type: inline-size; }
+    .portail-accueil--anime:not(.portail-accueil--expo, .portail-accueil--profil) .portail-scene-lien { max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
+    .portail-accueil--anime:not(.portail-accueil--expo, .portail-accueil--profil) .portail-scene-nom { font-size: clamp(0.8rem, (100cqi - 2 * var(--nv-esp-2)) * 1.6 / var(--portail-mot, 10), 1.2rem); hyphens: auto; }
+}
+
 /* Question à découvrir (#598), posée sur le chemin : un <details>, à côté de son rond */
 .portail-question { padding: var(--nv-esp-2); overflow-wrap: anywhere; }
 .portail-question summary { display: block; min-height: 44px; list-style: none; cursor: pointer; }
@@ -286,9 +293,9 @@ a.portail-voie-lien:hover .portail-voie-nom { text-decoration: underline; text-u
 }
 @media (max-height: 42rem) and (max-aspect-ratio: 21/20), (max-height: 21.5rem) { .portail-accueil--anime .portail-expo-entete-synopsis { display: none; } }
 @media (max-width: 23rem) { .portail-accueil--expo .portail-accueil-geste { bottom: calc(60px + env(safe-area-inset-bottom)); } }
-/* Texte d'un jeu : sa taille suit la place qu'il a à côté de sa scène, pour qu'un mot long y tienne */
+/* Texte d'un jeu : sa taille suit la place qu'il a à côté de sa scène et son plus long mot (`--portail-mot`), qui y tient sans être coupé */
 .portail-accueil--anime .portail-ligne .portail-scene { container-type: inline-size; }
-.portail-accueil--expo.portail-accueil--anime .portail-scene-nom { font-size: clamp(0.8rem, 11.5cqi, 1.14rem); line-height: 1.15; hyphens: auto; }
+.portail-accueil--expo.portail-accueil--anime .portail-scene-nom { font-size: clamp(0.8rem, min(11.5cqi, 160cqi / var(--portail-mot, 14)), 1.14rem); line-height: 1.15; hyphens: auto; }
 .portail-accueil--expo.portail-accueil--anime .portail-scene-lien { max-width: 100%; padding-inline: 0; overflow-wrap: break-word; }
 .portail-accueil--expo.portail-accueil--anime .portail-scene-lien :is(.portail-scene-compte, .portail-scene-entrer) { font-size: 1rem; }
 .portail-accueil--expo.portail-accueil--anime .portail-greffe { margin-inline: 0; }

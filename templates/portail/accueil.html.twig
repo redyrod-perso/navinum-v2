@@ -9,7 +9,7 @@
 {% macro jeux(nombre) %}{{ nombre }} jeu{{ nombre > 1 ? 'x' }}{% endmacro %}
 {# Question à découvrir (#598) : lisible sans JavaScript ; sur le chemin, le rond d'une halte l'ouvre aussi #}
 {% macro question(expo, rang) %}
-            <li class="portail-question" data-portail--accueil-target="question" data-rang="{{ rang }}" data-action="focusin->portail--accueil#approcherQuestion">
+            <li class="portail-question" data-portail--accueil-target="question" data-question="{{ expo.id }}" data-rang="{{ rang }}" data-action="focusin->portail--accueil#approcherQuestion">
                 <details data-action="toggle->portail--accueil#basculerQuestion">
                     <summary><span class="portail-question-sujet">{{ expo.libelle }}</span> <span class="portail-question-texte">{{ expo.question }}</span> <span class="portail-question-ouvrir" aria-hidden="true">Découvrir</span></summary>
                     <p>{{ expo.reponse }}</p>
@@ -43,7 +43,7 @@
                         {# Visiteurs dans l'exposition (#400), caché quand personne n'y est #}
                         <span class="portail-scene-presents" data-portail--presence-target="nombre" data-lieu="exposition:{{ expo.id }}" data-mode="{{ expo.mode }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-n aria-hidden="true"></span><span class="nv-lecteur" data-phrase></span></span>
                     </span>
-                    <span class="portail-scene-nom">{{ expo.libelle }}</span>
+                    <span class="portail-scene-nom" style="--portail-mot: {{ mot_le_plus_long(expo.libelle) }}">{{ expo.libelle }}</span>
                     {% if expo.synopsis %}<span class="portail-scene-texte">{{ expo.synopsis }}</span>{% endif %}
                     <span class="portail-scene-entrer" aria-hidden="true">Entrer&#160;→</span>
                 </a>

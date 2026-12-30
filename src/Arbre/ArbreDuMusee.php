@@ -122,6 +122,33 @@ final class ArbreDuMusee
         ], [$element]);
     }
 
+    // --- Page du portail (#820) --------------------------------------------------------------------------------------
+
+    /** Plusieurs changements enregistrés ensemble, ou aucun, sans rien entre eux et les actions de l'arbre. */
+    public function ensemble(callable $action): void
+    {
+        $this->agir(static function () use ($action): null {
+            $action();
+
+            return null;
+        });
+    }
+
+    /** @return list<Exposition> tout le musée, terminées comprises, parcours et jeux déjà chargés ; droits : à l'appelant de les vérifier */
+    public function toutesLesExpositions(): array
+    {
+        $expositions = $this->expositions(new Perimetre(true));
+        $this->precharger($expositions, []);
+
+        return $expositions;
+    }
+
+    /** @param list<Exposition> $expositions toutes, dans l'ordre voulu ; dans {@see ensemble()} */
+    public function rangerToutes(array $expositions): void
+    {
+        self::ranger($expositions);
+    }
+
     // --- Créer et renommer -------------------------------------------------------------------------------------------
 
     /** Nouvelle exposition, vide, à la fin. L'éditeur est l'organisateur du compte. */

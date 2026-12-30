@@ -37,7 +37,7 @@ final readonly class Menu
             ['Écrans du musée', 'admin_poste_index', ['admin_poste_'], User::ROLE_ORGANISATEUR, 'postes bornes tablettes appareils'],
         ]],
         ['titre' => 'Réglages', 'entrees' => [
-            ['Portail', 'admin_reglages_portail', ['admin_reglages_portail'], User::ROLE_ADMIN, 'mode en ligne sur place présence textes'],
+            ['Portail', 'admin_reglages_portail', ['admin_reglages_portail'], User::ROLE_ADMIN, 'mode en ligne sur place présence textes ordre expositions question couleur aperçu'],
             ['Pages légales', 'admin_pages_legales_index', ['admin_pages_legales_'], User::ROLE_ADMIN, 'conditions confidentialité mentions'],
             ['Organisateurs', 'admin_organisateur_index', ['admin_organisateur_'], User::ROLE_ADMIN, 'musées'],
             ['Comptes', 'admin_user_index', ['admin_user_'], User::ROLE_ADMIN, 'utilisateurs mot de passe'],

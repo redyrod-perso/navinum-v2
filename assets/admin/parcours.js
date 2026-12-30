@@ -14,7 +14,8 @@
 import { compter, h, insecable, requete } from './musee.js';
 
 const A = '00000000-0000-0000-0000-00000000000a';
-const FORMATS = { telephone: ['Téléphone', 390, 844], couche: ['Couché', 844, 390], ordinateur: ['Ordinateur', 1440, 900], borne: ['Borne', 1920, 1080] };
+/** Appareils de l'aperçu : nom, largeur, hauteur ; aussi pour la page du portail (#820). */
+export const FORMATS = { telephone: ['Téléphone', 390, 844], couche: ['Couché', 844, 390], ordinateur: ['Ordinateur', 1440, 900], borne: ['Borne', 1920, 1080] };
 /** En dessous de cette échelle, on montre le milieu de l'écran, lisible, plutôt que tout l'écran en minuscule. */
 const ECHELLE_MIN = 0.42;
 
@@ -510,7 +511,7 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
     }
 
     window.addEventListener('message', ({ source, origin, data }) => {
-        if (source !== cadre.contentWindow || origin !== window.location.origin || 'navinum:apercu-touche' !== data?.type) return;
+        if (source !== cadre.contentWindow || origin !== window.location.origin || 'navinum:apercu-touche' !== data?.type || !data.etape) return;
         if (!etape(data.etape)) { dire('Ce jeu est dans un autre parcours'); return; }
         basculer(false);
         choisir(data.etape, true);

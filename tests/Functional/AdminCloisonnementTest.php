@@ -111,6 +111,8 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_poste_edit' => 'ressource',
         'admin_poste_delete' => 'ressource',
         'admin_reglages_portail' => 'admin',
+        'admin_portail_mettre_en_ligne' => 'admin',
+        'admin_portail_apercu' => 'admin',
         'admin_rendez_vous_index' => 'liste',
         'admin_rendez_vous_new' => 'creation',
         'admin_rendez_vous_edit' => 'ressource',

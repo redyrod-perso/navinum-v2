@@ -22,6 +22,7 @@ use App\Service\ParcoursSchema;
 use App\Service\XpService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * Données du portail visiteur (#88) : catalogue public (expositions → parcours → étapes), lancement d'un
@@ -82,7 +83,21 @@ final class Portail
      */
     public function apercu(Exposition $exposition): array
     {
-        return $this->exposition($exposition, $this->textesDesImages([$exposition]));
+        return $this->apercus([$exposition])[0];
+    }
+
+    /**
+     * De même pour plusieurs, dans l'ordre donné (#820).
+     *
+     * @param list<Exposition> $expositions
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function apercus(array $expositions): array
+    {
+        $textes = $this->textesDesImages($expositions);
+
+        return array_map(fn (Exposition $e): array => $this->exposition($e, $textes), $expositions);
     }
 
     /**
@@ -237,7 +252,7 @@ final class Portail
                 'titre' => $titre,
                 'sousTitre' => $sousTitre,
                 'longueur' => mb_strlen($titre),
-                'mot' => max(array_map(mb_strlen(...), preg_split('/[\s-]+/u', $titre))),
+                'mot' => self::motLePlusLong($titre),
                 'image' => $images[0] ?? null,
             ],
             'parcours' => $parcours,
@@ -250,6 +265,13 @@ final class Portail
             'chemin' => $chemin,
             'apres' => $etape['apres'] ?? [],
         ];
+    }
+
+    /** Longueur du plus long mot d'un titre : elle règle sa taille là où la place manque, pour ne pas le couper (#705, #820). */
+    #[AsTwigFunction('mot_le_plus_long')]
+    public static function motLePlusLong(string $titre): int
+    {
+        return max(array_map(mb_strlen(...), preg_split('/[\s-]+/u', $titre)));
     }
 
     /**

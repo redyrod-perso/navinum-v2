@@ -16,13 +16,14 @@
     {{ importmap('portail') }}
 </head>
 {# Écran du musée (#128) : ses pages communes prennent le mode de son exposition, et signalent qu'il est allumé #}
-{# `apercu` (#819) : page montrée dans un cadre de l'admin. Ni joueur, ni présence, ni écran du musée : rien n'est compté #}
+{# `apercu` (#819) : page montrée dans un cadre de l'admin. Ni joueur, ni présence, ni écran du musée : rien n'est compté.
+   Avec `devant`, `question`, `joueurs` (#820) : où se placer, et des nombres d'exemple ; `reglages` : ceux qu'on essaie #}
 {% set apercu = apercu|default(false) %}
 {% set poste = apercu ? null : poste_courant() %}
 {# data-reglages (#504) : mode de la page (celui de l'exposition sur la sienne, #313 ; sinon celui du portail) et phrases de
    présence, lus par assets/portail/navinum.js.
    « En ce moment » (#400) : chaque page du portail compte parmi les présents, avec son exposition #}
-<body class="nv portail" data-reglages="{{ reglages_portail(expo is defined ? expo.mode : poste ? poste.exposition.mode : null)|json_encode }}" data-controller="{{ apercu ? 'portail--apercu' : 'portail--joueur portail--fenetre portail--presence' }}{{ poste ? ' portail--poste' }}"{{ poste ? ' data-poste' }}{{ apercu ? ' data-apercu' }}
+<body class="nv portail" data-reglages="{{ (reglages ?? reglages_portail(expo is defined ? expo.mode : poste ? poste.exposition.mode : null))|json_encode }}" data-controller="{{ apercu ? 'portail--apercu' : 'portail--joueur portail--fenetre portail--presence' }}{{ poste ? ' portail--poste' }}"{{ poste ? ' data-poste' }}{% if apercu %} data-apercu{% if apercu is iterable %} data-apercu-devant="{{ apercu.devant }}"{{ apercu.question ? ' data-apercu-question' }}{{ apercu.joueurs ? ' data-apercu-joueurs' }}{% endif %}{% endif %}
       data-portail--presence-exposition-value="{{ expo is defined ? expo.id : '' }}"
       data-portail--presence-visibles-value="{% block presence_visibles %}false{% endblock %}">
     <header class="portail-entete">

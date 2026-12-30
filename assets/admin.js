@@ -30,6 +30,14 @@ if (parcours) {
         .catch(() => document.documentElement.classList.remove('js')); // module perdu : la liste et ses formulaires reviennent
 }
 
+const portail = document.querySelector('[data-portail]');
+// Page du portail (#820) : sans SortableJS, les flèches suffisent
+if (portail) {
+    Promise.all([import('./admin/portail.js'), import('sortablejs').then((m) => m.default, () => null)])
+        .then(([{ monterPortail }, Sortable]) => monterPortail(portail, { Sortable }))
+        .catch(() => document.documentElement.classList.remove('js')); // module perdu : le formulaire revient
+}
+
 const theme = document.querySelector('[data-theme]');
 if (theme) {
     const racine = document.documentElement;

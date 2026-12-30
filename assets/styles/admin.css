@@ -430,6 +430,45 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 }
 @media (max-width: 575.98px) { .adm-parcours > .adm-message { top: 3.9rem; left: .75rem; right: .75rem; max-width: none; justify-content: space-between; } }
 
+/* ---------------------------------------------------------------- Page du portail (#820, assets/admin/portail.js) : celle d'un parcours, et */
+.adm-reglage { padding-inline-start: .75rem; margin-inline-start: -.75rem; border-inline-start: 3px solid transparent; }
+.adm-reglage.adm-change { border-color: var(--adm-attente); }
+.adm-portail .form-check { display: flex; align-items: center; gap: .55rem; min-height: 2.4rem; margin: 0; padding: 0; }
+.adm-portail .form-check-input { float: none; margin: 0; }
+.adm-fleches { display: flex; }
+.adm-cachee .adm-ouvre strong { color: var(--adm-doux); font-style: italic; }
+.adm-couleurs { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.adm-couleur { width: 2.6rem; height: 2.6rem; border: 2px solid var(--adm-bord); border-radius: 3px; }
+.adm-couleur[aria-pressed="true"] { border-color: var(--adm-encre); box-shadow: inset 0 0 0 3px var(--adm-surface); }
+.adm-formes { display: flex; flex-wrap: wrap; gap: 0 .5rem; }
+.adm-presence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.2rem; }
+.adm-presence legend { margin-bottom: .2rem; font-size: 1rem; font-weight: 640; }
+.adm-presence .form-label { color: var(--adm-doux); font-size: .9rem; }
+.adm-voir-barre > :is(.form-select, .form-check) { width: auto; }
+.adm-voir-mot { position: absolute; left: 50%; bottom: .5rem; margin: 0; padding: .3rem .8rem; transform: translateX(-50%); border-radius: 3px; background: var(--adm-attente); color: var(--adm-sur-or); font-weight: 640; white-space: nowrap; }
+.adm-appareil .adm-attend-cadre { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+.adm-portail-bas { position: sticky; bottom: 0; z-index: 6; grid-column: 1 / -1; }
+.adm-publier { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-inline-start: calc(-1 * clamp(1rem, 2.2vw, 2.25rem)); padding: .6rem clamp(1rem, 2.2vw, 2.25rem); border-top: 3px solid var(--adm-attente); background: var(--adm-surface); }
+.adm-publier.adm-faux { border-color: var(--adm-danger); }
+.adm-publier p { flex: 1 1 14rem; margin: 0; }
+.adm-publier.adm-faux strong { color: var(--adm-danger); }
+.adm-publier small { display: block; color: var(--adm-doux); }
+.adm-journal { list-style: none; margin: 0; padding: 0; }
+.adm-journal li { display: flex; align-items: start; gap: 1rem; padding: .7rem 0; border-top: 1px solid var(--adm-trait); }
+.adm-journal div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.adm-journal :is(del, ins) { display: block; white-space: pre-line; }
+.adm-journal del { color: var(--adm-doux); }
+.adm-journal ins { text-decoration: none; }
+@media (max-width: 1099.98px), (max-height: 480px) {
+    .adm-portail .adm-bascule { position: static; }
+    .adm-publier { margin-inline-end: calc(-1 * clamp(1rem, 2.2vw, 2.25rem)); }
+}
+@media (max-width: 575.98px), (max-height: 480px) {
+    .adm-publier small, .adm-portail .adm-fleches { display: none; }
+    .adm-publier { padding-block: .4rem; }
+    .adm-publier p { flex-basis: 8rem; }
+}
+
 /* ---------------------------------------------------------------- Écran étroit, doigt */
 @media (max-width: 991.98px) {
     .adm-haut { position: sticky; top: 0; z-index: 7; background: var(--adm-fond); }

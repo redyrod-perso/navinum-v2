@@ -7,7 +7,7 @@
  * Ajouter un paquet : bin/console importmap:require <paquet>
  * Admin (#224) : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et json-editor
  * 2.15.1, téléchargés par importmap:install dans assets/vendor/ (point d'entrée assets/admin.js).
- * Admin (#777) : SortableJS 1.15.7 (licence MIT), chargé seulement par la page « Le musée » et celle d'un parcours.
+ * Admin (#777) : SortableJS 1.15.7 (licence MIT), chargé seulement par les pages « Le musée », d'un parcours et du portail.
  * Admin (#580) : Tiptap 3.35.3 (licence MIT), éditeur des textes mis en forme, avec les modules ProseMirror dont il
  * dépend ; chargé seulement par un formulaire qui a un tel champ (assets/admin/texte-editeur.js). Toutes ses versions
  * vont ensemble : les changer d'un bloc. `importmap:require` réécrit ce fichier : remettre ses commentaires et son ordre.
@@ -65,7 +65,7 @@ return [
     '@popperjs/core' => [
         'version' => '2.11.8',
     ],
-    // Glisser-déposer des pages « Le musée » (#777) et d'un parcours (#819), importé par assets/admin.js sur ces pages seulement
+    // Glisser-déposer des pages « Le musée » (#777), d'un parcours (#819) et du portail (#820), importé par assets/admin.js sur ces pages seulement
     'sortablejs' => [
         'version' => '1.15.7',
     ],
