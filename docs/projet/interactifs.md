@@ -1736,6 +1736,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   de dessus ne vient que près du recul maximal. Mesures avant / après : README du jeu. Tests : `tests/cadre.test.js`. Manifeste 0.142.0. **Socle : rien.**
 - **Les pieds dans le sol (#814)** : le jeu reprend la diagonale que les modèles dessinent vraiment dans chaque case du relief, relevée par
   `outils/relief.mjs` dans `src/scenes/relief.json` (à refaire quand un terrain est reconstruit). Tests : `tests/relief.test.js`. Manifeste 0.143.0. **Socle : rien.**
+- **La mission propose le tramway (#811)** : `proposerVehicule` d'une mission ; quand le ferry-boat ou la ligne de la ville épargne au moins 200 m de marche,
+  « À faire », la flèche et Lou mènent à l'arrêt (`src/logique/vehicule-conseille.js`). S'en éloigner de 35 m, c'est choisir de marcher : tout mène alors au
+  but. Réglé pour la mission de Jules, à Bordeaux, dont le billet se rapporte.
+  `signalerObjet` : avant de parler du véhicule, Lou fait remarquer une fois l'objet de la première étape, s'il est tout près (`src/logique/objet-signale.js`).
+  Tests : `tests/vehicule-conseille.test.js`, `tests/objet-signale.test.js`. Manifeste 0.144.0. **Socle : rien.**
 - **Finitions de la caméra (#521)** : rotation au doigt deux fois plus douce qu'à la souris (`FACTEUR_TOUCHER`),
   tendelet du ferry-boat qui arrête la caméra (obstacle mobile `toitDuBateau()`), recul maximal borné par cran de
   qualité (`reculMaximal()` : 20 m en « basse », 14 m en « minimale »). Manifeste 0.31.0. **Socle : rien.**
@@ -1944,6 +1949,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `tests/nouvelle-partie.test.js`. Manifeste 0.138.0. **Librairie 0.117.0** : `partie.mettreEnReserve()` (kit, « Quitter une partie en cours pour une autre »).
 - **Lou montre le même point que la flèche (#792)** : à côté du joueur, elle ne suit plus un ancien chemin ; elle repart devant sur celui de la flèche
   (`montrerLeCote()`). Tests : `tests/lou-fleche.test.js`, trajets témoins `tests/temoins-*.test.js` (terrains nécessaires). Manifeste 0.139.0. **Socle : rien.**
+  En découverte, si la flèche passe à un autre monument en route, Lou qui guide y va aussi, sans un mot (`autreMonument()`, `rediriger()`). Tests :
+  `tests/lou-monument.test.js`. Manifeste 0.145.0.
 - **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
   mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
   ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**

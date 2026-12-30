@@ -26,7 +26,7 @@ export function suiteDeLaMission(objectif, { derniere = false, photo = false } =
         return { etiquette: 'Et maintenant ?', titre: photo ? 'La photo souvenir' : 'Le bilan du niveau', texte: 'Toutes les missions de ce niveau sont réussies.' };
     }
     if (objectif.type === 'offre') {
-        return { etiquette: 'Prochaine mission', titre: objectif.mission.titre, texte: `Va voir ${nomEtMetier(objectif.cible.donnees)}${lieu}` };
+        return { etiquette: 'Prochaine mission', titre: objectif.mission.titre, texte: `Va voir ${nomEtMetier((objectif.but ?? objectif.cible).donnees)}${lieu}` };
     }
     return { etiquette: 'Et maintenant ?', titre: objectif.action, texte: lieu.replace(' · ', '') };
 }

@@ -54,7 +54,7 @@ import {
     DELAI_LOINTAIN, PART_VISIBLE, ajouterLointain, limiterLointain, lireQuartiers, obstaclesFermes, passagesVers, planAffichage, quartierDe, quartiersEnDetail, tropPetit,
 } from '../logique/quartiers.js';
 import {
-    HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon,
+    HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon, rediriger,
 } from '../logique/compagnon.js';
 import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde } from '../logique/ronde.js';
 import { pasParmi } from '../logique/mobiles.js';
@@ -1508,12 +1508,13 @@ export async function creerMonde(canvas, {
         cache: (point) => estCache(camera.position, point, obstaclesCamera),
         /**
          * Compagnon de voyage (#484), ou null (absent) : `etat` (src/logique/compagnon.js), `guider(cible)` (« Où
-         * aller ? », faux si la cible est inaccessible), `arreterGuide()`, `geste(nom)`, `montrer(cible)` (tourné vers elle, avec un signe), `tete()` (position de sa tête
+         * aller ? », faux si la cible est inaccessible), `rediriger(cible)` (en route, sans un mot, #792), `arreterGuide()`, `geste(nom)`, `montrer(cible)` (tourné vers elle, avec un signe), `tete()` (position de sa tête
          * à l'écran, { x, y, derriere }, pour sa bulle).
          */
         compagnon: lou ? {
             get etat() { return lou.etat; },
             guider: (cible) => guider(lou.etat, cible, { obstacles, limites: plan.limites, maintenant: performance.now() }),
+            rediriger: (cible) => rediriger(lou.etat, cible, { obstacles, limites: plan.limites, maintenant: performance.now() }),
             arreterGuide: () => arreterGuide(lou.etat),
             geste: (nom) => faireGeste(lou.etat, nom, performance.now(), { reduit: mouvementsReduits }),
             montrer: (cible) => montrerDirection(lou.etat, cible, performance.now(), { reduit: mouvementsReduits }),

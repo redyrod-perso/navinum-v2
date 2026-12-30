@@ -767,7 +767,7 @@ test('Bordeaux, tentes et baraques des quais : à leur place, solides, hors des 
 
 test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son quartier ; en Découverte, le cœur du port et les Chartrons (#745)', () => {
     const prevus = {
-        q1: ['quinconces', 'place-de-la-comedie', 'quai-amont', 'billet-quinconces', 'quai-de-la-douane', 'devant-la-douane'],
+        q1: ['quinconces', 'place-de-la-comedie', 'quai-amont', 'billet-quinconces', 'arret-de-la-bourse', 'quai-de-la-douane', 'devant-la-douane'],
         q2: ['quai-des-chartrons', 'tonnellerie', 'quai-du-merrain', 'devant-la-tonnellerie'],
         q3: ['pres-du-pont', 'marche-des-capucins', 'etal-de-louise', 'grosse-cloche'],
     };

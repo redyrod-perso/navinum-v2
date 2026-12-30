@@ -108,9 +108,11 @@ import {
 } from './logique/quartiers.js';
 import { lieuxDuMonument, monumentsDuCarnet, pagesNouvelles } from './logique/monuments.js';
 import {
-    choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuPartage,
+    autreMonument, choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuPartage,
     apportDeLaNouvelle, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
 } from './logique/objectif.js';
+import { avecVehicule, suiviVehicule } from './logique/vehicule-conseille.js';
+import { objetSignale, signalesTrouves, suiviSignal } from './logique/objet-signale.js';
 import { avisDuMonument, suiviAvis } from './logique/avis.js';
 import { DUREE_BANDEAU, notificationDe, resumeDeLaMission, suiteDeLaMission, textesDeLaProposition } from './logique/annonces.js';
 import { suiviConseils } from './logique/conseils.js';
@@ -147,6 +149,9 @@ const jeu = {
     conseils: { suivi: suiviConseils(), objet: null, /** La présentation de la boussole est à l'écran. */ boussole: false },
     /** Chemin jusqu'à l'objectif (#779, src/logique/guidage.js) : son suivi, et ce qu'il dit à cette image (null : rien à montrer). Chevrons : src/logique/direction.js. */
     chemin: suiviChemin(),
+    conseilVehicule: suiviVehicule(),
+    /** Objet que Lou fait remarquer avant de parler du véhicule (#811, src/logique/objet-signale.js). */
+    signal: suiviSignal(),
     guidage: null,
     direction: suiviDirection(),
     /**
@@ -258,7 +263,7 @@ const jeu = {
      * l'étape en cours quand le serveur les a dits ({ id, rang, reste } ou null).
      */
     compagnon: {
-        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'partage', 'autre' ou null */ spontanee: null, /** Mission où il a proposé de se répartir la recherche (#767), ou null */ partage: null, /** Objectif dont parle la bulle (sujetDeLObjectif()), ou null */ sujet: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
+        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'partage', 'signal', 'autre' ou null */ spontanee: null, /** Mission où il a proposé de se répartir la recherche (#767), ou null */ partage: null, /** Objectif dont parle la bulle (sujetDeLObjectif()), ou null */ sujet: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
         veille: veilleImmobile(), paroles: suiviParoles(), aide: suiviAide(), reste: null,
     },
 };
@@ -1527,19 +1532,26 @@ function majObjectif(q) {
     const leader = !enGroupe() || suisLeader();
     // Refait seulement si ce dont il dépend a changé : la ligne ne se redessine pas à chaque image
     const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader, Boolean(leadSuivi())];
-    if (!jeu.objectif || depend.some((v, i) => v !== jeu.depend[i])) {
+    const refait = !jeu.objectif || depend.some((v, i) => v !== jeu.depend[i]);
+    const suivi = () => suiviDesOffres(jeu.missions, faitesEnGroupe());
+    if (refait) {
         jeu.depend = depend;
-        const suivi = suiviDesOffres(jeu.missions, faitesEnGroupe());
-        jeu.objectif = objectifCourant({
-            destination: ici(), suivi, marques: jeu.marques, monument: jeu.monument, suivant: jeu.suivant, leader,
+        jeu.aPied = objectifCourant({
+            destination: ici(), suivi: suivi(), marques: jeu.marques, monument: jeu.monument, suivant: jeu.suivant, leader,
             lieux: jeu.carte?.lieux ?? [], objets: jeu.objetsRestants, quartiers: q.quartiers, fermes: q.barres,
         });
-        const o = jeu.objectif;
+    }
+    // Le véhicule de la ville, s'il épargne une longue marche (#811)
+    const vehicule = vehiculeIci();
+    const trajet = jeu.conseilVehicule.pas({ objectif: jeu.aPied, position: etat, vehicule, quartiers: q.quartiers, fermes: q.barres, libre: !enTraversee() && !leadSuivi() });
+    if (refait || trajet !== jeu.trajetConseille) {
+        jeu.trajetConseille = trajet;
+        const o = jeu.objectif = avecVehicule(jeu.aPied, trajet, vehicule);
         jeu.ecran.objectif({
             texte: o.texte,
             etape: o.rang === undefined ? null : [o.rang + 1, o.mission.etapes.length],
             icone: { monument: 'monuments', niveau: 'drapeau', ferme: 'cadenas', sortie: 'drapeau', libre: 'coche' }[o.type],
-            detail: detailDeLObjectif(o, ici(), suivi, jeu.monument, o.rang === undefined ? null : consigneIci(o.mission, o.rang)),
+            detail: detailDeLObjectif(o, ici(), suivi(), jeu.monument, o.rang === undefined ? null : consigneIci(o.mission, o.rang)),
             actions: actionsDeLObjectif(o, leader),
         });
         // Objectif rempli ou changé (#708) : la bulle qui en parlait n'a plus lieu d'être
@@ -1548,6 +1560,7 @@ function majObjectif(q) {
             jeu.ecran.bulle?.cacher();
             jeu.compagnon.sujet = null;
         }
+        if (autreMonument(jeu.compagnon.guide, jeu.compagnon.guideSur, o)) redirigerLeGuide(o.cible);
     }
     const { cible } = jeu.objectif;
     // En véhicule, on ne marche pas : la cible à vol d'oiseau, et le chemin est refait à la descente
@@ -1575,12 +1588,27 @@ const coteVers = (prochain, but) => coteDuBut({
     position: jeu.monde.etat, lacet: jeu.commandes.camera.etat().lacet, prochain, but, cache: ({ x, z }) => jeu.monde.cache({ x, y: jeu.monde.sol(x, z) + HAUTEUR_TETE, z }),
 });
 
+/** Point de l'écran où se voit un objet posé au sol. */
+const aLEcran = ({ x, z }) => jeu.monde.projeter({ x, y: jeu.monde.sol(x, z) + 0.2, z });
+
+/** Objet que la mission de l'objectif fait signaler, encore à prendre (ni moi ni l'équipe ne l'avons), ou null (#811). */
+function objetASignaler({ mission }) {
+    const objet = objetSignale(ici(), mission);
+    return objet && ![...ramassesDe(jeu.carnet, ici()), ...recusDe(jeu.carnet, ici())].includes(objet.id) ? objet : null;
+}
+
 /**
  * Autre objectif, une fois l'écran libre (`libre`) : la ligne s'anime et le dit une seule fois aux lecteurs d'écran ; puis Lou le dit
  * d'elle-même, avant la carte d'avis suivante (après la notification d'un coéquipier), quand aucune autre bulle n'est à lire, tournée vers la cible. Son texte, visuel, répète la ligne.
  */
 function annoncerObjectif(libre, conseil) {
     const { objectif: o, monde, guidage } = jeu;
+    // Objet signalé (#811), pris ou laissé derrière : place à la phrase de l'objectif
+    const signal = { objectif: o, objet: objetASignaler(o), position: monde.etat, maintenant: performance.now() };
+    if (jeu.signal.pas(signal)) {
+        if (jeu.compagnon.spontanee === 'signal') jeu.ecran.bulle.cacher();
+        jeu.aDire = true;
+    }
     if (!libre || guidage?.patiente) return; // le chemin d'abord : sa longueur et son côté sont dits (#779)
     const metres = o.cible ? texteDistance(guidage?.metres ?? distance(monde.etat, o.cible)) : '';
     // Un coéquipier a fait avancer la mission (#691) ; si mon objectif n'en change pas, rien à en dire
@@ -1601,11 +1629,23 @@ function annoncerObjectif(libre, conseil) {
     // À plusieurs, une fois par mission : se répartir la recherche (#767)
     const partage = enGroupe() ? paroleDuPartage(o, { presents: presentsDeLEquipe().length, monuments: Boolean(jeu.monument?.monument), propose: jeu.compagnon.partage }) : null;
     if (partage && jeu.ecran.aFaireOuvert) return; // sur un téléphone, le bloc déplié couvrirait la bulle : elle attend que le joueur marche
+    const objet = jeu.signal.aDire(signal);
+    if (objet && jeu.ecran.aFaireCouvre(aLEcran(objet))) return; // de même : on ne verrait pas l'objet
     // Ce qui est déjà fait pour cette étape (#708)
     const avant = paroleDuFait(o, { equipe: enGroupe() });
     jeu.aDire = null;
     const parole = partage ?? paroleDeLObjectif(o);
     if (!parole || jeu.compagnon.guide) return;
+    if (objet) {
+        const { vers, cote } = coteVers(objet, objet);
+        const dite = direCompagnon('objectifSignale', { cote }, { spontanee: true, cadence: false });
+        if (!dite) return;
+        jeu.compagnon.spontanee = 'signal';
+        jeu.signal.dit(signal);
+        monde.compagnon.montrer(vers);
+        annoncer(dite); // la ligne « À faire » ne le dit pas
+        return;
+    }
     const { vers, ...cote } = o.cible ? coteVers(guidage?.prochain ?? o.cible, o.cible) : {};
     const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant });
     if (dite && o.cible) monde.compagnon.montrer(vers);
@@ -1937,10 +1977,12 @@ function placerCompagnon() {
     if (!lou) return;
     if (jeu.ecran.bulle.visible && jeu.compagnon.spontanee && compagnonSeTait()) {
         jeu.ecran.bulle.cacher();
-        if (['objectif', 'partage'].includes(jeu.compagnon.spontanee)) jeu.aDire = true; // il le redira après
+        if (['objectif', 'partage', 'signal'].includes(jeu.compagnon.spontanee)) jeu.aDire = true; // il le redira après
+        if (jeu.compagnon.spontanee === 'signal') jeu.signal.oublier();
         if (jeu.compagnon.spontanee === 'partage') jeu.compagnon.partage = null;
     }
-    jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille());
+    const montre = jeu.ecran.bulle.visible && jeu.compagnon.spontanee === 'signal' ? objetASignaler(jeu.objectif) : null;
+    jeu.ecran.bulle.placer(lou.tete(), jeu.ecran.taille(), montre && aLEcran(montre));
 }
 
 /**
@@ -1989,7 +2031,7 @@ function surCompagnon(evenements) {
             annoncerCompagnon('tourne', { cote: coteVers(regard, point).cote });
         }
         if (e === 'arrive' && point) {
-            annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: libelle(point) });
+            annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: dansLaPhrase(libelle(point)) });
             if (point.id === jeu.objectif?.cible?.id) jeu.compagnon.paroles.dite('devant');
         }
         if (e === 'fin') jeu.compagnon.guide = null;
@@ -2024,7 +2066,7 @@ function ouAller() {
     }
     Object.assign(jeu.compagnon, { guide: point, guideSur: jeu.objectif?.cle });
     const situation = { recherche: 'guideRecherche', etape: 'guideEtape', rapport: 'guideEtape', offre: 'guideOffre' }[choix.raison] ?? 'guideDecouverte';
-    annoncerCompagnon(situation, { pnj: libelle(point) });
+    annoncerCompagnon(situation, { pnj: dansLaPhrase(libelle(point)) });
 }
 
 /** Indices restants de l'étape `rang` de la mission en cours, s'ils sont connus (réponse du serveur), sinon null. */
@@ -2083,6 +2125,16 @@ async function indiceParLeCompagnon() {
 
 /** Coût d'un indice : à plusieurs, chacun le paie (règle `indicesEquipe` de la mission). */
 const coutIndice = () => (enGroupe() ? '−5 XP chacun' : '−5 XP');
+
+/** La flèche montre un autre monument (#792) : Lou, qui menait à l'ancien, y va aussi, sans un mot ; `cible` null : ils sont tous dans un quartier fermé. */
+function redirigerLeGuide(cible) {
+    if (cible && jeu.monde.compagnon?.rediriger(cible)) {
+        jeu.compagnon.guide = cible;
+        return;
+    }
+    arreterLeGuide();
+    if (cible) annoncerCompagnon('pasDeChemin');
+}
 
 /** Lou ne montre plus le chemin : elle revient près du joueur. */
 function arreterLeGuide() {
@@ -2212,7 +2264,10 @@ function majBandeau() {
 }
 function majMarques() {
     const [ramasses, decouverts] = [ramassesDe(jeu.carnet, ici()), decouvertsDe(jeu.carnet, ici())];
-    if (enGroupe()) partagerTrouvailles({ ...trouvaillesDuJoueur(ici(), jeu.missions, ramasses, decouverts), ou: cleLieu(ici()) }).then(demanderLesBonus);
+    if (enGroupe()) {
+        const avance = signalesTrouves(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses);
+        partagerTrouvailles({ ...trouvaillesDuJoueur(ici(), jeu.missions, ramasses, decouverts), avance, ou: cleLieu(ici()) }).then(demanderLesBonus);
+    }
     jeu.objetsAvant = objetsAvantLEtape(jeu.objetsAvant, jeu.missions, [...ramasses, ...recusDe(jeu.carnet, ici())]);
     jeu.marques = marquesDeMission(ici(), suiviDesOffres(jeu.missions, faitesEnGroupe()), ramasses, decouverts, equipeIci(), jeu.objetsAvant.ids);
     jeu.etapeOuverte?.vue.suivre(); // le bouton de la suite dit toujours ce qu'il fait (#712)
@@ -3522,6 +3577,9 @@ function remettreANeuf() {
         remise: false, repriseSeul: 0, reprise: false, interrompue: null, niveauFixe: false, bilanVu: false, photo: null, suivant: null, tourVu: null,
     });
     jeu.conseils.objet = null;
+    // Le choix de marcher, ou l'objet déjà signalé, était celui de la partie effacée (#811)
+    jeu.conseilVehicule = suiviVehicule();
+    jeu.signal = suiviSignal();
     Object.assign(jeu.compagnon, { reste: null, paroles: suiviParoles(), aide: suiviAide() });
 }
 

@@ -154,16 +154,19 @@ export function obstaclesDeLaVille(plan, terrains) {
 export function partieTemoin({ d, niveau, equipe }, terrains, { image, decalage = 0 } = {}) {
     const obstacles = obstaclesDeLaVille(d.plan, terrains);
     const trajets = trajetsDe({ d, niveau, equipe });
-    return trajets.map(({ de, objectif, fermes }, n) => {
+    // Trajets jusqu'à un arrêt conseillé (#811) comptés à part : le numéro, donc l'écart, des autres ne change pas
+    const rangs = { pied: 0, vehicule: 0 };
+    return trajets.map(({ de, objectif, fermes, vehicule }, i) => {
+        const n = vehicule ? rangs.vehicule++ : rangs.pied++;
         const ecart = NOMS[(n + decalage) % NOMS.length];
         const releve = trajetTemoin({
-            de, objectif, suivant: trajets[n + 1]?.objectif, obstacles: obstacles(fermes), limites: d.plan.limites, ecart: ECARTS[ecart],
+            de, objectif, suivant: trajets[i + 1]?.objectif, obstacles: obstacles(fermes), limites: d.plan.limites, ecart: ECARTS[ecart],
             portrait: n % 2 === 0, calcul: n % 3 === 2 ? Infinity : 0, graine: n + 1,
             // À plusieurs : un coéquipier arrêté à côté du départ (Lou lui laisse sa place)
             voisins: equipe ? [{ x: de.x + 1, z: de.z + 0.5 }] : [],
             image: image && ((x) => image({ ...x, nom: `${objectif.cle} (${ecart})`, ecart })),
         });
-        return { nom: `${n} ${objectif.cle} (${ecart})`, ...releve };
+        return { nom: `${vehicule ? 'v' : ''}${n} ${objectif.cle} (${ecart})`, ...releve };
     });
 }
 

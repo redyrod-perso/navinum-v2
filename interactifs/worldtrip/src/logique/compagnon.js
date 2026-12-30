@@ -602,6 +602,20 @@ export function guider(c, cible, { obstacles, limites, maintenant, calcul }) {
     return true;
 }
 
+/**
+ * Le guide passe à une autre `cible` en route (#792 : la flèche montre un autre monument), sans rien dire de plus : la cadence de ses paroles
+ * continue. Rend faux si elle est inaccessible : il ne guide plus, surtout pas vers l'ancienne.
+ */
+export function rediriger(c, cible, options) {
+    const { attenteDite } = c;
+    if (!guider(c, cible, options)) {
+        arreterGuide(c);
+        return false;
+    }
+    c.attenteDite = attenteDite;
+    return true;
+}
+
 /** Fin du guide sans arriver (« Ne me guide plus », panneau de mission, autre destination). */
 export function arreterGuide(c) {
     if (c.mode !== 'guider') return;
@@ -619,7 +633,7 @@ export function arreterGuide(c) {
  * ou 'decouverte' }, ou null (« On a tout vu ici ! ») ; `point` est null quand l'objet demandé reste à trouver sans qu'on sache où.
  */
 export function choisirCible({ position, points, objectif = null, vus = new Set() }) {
-    if (objectif?.cible || objectif?.type === 'recherche') return { point: objectif.cible, raison: objectif.type };
+    if (objectif?.cible || objectif?.type === 'recherche') return { point: objectif.cible, raison: objectif.vehicule ? 'vehicule' : objectif.type };
     const [decouverte] = points.filter((p) => p.type === 'objet' || !vus.has(p.id)).sort((a, b) => distance(position, a) - distance(position, b));
     return decouverte ? { point: decouverte, raison: 'decouverte' } : null;
 }
@@ -785,6 +799,9 @@ export function suiviAide() {
         },
     };
 }
+
+/** Autour d'un point de l'écran { x, y, derriere } à ne pas couvrir (#811) : son rectangle, ou null (rien, ou derrière la caméra). */
+export const autourDuPoint = (p, marge = 24) => (p && !p.derriere ? { gauche: p.x - marge, haut: p.y - marge, droite: p.x + marge, bas: p.y + marge } : null);
 
 /** Marge (px) entre la bulle et un bouton. */
 const ECART_BULLE = 6;
