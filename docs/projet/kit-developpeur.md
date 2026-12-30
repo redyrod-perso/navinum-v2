@@ -250,6 +250,11 @@ librairie dans l'étape de la partie : la page change **une fois**, puis l'entr�
   `rejoindre()` ou `rejoindreParCode()` ;
 - un signal de position doit dire de quel lieu il parle, et le jeu ne dessine pas un joueur d'un autre lieu.
 
+Entrée refusée après ce changement de page (partie commencée ou complète entre-temps, réseau) : les écrans communs montrent le message
+et, si le joueur avait une partie en cours (mise en réserve, plus haut) encore reprenable, « Revenir à ta partie » (librairie 0.118.0, #790), qui
+le ramène dans l'étape de celle-ci, à sa place. Votre jeu n'a rien à écrire, à condition d'afficher les écrans communs dans ce cas. Avec vos
+propres écrans : `partie.partieGardee()` (null si rien à proposer), puis `partie.reprendre({ forcer: true })` au clic, jamais tout seul.
+
 Sans les écrans communs, affichez `partie.refusEntree()` quand `reprendre()` rend null, et le message de
 `ETAPE_INACCESSIBLE` (l'étape de la partie n'est pas accessible depuis cet appareil).
 
@@ -372,7 +377,8 @@ boutons sous ses yeux), hors borne si votre jeu y déconnecte le joueur à la fi
   refaire avec les autres, sinon il n'a plus rien à jouer (WorldTrip, `suiviDesOffres()`).
 
 Le panneau a aussi « Rejoindre avec un code » (0.88.0) : la saisie se fait dans le panneau, votre jeu n'a rien à prévoir de plus
-que `rejointe`. Ne coupez pas le clavier pendant qu'il est affiché (raccourcis du jeu).
+que `rejointe`. Ne coupez pas le clavier pendant qu'il est affiché (raccourcis du jeu). Code refusé (0.117.1, #790), ici comme sur les écrans
+d'entrée : il reste affiché avec l'erreur, le premier caractère tapé ou un code collé en commence un nouveau.
 
 Exemples : `interactifs/quiz/src/App.jsx` (React), `interactifs/rangement/src/ecrans/fin.js`, `interactifs/worldtrip/src/ecrans/fin.js`
 (panneau modal, partie à plusieurs après un voyage seul). Le panneau se masque de lui-même dès que le joueur est en salle d'attente. Il couvre tous les cas (compte qui se montre

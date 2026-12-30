@@ -155,6 +155,7 @@ export class VueEntree extends Vue {
                 carte('rejoindre', false, 'entrer', 'Rejoindre une partie', 'Saisis le code à 4 caractères qu\'on t\'a donné.', () => e.choisirRejoindre()),
                 m.seul ? carte('seul', false, 'seul', 'Jouer seul', 'Une partie rien que pour toi.', () => e.jouerSeul()) : null,
                 this.erreur(m),
+                m.revenir ? this.el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal nv-entree__action', 'data-cle': 'revenir', ...this.enCours('revenir', () => e.reprendre()) }, 'Revenir à ta partie') : null,
                 m.montrer ? this.seMontrer(m, 'Me montrer aux autres et rejoindre', () => e.seMontrerEtRejoindre()) : null,
                 m.sortie ? this.bouton('sortie', 'nv-bouton nv-entree__sortie', () => e.versPortail(), m.sortie) : null,
                 m.message ? this.el('p', { class: 'nv-entree__message', role: 'status' }, m.message) : null),

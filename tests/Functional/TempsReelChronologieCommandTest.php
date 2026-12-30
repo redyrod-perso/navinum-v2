@@ -2,10 +2,12 @@
 
 namespace App\Tests\Functional;
 
+use App\Tests\Support\JournalSynthetique;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Process\Process;
 
 /**
  * `app:temps-reel:chronologie` (#425) : lit les journaux temps réel donnés et les logs du hub, affiche la chronologie
@@ -51,6 +53,18 @@ class TempsReelChronologieCommandTest extends KernelTestCase
         $this->assertMatchesRegularExpression('/11\/12 20:45:01\.120 +serveur +lea-tel +Léa +publication partie\.etat/u', $sortie);
         $this->assertMatchesRegularExpression('/11\/12 20:45:05\.250 +hub +tom-tel +abonné …da8a7103aa88 connecté, Last-Event-ID : aucun/u', $sortie);
         $this->assertStringNotContainsString('192.0.2.7', $sortie);
+    }
+
+    /** #768 : un gros journal ne tient pas en mémoire ; seules les lignes de la partie demandée y restent. */
+    public function testGrosJournalAvecUneMemoireLimitee(): void
+    {
+        $journal = $this->fichier([]);
+        JournalSynthetique::ecrire($journal, 'GROS01', self::CLE);
+        $racine = self::bootKernel()->getProjectDir();
+        $commande = new Process([\PHP_BINARY, '-d', 'memory_limit=64M', $racine.'/bin/console', 'app:temps-reel:chronologie', 'GROS01', '--journal='.$journal, '--env=test', '--no-debug'], $racine);
+        $commande->run();
+        $this->assertSame(Command::SUCCESS, $commande->getExitCode(), substr($commande->getOutput().$commande->getErrorOutput(), -2000));
+        $this->assertStringContainsString('Partie GROS01 : 3 événements', $commande->getOutput());
     }
 
     public function testPartieInconnueEtFichierIllisible(): void

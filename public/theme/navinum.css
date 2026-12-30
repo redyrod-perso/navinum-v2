@@ -653,9 +653,10 @@ body > .nv-lecteur { position: fixed; top: 0; left: 0; }
 }
 .nv-entree__case--active { border-color: var(--nv-accent-survol); }
 .nv-entree__case--erreur { border-color: var(--nv-erreur); }
+.nv-entree__case--erreur.nv-entree__case--active { border-color: var(--nv-accent-survol); }
 .nv-entree__cases:not(:focus-within) .nv-entree__case--active { border-color: var(--nv-bordure-forte); }
+.nv-entree__cases:not(:focus-within) .nv-entree__case--erreur { border-color: var(--nv-erreur); }
 .nv-entree__cases:focus-within .nv-entree__case--active { box-shadow: var(--nv-focus); }
-.nv-entree__cases:focus-within:has(.nv-entree__case--erreur) .nv-entree__case { box-shadow: none; }
 /* Champ réel, invisible, posé sur les cases : clavier du téléphone, collage, lecteurs d'écran */
 .nv-entree__saisie {
     position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0;
