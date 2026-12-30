@@ -48,15 +48,22 @@ export function suiteDeLAccueil(ordre, scenes, questions) {
     });
 }
 
-/** Un jeu, d'après son état (`termine`, `en_cours`, `dispo`, ou `verrou` : pas encore jouable). */
+/** Un jeu, d'après son état (`termine`, `en_cours`, `dispo`, `verrou` : pas encore jouable, ou `apres` : un autre à finir d'abord). */
 const JEUX = {
     termine: { texte: 'Exploré', action: 'Rejouer' },
     en_cours: { texte: 'En cours', action: 'Reprendre' },
     verrou: { texte: 'Bientôt disponible', action: '' },
 };
 
-/** Texte d'un jeu et de son bouton, sur la page d'une exposition ; vide quand il n'y a rien à dire. */
-export const texteJeu = (etat) => JEUX[etat] ?? { texte: '', action: 'Jouer' };
+/**
+ * Texte d'un jeu et de son bouton, sur la page d'une exposition ; vide quand il n'y a rien à dire.
+ * @param {string} etat - voir `etatJeu`
+ * @param {?{titre: string}} [attendu] - voir `jeuAttendu`, pour l'état `apres`
+ */
+export function texteJeu(etat, attendu) {
+    if (etat === 'apres') return { texte: attendu ? `Après « ${attendu.titre} »` : 'Pas encore ouvert', action: '' };
+    return JEUX[etat] ?? { texte: '', action: 'Jouer' };
+}
 
 /**
  * Boutons de la présentation d'un jeu. Lien d'une partie ouverte (#499) : la rejoindre, et rien d'autre.
@@ -65,20 +72,36 @@ export const texteJeu = (etat) => JEUX[etat] ?? { texte: '', action: 'Jouer' };
  * @returns {{action: string, nouvelle: boolean}} `action` : vide si le jeu n'est pas jouable ; `nouvelle` : « Nouvelle partie »
  */
 export function boutonsJeu(etat, ouverte = false) {
-    if (ouverte && etat !== 'verrou') return { action: 'Rejoindre la partie', nouvelle: false };
+    if (ouverte && !['verrou', 'apres'].includes(etat)) return { action: 'Rejoindre la partie', nouvelle: false };
     return { action: texteJeu(etat).action, nouvelle: etat === 'en_cours' };
 }
 
-/** État d'une étape pour le joueur. `etape` : son entrée dans l'index de la page ; `progression` : null sans joueur. */
-export const etatJeu = (id, etape, progression) => (etape?.lancable ? progression?.etapes[id]?.etat ?? 'dispo' : 'verrou');
+/**
+ * Jeux ouverts l'un après l'autre (#818) : le premier que le joueur doit encore finir pour ouvrir celui-ci ; null s'il n'y en a pas.
+ * Le serveur le contrôle au lancement (`App\Portail\OuvertureDesJeux`).
+ * @param {{apres?: Array<{id: string, titre: string}>}} etape - son entrée dans l'index de la page
+ * @param {?{etapes: Object<string, {fini: boolean}>}} progression - null sans joueur
+ */
+export const jeuAttendu = (etape, progression) => (etape?.apres ?? []).find(({ id }) => !progression?.etapes[id]?.fini) ?? null;
+
+/**
+ * État d'une étape pour le joueur. `etape` : son entrée dans l'index de la page ; `progression` : null sans joueur. Un jeu déjà
+ * commencé reste ouvert.
+ */
+export function etatJeu(id, etape, progression) {
+    if (!etape?.lancable) return 'verrou';
+    return progression?.etapes[id]?.etat ?? (jeuAttendu(etape, progression) ? 'apres' : 'dispo');
+}
 
 /**
  * Ce que la présentation d'un jeu dit au joueur de ses parties : « Exploré · meilleur score : 12 · 3 parties ». Vide pour un
  * jeu jamais ouvert.
  * @param {string} etat - voir `etatJeu`
  * @param {{meilleurScore: ?number, parties: number}} [suivi] - `progression.etapes[id]`
+ * @param {?{titre: string}} [attendu] - voir `jeuAttendu`
  */
-export function detailJeu(etat, suivi) {
+export function detailJeu(etat, suivi, attendu) {
+    if (etat === 'apres' && attendu) return `Finis d'abord « ${attendu.titre} » : ce jeu s'ouvrira ensuite.`;
     const { texte } = texteJeu(etat);
     if (!suivi) return texte;
     const score = etat === 'termine' && suivi.meilleurScore !== null ? `meilleur score : ${suivi.meilleurScore}` : '';

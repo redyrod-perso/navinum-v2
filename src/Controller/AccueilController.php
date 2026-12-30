@@ -9,6 +9,7 @@ use App\Portail\RendezVousAVenir;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Portail\Retour;
 use App\Portail\Slugs;
+use App\Service\PosteCourant;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,7 +25,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class AccueilController extends AbstractController
 {
-    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous, private readonly AnciennesAdresses $anciennes)
+    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous, private readonly AnciennesAdresses $anciennes, private readonly PosteCourant $postes)
     {
     }
 
@@ -315,10 +316,12 @@ final class AccueilController extends AbstractController
     private function index(array $expositions): array
     {
         $index = [];
+        // L'écran du musée réglé sur un jeu l'ouvre toujours (#818)
+        $duPoste = $this->postes->actuel()?->getEtapeOuverte()?->getId()->toRfc4122();
         foreach ($expositions as $e) {
             foreach ($e['parcours'] as $p) {
                 foreach ($p['etapes'] as $etape) {
-                    $index[$etape['id']] = Portail::presentation($etape, self::nomme($p) ? $p['libelle'] : null);
+                    $index[$etape['id']] = ['successif' => $p['successif']] + Portail::presentation($etape['id'] === $duPoste ? ['apres' => []] + $etape : $etape, self::nomme($p) ? $p['libelle'] : null);
                 }
             }
         }

@@ -4,7 +4,7 @@ import { rayonCouvrant } from '../../portail/chemin/scene.js';
 import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
 import { suivreChemin } from '../../portail/fiche.js';
 import { montresAEtape, nombreAu, phrasePresence } from '../../portail/presence.js';
-import { boutonsJeu, detailJeu, etatJeu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
+import { boutonsJeu, detailJeu, etatJeu, jeuAttendu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
 /*
@@ -22,7 +22,7 @@ const RAYON_LIEN = 22;
 export default class extends Controller {
     static targets = [
         'lien', 'fenetre', 'nom', 'affiche', 'parcours', 'titre', 'duree', 'joueurs', 'images', 'chemin', 'modele', 'detail', 'synopsis', 'description',
-        'presents', 'pastilles', 'nombre', 'qui', 'action', 'nouvelle', 'compte', 'erreur',
+        'presents', 'pastilles', 'nombre', 'qui', 'action', 'nouvelle', 'compte', 'compteTexte', 'erreur',
     ];
 
     static values = { exposition: String, titre: String };
@@ -180,6 +180,7 @@ export default class extends Controller {
         this.remplirChemin(id);
         this.erreurTarget.hidden = true;
         this.compteTarget.hidden = Boolean(api.auth.joueur()) || !jeu.lancable;
+        this.compteTexteTargets.forEach((texte) => { texte.hidden = (texte.dataset.pour === 'successif') !== Boolean(jeu.successif); });
         this.montrerEtat();
         this.montrerPresents();
         this.page?.montrerPartiesDuJeu();
@@ -216,8 +217,9 @@ export default class extends Controller {
 
     /** Ce qui dépend du joueur : ses parties, « Jouer », « Reprendre » ou « Rejouer ». */
     montrerEtat() {
-        const etat = etatJeu(this.choisie, this.index[this.choisie], this.progression);
-        this.ecrire(this.detailTarget, detailJeu(etat, this.progression?.etapes[this.choisie]));
+        const jeu = this.index[this.choisie];
+        const etat = etatJeu(this.choisie, jeu, this.progression);
+        this.ecrire(this.detailTarget, detailJeu(etat, this.progression?.etapes[this.choisie], jeuAttendu(jeu, this.progression)));
         const { action, nouvelle } = boutonsJeu(etat, Boolean(this.partieOuverte));
         this.ecrire(this.actionTarget, action);
         this.nouvelleTarget.hidden = !nouvelle;

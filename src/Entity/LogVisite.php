@@ -54,6 +54,16 @@ class LogVisite
     #[ORM\Column(name: 'score_controle', type: 'boolean', options: ['default' => false])]
     private bool $scoreControle = false;
 
+    /**
+     * Événement qui dit que le visiteur a fini (#818) : le jeu, ou un de ses niveaux ou missions (`jeu.completed`,
+     * `mission.terminee`, `niveau.termine`…). Plus large que `end_at`, qui clôt la visite.
+     */
+    public const FIN = '/\.(completed|ended|terminee?s?)$/i';
+
+    /** Le jeu a été fini au moins une fois pendant cette visite (#818) : ouvre le suivant d'un parcours successif. */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $fini = false;
+
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     private bool $is_tosync = true;
 
@@ -153,6 +163,18 @@ class LogVisite
     public function setResultats(?string $resultats): self
     {
         $this->resultats = $resultats;
+        return $this;
+    }
+
+    public function isFini(): bool
+    {
+        return $this->fini;
+    }
+
+    public function setFini(bool $fini): self
+    {
+        $this->fini = $fini;
+
         return $this;
     }
 

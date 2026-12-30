@@ -183,7 +183,7 @@ final class PartiesOuvertes
     }
 
     /**
-     * Parties listables dont l'hôte se montre encore aux autres (ou rendez-vous sans hôte).
+     * Parties listables dont l'hôte se montre encore aux autres (ou rendez-vous sans hôte), hors expositions en préparation (#818).
      *
      * @return list<array<string, mixed>>
      */
@@ -191,6 +191,8 @@ final class PartiesOuvertes
     {
         $maintenant = time();
         $parties = array_filter($this->parties->ouvertes($maintenant - max(self::ACTIVITE, self::FENETRE)), static fn (array $s) => self::listable($s, $maintenant));
+        $cachees = $this->em->getRepository(ParcoursInteractif::class)->enPreparation(array_values(array_filter(array_column($parties, 'etape'), \is_string(...))));
+        $parties = array_filter($parties, static fn (array $s) => !\is_string($s['etape'] ?? null) || !isset($cachees[$s['etape']]));
         $hotes = [];
         foreach ($parties as $session) {
             if (null !== $hote = self::hote($session)) {

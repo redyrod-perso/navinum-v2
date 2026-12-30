@@ -11,8 +11,9 @@
     <div class="me-auto">
         <h1 class="h3 mb-1">{{ parcours.libelle }}</h1>
         <div class="text-secondary small">
-            {% for e in parcours.expositions %}<span class="badge text-bg-secondary">{{ e.libelle }} · {{ e.estSurPlace ? 'sur place' : 'en ligne' }}</span> {% else %}Rattaché à aucune exposition{% endfor %}
+            {% for e in parcours.expositions %}<span class="badge text-bg-secondary">{{ e.libelle }} · {{ e.estSurPlace ? 'sur place' : 'en ligne' }}{{ e.enPreparation ? ', en préparation' }}</span> {% else %}Rattaché à aucune exposition{% endfor %}
         </div>
+        <div class="text-secondary small mt-1" id="ouverture">{{ parcours.successif ? 'Un jeu après l\'autre : un jeu s\'ouvre quand le précédent est fini.' : 'Libre : tous les jeux sont ouverts.' }}</div>
     </div>
     {% if parcours.parcoursInteractifs is not empty %}
     <a class="btn btn-outline-secondary" href="{{ path('admin_parcours_qr_planche', {id: parcours.id}) }}" target="_blank"><i class="bi bi-printer"></i> Planche de QR codes</a>

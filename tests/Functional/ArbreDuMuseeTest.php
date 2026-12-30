@@ -545,15 +545,17 @@ final class ArbreDuMuseeTest extends WebTestCase
     {
         $this->organisateur('org1');
         $modifier = fn (string $champ, string $valeur, int $statut = 200): array => $this->agir('/exposition/'.$this->id['A'].'/modifier', ['champ' => $champ, 'valeur' => $valeur, 'etat' => $this->noeud('A')['etat']], $statut);
-        foreach (['synopsis' => ' Une phrase ', 'debut' => '2026-03-01', 'fin' => '2030-04-30', 'mode' => 'sur_place'] as $champ => $valeur) {
+        $this->assertFalse($this->noeud('A')['en_preparation']);
+        foreach (['en_preparation' => '1', 'synopsis' => ' Une phrase ', 'debut' => '2026-03-01', 'fin' => '2030-04-30', 'mode' => 'sur_place'] as $champ => $valeur) {
             $modifier($champ, $valeur);
         }
         $a = $this->noeud('A');
         $this->assertSame(['Une phrase', '2026-03-01', '2030-04-30', 'sur_place'], [$a['synopsis'], $a['debut'], $a['fin'], $a['mode']]);
+        $this->assertSame([true, false], [$a['en_preparation'], $a['dans_le_portail']], 'cachée (#818)');
         $this->assertSame(["Jeu $this->s"], $a['sans_borne'], 'sur place : le jeu qui ne sait pas tourner sur une borne est signalé');
 
         foreach ([['fin', '2026-02-28', 'avant le début'], ['debut', '2030-05-01', 'avant le début'], ['debut', '2026-02-31', 'n\'existe pas'], ['debut', '0002-01-01', 'n\'existe pas'],
-            ['fin', 'demain', 'n\'existe pas'], ['mode', '', 'Mode'], ['mode', 'ailleurs', 'Mode'], ['organisateurEditeur', 'x', 'ne se modifie pas ici']] as [$champ, $valeur, $message]) {
+            ['fin', 'demain', 'n\'existe pas'], ['mode', '', 'Mode'], ['mode', 'ailleurs', 'Mode'], ['en_preparation', '', 'préparation'], ['organisateurEditeur', 'x', 'ne se modifie pas ici']] as [$champ, $valeur, $message]) {
             $this->assertStringContainsString($message, $modifier($champ, $valeur, 422)['error'], "$champ : $valeur");
         }
         $this->lire();

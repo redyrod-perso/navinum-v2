@@ -62,7 +62,7 @@ final class ArbreAdminController extends AbstractController
             $this->perimetre(), $type, $id, self::champ($request, 'nom'), self::champ($request, 'etat')));
     }
 
-    /** `champ` : `synopsis`, `mode`, `debut` ou `fin` ; `valeur` ; `etat`. */
+    /** `champ` : `synopsis`, `mode`, `en_preparation`, `debut` ou `fin` ; `valeur` ; `etat`. */
     #[Route('/exposition/{id}/modifier', name: 'modifier', requirements: ['id' => self::ID], methods: ['POST'])]
     public function modifier(Request $request, string $id): JsonResponse
     {

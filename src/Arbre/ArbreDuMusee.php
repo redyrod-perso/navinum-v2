@@ -81,7 +81,9 @@ final class ArbreDuMusee
                 'debut' => $e->getStartAt()?->format('Y-m-d'),
                 'fin' => $e->getEndAt()?->format('Y-m-d'),
                 'terminee' => $e->estTerminee(),
-                // Faux : terminée, ou aucun jeu (#775)
+                // Cachée aux visiteurs par l'organisateur (#818)
+                'en_preparation' => $e->isEnPreparation(),
+                // Faux : terminée, en préparation, ou aucun jeu (#775)
                 'dans_le_portail' => $e->estDansLePortail(),
                 'supprimable' => $perimetre->supprime($e),
                 'pleine' => self::pleine($e),
@@ -187,7 +189,7 @@ final class ArbreDuMusee
     /**
      * Change un champ d'une exposition, du panneau de la page « Le musée » (#776) ; les autres restent sur sa page complète.
      *
-     * @param string $champ `synopsis`, `mode`, `debut` ou `fin` (dates : AAAA-MM-JJ, vide pour aucune)
+     * @param string $champ `synopsis`, `mode`, `en_preparation` (`1` ou `0`), `debut` ou `fin` (dates : AAAA-MM-JJ, vide pour aucune)
      */
     public function modifierExposition(Perimetre $perimetre, string $id, string $champ, string $valeur, string $etat): string
     {
@@ -197,6 +199,11 @@ final class ArbreDuMusee
             match ($champ) {
                 'synopsis' => $exposition->setSynopsis('' === trim($valeur) ? null : trim($valeur)),
                 'mode' => $exposition->setMode($valeur),
+                'en_preparation' => $exposition->setEnPreparation(match ($valeur) {
+                    '1' => true,
+                    '0' => false,
+                    default => throw ActionRefusee::regle('Choisis si l\'exposition est en préparation.'),
+                }),
                 'debut' => $exposition->setStartAt(self::date($valeur)),
                 'fin' => $exposition->setEndAt(self::date($valeur)),
                 default => throw ActionRefusee::regle('Ce champ ne se modifie pas ici.'),
@@ -648,10 +655,7 @@ final class ArbreDuMusee
     /** @return list<ParcoursInteractif> */
     private static function etapesTriees(Parcours $parcours): array
     {
-        $etapes = $parcours->getParcoursInteractifs()->toArray();
-        usort($etapes, static fn (ParcoursInteractif $a, ParcoursInteractif $b): int => [$a->getOrdre(), self::id($a)] <=> [$b->getOrdre(), self::id($b)]);
-
-        return $etapes;
+        return $parcours->getEtapesTriees();
     }
 
     /** @return array<string, mixed> */
@@ -664,6 +668,8 @@ final class ArbreDuMusee
             'libelle' => $parcours->getLibelle(),
             'slug' => $parcours->getSlug(),
             'partage' => self::partage($parcours),
+            // Jeux l'un après l'autre (#818)
+            'successif' => $parcours->isSuccessif(),
             'etat' => self::etat($parcours),
             'place' => self::place($etapes),
             'etapes' => array_map(static fn (ParcoursInteractif $pi): array => [
@@ -695,7 +701,11 @@ final class ArbreDuMusee
             $element->getUpdatedAt()->getTimestamp(),
             $parents,
             // Deux changements dans la même seconde se distinguent quand même
-            $element instanceof Exposition ? [$element->getSynopsis(), $element->getMode(), $element->getStartAt()?->format('Y-m-d'), $element->getEndAt()?->format('Y-m-d')] : [],
+            match (true) {
+                $element instanceof Exposition => [$element->getSynopsis(), $element->getMode(), $element->getStartAt()?->format('Y-m-d'), $element->getEndAt()?->format('Y-m-d'), $element->isEnPreparation()],
+                $element instanceof Parcours => [$element->isSuccessif()],
+                default => [],
+            },
         ]);
     }
 

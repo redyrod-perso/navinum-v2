@@ -345,7 +345,8 @@ final class LaunchService
     /**
      * Consigne un événement de l'interactif dans le LogVisite associé au jeton (créé au premier événement).
      * - `payload.score` (entier) met à jour le score ;
-     * - un type finissant par `.completed` ou `.ended` clôt la visite (end_at).
+     * - un type finissant par `.completed` ou `.ended` clôt la visite (end_at) ;
+     * - ceux-là et `.termine`, `.terminee` (jeu, niveau, mission) disent que le visiteur a fini (#818, {@see LogVisite::FIN}).
      */
     /**
      * @param array{visiteur: ?Visiteur}|null $autreJoueur événement envoyé par un autre joueur que le visiteur
@@ -378,6 +379,9 @@ final class LaunchService
         }
         if (str_ends_with($type, '.completed') || str_ends_with($type, '.ended')) {
             $log->setEndAt(new \DateTime());
+        }
+        if (1 === preg_match(LogVisite::FIN, $type)) {
+            $log->setFini(true);
         }
 
         $this->em->flush();

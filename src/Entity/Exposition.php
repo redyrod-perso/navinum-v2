@@ -66,6 +66,10 @@ class Exposition
     #[ORM\Column(length: 20)]
     private ?string $mode = null;
 
+    /** En préparation (#818) : visible dans l'admin seulement, ni elle ni ses jeux ne sont montrés aux visiteurs. */
+    #[ORM\Column(name: 'en_preparation', type: 'boolean', options: ['default' => false])]
+    private bool $enPreparation = false;
+
     #[ORM\ManyToOne(targetEntity: Contexte::class)]
     #[ORM\JoinColumn(name: 'contexte_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Contexte $contexte = null;
@@ -192,6 +196,18 @@ class Exposition
     public function estSurPlace(): bool
     {
         return ReglagesPortail::SUR_PLACE === $this->mode;
+    }
+
+    public function isEnPreparation(): bool
+    {
+        return $this->enPreparation;
+    }
+
+    public function setEnPreparation(bool $enPreparation): self
+    {
+        $this->enPreparation = $enPreparation;
+
+        return $this;
     }
 
     public function getContexte(): ?Contexte
@@ -384,10 +400,10 @@ class Exposition
         return $this->parcours->exists(static fn (int|string $i, Parcours $p): bool => $p->aDesJeux());
     }
 
-    /** Montrée aux visiteurs : ni terminée, ni sans jeu. Même règle en base : `ExpositionRepository::avecJeu()`. */
+    /** Montrée aux visiteurs : ni terminée, ni en préparation, ni sans jeu. Même règle en base : `ExpositionRepository::montree()`. */
     public function estDansLePortail(): bool
     {
-        return !$this->estTerminee() && $this->aDesJeux();
+        return !$this->estTerminee() && !$this->enPreparation && $this->aDesJeux();
     }
 
     public function isTosync(): bool

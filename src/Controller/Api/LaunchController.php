@@ -8,6 +8,8 @@ use App\Gamification\EvenementsDeJeu;
 use App\Gamification\GamificationService;
 use App\Gamification\MedailleRefusee;
 use App\Gamification\SessionScoreVerifier;
+use App\Portail\JeuPasEncoreOuvert;
+use App\Portail\OuvertureDesJeux;
 use App\Repository\LaunchTokenRepository;
 use App\Security\PorteeDeSession;
 use App\Service\BadgeRefuse;
@@ -51,6 +53,7 @@ final class LaunchController extends AbstractController
         private readonly EvenementsDeJeu $evenements,
         private readonly PassagesDeBadge $passages,
         private readonly SessionsDePoste $sessionsDePoste,
+        private readonly OuvertureDesJeux $ouverture,
     ) {
     }
 
@@ -68,7 +71,7 @@ final class LaunchController extends AbstractController
     /**
      * Rattache le visiteur identifié (Authorization: Bearer <jeton visiteur>) à ce lancement :
      * ses événements alimenteront ensuite son LogVisite (et sa gamification).
-     * 401 jeton visiteur invalide, 409 lancement déjà rattaché à un autre visiteur.
+     * 401 jeton visiteur invalide, 409 lancement déjà rattaché à un autre visiteur, ou jeu pas encore ouvert pour lui (`VERROUILLE`).
      */
     #[Route('/visiteur', name: 'identify', methods: ['POST'])]
     public function identify(string $token, Request $request): JsonResponse
@@ -80,6 +83,13 @@ final class LaunchController extends AbstractController
         $session = $this->visiteurTokens->session(VisiteurToken::bearer($request));
         if (null === $session) {
             return $this->json(['error' => 'Jeton visiteur absent ou invalide', 'code' => 'NON_IDENTIFIE'], 401);
+        }
+        // Lien d'un autre joueur vers un jeu que celui-ci n'a pas encore ouvert (#818) ; déjà le sien, rien ne change
+        $etape = $launchToken->getParcoursInteractif();
+        $joueur = $session['appareil']->getVisiteur();
+        if (null !== $etape && true !== $launchToken->getVisiteur()?->getId()->equals($joueur->getId())
+            && null !== $avant = $this->ouverture->aFinirAvant($etape, $joueur, $launchToken->getPoste())) {
+            return $this->json((new JeuPasEncoreOuvert($avant))->reponse(), 409);
         }
         if (!$this->launch->identify($launchToken, $session['appareil'])) {
             return $this->json(['error' => 'Ce lancement est déjà rattaché à un autre visiteur', 'code' => 'DEJA_RATTACHE'], 409);

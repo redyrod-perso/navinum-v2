@@ -4,7 +4,7 @@ import { largeurNom, placerNom } from '../../portail/chemin/etiquette.js';
 import { api, etapesDeLaPage, reglages } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
 import { nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties } from '../../portail/parties.js';
-import { etatJeu, progressionExposition, texteGains, texteJeu } from '../../portail/progression.js';
+import { etatJeu, jeuAttendu, progressionExposition, texteGains, texteJeu } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
 /*
@@ -193,7 +193,7 @@ export default class extends PageChemin {
             const id = el.dataset.etape;
             if (!id) return;
             const etat = etatJeu(id, index[id], progression);
-            const { texte, action } = texteJeu(etat);
+            const { texte, action } = texteJeu(etat, jeuAttendu(index[id], progression));
             const [champ, bouton] = [this.etatTargets, this.actionTargets].map((cibles) => cibles.find((cible) => el.contains(cible)));
             champ.textContent = texte;
             champ.hidden = !texte;

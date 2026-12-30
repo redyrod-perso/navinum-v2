@@ -9,6 +9,7 @@ use App\Entity\Parcours;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -57,6 +58,12 @@ class ParcoursType extends AbstractType
                     new PositiveOrZero(message: 'L\'ordre doit être un nombre positif')
                 ],
                 'help' => 'Laissez vide pour ajouter à la fin'
+            ])
+            ->add('successif', ChoiceType::class, [
+                'label' => 'Ouverture des jeux',
+                'choices' => ['Libre : tous les jeux sont ouverts' => false, 'Un jeu après l\'autre : un jeu s\'ouvre quand le précédent est fini' => true],
+                'expanded' => true,
+                'help' => 'Un jeu, ou un de ses niveaux ou missions, fini une fois suffit pour ouvrir le suivant. Le visiteur a besoin d\'un pseudo ou d\'un compte. Un QR code du milieu montre le jeu, et dit lequel finir d\'abord. Un écran du musée réglé sur un jeu l\'ouvre toujours.',
             ])
             ->add('expositions', EntityType::class, [
                 'class' => Exposition::class,

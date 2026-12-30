@@ -568,7 +568,8 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
         const plie = replies.has(e.id);
         const jeux = e.parcours.reduce((n, p) => n + p.etapes.length, 0);
         const infos = plie ? `${e.parcours.length} parcours, ${compter(jeux, 'jeu', 'jeux')}`
-            : jeux || e.terminee ? quand(e) : 'Pas encore dans le portail : ajoute un jeu';
+            : e.en_preparation && !e.terminee ? 'En préparation : cachée aux visiteurs'
+                : jeux || e.terminee ? quand(e) : 'Pas encore dans le portail : ajoute un jeu';
         return h('section', { class: 'adm-expo', 'data-chemin': e.id },
             h('div', { class: 'adm-expo-tete' },
                 poignee(e.id, e.libelle, 'exposition'),
@@ -740,7 +741,7 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
         const visible = e?.dans_le_portail && (!p || p.etapes.length > 0);
         const portail = visible ? lien('Voir dans le portail', adresse('portail', encodeURIComponent(e.slug)) + [p?.slug, 'etape' === type ? objet.slug : null].filter(Boolean).map((s) => `/${encodeURIComponent(s)}`).join(''), { dehors: true })
             : h('p', { class: 'form-text' }, !e ? 'Pas dans le portail : ce parcours n’est dans aucune exposition.'
-                : e.terminee ? 'Exposition terminée : elle n’est plus dans le portail.' : 'Pas encore dans le portail : ajoute un jeu.');
+                : e.terminee ? 'Exposition terminée : elle n’est plus dans le portail.' : e.en_preparation ? 'En préparation : les visiteurs ne la voient pas.' : 'Pas encore dans le portail : ajoute un jeu.');
         const qr = e ? `?exposition=${e.id}` : null;
         const liens = {
             exposition: () => [lien('Scène dans le portail', adresse('expositionScene', e.id)), portail, lien('Tous les réglages', adresse('exposition', e.id))],
@@ -765,11 +766,13 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
             : champ(chemin, 'Nom', texte(), (o) => o.libelle, (v) => renommer(chemin, v))];
         if ('exposition' === t.type) {
             const mode = h('select', { class: 'form-select' }, h('option', { value: 'en_ligne' }, 'En ligne'), h('option', { value: 'sur_place' }, 'Sur place'));
+            const visible = h('select', { class: 'form-select' }, h('option', { value: '0' }, 'Montrée'), h('option', { value: '1' }, 'En préparation, cachée'));
             champs.push(
                 champ(chemin, 'Début', texte({ type: 'date' }), (o) => o.debut ?? '', modifier('debut', 'Dates enregistrées')),
                 champ(chemin, 'Fin', texte({ type: 'date' }), (o) => o.fin ?? '', modifier('fin', 'Dates enregistrées')),
                 champ(chemin, 'Présentation', h('textarea', { class: 'form-control', rows: 4, placeholder: 'Une phrase pour donner envie' }), (o) => (o.synopsis ?? '').replace(/\r\n?/g, '\n'), modifier('synopsis', 'Présentation enregistrée')),
                 champ(chemin, 'Où joue-t-on ?', mode, (o) => o.mode, modifier('mode', 'Mode enregistré')),
+                champ(chemin, 'Pour les visiteurs', visible, (o) => (o.en_preparation ? '1' : '0'), modifier('en_preparation', 'Enregistré'), 'En préparation : ni elle ni ses jeux ne s’ouvrent, même par un QR code.'),
             );
         }
         let bas = h('div');

@@ -14,7 +14,7 @@ const tour = () => new Promise((r) => { setTimeout(r, 5); });
 const etape = (id, titre) => ({ id, titre, titre_saisi: titre, slug: id, etat: `etat-${id}`, interactif: { id: 'quiz', libelle: 'Quiz' } });
 const parcours = (id, etapes = [], plus = {}) => ({ id, libelle: `Parcours ${id}`, slug: id, partage: false, etat: `etat-${id}`, place: `place-${id}`, etapes, ...plus });
 const exposition = (id, liste, plus = {}) => ({
-    id, libelle: `Expo ${id}`, slug: `expo-${id}`, logo: null, synopsis: null, mode: 'en_ligne', sans_borne: [], debut: null, fin: null, terminee: false,
+    id, libelle: `Expo ${id}`, slug: `expo-${id}`, logo: null, synopsis: null, mode: 'en_ligne', sans_borne: [], en_preparation: false, debut: null, fin: null, terminee: false,
     dans_le_portail: liste.some((p) => p.etapes.length), pleine: liste.length >= 5, etat: `etat-${id}`, place: `place-${id}`, parcours: liste, ...plus,
 });
 const ARBRE = () => ({

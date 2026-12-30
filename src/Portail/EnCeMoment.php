@@ -380,11 +380,11 @@ final class EnCeMoment
         return null !== $this->tempsReel->publier(self::TOPIC, 'presence.nombres', $nombres);
     }
 
-    /** Exposition enregistrée et pas finie (comme le catalogue du portail) ? */
+    /** Exposition enregistrée, ni finie ni en préparation (comme le catalogue du portail) ? */
     private function expositionOuverte(string $id): bool
     {
         return false !== $this->em->getConnection()->fetchOne(
-            'SELECT 1 FROM exposition WHERE id = ? AND (end_at IS NULL OR end_at >= ?)',
+            'SELECT 1 FROM exposition WHERE id = ? AND NOT en_preparation AND (end_at IS NULL OR end_at >= ?)',
             [$id, (new \DateTimeImmutable('today'))->format('Y-m-d H:i:s')],
         );
     }

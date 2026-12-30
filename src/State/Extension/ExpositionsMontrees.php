@@ -11,8 +11,8 @@ use App\Entity\Exposition;
 use App\Repository\ExpositionRepository;
 use Doctrine\ORM\QueryBuilder;
 
-/** `GET /api/expositions` est public : une exposition sans jeu (#775) n'y est pas, comme dans le portail. */
-final class ExpositionsAvecJeu implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
+/** `GET /api/expositions` est public : une exposition sans jeu (#775) ou en préparation (#818) n'y est pas, comme dans le portail. */
+final class ExpositionsMontrees implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
     public function applyToCollection(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
     {
@@ -30,7 +30,7 @@ final class ExpositionsAvecJeu implements QueryCollectionExtensionInterface, Que
     private static function filtrer(QueryBuilder $requete, string $classe): void
     {
         if (Exposition::class === $classe) {
-            $requete->andWhere(ExpositionRepository::avecJeu($requete->getRootAliases()[0]));
+            $requete->andWhere(ExpositionRepository::montree($requete->getRootAliases()[0]));
         }
     }
 }
