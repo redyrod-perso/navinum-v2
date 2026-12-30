@@ -348,6 +348,7 @@
     jeu change l'ordre de ses étapes, les textes du musée restent à leur rang.
   - **Plusieurs contenus** : le jeu donne une version par valeur d'un champ de sa configuration (`champ`, `versions`). Une étape qui en réunit
     plusieurs montre la fiche commune.
+  - **Durée** : le texte du musée, sinon les minutes de l'étape (« Environ 15 min », réglées sur la page du parcours, #819), sinon le texte du jeu.
   - **Catalogue** : `fiche` de chaque étape, tous les choix faits : `{ sousTitre, duree, texte, image, etapes, arrivee }` ; null ou liste vide
     pour ce qui n'est réglé nulle part. Images : `{ adresse, texteAlternatif }`, adresses absolues.
   - **Niveaux de difficulté (#706)** : une étape du chemin ou l'arrivée liée à un `niveau` disparaît si le musée ne le propose pas. `apres` donne

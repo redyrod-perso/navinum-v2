@@ -78,7 +78,7 @@
   `x-navinum` : joueurs maximum, niveau du bot, niveaux de difficulté (#570), messages vocaux, et pour tous les jeux
   le bandeau, plus le mode borne pour un interactif, #313), les
   onglets du jeu (`x-navinum.ui.onglets`, sinon « Jeu »), **Configuration complète** (le JSON entier). `?onglet=<id>` ouvre un onglet (inconnu : Général) et l'adresse suit l'onglet
-  ouvert ; la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène. Un éditeur json-editor par
+  ouvert (sans script, la page du parcours donne, sous chaque étape, une ligne « Onglets : » qui y mène). Un éditeur json-editor par
   onglet ; vue JSON par onglet (« Vérifier », « Appliquer », clé d'un autre onglet refusée). Chaque champ dit s'il est
   **modifié ici** ou **repris** (de l'interactif pour une étape, du manifeste pour l'interactif), avec retour à la
   valeur reprise par champ, par onglet, ou pour tout (« Tout revenir… », qui efface la configuration). Les **secrets
@@ -199,7 +199,7 @@
   leur contenu (JPEG, PNG, WebP, GIF, SVG nettoyé par `enshrined/svg-sanitize`), 8 Mo et 6 000 px au plus,
   miniature WebP 480 px (extension PHP **gd**, image Docker). Titre, texte alternatif, auteur, source, licence : ces trois
   derniers, et le titre, sont publiés sur la page « Crédits » du portail dès que l'image est montrée (#447, `portail.md`).
-  Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont l'image d'un parcours (donnée par l'API du portail) et celle d'une étape (#650). Suppression réservée à ROLE_ADMIN et
+  Champs image des formulaires : `ImageMediaType` (aperçu + sélecteur), dont celle d'une étape (#650). L'image d'un parcours, que le portail ne montre pas, n'y est plus (#819) : la colonne et l'API la gardent. Suppression réservée à ROLE_ADMIN et
   refusée tant que l'image est utilisée (médaille, interactif, exposition, parcours, étape, champs `navinum-media` et images
   citées par les textes `navinum-texte` des configurations d'un interactif ou d'une étape, où que le champ soit déclaré,
   #223, #578, #594 ; scène du portail d'une exposition ou d'une étape, #597 ; `app:jeu retirer` garde aussi une image
@@ -318,7 +318,7 @@
   - **Avertissement, jamais un blocage** : un interactif qui ne déclare pas `modeBorne` dans son `configSchema` ne sait pas
     tourner sur un appareil partagé. S'il est dans une exposition sur place, l'admin le dit dans la fiche de l'exposition (et après
     son enregistrement), sur la page du parcours et dans la configuration de l'étape.
-  - « Tester », sur la page du parcours, prend la première exposition ouverte du parcours, donc son mode.
+  - « Essayer », sur la page du parcours, prend la première exposition ouverte du parcours, donc son mode.
   - Tests : `tests/Functional/ModeBorneTest.php`.
 - **Jeux de données (#84)** : `data/jeux/<nom>/jeu.yaml` + images, chargés par `App\JeuxDeDonnees\JeuxDeDonnees`
   (commande `app:jeu`). Éléments suivis (`jeu_donnees_element`) : recharger met à jour, retirer supprime exactement
@@ -387,6 +387,8 @@ dernières sessions, qui étaient à l'accueil, sont dans Visiteurs › Activit�
 | `POST …/parcours/{id}/etape` | `interactif`, `place` (celle du parcours) |
 | `POST …/{type}/{id}/renommer` | `nom`, `etat` ; une étape au nom vide reprend le titre du jeu |
 | `POST …/exposition/{id}/modifier` | `champ` (`synopsis`, `mode`, `debut`, `fin`), `valeur` (dates : AAAA-MM-JJ, vide pour aucune), `etat` |
+| `POST …/parcours/{id}/modifier` | `champ` (`successif` : `1` ou `0` ; `slug` : vide, calculé depuis le nom), `valeur`, `etat` |
+| `POST …/etape/{id}/modifier` | `champ` (`minutes` : 1 à 240 ; `image` ; vides : ce que donne le jeu), `valeur`, `etat` |
 | `POST …/exposition/{id}/deplacer` | `position`, `etat`, `place` |
 | `POST …/parcours/{id}/deplacer` | `depuis`, `vers` (expositions), `position`, `etat`, `place_depart`, `place_arrivee` |
 | `POST …/etape/{id}/deplacer` | `vers` (parcours), `position`, `etat`, `place_depart`, `place_arrivee` |
@@ -396,7 +398,8 @@ dernières sessions, qui étaient à l'accueil, sont dans Visiteurs › Activit�
 `{type}` : `exposition`, `parcours` ou `etape`. `position` : rang voulu dans la liste d'arrivée, à partir de 0, l'élément déplacé
 non compté.
 
-- **Réponse** : `{ element: { type, id }, arbre }` (201 pour une création). Refus : `{ error, code }`, 422 (règle), 403 (droit
+- **Réponse** : `{ element: { type, id }, arbre }` (201 pour une création) ; avec `page=<id d'un parcours>` (#819), `page` au lieu d'`arbre` : ce parcours en
+  détail, null s'il n'est plus là ou plus à ce compte. Refus : `{ error, code }`, 422 (règle), 403 (droit
   ou jeton) ou 409. Rien n'est modifié.
 - **Deux personnes en même temps** : chaque élément de l'arbre a un `etat`, chaque liste une `place` (ses éléments et leur ordre).
   L'action renvoie ceux qu'elle connaît ; s'ils ont changé, ou si l'élément n'existe plus : 409 `CONFLIT`, « L'arbre a changé »,
@@ -414,11 +417,30 @@ non compté.
   ailleurs demande `portee=exposition` (le retirer d'ici) ou `portee=partout` avec `confirme=1`. Les expositions et les écrans d'un
   autre organisateur sont comptés (`expositions_masquees`, `ecrans_masques`), jamais nommés. Scores et journal des visites gardés.
 - **En préparation (#818)** : `en_preparation` de chaque exposition, modifiable (`modifier`, `1` ou `0`) ; `successif` de chaque parcours, réglé sur sa
-  fiche (« Ouverture des jeux »). Effets : `portail.md`.
+  page (#819) ou sa fiche (« Ouverture des jeux »). Effets : `portail.md`.
 - **Dans le portail ou non (#775)** : `dans_le_portail` de chaque exposition ; faux si elle est `terminee`, en préparation ou n'a aucun jeu. La liste et
   la fiche des expositions disent alors « Pas encore dans le portail : ajoute un jeu », et « Voir dans le portail » (fiche) est
   désactivé. Un parcours sans jeu porte la même mention sur sa page.
 - Tests : `tests/Functional/ArbreDuMuseeTest.php`. Une nouvelle route qui reçoit un élément a son cas dans `actionsChezUnAutre()`.
+
+### Page d'un parcours (#819)
+
+`/admin/parcours/<id>` (`templates/admin/parcours/show.html.twig`, `assets/admin/parcours.js`, données : `App\Arbre\PageDeParcours`). Créer un parcours, le
+ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, ses textes avant de jouer et sa scène gardent leur page.
+
+- **Les jeux dans l'ordre**, avec le titre de l'étape, son image et sa durée. Toucher un jeu ouvre ses réglages sur place : titre, durée, image,
+  QR code, « Essayer », « Avancer » / « Reculer », « Retirer du parcours ». Ordre : poignée (souris, doigt) ou flèches du clavier dessus.
+- **Durée** : `ParcoursInteractif.minutes`, facultative, de 1 à 240. Le total du parcours n'additionne que ces minutes et dit combien de jeux n'en
+  ont pas : une durée écrite en texte (« De 15 à 45 min ») ne se compte pas. Ce que lit le visiteur : `portail.md`, « Fiche d'un jeu ».
+- **Ordre de jeu** : « Libre » ou « Un jeu après l'autre » (#818).
+- **Enregistrement immédiat** par les actions de l'arbre, « Annuler » 8 secondes (la dernière action), refus sous le champ, conflit : le parcours à jour.
+  Retirer un jeu n'est envoyé qu'à la fin du délai ; s'il a des rendez-vous ou des écrans du musée, une fenêtre le dit d'abord.
+- **Ce que voit le visiteur** : la vraie page de l'exposition (`…/apercu/<exposition>`) ou la fiche du jeu, dans un cadre à la taille d'un téléphone, d'un
+  ordinateur ou d'une borne ; exposition en préparation comprise. La page reçoit `apercu` : ni joueur, ni présence, ni partie, aucun lien suivi
+  (contrôleur `portail--apercu`). Toucher un jeu dans l'aperçu ouvre ses réglages. Écran étroit : « Régler » ou « Aperçu », en bas.
+- Parcours partagé : un changement vaut pour toutes ses expositions ; celle d'un autre organisateur est comptée, jamais nommée ni montrée.
+- Sans JavaScript : la liste et ses formulaires (`data-secours`).
+- Tests : `PageDeParcoursTest`, `parcours-admin.test.cjs` (tests de la librairie).
 
 ### Rôles de l'admin
 
