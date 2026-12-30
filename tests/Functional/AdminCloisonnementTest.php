@@ -90,6 +90,8 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_parcours_add_interactif' => 'ressource',
         'admin_parcours_config' => 'ressource',
         'admin_parcours_config_export' => 'ressource',
+        'admin_parcours_reglages' => 'ressource',
+        'admin_parcours_reglages_enregistrer' => 'ressource',
         'admin_parcours_scene' => 'ressource',
         'admin_parcours_fiche' => 'ressource',
         'admin_parcours_fiche_apercu' => 'ressource',
@@ -166,6 +168,7 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_parcours_remove_interactif' => 'placement{id}',
         'admin_parcours_launch' => 'placement{id}',
         'admin_parcours_adresse' => 'placement{id}',
+        'admin_parcours_reglages_enregistrer' => 'config{placement}',
         'admin_portail_mettre_en_ligne' => 'portail',
         'admin_portail_apercu' => 'portail',
         'admin_poste_revoquer' => 'revoquer{id}',
@@ -672,8 +675,12 @@ final class AdminCloisonnementTest extends WebTestCase
     {
         $donnees = [];
         if ('POST' === $methode) {
-            $id = strtr(self::JETONS[$nom] ?? 'delete{id}', ['{id}' => $parametres['id'] ?? '']);
+            $id = strtr(self::JETONS[$nom] ?? 'delete{id}', ['{id}' => $parametres['id'] ?? '', '{placement}' => $parametres['placement'] ?? '']);
             $donnees = ['_token' => $this->jeton($id), 'interactif' => $this->interactifQuelconque()];
+            if ('admin_parcours_reglages_enregistrer' === $nom) { // les réglages tels que la page les donne, si elle s'ouvre
+                $page = $this->client->request('GET', $url)->filter('#reglages-donnees');
+                $donnees['donnees'] = 0 === $page->count() ? '{}' : (string) json_encode(json_decode($page->text(), true)['page']);
+            }
         }
         $this->client->request($methode, $url, $donnees);
     }

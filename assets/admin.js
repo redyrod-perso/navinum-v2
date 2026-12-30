@@ -38,6 +38,14 @@ if (portail) {
         .catch(() => document.documentElement.classList.remove('js')); // module perdu : le formulaire revient
 }
 
+const reglages = document.querySelector('[data-reglages]');
+// Réglages d'un jeu (#822) : sans ce module, un lien mène à la page habituelle
+if (reglages) {
+    import('./admin/reglages.js')
+        .then(({ monterReglages }) => monterReglages(reglages, JSON.parse(document.getElementById('reglages-donnees').textContent)))
+        .catch((erreur) => { console.error(erreur); document.querySelector('[data-reglages-secours]').hidden = false; });
+}
+
 const theme = document.querySelector('[data-theme]');
 if (theme) {
     const racine = document.documentElement;

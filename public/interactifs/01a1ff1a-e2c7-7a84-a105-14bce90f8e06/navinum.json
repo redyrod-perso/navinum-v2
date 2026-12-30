@@ -60,7 +60,8 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 10,
-        "default": 3
+        "default": 3,
+        "x-navinum": { "ui": { "avance": true } }
       },
       "nbQuestions": {
         "title": "Nombre de questions par partie",
@@ -162,6 +163,7 @@
                       3
                     ],
                     "x-navinum": {
+                      "ui": { "designe": "reponses" },
                       "secret": true,
                       "verification": {
                         "type": "egalite"

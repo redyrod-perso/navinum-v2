@@ -1,0 +1,32 @@
+{% extends 'admin/layout.html.twig' %}
+{% set parcours = placement.parcours %}
+{% set interactif = placement.interactif %}
+{% set habituelle = path('admin_parcours_config', {id: parcours.id, placement: placement.id}) %}
+{% block title %}Réglages de {{ titre }}{% endblock %}
+{# Nouvelle page des réglages d'un jeu (#822), dessinée par assets/admin/reglages.js d'après le JSON Schema. Sans script : la page habituelle #}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb mb-1">
+    <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}">Le musée</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('admin_parcours_show', {id: parcours.id}) }}">{{ parcours.libelle }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ titre }}</li>
+</ol></nav>
+<h1 class="h3">{{ titre }}{% if titre != interactif.libelle %} <small class="text-secondary fs-6">{{ interactif.libelle }}</small>{% endif %}</h1>
+{{ include('admin/parcours/_onglets.html.twig', {actif: 'fiche'}) }}
+{{ include('admin/parcours/_sans_borne.html.twig', {expositions: sans_borne}) }}
+<p class="text-secondary">Nouvelle page, en essai. Pour ajouter, déplacer ou supprimer un élément, voir l'aperçu ou échanger un fichier : <a href="{{ habituelle }}">la page habituelle</a>.</p>
+{% if anciens is not empty %}
+<div class="alert alert-warning">Le jeu ne connaît plus {{ anciens|length > 1 ? 'ces réglages, supprimés' : 'ce réglage, supprimé' }} au prochain enregistrement : {{ anciens|slice(0, 10)|join(', ') }}{{ anciens|length > 10 ? '…' }}. Pour en garder une copie, télécharge d'abord le JSON depuis la page habituelle.</div>
+{% endif %}
+<noscript><p class="alert alert-warning">Cette page a besoin de JavaScript. Sans lui, utilise <a href="{{ habituelle }}">la page habituelle</a>.</p></noscript>
+<p class="alert alert-warning" data-reglages-secours hidden>La page n'a pas pu se charger. Utilise <a href="{{ habituelle }}">la page habituelle</a>.</p>
+<div class="adm-reglages" data-reglages>
+    <nav class="adm-plan" data-plan aria-label="Sommaire des réglages"></nav>
+    <section class="adm-regler" data-regler aria-label="Réglages"></section>
+    <div class="adm-reglages-bas" data-barre hidden></div>
+    <div class="adm-message" role="status" data-message></div>
+    {# Image de l'étape : le sélecteur de la médiathèque (admin/media/_selecteur.html.twig) écrit dans ce champ #}
+    <div data-selecteur-image data-choix-image hidden><input type="hidden"><img data-apercu alt="" hidden><button type="button" data-choisir></button><button type="button" data-retirer hidden></button></div>
+    {% if textes %}{{ include('admin/_texte_image.html.twig') }}{% endif %}
+</div>
+<script type="application/json" id="reglages-donnees">{{ donnees|merge({jeton: csrf_token('config' ~ placement.id)})|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+{% endblock %}

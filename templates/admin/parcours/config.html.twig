@@ -15,6 +15,7 @@
     {% else %}Cet interactif ne déclare pas de JSON Schema : la configuration se saisit directement en JSON.{% endif %}
     Le mode borne (appareil partagé) ne se règle pas ici : une exposition sur place l'active, une exposition en ligne jamais.
 </p>
+{% if schema %}<p><a href="{{ path('admin_parcours_reglages', {id: parcours.id, placement: placement.id}) }}">Essayer la nouvelle page des réglages</a> <span class="text-secondary">: un sommaire, une page à la fois, et une recherche.</span></p>{% endif %}
 {{ include('admin/parcours/_sans_borne.html.twig', {expositions: sans_borne}) }}
 
 {# Titre (#464), image (#650) et adresse (#399) de l'étape dans le portail : l'adresse reste stable quand le titre change #}

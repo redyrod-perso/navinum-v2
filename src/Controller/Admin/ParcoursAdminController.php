@@ -31,6 +31,7 @@ use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -281,21 +282,12 @@ final class ParcoursAdminController extends AbstractCrudController
             } elseif (!\is_array($config) || ([] !== $config && array_is_list($config))) {
                 $errors[] = JsonLisible::erreur($submitted) ?? 'La configuration doit être un objet JSON : { … }.';
             } elseif ($isSchema) {
-                // Secret laissé masqué dans le JSON d'un onglet ou d'un fichier importé : il garde sa valeur (#410)
-                $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $pi->getEffectiveConfig());
-                // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
-                $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config, $base);
-                if ([] !== ($medias = $this->medias->erreurs($schema, $config, $pi->getInteractif()))) { // médiathèque (#148) ou image livrée (#183)
-                    $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
-                }
+                [$config, $parOnglet] = $this->controler($pi, $schema, $base, $config);
                 $errors = array_merge(...array_values($parOnglet));
             }
 
             if ([] === $errors) {
-                // Seuls les réglages propres au parcours : le reste suit la configuration de l'interactif (#97)
-                // Textes mis en forme (#578) nettoyés avant, comme les valeurs auxquelles ils sont comparés
-                $ecarts = ConfigSchema::difference($base, $pi->getInteractif()->nettoyerTextes($config));
-                $pi->setConfig([] === $ecarts ? null : $ecarts);
+                $this->retenir($pi, $base, $config);
                 $this->em->flush();
                 $this->launch->publishConfig($pi);
                 $this->addFlash('success', 'Configuration enregistrée.');
@@ -321,6 +313,128 @@ final class ParcoursAdminController extends AbstractCrudController
             'export_secrets' => $this->isFullAdmin(),
             ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet, $affichee),
         ]);
+    }
+
+    /**
+     * Contrôle d'une configuration soumise pour cette étape, le même pour les deux pages de réglages.
+     *
+     * @return array{0: array, 1: array<string, list<string>>} la configuration, secrets masqués remis (#410) ; les messages par onglet
+     */
+    private function controler(ParcoursInteractif $pi, array $schema, array $base, array $config): array
+    {
+        $config = OngletsConfiguration::restaurerSecrets(OngletsConfiguration::schemaComplet($schema), $config, $pi->getEffectiveConfig());
+        // Le tout est validé, avec les réglages communs ; messages rangés par onglet, champs nommés par leur titre (#225)
+        $parOnglet = OngletsConfiguration::erreursParOnglet($schema, $config, $base);
+        if ([] !== ($medias = $this->medias->erreurs($schema, $config, $pi->getInteractif()))) { // médiathèque (#148) ou image livrée (#183)
+            $parOnglet['complet'] = [...$parOnglet['complet'] ?? [], ...$medias];
+        }
+
+        return [$config, $parOnglet];
+    }
+
+    /**
+     * Garde seulement les réglages propres au parcours : le reste suit la configuration de l'interactif (#97). Textes mis en forme
+     * (#578) nettoyés avant, comme les valeurs auxquelles ils sont comparés.
+     */
+    private function retenir(ParcoursInteractif $pi, array $base, array $config): void
+    {
+        $ecarts = ConfigSchema::difference($base, $pi->getInteractif()->nettoyerTextes($config));
+        $pi->setConfig([] === $ecarts ? null : $ecarts);
+    }
+
+    /**
+     * Nouvelle page des réglages d'une étape (#822), dessinée par assets/admin/reglages.js d'après le schéma. La page `config` reste
+     * celle par défaut tant que celle-ci ne fait pas tout ce qu'elle fait ; elle sert aussi sans script, et sans JSON Schema.
+     */
+    #[Route('/{id}/interactifs/{placement}/reglages', name: 'reglages', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET'])]
+    public function reglages(Request $request, string $id, string $placement): Response
+    {
+        $pi = $this->findPlacement($id, $placement);
+        [$schema, $isSchema, $base] = $this->reglagesDEtape($pi);
+        if (!$isSchema) {
+            return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);
+        }
+        $etat = $this->etatDesReglages($pi, $schema, $base);
+        $vue = $this->vueOnglets($request, $schema, $pi->getInteractif(), $base, [], $etat['config']);
+
+        return $this->render('admin/parcours/reglages.html.twig', [
+            'placement' => $pi,
+            'titre' => Portail::titre($pi),
+            'sans_borne' => self::sansBorne($pi),
+            'anciens' => $etat['anciens'],
+            'textes' => $vue['textes'],
+            'donnees' => [
+                'page' => $etat,
+                'schema' => $vue['schema'],
+                'sections' => array_map(static fn (array $o): array => ['id' => $o['id'], 'titre' => $o['titre'], 'champs' => $o['champs']], $vue['onglets']),
+                'base' => $vue['base'],
+                'images' => $vue['images'],
+                'medias' => $vue['textes']['medias'] ?? [],
+                'jeu' => $pi->getInteractif()->getLibelle(),
+                'enregistrer' => $this->generateUrl('admin_parcours_reglages_enregistrer', ['id' => $id, 'placement' => $placement]),
+            ],
+        ]);
+    }
+
+    /**
+     * Enregistre d'un coup la configuration, le titre, l'image et l'adresse de l'étape : `donnees` = `{ config, etape: { titre, image, slug },
+     * etat }` en JSON. Refus : rien n'est enregistré, `{ error, code, erreurs: [{ section, messages }] }`.
+     */
+    #[Route('/{id}/interactifs/{placement}/reglages', name: 'reglages_enregistrer', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['POST'])]
+    public function enregistrerReglages(Request $request, string $id, string $placement, ValidatorInterface $validateur): JsonResponse
+    {
+        $pi = $this->findPlacement($id, $placement);
+        $refus = fn (string $message, string $code, int $statut, array $erreurs = []): JsonResponse => $this->json(['error' => $message, 'code' => $code, 'erreurs' => $erreurs], $statut);
+        if (!$this->isCsrfTokenValid('config'.$placement, $request->request->getString('_token'))) {
+            return $refus('Jeton de sécurité invalide : recharge la page.', 'NON_AUTORISE', 403);
+        }
+        [$schema, $isSchema, $base] = $this->reglagesDEtape($pi);
+        $donnees = json_decode($request->request->getString('donnees'), true);
+        [$config, $etape] = [$donnees['config'] ?? null, $donnees['etape'] ?? null];
+        if (!$isSchema || !\is_array($config) || ([] !== $config && array_is_list($config)) || !\is_array($etape)
+            || !\is_string($etape['titre'] ?? null) || !\is_string($etape['image'] ?? null) || !\is_string($etape['slug'] ?? null)) {
+            return $refus('Ces réglages ne se lisent pas : recharge la page.', 'VALIDATION', 422);
+        }
+        if (($donnees['etat'] ?? null) !== $this->etatDesReglages($pi, $schema, $base)['etat']) {
+            return $refus('Pas enregistré : ces réglages ont changé depuis l\'ouverture de la page. Recharge-la, puis refais tes changements.', 'CONFLIT', 409);
+        }
+
+        [$config, $erreurs] = $this->controler($pi, $schema, $base, ModeBorne::sans($config));
+        $avant = [$pi->getTitre(), $pi->getImage(), $pi->getSlug()];
+        if ([] !== ($refusees = $this->poserEtape($pi, $validateur, $etape['titre'], $etape['image'], $etape['slug']))) {
+            $erreurs['etape'] = $refusees;
+        }
+        if ([] !== $erreurs) {
+            $pi->setTitre($avant[0])->setImage($avant[1])->setSlug($avant[2]);
+
+            return $refus('Rien n\'est enregistré : des réglages sont à corriger.', 'VALIDATION', 422,
+                array_map(static fn (string $section, array $messages): array => ['section' => $section, 'messages' => $messages], array_keys($erreurs), $erreurs));
+        }
+        $this->retenir($pi, $base, $config);
+        $this->em->flush();
+        $this->launch->publishConfig($pi);
+
+        return $this->json(['page' => $this->etatDesReglages($pi, $schema, $base)]);
+    }
+
+    /**
+     * Ce que règle la page : la configuration montrée, l'étape dans le portail, et `etat`, l'empreinte qui dit si l'un des deux, ou les
+     * valeurs reprises de l'interactif, a changé entre-temps.
+     *
+     * @return array{config: object, etape: array{titre: string, image: string, slug: string}, repli: string, etat: string, anciens: list<string>}
+     */
+    private function etatDesReglages(ParcoursInteractif $pi, array $schema, array $base): array
+    {
+        [$config, $anciens] = $this->sansAnciensReglages($schema, ConfigSchema::merge($base, ModeBorne::sans($pi->getConfig() ?? [])));
+        $etape = ['titre' => (string) $pi->getTitre(), 'image' => (string) $pi->getImage(), 'slug' => (string) $pi->getSlug()];
+
+        return [
+            'config' => $config,
+            'etape' => $etape,
+            'repli' => Portail::titreDepuis(null, $pi->getEffectiveConfig(), $schema, $pi->getInteractif()->getLibelle()),
+            'etat' => hash('xxh128', serialize([$pi->getConfig(), $etape, $base])),
+            'anciens' => $anciens,
+        ];
     }
 
     /** Onglet « Scène » (#604) : ce que le portail montre dans l'anneau de l'étape. */
@@ -493,27 +607,42 @@ final class ParcoursAdminController extends AbstractCrudController
     {
         $pi = $this->findPlacement($id, $placement);
         $this->checkCsrf($request, 'placement'.$id);
-        [$titreAvant, $imageAvant, $avant] = [$pi->getTitre(), $pi->getImage(), $pi->getSlug()];
-        if ($request->request->has('titre')) {
-            $pi->setTitre((string) $request->request->get('titre', ''));
-        }
-        $pi->setSlug((string) $request->request->get('slug', ''));
-        $erreurs = [];
-        if ($request->request->has('image')) {
-            $champ = $this->champImage($pi)->submit($request->request->all()['image']);
-            $erreurs = iterator_to_array($champ->getErrors(), false);
-            $pi->setImage($champ->getData());
-        }
-        $erreurs = [...$erreurs, ...$validateur->validate($pi, groups: ['Default'])];
+        $saisie = $request->request;
+        $erreurs = $this->poserEtape($pi, $validateur, $saisie->has('titre') ? (string) $saisie->get('titre', '') : null, $saisie->has('image') ? $saisie->all()['image'] : null, (string) $saisie->get('slug', ''));
         if ([] !== $erreurs) {
-            $pi->setTitre($titreAvant)->setImage($imageAvant)->setSlug($avant);
-            $this->addFlash('danger', 'Étape non modifiée : '.$erreurs[0]->getMessage());
+            $this->addFlash('danger', 'Étape non modifiée : '.$erreurs[0]);
         } else {
             $this->em->flush();
             $this->addFlash('success', \sprintf('Étape « %s », adresse « %s ».', Portail::titre($pi), $pi->getSlug()));
         }
 
         return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);
+    }
+
+    /**
+     * Pose le titre, l'image et l'adresse d'une étape ; refusés, elle garde les siens. `null` : ne change pas.
+     *
+     * @return list<string> messages
+     */
+    private function poserEtape(ParcoursInteractif $pi, ValidatorInterface $validateur, ?string $titre, mixed $image, string $slug): array
+    {
+        $avant = [$pi->getTitre(), $pi->getImage(), $pi->getSlug()];
+        if (null !== $titre) {
+            $pi->setTitre($titre);
+        }
+        $pi->setSlug($slug);
+        $erreurs = [];
+        if (null !== $image) {
+            $champ = $this->champImage($pi)->submit($image);
+            $erreurs = iterator_to_array($champ->getErrors(), false);
+            $pi->setImage($champ->getData());
+        }
+        $erreurs = [...$erreurs, ...$validateur->validate($pi, groups: ['Default'])];
+        if ([] !== $erreurs) {
+            $pi->setTitre($avant[0])->setImage($avant[1])->setSlug($avant[2]);
+        }
+
+        return array_map(static fn ($e): string => (string) $e->getMessage(), $erreurs);
     }
 
     /** Champ « Image de l'étape » (#650) : celui des autres images de l'admin, avec ses contrôles. */
