@@ -11,7 +11,7 @@
    ]
   },
   "1 tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "5562404e5aa642ba",
+   "empreinte": "c7dc671a21566be3",
    "lisibles": [
     "0|-22|-30|2|-23|25|0|devant nous||suivre|-21.8|-28.9|repos",
     "0.13|-22|-30|0.75|-23.75|25.1|1|devant nous||guider|-21.8|-28.9|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
@@ -19,22 +19,22 @@
     "5|-9.58|-26.59|0.75|-23.75|12.2|-178|derrière nous|demi-tour droite|guider à côté|-1.32|-23.88|course",
     "5.13|-10.17|-26.75|0.75|-23.75|12.8|-180|derrière nous|demi-tour droite|guider à côté|-1.94|-24.14|course|tourne : Le chemin est derrière nous !",
     "10|-28.21|-31.44|0.75|-23.75|31.4|180|derrière nous|demi-tour droite|guider à côté|-25.52|-30.48|course",
-    "15|-11.48|-26|0.75|-23.75|13.9|0|devant nous||guider|-11.06|-25.33|course",
-    "17.27|-1.22|-24.11|0.75|-23.75|3.5|0|juste ici||guider|0.07|-23.37|signe|arrive : Voilà recherche !",
-    "17.37|-0.77|-24.03|0.75|-23.75|3|0|juste ici||suivre|0.05|-23.25|marche|fin",
-    "17.47|-0.33|-23.89|2|-23|2.5|0|juste ici||suivre|0.39|-23.46|course"
+    "15|-11.48|-26|0.75|-23.75|13.9|0|devant nous||guider|-11.1|-25.33|course",
+    "17.27|-1.22|-24.11|0.75|-23.75|3.5|0|juste ici||guider|0.03|-23.38|signe|arrive : Voilà recherche !",
+    "17.37|-0.77|-24.03|0.75|-23.75|3|0|juste ici||suivre|0.01|-23.26|marche|fin",
+    "17.47|-0.33|-23.89|2|-23|2.5|0|juste ici||suivre|0.35|-23.47|course"
    ]
   },
   "2 tramway-decouverte|0 (par le travers)": {
-   "empreinte": "a3e9f845787f294c",
+   "empreinte": "a16898af53a2b931",
    "lisibles": [
     "0|2|-23|-20.75|-29.25|25.1|1|devant nous||guider|1.8|-24.1|repos|objectifEtape : La suite de la mission, c’est devant nous : Auguste nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-commerce !",
     "0.03|1.85|-23.04|-20.75|-29.25|24.9|0|devant nous||guider|1.64|-24.14|course|presque : On y est presque !",
     "4.47|-16.63|-25.8|-20.75|-29.25|6.8|-92|à droite||guider|-19.97|-29.5|signe|arrive : C’est ici : place-du-commerce !",
     "5|-18.55|-24.3|-20.75|-29.25|6.9|-92|à droite||guider à côté|-20.03|-27.32|course|tourne : On va par là, à droite !",
     "10|-17.67|-34.09|-20.75|-29.25|7.2|-92|juste ici||guider à côté|-17.3|-32.93|course",
-    "11.87|-19.14|-29.63|-20.75|-29.25|3.1|0|juste ici||suivre|-17.39|-29.41|repos|fin|devant : C’est ici !",
-    "11.97|-19.6|-29.64|-22|-30|2.4|-10|juste ici||suivre|-17.87|-29.54|course"
+    "11.87|-19.14|-29.63|-20.75|-29.25|3.1|0|juste ici||suivre|-17.11|-29.47|repos|fin|devant : C’est ici !",
+    "11.97|-19.6|-29.64|-22|-30|2.4|-10|juste ici||suivre|-17.6|-29.59|course"
    ]
   },
   "3 tramway-decouverte|1|voir (arret)": {
@@ -118,7 +118,7 @@
    ]
   },
   "8 ile-au-milieu-de-la-ville|1 (suit)": {
-   "empreinte": "fbf3f253ddeb6bd2",
+   "empreinte": "20f111ac3a1fe614",
    "lisibles": [
     "0|-25|185|-6.75|174.25|93.8|-38|devant nous||guider|-23.89|184.89|repos|objectifRapport : Allons montrer notre trouvaille : Jeanne, c’est devant nous.|guideEtape : Suis-moi, petite-hollande t’attend pour la suite.",
     "5|-6.03|172.38|14.25|145.25|70.7|0|devant nous||guider|-3.81|170.04|course",
@@ -126,10 +126,10 @@
     "10|7.74|153.96|14.25|145.25|47.7|0|devant nous||guider|11.09|149.59|course",
     "13.43|13.15|145.44|4.75|113.75|36.7|-12|devant nous||guider attend|12.51|139.43|signe|attente : Hé, c’est de ce côté !",
     "15|11.73|146.29|4.75|113.75|37.2|-6|devant nous||guider attend|12.75|140.23|signe",
-    "20|10.32|147.1|4.75|113.75|37.8|-17|devant nous||guider attend|13.15|141.6|signe",
-    "25|11.93|146.13|4.75|113.75|37.1|0|devant nous||guider attend|12.64|140.12|signe",
-    "30|12.11|146.07|4.75|113.75|37.1|-53|à droite||guider attend|12.47|139.45|signe",
-    "35|13.05|145.48|4.75|113.75|36.8|42|devant nous||guider attend|12.7|140.15|signe"
+    "20|10.32|147.1|4.75|113.75|37.8|-17|devant nous||guider attend|12.8|140.39|repos",
+    "25|11.93|146.13|4.75|113.75|37.1|0|devant nous||guider attend|12.8|140.39|repos",
+    "30|12.11|146.07|4.75|113.75|37.1|-53|à droite||guider attend|12.8|140.39|repos",
+    "35|13.05|145.48|4.75|113.75|36.8|42|devant nous||guider attend|12.8|140.39|repos"
    ]
   },
   "9 monument|2 (mauvais sens)": {
@@ -188,7 +188,7 @@
    ]
   },
   "1 tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "5562404e5aa642ba",
+   "empreinte": "c7dc671a21566be3",
    "lisibles": [
     "0|-22|-30|2|-23|25|0|devant nous||suivre|-21.8|-28.9|repos",
     "0.13|-22|-30|0.75|-23.75|25.1|1|devant nous||guider|-21.8|-28.9|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
@@ -196,22 +196,22 @@
     "5|-9.58|-26.59|0.75|-23.75|12.2|-178|derrière nous|demi-tour droite|guider à côté|-1.32|-23.88|course",
     "5.13|-10.17|-26.75|0.75|-23.75|12.8|-180|derrière nous|demi-tour droite|guider à côté|-1.94|-24.14|course|tourne : Le chemin est derrière nous !",
     "10|-28.21|-31.44|0.75|-23.75|31.4|180|derrière nous|demi-tour droite|guider à côté|-25.52|-30.48|course",
-    "15|-11.48|-26|0.75|-23.75|13.9|0|devant nous||guider|-11.06|-25.33|course",
-    "17.27|-1.22|-24.11|0.75|-23.75|3.5|0|juste ici||guider|0.07|-23.37|signe|arrive : Voilà recherche !",
-    "17.37|-0.77|-24.03|0.75|-23.75|3|0|juste ici||suivre|0.05|-23.25|marche|fin",
-    "17.47|-0.33|-23.89|2|-23|2.5|0|juste ici||suivre|0.39|-23.46|course"
+    "15|-11.48|-26|0.75|-23.75|13.9|0|devant nous||guider|-11.1|-25.33|course",
+    "17.27|-1.22|-24.11|0.75|-23.75|3.5|0|juste ici||guider|0.03|-23.38|signe|arrive : Voilà recherche !",
+    "17.37|-0.77|-24.03|0.75|-23.75|3|0|juste ici||suivre|0.01|-23.26|marche|fin",
+    "17.47|-0.33|-23.89|2|-23|2.5|0|juste ici||suivre|0.35|-23.47|course"
    ]
   },
   "2 tramway-decouverte|0 (par le travers)": {
-   "empreinte": "a3e9f845787f294c",
+   "empreinte": "a16898af53a2b931",
    "lisibles": [
     "0|2|-23|-20.75|-29.25|25.1|1|devant nous||guider|1.8|-24.1|repos|objectifEtape : La suite de la mission, c’est devant nous : Auguste nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-commerce !",
     "0.03|1.85|-23.04|-20.75|-29.25|24.9|0|devant nous||guider|1.64|-24.14|course|presque : On y est presque !",
     "4.47|-16.63|-25.8|-20.75|-29.25|6.8|-92|à droite||guider|-19.97|-29.5|signe|arrive : C’est ici : place-du-commerce !",
     "5|-18.55|-24.3|-20.75|-29.25|6.9|-92|à droite||guider à côté|-20.03|-27.32|course|tourne : On va par là, à droite !",
     "10|-17.67|-34.09|-20.75|-29.25|7.2|-92|juste ici||guider à côté|-17.3|-32.93|course",
-    "11.87|-19.14|-29.63|-20.75|-29.25|3.1|0|juste ici||suivre|-17.39|-29.41|repos|fin|devant : C’est ici !",
-    "11.97|-19.6|-29.64|-22|-30|2.4|-10|juste ici||suivre|-17.87|-29.54|course"
+    "11.87|-19.14|-29.63|-20.75|-29.25|3.1|0|juste ici||suivre|-17.11|-29.47|repos|fin|devant : C’est ici !",
+    "11.97|-19.6|-29.64|-22|-30|2.4|-10|juste ici||suivre|-17.6|-29.59|course"
    ]
   },
   "3 tramway-decouverte|1|voir (arret)": {
@@ -293,18 +293,18 @@
    ]
   },
   "8 ile-au-milieu-de-la-ville|1 (suit)": {
-   "empreinte": "0679b0a42b004dbe",
+   "empreinte": "0a16f07edd97cd9c",
    "lisibles": [
     "0|-25|185|-6.75|174.25|93.8|-38|devant nous||guider|-25.75|184.17|repos|objectifRapport : Allons montrer notre trouvaille : Jeanne, c’est devant nous.|guideEtape : Suis-moi, petite-hollande t’attend pour la suite.",
-    "5|-6.03|172.38|14.25|145.25|70.7|0|devant nous||guider|-4.63|171.03|course",
-    "7.33|0.4|163.78|14.25|145.25|60|0|devant nous||guider|2.34|161.5|course|approche : On approche !",
-    "10|7.74|153.96|14.25|145.25|47.7|0|devant nous||guider|10.32|150.62|course",
-    "13.47|13.02|145.51|4.75|113.75|36.8|-18|devant nous||guider attend|12.35|139.51|signe|attente : Hé, c’est de ce côté !",
-    "15|11.73|146.29|4.75|113.75|37.2|-6|devant nous||guider attend|12.59|140.22|signe",
-    "20|10.32|147.1|4.75|113.75|37.8|-17|devant nous||guider attend|13.11|141.64|signe",
-    "25|11.93|146.13|4.75|113.75|37.1|0|devant nous||guider attend|12.69|140.12|signe",
-    "30|12.11|146.07|4.75|113.75|37.1|-53|à droite||guider attend|12.48|139.39|signe",
-    "35|13.05|145.48|4.75|113.75|36.8|42|devant nous||guider attend|12.74|140.25|signe"
+    "5|-6.03|172.38|14.25|145.25|70.7|0|devant nous||guider|-4.54|171.07|course",
+    "7.33|0.4|163.78|14.25|145.25|60|0|devant nous||guider|2.41|161.52|course|approche : On approche !",
+    "10|7.74|153.96|14.25|145.25|47.7|0|devant nous||guider|10.35|150.61|course",
+    "13.47|13.02|145.51|4.75|113.75|36.8|-18|devant nous||guider attend|12.36|139.49|signe|attente : Hé, c’est de ce côté !",
+    "15|11.73|146.29|4.75|113.75|37.2|-6|devant nous||guider attend|12.6|140.2|signe",
+    "20|10.32|147.1|4.75|113.75|37.8|-17|devant nous||guider attend|12.65|140.36|repos",
+    "25|11.93|146.13|4.75|113.75|37.1|0|devant nous||guider attend|12.65|140.36|repos",
+    "30|12.11|146.07|4.75|113.75|37.1|-53|à droite||guider attend|12.65|140.36|repos",
+    "35|13.05|145.48|4.75|113.75|36.8|42|devant nous||guider attend|12.65|140.36|repos"
    ]
   },
   "9 monument|2 (mauvais sens)": {
@@ -377,20 +377,20 @@
    ]
   },
   "2 boite-de-sardines|1|recherche (par le travers)": {
-   "empreinte": "b9627e695dec8d5a",
+   "empreinte": "7c1b0655f7ec8ed4",
    "lisibles": [
     "0|-1185|802|-1245.25|889.75|107.9|0|devant nous||guider|-1186.11|801.85|repos|objectifRecherche : À nous de trouver les feuilles de fer-blanc ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "5|-1191.48|819.83|-1245.25|889.75|89.7|-90|à droite||guider à côté|-1196.45|820.91|course|tourne : Le chemin est à droite !",
     "10|-1177.83|832.77|-1245.25|889.75|89.7|-90|à droite||guider à côté|-1178.68|833.34|repos",
-    "15|-1190.72|843.13|-1245.25|889.75|73.2|0|devant nous||guider|-1192.93|845.24|course",
-    "17.9|-1200.86|851.8|-1245.25|889.75|59.9|0|devant nous||guider|-1204.04|854.82|course|approche : On approche !",
-    "20|-1208.2|858.07|-1245.25|889.75|50.2|0|devant nous||guider|-1212.09|861.76|course",
-    "25|-1225.68|873.02|-1245.25|889.75|27.2|0|devant nous||guider|-1229.46|876.74|course",
-    "25.5|-1227.43|874.51|-1245.25|889.75|24.9|0|devant nous||guider|-1231.38|878.39|course|presque : C’est tout près, regarde autour de toi.",
-    "29.43|-1241.18|886.27|-1245.25|889.75|6.8|0|devant nous||guider|-1244.54|889.74|signe|arrive : Nous y sommes : recherche.",
-    "30|-1243.16|887.97|-1245.25|889.75|4.2|0|juste ici||guider|-1244.43|889.86|signe",
-    "30.27|-1244.1|888.76|-1245.25|889.75|3|0|juste ici||suivre|-1244.43|889.86|signe|fin",
-    "30.37|-1244.41|889.1|-1246|891|2.5|0|juste ici||suivre|-1244.82|889.84|course"
+    "15|-1190.72|843.13|-1245.25|889.75|73.2|0|devant nous||guider|-1192.99|845.17|course",
+    "17.9|-1200.86|851.8|-1245.25|889.75|59.9|0|devant nous||guider|-1204.16|854.69|course|approche : On approche !",
+    "20|-1208.2|858.07|-1245.25|889.75|50.2|0|devant nous||guider|-1212.24|861.59|course",
+    "25|-1225.68|873.02|-1245.25|889.75|27.2|0|devant nous||guider|-1229.69|876.48|course",
+    "25.5|-1227.43|874.51|-1245.25|889.75|24.9|0|devant nous||guider|-1231.62|878.12|course|presque : C’est tout près, regarde autour de toi.",
+    "29.5|-1241.41|886.47|-1245.25|889.75|6.5|0|devant nous||guider|-1245.09|889.61|signe|arrive : Nous y sommes : recherche.",
+    "30|-1243.16|887.97|-1245.25|889.75|4.2|0|juste ici||guider|-1244.92|889.81|signe",
+    "30.27|-1244.1|888.76|-1245.25|889.75|3|0|juste ici||suivre|-1244.69|890.07|signe|fin",
+    "30.37|-1244.41|889.1|-1246|891|2.5|0|juste ici||suivre|-1245.02|890.01|course"
    ]
   },
   "3 boite-de-sardines|1 (arret)": {
@@ -443,15 +443,15 @@
    ]
   },
   "6 boite-de-sardines|3|voir (change de but)": {
-   "empreinte": "b62481faf23f67e1",
+   "empreinte": "5a7556233d90f06b",
    "lisibles": [
     "0|-1185|802|-1466|1325|593.7|0|devant nous||suivre|-1186.12|801.97|repos",
     "1.5|-1185|802|-1466|1325|593.7|0|devant nous||guider|-1186.12|801.97|repos|objectifVoir : Allons voir l'escalier Sainte-Anne, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
     "4|-1190.44|812.13|-1185.75|803.25|11.5|-180|derrière nous||guider|-1186.2|802.12|course|objectifEtape : La suite de la mission, c’est derrière nous : Perrine nous attend.|guideEtape : Suis-moi, salorges t’attend pour la suite.",
     "5|-1188.29|808.06|-1185.75|803.25|6.9|-8|devant nous||guider attend|-1186.63|802.75|signe",
-    "5.37|-1187.51|806.57|-1185.75|803.25|5.2|0|juste ici||guider|-1186.63|802.75|signe|arrive : Nous y sommes : salorges.",
-    "5.87|-1186.43|804.54|-1185|802|2.9|-2|juste ici||suivre|-1186.63|802.75|signe|fin|devant : C’est ici !",
-    "5.97|-1186.21|804.14|-1185|802|2.5|0|juste ici||suivre|-1186.31|802.79|course"
+    "5.53|-1187.15|805.89|-1185.75|803.25|4.4|0|juste ici||guider|-1185.9|803.17|signe|arrive : Nous y sommes : salorges.",
+    "5.87|-1186.43|804.54|-1185|802|2.9|-2|juste ici||suivre|-1186.28|802.96|signe|fin|devant : C’est ici !",
+    "5.97|-1186.21|804.14|-1185|802|2.5|0|juste ici||suivre|-1185.96|802.97|course"
    ]
   },
   "7 boite-de-sardines|3 (marche)": {
@@ -496,7 +496,7 @@
    ]
   },
   "10 visages-de-pierre|1|recherche (par le travers)": {
-   "empreinte": "83dfe5b77d38fbc3",
+   "empreinte": "7b061124ecf5ad7b",
    "lisibles": [
     "0|180|31|211|72|51.4|0|devant nous||suivre|179.5|32|repos",
     "1.5|180|31|211|72|51.4|0|devant nous||guider|179.5|32|repos|objectifRecherche : Trouvons le vieux registre d'armateur : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -509,17 +509,20 @@
     "19.07|215.63|10.63|224.75|7.25|92.7|0|devant nous||guider attend|213.8|12.33|signe|reapparu",
     "20|219.66|9.14|224.75|7.25|88.4|0|devant nous||guider|216.62|10.81|course",
     "20.27|220.81|8.71|224.75|7.25|87.2|0|devant nous||guider|217.81|10.17|course|contourner : Il faut faire le tour : c’est le bon chemin !",
-    "25|231.39|17.46|243.25|38.75|70.8|0|devant nous||guider à côté|230.82|18.49|course",
-    "27.37|236.69|26.97|243.25|38.75|60|0|devant nous||guider à côté|236.13|28.03|course|approche : On approche !",
-    "30|242.58|37.55|242.25|40.75|47.5|-35|devant nous|virage droite|guider à côté|241.8|35.03|course",
-    "34.9|228.18|54.04|211.75|70.75|24.9|0|devant nous||guider à côté|229.56|54.05|course|presque : C’est tout près, regarde autour de toi.",
-    "35|227.85|54.36|211.75|70.75|24.4|0|devant nous||guider à côté|229.2|54.41|course",
-    "39.67|212.81|69.67|211.75|70.75|3|0|juste ici||suivre|213.17|70.73|repos|fin",
-    "39.77|212.51|70.03|211|72|2.5|0|juste ici||suivre|212.88|71.1|course"
+    "25|231.39|17.46|243.25|38.75|70.8|0|devant nous||guider attend|220.71|8.59|repos",
+    "25.27|231.99|18.53|243.25|38.75|69.6|0|devant nous||guider attend|230.03|16.98|repos|reapparu",
+    "27.37|236.69|26.97|243.25|38.75|60|0|devant nous||guider attend|231.43|19.29|signe|approche : On approche !",
+    "28.63|239.53|32.06|243.25|38.75|54.1|0|devant nous|virage droite|guider attend|239.24|29.58|signe|reapparu",
+    "30|242.58|37.55|242.25|40.75|47.5|-35|devant nous|virage droite|guider|241.74|35.3|course",
+    "34.9|228.18|54.04|211.75|70.75|24.9|0|devant nous||guider|228.8|53.83|course|presque : C’est tout près, regarde autour de toi.",
+    "35|227.85|54.36|211.75|70.75|24.4|0|devant nous||guider|228.45|54.19|course",
+    "39.6|213.02|69.46|211.75|70.75|3.3|0|juste ici||guider|212.39|70.59|signe|arrive : C’est ici : recherche !",
+    "39.67|212.81|69.67|211.75|70.75|3|0|juste ici||suivre|212.45|70.65|signe|fin",
+    "39.77|212.51|70.03|211|72|2.5|0|juste ici||suivre|212.19|70.8|course"
    ]
   },
   "11 visages-de-pierre|1 (arret)": {
-   "empreinte": "9b3275ff02727378",
+   "empreinte": "d0779e13a78e7224",
    "lisibles": [
     "0|211|72|243.25|39.25|133.7|-82|à droite||guider|211.5|71|repos|objectifRapport : Allons montrer notre trouvaille : Anselme, c’est à droite.|guideEtape : Ta mission continue par là : suis-moi jusqu’à rue-kervegan !",
     "5|223.8|59|243.25|39.25|115.4|0|devant nous||guider|227.62|54.88|marche",
@@ -528,8 +531,8 @@
     "15|236.82|45.78|243.25|39.25|96.9|0|devant nous|virage gauche|guider|240.81|41.69|course",
     "20|239.34|41.2|243.25|39.25|92.1|-133|à droite|virage droite|guider attend|239.97|33.9|repos",
     "25|241.84|39.7|227.25|11.25|87.4|0|devant nous||guider attend|239.97|33.9|repos",
-    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite||guider attend|240.36|34.15|signe",
-    "35|239.67|41.02|227.25|11.25|87.7|-18|devant nous||guider attend|240.36|34.15|repos"
+    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite||guider|242.03|37.12|repos",
+    "35|239.67|41.02|227.25|11.25|87.7|-18|devant nous||guider attend|240.76|34.9|repos"
    ]
   },
   "12 visages-de-pierre|2 (camera tournee)": {
@@ -589,19 +592,22 @@
    ]
   },
   "16 chantier-de-la-cathedrale|1 (suit)": {
-   "empreinte": "b0fc5e37a1e1261a",
+   "empreinte": "0e98799cd87698ea",
    "lisibles": [
     "0|584|-558|505|-561|79.1|0|devant nous||suivre|583.46|-557.02|repos",
     "1.5|584|-558|505|-561|79.1|0|devant nous||guider|583.46|-557.02|repos|objectifRapport : On a de quoi aider, je crois ! Mathurin, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",
     "5|583.05|-556.15|539.75|-544.25|88.3|0|devant nous|virage droite|guider|583.46|-557.02|repos",
-    "6.5|578.97|-552.99|525.75|-541.75|83.6|0|devant nous||guider à côté|580.16|-552.99|course|tourne : Le chemin est derrière nous !",
-    "10|563.22|-549.66|525.75|-541.75|67.5|0|devant nous||guider à côté|563.04|-548.6|course",
-    "11.63|555.87|-548.11|525.75|-541.75|60|0|devant nous||guider à côté|555.45|-547|course|approche : On approche !",
-    "15|540.75|-544.87|525.75|-541.75|44.5|0|devant nous||guider à côté|540.31|-543.77|course",
-    "19.23|521.7|-543.21|519.25|-543.75|24.9|0|devant nous||guider à côté|520.9|-542.36|course|presque : On y est presque !",
-    "20|518.97|-545.2|505.75|-559.75|21.1|0|devant nous||guider à côté|518.08|-544.63|course",
-    "23.97|506.7|-558.71|505|-561|2.9|-6|juste ici||suivre|505.62|-558.4|repos|fin|devant : C’est ici !",
-    "24.07|506.43|-559.08|505|-561|2.4|0|juste ici||suivre|505.33|-558.82|course"
+    "6.83|577.47|-552.67|525.75|-541.75|82.1|0|devant nous||guider attend|583.07|-554.98|signe|attente : Je t’attends !",
+    "8.8|568.62|-550.8|525.75|-541.75|73|0|devant nous||guider attend|571.08|-550.35|repos|reapparu",
+    "10|563.22|-549.66|525.75|-541.75|67.5|0|devant nous||guider|568.43|-549.82|signe",
+    "11.63|555.87|-548.11|525.75|-541.75|60|0|devant nous||guider attend|568.43|-549.82|signe|approche : On approche !",
+    "12.17|553.47|-547.6|525.75|-541.75|57.5|0|devant nous||guider attend|555.93|-547.15|signe|reapparu",
+    "14.93|541.05|-544.93|525.75|-541.75|44.8|0|devant nous||guider attend|541.05|-544.93|signe|reapparu",
+    "15|540.75|-544.87|525.75|-541.75|44.5|0|devant nous||guider|541.02|-545.1|marche",
+    "19.23|521.7|-543.21|519.25|-543.75|24.9|0|devant nous||guider|522.78|-542.74|course|presque : On y est presque !",
+    "20|518.97|-545.2|505.75|-559.75|21.1|0|devant nous||guider|519.37|-544.3|course",
+    "23.97|506.7|-558.71|505|-561|2.9|-6|juste ici||suivre|507.44|-558.46|repos|fin|devant : C’est ici !",
+    "24.07|506.43|-559.08|505|-561|2.4|0|juste ici||suivre|506.99|-558.69|course"
    ]
   },
   "17 chantier-de-la-cathedrale|2|voir (mauvais sens)": {
@@ -618,7 +624,7 @@
    ]
   },
   "18 chantier-de-la-cathedrale|2 (par le travers)": {
-   "empreinte": "a5bf09bbd4f4c054",
+   "empreinte": "d9f7252aa187c824",
    "lisibles": [
     "0|546|-369|505|-561|196.3|0|devant nous||suivre|546.87|-369.7|repos",
     "1.5|546|-369|505|-561|196.3|0|devant nous||guider|546.87|-369.7|repos|objectifEtape : Mathurin attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",
@@ -629,9 +635,8 @@
     "15.5|555.66|-382.01|557.25|-382.75|188.7|0|devant nous|virage gauche|guider attend|555.66|-382.01|repos|reapparu",
     "20|555.57|-382.21|557.25|-404.75|187.5|0|devant nous||guider|556.56|-381.7|repos",
     "25|555.54|-382.21|557.25|-404.75|187.6|0|devant nous||guider|556.56|-381.7|repos",
-    "30|555.54|-382.2|557.25|-404.75|187.6|0|devant nous||guider|557.09|-384.39|repos",
-    "35|556.95|-394.44|557.25|-404.75|175.3|0|devant nous||guider attend|557.27|-384.38|signe",
-    "36.1|557.1|-399.49|557.25|-404.75|170.2|0|devant nous||guider attend|557.98|-397.16|signe|reapparu"
+    "30|555.54|-382.2|557.25|-404.75|187.6|0|devant nous||guider attend|557.08|-387.43|repos",
+    "35|556.95|-394.44|557.25|-404.75|175.3|0|devant nous||guider|557.2|-399.57|course"
    ]
   },
   "19 chantier-de-la-cathedrale|3|voir (arret)": {
@@ -755,7 +760,7 @@
    ]
   },
   "25 monument|1 (mauvais sens)": {
-   "empreinte": "8f928658901b23a8",
+   "empreinte": "f6d8a56b33faa0fe",
    "lisibles": [
     "0|-199|-58|-341|13|158.8|0|devant nous||suivre|-199.89|-58.67|repos",
     "1.5|-199|-58|-341|13|158.8|0|devant nous||guider|-199.89|-58.67|repos|objectifMonument : On va voir le théâtre Graslin ? C’est devant nous.|guideEtape : Suis-moi, monument t’attend pour la suite.",
@@ -763,14 +768,20 @@
     "6.5|-191.44|-58.9|-206.75|-59.75|168.2|180|derrière nous||guider attend|-199.89|-58.67|signe|attente : Je t’attends !",
     "7.93|-184.86|-58.54|-206.75|-59.75|174.8|180|derrière nous|demi-tour gauche|guider attend|-187.35|-58.68|repos|reapparu",
     "10|-175.37|-58.01|-206.75|-59.75|184.3|180|derrière nous|demi-tour gauche|guider à côté|-177.35|-57.22|course",
-    "14.57|-187.46|-58.68|-206.75|-59.75|172.2|0|devant nous||guider attend|-184.97|-58.54|signe|reapparu",
-    "15|-189.45|-58.79|-206.75|-59.75|170.2|0|devant nous||guider|-184.97|-58.54|signe",
-    "17.3|-200.02|-59.38|-206.75|-59.75|159.6|0|devant nous||guider attend|-197.52|-59.24|signe|reapparu",
-    "20|-211.69|-56.53|-308.75|-8.25|147|0|devant nous||guider à côté|-210.37|-58.01|course",
-    "25|-232.28|-46.29|-308.75|-8.25|124|0|devant nous||guider à côté|-233.14|-46.98|course",
-    "30|-252.87|-36.04|-308.75|-8.25|101|0|devant nous||guider à côté|-253.9|-36.65|course",
-    "35|-273.47|-25.8|-308.75|-8.25|78|0|devant nous||guider à côté|-274.5|-26.41|course",
-    "38.93|-289.67|-17.74|-308.75|-8.25|59.9|0|devant nous||guider à côté|-290.7|-18.35|course|approche : On approche !"
+    "15|-189.45|-58.79|-206.75|-59.75|170.2|0|devant nous||guider attend|-176.07|-57.66|signe",
+    "15.37|-191.14|-58.89|-206.75|-59.75|168.5|0|devant nous||guider attend|-188.64|-58.75|signe|reapparu",
+    "18.1|-203.69|-59.58|-206.75|-59.75|156|0|devant nous||guider attend|-201.19|-59.44|signe|reapparu",
+    "20|-211.69|-56.53|-308.75|-8.25|147|0|devant nous||guider|-207.94|-59.06|course",
+    "22.57|-222.26|-51.27|-308.75|-8.25|135.2|0|devant nous||guider attend|-222.26|-51.27|signe|reapparu",
+    "25|-232.28|-46.29|-308.75|-8.25|124|0|devant nous||guider attend|-222.38|-51.51|signe",
+    "25.83|-235.71|-44.58|-308.75|-8.25|120.2|0|devant nous||guider attend|-234.07|-46.47|signe|reapparu",
+    "28.6|-247.11|-38.91|-308.75|-8.25|107.5|0|devant nous||guider attend|-247.11|-38.91|signe|reapparu",
+    "30|-252.87|-36.04|-308.75|-8.25|101|0|devant nous||guider attend|-247.22|-39.15|signe",
+    "31.87|-260.56|-32.22|-308.75|-8.25|92.4|0|devant nous||guider attend|-258.32|-33.33|signe|reapparu",
+    "34.6|-271.82|-26.62|-308.75|-8.25|79.9|0|devant nous||guider attend|-269.58|-27.73|signe|reapparu",
+    "35|-273.47|-25.8|-308.75|-8.25|78|0|devant nous||guider|-269.58|-27.73|signe",
+    "37.33|-283.08|-21.02|-308.75|-8.25|67.3|0|devant nous||guider attend|-280.84|-22.13|signe|reapparu",
+    "38.93|-289.67|-17.74|-308.75|-8.25|59.9|0|devant nous||guider attend|-280.84|-22.13|signe|approche : On approche !"
    ]
   }
  },
@@ -800,20 +811,20 @@
    ]
   },
   "2 boite-de-sardines|1|recherche (par le travers)": {
-   "empreinte": "b9627e695dec8d5a",
+   "empreinte": "7c1b0655f7ec8ed4",
    "lisibles": [
     "0|-1185|802|-1245.25|889.75|107.9|0|devant nous||guider|-1186.11|801.85|repos|objectifRecherche : À nous de trouver les feuilles de fer-blanc ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "5|-1191.48|819.83|-1245.25|889.75|89.7|-90|à droite||guider à côté|-1196.45|820.91|course|tourne : Le chemin est à droite !",
     "10|-1177.83|832.77|-1245.25|889.75|89.7|-90|à droite||guider à côté|-1178.68|833.34|repos",
-    "15|-1190.72|843.13|-1245.25|889.75|73.2|0|devant nous||guider|-1192.93|845.24|course",
-    "17.9|-1200.86|851.8|-1245.25|889.75|59.9|0|devant nous||guider|-1204.04|854.82|course|approche : On approche !",
-    "20|-1208.2|858.07|-1245.25|889.75|50.2|0|devant nous||guider|-1212.09|861.76|course",
-    "25|-1225.68|873.02|-1245.25|889.75|27.2|0|devant nous||guider|-1229.46|876.74|course",
-    "25.5|-1227.43|874.51|-1245.25|889.75|24.9|0|devant nous||guider|-1231.38|878.39|course|presque : C’est tout près, regarde autour de toi.",
-    "29.43|-1241.18|886.27|-1245.25|889.75|6.8|0|devant nous||guider|-1244.54|889.74|signe|arrive : Nous y sommes : recherche.",
-    "30|-1243.16|887.97|-1245.25|889.75|4.2|0|juste ici||guider|-1244.43|889.86|signe",
-    "30.27|-1244.1|888.76|-1245.25|889.75|3|0|juste ici||suivre|-1244.43|889.86|signe|fin",
-    "30.37|-1244.41|889.1|-1246|891|2.5|0|juste ici||suivre|-1244.82|889.84|course"
+    "15|-1190.72|843.13|-1245.25|889.75|73.2|0|devant nous||guider|-1192.99|845.17|course",
+    "17.9|-1200.86|851.8|-1245.25|889.75|59.9|0|devant nous||guider|-1204.16|854.69|course|approche : On approche !",
+    "20|-1208.2|858.07|-1245.25|889.75|50.2|0|devant nous||guider|-1212.24|861.59|course",
+    "25|-1225.68|873.02|-1245.25|889.75|27.2|0|devant nous||guider|-1229.69|876.48|course",
+    "25.5|-1227.43|874.51|-1245.25|889.75|24.9|0|devant nous||guider|-1231.62|878.12|course|presque : C’est tout près, regarde autour de toi.",
+    "29.5|-1241.41|886.47|-1245.25|889.75|6.5|0|devant nous||guider|-1245.09|889.61|signe|arrive : Nous y sommes : recherche.",
+    "30|-1243.16|887.97|-1245.25|889.75|4.2|0|juste ici||guider|-1244.92|889.81|signe",
+    "30.27|-1244.1|888.76|-1245.25|889.75|3|0|juste ici||suivre|-1244.69|890.07|signe|fin",
+    "30.37|-1244.41|889.1|-1246|891|2.5|0|juste ici||suivre|-1245.02|890.01|course"
    ]
   },
   "3 boite-de-sardines|1 (arret)": {
@@ -866,15 +877,15 @@
    ]
   },
   "6 boite-de-sardines|3|voir (change de but)": {
-   "empreinte": "b62481faf23f67e1",
+   "empreinte": "5a7556233d90f06b",
    "lisibles": [
     "0|-1185|802|-1466|1325|593.7|0|devant nous||suivre|-1186.12|801.97|repos",
     "1.5|-1185|802|-1466|1325|593.7|0|devant nous||guider|-1186.12|801.97|repos|objectifVoir : Allons voir l'escalier Sainte-Anne, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
     "4|-1190.44|812.13|-1185.75|803.25|11.5|-180|derrière nous||guider|-1186.2|802.12|course|objectifEtape : La suite de la mission, c’est derrière nous : Perrine nous attend.|guideEtape : Suis-moi, salorges t’attend pour la suite.",
     "5|-1188.29|808.06|-1185.75|803.25|6.9|-8|devant nous||guider attend|-1186.63|802.75|signe",
-    "5.37|-1187.51|806.57|-1185.75|803.25|5.2|0|juste ici||guider|-1186.63|802.75|signe|arrive : Nous y sommes : salorges.",
-    "5.87|-1186.43|804.54|-1185|802|2.9|-2|juste ici||suivre|-1186.63|802.75|signe|fin|devant : C’est ici !",
-    "5.97|-1186.21|804.14|-1185|802|2.5|0|juste ici||suivre|-1186.31|802.79|course"
+    "5.53|-1187.15|805.89|-1185.75|803.25|4.4|0|juste ici||guider|-1185.9|803.17|signe|arrive : Nous y sommes : salorges.",
+    "5.87|-1186.43|804.54|-1185|802|2.9|-2|juste ici||suivre|-1186.28|802.96|signe|fin|devant : C’est ici !",
+    "5.97|-1186.21|804.14|-1185|802|2.5|0|juste ici||suivre|-1185.96|802.97|course"
    ]
   },
   "7 boite-de-sardines|3 (marche)": {
@@ -919,7 +930,7 @@
    ]
   },
   "10 visages-de-pierre|1|recherche (par le travers)": {
-   "empreinte": "83dfe5b77d38fbc3",
+   "empreinte": "7b061124ecf5ad7b",
    "lisibles": [
     "0|180|31|211|72|51.4|0|devant nous||suivre|179.5|32|repos",
     "1.5|180|31|211|72|51.4|0|devant nous||guider|179.5|32|repos|objectifRecherche : Trouvons le vieux registre d'armateur : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -932,17 +943,20 @@
     "19.07|215.63|10.63|224.75|7.25|92.7|0|devant nous||guider attend|213.8|12.33|signe|reapparu",
     "20|219.66|9.14|224.75|7.25|88.4|0|devant nous||guider|216.62|10.81|course",
     "20.27|220.81|8.71|224.75|7.25|87.2|0|devant nous||guider|217.81|10.17|course|contourner : Il faut faire le tour : c’est le bon chemin !",
-    "25|231.39|17.46|243.25|38.75|70.8|0|devant nous||guider à côté|230.82|18.49|course",
-    "27.37|236.69|26.97|243.25|38.75|60|0|devant nous||guider à côté|236.13|28.03|course|approche : On approche !",
-    "30|242.58|37.55|242.25|40.75|47.5|-35|devant nous|virage droite|guider à côté|241.8|35.03|course",
-    "34.9|228.18|54.04|211.75|70.75|24.9|0|devant nous||guider à côté|229.56|54.05|course|presque : C’est tout près, regarde autour de toi.",
-    "35|227.85|54.36|211.75|70.75|24.4|0|devant nous||guider à côté|229.2|54.41|course",
-    "39.67|212.81|69.67|211.75|70.75|3|0|juste ici||suivre|213.17|70.73|repos|fin",
-    "39.77|212.51|70.03|211|72|2.5|0|juste ici||suivre|212.88|71.1|course"
+    "25|231.39|17.46|243.25|38.75|70.8|0|devant nous||guider attend|220.71|8.59|repos",
+    "25.27|231.99|18.53|243.25|38.75|69.6|0|devant nous||guider attend|230.03|16.98|repos|reapparu",
+    "27.37|236.69|26.97|243.25|38.75|60|0|devant nous||guider attend|231.43|19.29|signe|approche : On approche !",
+    "28.63|239.53|32.06|243.25|38.75|54.1|0|devant nous|virage droite|guider attend|239.24|29.58|signe|reapparu",
+    "30|242.58|37.55|242.25|40.75|47.5|-35|devant nous|virage droite|guider|241.74|35.3|course",
+    "34.9|228.18|54.04|211.75|70.75|24.9|0|devant nous||guider|228.8|53.83|course|presque : C’est tout près, regarde autour de toi.",
+    "35|227.85|54.36|211.75|70.75|24.4|0|devant nous||guider|228.45|54.19|course",
+    "39.6|213.02|69.46|211.75|70.75|3.3|0|juste ici||guider|212.39|70.59|signe|arrive : C’est ici : recherche !",
+    "39.67|212.81|69.67|211.75|70.75|3|0|juste ici||suivre|212.45|70.65|signe|fin",
+    "39.77|212.51|70.03|211|72|2.5|0|juste ici||suivre|212.19|70.8|course"
    ]
   },
   "11 visages-de-pierre|1 (arret)": {
-   "empreinte": "9b3275ff02727378",
+   "empreinte": "d0779e13a78e7224",
    "lisibles": [
     "0|211|72|243.25|39.25|133.7|-82|à droite||guider|211.5|71|repos|objectifRapport : Allons montrer notre trouvaille : Anselme, c’est à droite.|guideEtape : Ta mission continue par là : suis-moi jusqu’à rue-kervegan !",
     "5|223.8|59|243.25|39.25|115.4|0|devant nous||guider|227.62|54.88|marche",
@@ -951,8 +965,8 @@
     "15|236.82|45.78|243.25|39.25|96.9|0|devant nous|virage gauche|guider|240.81|41.69|course",
     "20|239.34|41.2|243.25|39.25|92.1|-133|à droite|virage droite|guider attend|239.97|33.9|repos",
     "25|241.84|39.7|227.25|11.25|87.4|0|devant nous||guider attend|239.97|33.9|repos",
-    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite||guider attend|240.36|34.15|signe",
-    "35|239.67|41.02|227.25|11.25|87.7|-18|devant nous||guider attend|240.36|34.15|repos"
+    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite||guider|242.03|37.12|repos",
+    "35|239.67|41.02|227.25|11.25|87.7|-18|devant nous||guider attend|240.76|34.9|repos"
    ]
   },
   "12 visages-de-pierre|2 (camera tournee)": {
@@ -1013,36 +1027,39 @@
    ]
   },
   "16 chantier-de-la-cathedrale|1 (suit)": {
-   "empreinte": "b0fc5e37a1e1261a",
+   "empreinte": "0e98799cd87698ea",
    "lisibles": [
     "0|584|-558|505|-561|79.1|0|devant nous||suivre|583.46|-557.02|repos",
     "1.5|584|-558|505|-561|79.1|0|devant nous||guider|583.46|-557.02|repos|objectifRapport : On a de quoi aider, je crois ! Mathurin, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",
     "5|583.05|-556.15|539.75|-544.25|88.3|0|devant nous|virage droite|guider|583.46|-557.02|repos",
-    "6.5|578.97|-552.99|525.75|-541.75|83.6|0|devant nous||guider à côté|580.16|-552.99|course|tourne : Le chemin est derrière nous !",
-    "10|563.22|-549.66|525.75|-541.75|67.5|0|devant nous||guider à côté|563.04|-548.6|course",
-    "11.63|555.87|-548.11|525.75|-541.75|60|0|devant nous||guider à côté|555.45|-547|course|approche : On approche !",
-    "15|540.75|-544.87|525.75|-541.75|44.5|0|devant nous||guider à côté|540.31|-543.77|course",
-    "19.23|521.7|-543.21|519.25|-543.75|24.9|0|devant nous||guider à côté|520.9|-542.36|course|presque : On y est presque !",
-    "20|518.97|-545.2|505.75|-559.75|21.1|0|devant nous||guider à côté|518.08|-544.63|course",
-    "23.97|506.7|-558.71|505|-561|2.9|-6|juste ici||suivre|505.62|-558.4|repos|fin|devant : C’est ici !",
-    "24.07|506.43|-559.08|505|-561|2.4|0|juste ici||suivre|505.33|-558.82|course"
+    "6.83|577.47|-552.67|525.75|-541.75|82.1|0|devant nous||guider attend|583.07|-554.98|signe|attente : Je t’attends !",
+    "8.8|568.62|-550.8|525.75|-541.75|73|0|devant nous||guider attend|571.08|-550.35|repos|reapparu",
+    "10|563.22|-549.66|525.75|-541.75|67.5|0|devant nous||guider|568.43|-549.82|signe",
+    "11.63|555.87|-548.11|525.75|-541.75|60|0|devant nous||guider attend|568.43|-549.82|signe|approche : On approche !",
+    "12.17|553.47|-547.6|525.75|-541.75|57.5|0|devant nous||guider attend|555.93|-547.15|signe|reapparu",
+    "14.93|541.05|-544.93|525.75|-541.75|44.8|0|devant nous||guider attend|541.05|-544.93|signe|reapparu",
+    "15|540.75|-544.87|525.75|-541.75|44.5|0|devant nous||guider|541.02|-545.1|marche",
+    "19.23|521.7|-543.21|519.25|-543.75|24.9|0|devant nous||guider|522.78|-542.74|course|presque : On y est presque !",
+    "20|518.97|-545.2|505.75|-559.75|21.1|0|devant nous||guider|519.37|-544.3|course",
+    "23.97|506.7|-558.71|505|-561|2.9|-6|juste ici||suivre|507.44|-558.46|repos|fin|devant : C’est ici !",
+    "24.07|506.43|-559.08|505|-561|2.4|0|juste ici||suivre|506.99|-558.69|course"
    ]
   },
   "17 chantier-de-la-cathedrale|2|voir (mauvais sens)": {
-   "empreinte": "9ceaa36d72cc4717",
+   "empreinte": "ca9a495ec8ed2588",
    "lisibles": [
     "0|505|-561|531.75|-504.25|205.6|13|devant nous||guider|504.13|-560.3|repos|objectifVoir : Et si on regardait le château des ducs de Bretagne de plus près ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre voir.",
     "5|509.74|-548.37|535.75|-478.75|191.4|-178|derrière nous|demi-tour droite|guider à côté|512.12|-540.06|course|tourne : Le chemin est derrière nous !",
     "10|501.65|-569.9|535.75|-478.75|214.4|-180|derrière nous|demi-tour droite|guider à côté|503.33|-563.66|course",
-    "15|506.58|-556.68|536.25|-477.25|200.3|0|devant nous||guider|507.5|-552.07|course",
-    "20|514.63|-535.13|536.25|-477.25|177.3|0|devant nous||guider|515.8|-530.68|course",
-    "25|522.39|-513.49|556.25|-409.25|154.2|0|devant nous||guider|524.1|-509.3|course",
-    "30|529.5|-491.61|556.25|-409.25|131.2|0|devant nous||guider|532.4|-487.91|course",
-    "35|536.6|-469.74|556.25|-409.25|108.2|0|devant nous||guider|539.81|-466.63|course"
+    "15|506.58|-556.68|536.25|-477.25|200.3|0|devant nous||guider|507.46|-552.05|course",
+    "20|514.63|-535.13|536.25|-477.25|177.3|0|devant nous||guider|515.7|-530.64|course",
+    "25|522.39|-513.49|556.25|-409.25|154.2|0|devant nous||guider|523.94|-509.23|course",
+    "30|529.5|-491.61|556.25|-409.25|131.2|0|devant nous||guider|532.18|-487.83|course",
+    "35|536.6|-469.74|556.25|-409.25|108.2|0|devant nous||guider|539.46|-466.27|course"
    ]
   },
   "18 chantier-de-la-cathedrale|2 (par le travers)": {
-   "empreinte": "a5bf09bbd4f4c054",
+   "empreinte": "d9f7252aa187c824",
    "lisibles": [
     "0|546|-369|505|-561|196.3|0|devant nous||suivre|546.87|-369.7|repos",
     "1.5|546|-369|505|-561|196.3|0|devant nous||guider|546.87|-369.7|repos|objectifEtape : Mathurin attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",
@@ -1053,9 +1070,8 @@
     "15.5|555.66|-382.01|557.25|-382.75|188.7|0|devant nous|virage gauche|guider attend|555.66|-382.01|repos|reapparu",
     "20|555.57|-382.21|557.25|-404.75|187.5|0|devant nous||guider|556.56|-381.7|repos",
     "25|555.54|-382.21|557.25|-404.75|187.6|0|devant nous||guider|556.56|-381.7|repos",
-    "30|555.54|-382.2|557.25|-404.75|187.6|0|devant nous||guider|557.09|-384.39|repos",
-    "35|556.95|-394.44|557.25|-404.75|175.3|0|devant nous||guider attend|557.27|-384.38|signe",
-    "36.1|557.1|-399.49|557.25|-404.75|170.2|0|devant nous||guider attend|557.98|-397.16|signe|reapparu"
+    "30|555.54|-382.2|557.25|-404.75|187.6|0|devant nous||guider attend|557.08|-387.43|repos",
+    "35|556.95|-394.44|557.25|-404.75|175.3|0|devant nous||guider|557.2|-399.57|course"
    ]
   },
   "19 chantier-de-la-cathedrale|3|voir (arret)": {
@@ -1180,7 +1196,7 @@
    ]
   },
   "25 monument|1 (mauvais sens)": {
-   "empreinte": "8f928658901b23a8",
+   "empreinte": "f6d8a56b33faa0fe",
    "lisibles": [
     "0|-199|-58|-341|13|158.8|0|devant nous||suivre|-199.89|-58.67|repos",
     "1.5|-199|-58|-341|13|158.8|0|devant nous||guider|-199.89|-58.67|repos|objectifMonument : On va voir le théâtre Graslin ? C’est devant nous.|guideEtape : Suis-moi, monument t’attend pour la suite.",
@@ -1188,14 +1204,20 @@
     "6.5|-191.44|-58.9|-206.75|-59.75|168.2|180|derrière nous||guider attend|-199.89|-58.67|signe|attente : Je t’attends !",
     "7.93|-184.86|-58.54|-206.75|-59.75|174.8|180|derrière nous|demi-tour gauche|guider attend|-187.35|-58.68|repos|reapparu",
     "10|-175.37|-58.01|-206.75|-59.75|184.3|180|derrière nous|demi-tour gauche|guider à côté|-177.35|-57.22|course",
-    "14.57|-187.46|-58.68|-206.75|-59.75|172.2|0|devant nous||guider attend|-184.97|-58.54|signe|reapparu",
-    "15|-189.45|-58.79|-206.75|-59.75|170.2|0|devant nous||guider|-184.97|-58.54|signe",
-    "17.3|-200.02|-59.38|-206.75|-59.75|159.6|0|devant nous||guider attend|-197.52|-59.24|signe|reapparu",
-    "20|-211.69|-56.53|-308.75|-8.25|147|0|devant nous||guider à côté|-210.37|-58.01|course",
-    "25|-232.28|-46.29|-308.75|-8.25|124|0|devant nous||guider à côté|-233.14|-46.98|course",
-    "30|-252.87|-36.04|-308.75|-8.25|101|0|devant nous||guider à côté|-253.9|-36.65|course",
-    "35|-273.47|-25.8|-308.75|-8.25|78|0|devant nous||guider à côté|-274.5|-26.41|course",
-    "38.93|-289.67|-17.74|-308.75|-8.25|59.9|0|devant nous||guider à côté|-290.7|-18.35|course|approche : On approche !"
+    "15|-189.45|-58.79|-206.75|-59.75|170.2|0|devant nous||guider attend|-176.07|-57.66|signe",
+    "15.37|-191.14|-58.89|-206.75|-59.75|168.5|0|devant nous||guider attend|-188.64|-58.75|signe|reapparu",
+    "18.1|-203.69|-59.58|-206.75|-59.75|156|0|devant nous||guider attend|-201.19|-59.44|signe|reapparu",
+    "20|-211.69|-56.53|-308.75|-8.25|147|0|devant nous||guider|-207.94|-59.06|course",
+    "22.57|-222.26|-51.27|-308.75|-8.25|135.2|0|devant nous||guider attend|-222.26|-51.27|signe|reapparu",
+    "25|-232.28|-46.29|-308.75|-8.25|124|0|devant nous||guider attend|-222.38|-51.51|signe",
+    "25.83|-235.71|-44.58|-308.75|-8.25|120.2|0|devant nous||guider attend|-234.07|-46.47|signe|reapparu",
+    "28.6|-247.11|-38.91|-308.75|-8.25|107.5|0|devant nous||guider attend|-247.11|-38.91|signe|reapparu",
+    "30|-252.87|-36.04|-308.75|-8.25|101|0|devant nous||guider attend|-247.22|-39.15|signe",
+    "31.87|-260.56|-32.22|-308.75|-8.25|92.4|0|devant nous||guider attend|-258.32|-33.33|signe|reapparu",
+    "34.6|-271.82|-26.62|-308.75|-8.25|79.9|0|devant nous||guider attend|-269.58|-27.73|signe|reapparu",
+    "35|-273.47|-25.8|-308.75|-8.25|78|0|devant nous||guider|-269.58|-27.73|signe",
+    "37.33|-283.08|-21.02|-308.75|-8.25|67.3|0|devant nous||guider attend|-280.84|-22.13|signe|reapparu",
+    "38.93|-289.67|-17.74|-308.75|-8.25|59.9|0|devant nous||guider attend|-280.84|-22.13|signe|approche : On approche !"
    ]
   }
  }
