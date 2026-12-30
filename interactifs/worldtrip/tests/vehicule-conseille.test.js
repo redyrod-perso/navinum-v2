@@ -139,7 +139,7 @@ test('progression d’avant #811 : mission réussie gardée avec ses XP ; missio
 test('Lou mène au cocher : pas de majuscule au milieu de sa phrase', () => {
     const [{ libelle }] = pointsDuFerry(tram);
     const phrases = tireur(() => 0.5);
-    assert.equal(phrases.dire('guideDecouverte', { pnj: dansLaPhrase(libelle) }), 'Suis-moi, je te montre le cocher du tramway.');
+    assert.equal(phrases.dire('guideDecouverte', { pnj: dansLaPhrase(libelle) }), 'Suis-moi, je te montre le cocher du tramway à chevaux.');
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     assert.doesNotMatch(main, /annoncerCompagnon\([^\n]*pnj: libelle\(/);
 });
