@@ -4380,7 +4380,7 @@ l'arrêt de la place de la Bourse, à côté du départ ; la première étape es
   <nom> » ; trop long pour la ligne (50 caractères) : « Prends <véhicule> ».
 - **L'objet signalé d'abord** : `signalerObjet: true` sur la mission (schéma : « Signaler l'objet de la première étape »), pour éviter l'aller-retour à qui partirait
   sans le billet. Mission pas encore acceptée, véhicule proposé, objet de la première étape (posé à son `ouChercher`) encore à prendre et à moins de 40 m : Lou dit
-  `objectifSignale` **à la place** de sa phrase sur le véhicule, une seule fois par page ouverte, et se tourne vers l'objet. Celle du véhicule vient une fois l'objet
+  `objectifSignale` **à la place** de sa phrase sur le véhicule, une seule fois par page ouverte (et de nouveau après « Nouvelle partie »), et se tourne vers l'objet. Celle du véhicule vient une fois l'objet
   pris (par le joueur ou un coéquipier), ou si le joueur s'en éloigne de 20 m (depuis le plus près qu'il en a été) et au moins 15 s après la première. Ligne,
   flèche, mètres et guidage n'y changent rien. `src/logique/objet-signale.js`, `SIGNAL`.
 - **L'objet reste visible** : la bulle de Lou s'en écarte (`autourDuPoint()`) ; si le bloc « À faire » déplié le couvre, sur un téléphone, elle attend qu'il se
