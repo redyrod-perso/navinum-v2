@@ -254,9 +254,9 @@ test('Marseille : carte sur les limites de la scène, lieux nommés uniques, dan
     assert.ok(liste.some((l) => l.id === 'fort-saint-jean' && l.etat === 'ferme'));
 });
 
-test('plaques : la forme courte du build (noms à part) redonne les mêmes, dans les trois villes', () => {
+test('plaques : la forme courte du build (noms à part) redonne les mêmes', () => {
     const { transform } = viteConfig.plugins.find((p) => p.name === 'worldtrip-sans-notice');
-    for (const ville of ['marseille', 'bordeaux', 'nantes']) {
+    for (const ville of ['marseille', 'bordeaux', 'nantes', 'paris']) {
         const url = new URL(`../src/scenes/${ville}/plaques.json`, import.meta.url);
         const brut = readFileSync(url, 'utf8');
         const { code } = transform(brut, url.pathname);

@@ -56,7 +56,7 @@ final class ParcoursAdminController extends AbstractCrudController
 
     private const ID = '[0-9a-f-]{36}';
 
-    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias, private readonly EditeurInteractif $editeurs, private readonly ApercuInteractif $apercus)
+    public function __construct(EntityManagerInterface $em, private readonly LaunchService $launch, private readonly TempsReel $tempsReel, private readonly MediasConfiguration $medias, private readonly EditeurInteractif $editeurs, private readonly ApercuInteractif $apercus, private readonly Fiches $fiches)
     {
         parent::__construct($em);
     }
@@ -314,7 +314,7 @@ final class ParcoursAdminController extends AbstractCrudController
             'anciens' => null === $submitted ? $anciens : [],
             'export' => $this->generateUrl('admin_parcours_config_export', ['id' => $id, 'placement' => $placement]),
             'export_secrets' => $this->isFullAdmin(),
-            ...$this->vueOnglets($request, $isSchema ? $schema : null, $pi->getInteractif(), $base, $parOnglet, $affichee),
+            ...$this->vueOnglets($request, $isSchema ? $this->fiches->schemaDeLEtape($schema, $pi) : null, $pi->getInteractif(), $base, $parOnglet, $affichee),
         ]);
     }
 
@@ -364,7 +364,7 @@ final class ParcoursAdminController extends AbstractCrudController
             return $this->redirectToRoute('admin_parcours_config', ['id' => $id, 'placement' => $placement]);
         }
         $etat = $this->etatDesReglages($pi, $schema, $base);
-        $vue = $this->vueOnglets($request, $schema, $pi->getInteractif(), $base, [], $etat['config']);
+        $vue = $this->vueOnglets($request, $this->fiches->schemaDeLEtape($schema, $pi), $pi->getInteractif(), $base, [], $etat['config']);
 
         return $this->render('admin/parcours/reglages.html.twig', [
             'placement' => $pi,
@@ -533,7 +533,7 @@ final class ParcoursAdminController extends AbstractCrudController
      * sous le champ ; « Revenir à la fiche du jeu » les vide tous.
      */
     #[Route('/{id}/interactifs/{placement}/fiche', name: 'fiche', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET', 'POST'])]
-    public function fiche(Request $request, string $id, string $placement, Fiches $fiches): Response
+    public function fiche(Request $request, string $id, string $placement): Response
     {
         $pi = $this->findPlacement($id, $placement);
         $adresse = $this->generateUrl('admin_parcours_fiche', ['id' => $id, 'placement' => $placement]);
@@ -545,19 +545,20 @@ final class ParcoursAdminController extends AbstractCrudController
 
             return $this->redirect($adresse);
         }
-        $livree = $fiches->livree($pi);
-        $form = $this->createForm(FicheType::class, $pi->getFiche(), ['niveaux' => self::niveaux($pi)]);
+        $livree = $this->fiches->livree($pi);
+        $form = $this->createForm(FicheType::class, $pi->getFiche(), ['niveaux' => $this->niveaux($pi)]);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $donnees = $form->getData();
-            // Phrase d'un niveau que le jeu n'a plus : aucun champ ne la montre, elle part
-            $donnees['niveaux'] = array_intersect_key($donnees['niveaux'] ?? [], array_flip(array_column(self::niveaux($pi), 'id')));
+            // Phrase d'un niveau que le jeu n'a plus : aucun champ ne la montre, elle part. Celle d'un niveau optionnel décoché reste (#760)
+            $declares = Difficultes::declaration($pi->getInteractif()->getConfigSchema())['niveaux'] ?? [];
+            $donnees['niveaux'] = array_intersect_key($donnees['niveaux'] ?? [], array_flip(array_column($declares, 'id')));
             $saisie = Fiches::nettoyer($donnees);
-            $erreurs = null === $saisie ? [] : $fiches->erreurs($saisie, $pi);
+            $erreurs = null === $saisie ? [] : $this->fiches->erreurs($saisie, $pi);
             if ([] === $erreurs) {
                 $pi->setFiche($saisie);
                 $this->em->flush();
-                $lourdes = $fiches->imagesLourdes($pi);
+                $lourdes = $this->fiches->imagesLourdes($pi);
                 $this->addFlash([] === $lourdes ? 'success' : 'warning', 'Fiche enregistrée.'.([] === $lourdes ? '' : \sprintf(
                     ' Image lourde pour un téléphone (plus de %d Ko) : %s.', Fiches::POIDS_MAX / 1024, implode(', ', $lourdes))));
 
@@ -578,10 +579,20 @@ final class ParcoursAdminController extends AbstractCrudController
         ]);
     }
 
-    /** @return list<array{id: string, nom: string}> niveaux de difficulté que déclare le jeu de cette étape */
-    private static function niveaux(ParcoursInteractif $pi): array
+    /**
+     * Niveaux de difficulté du jeu de cette étape, au nom qu'ils y ont (#760) ; un niveau optionnel, seulement si elle le propose.
+     *
+     * @return list<array{id: string, nom: string}>
+     */
+    private function niveaux(ParcoursInteractif $pi): array
     {
-        return Difficultes::declaration($pi->getInteractif()->getConfigSchema())['niveaux'] ?? [];
+        $declaration = Difficultes::declaration($this->fiches->schemaDeLEtape($pi->getInteractif()->getConfigSchema(), $pi));
+        if (null === $declaration) {
+            return [];
+        }
+        $proposes = Difficultes::proposes($pi->getEffectiveConfig(), $declaration);
+
+        return array_values(array_filter($declaration['niveaux'], static fn (array $n): bool => !$n['optionnel'] || \in_array($n['id'], $proposes, true)));
     }
 
     /**
@@ -589,14 +600,14 @@ final class ParcoursAdminController extends AbstractCrudController
      * C'est le gabarit du portail, sans ses scripts. Une image refusée n'est pas montrée.
      */
     #[Route('/{id}/interactifs/{placement}/fiche/apercu', name: 'fiche_apercu', requirements: ['id' => self::ID, 'placement' => self::ID], methods: ['GET', 'POST'])]
-    public function apercuFiche(Request $request, string $id, string $placement, Fiches $fiches, Portail $portail): Response
+    public function apercuFiche(Request $request, string $id, string $placement, Portail $portail): Response
     {
         $pi = clone $this->findPlacement($id, $placement); // jamais enregistré
         if ($request->isMethod('POST')) {
-            $form = $this->createForm(FicheType::class, null, ['csrf_protection' => false, 'niveaux' => self::niveaux($pi)]);
+            $form = $this->createForm(FicheType::class, null, ['csrf_protection' => false, 'niveaux' => $this->niveaux($pi)]);
             $form->submit($request->request->all()[$form->getName()] ?? []);
             $saisie = Fiches::nettoyer(\is_array($form->getData()) ? $form->getData() : null) ?? [];
-            $refusees = array_intersect_key($fiches->erreurs($saisie, $pi), Fiches::images($saisie));
+            $refusees = array_intersect_key($this->fiches->erreurs($saisie, $pi), Fiches::images($saisie));
             foreach (array_keys($refusees) as $champ) {
                 if (1 === preg_match('/^etapes\[(\d)\]/', $champ, $m)) {
                     unset($saisie['etapes'][(int) $m[1]]['image']);

@@ -6,10 +6,11 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { terrainDeMarche, trajetsDesNiveaux } from '../outils/ign/trajets.mjs';
+import { FORMES_CIRCUIT, lireVie } from '../src/logique/vie.js';
 import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/logique/camera.js';
 import { RAYON, VITESSE_COURSE, libre } from '../src/logique/deplacement.js';
 import { suiviDirection } from '../src/logique/direction.js';
@@ -91,14 +92,15 @@ const ile = { x: depart.x, z: depart.z };
 const tuileries = { x: -1388, z: -866 };
 const champ = { x: -4048, z: -679 };
 
-test('Paris : les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; pas encore proposée dans l\'admin', () => {
+test('Paris : les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; ville proposée dans l\'admin', () => {
     assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
         decoupage.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })));
     for (const q of plan.quartiers) {
         for (const r of [q.modele, q.allege, q.terrain]) assert.ok(ressources[r], `${r} non déclarée`);
         assert.ok(ressources[q.modele].taille <= 11.67e6, `${q.nom} : ${ressources[q.modele].taille} octets`);
     }
-    assert.equal(plan.enPreparation, true);
+    assert.equal(plan.enPreparation, undefined);
+    assert.ok(lire('../public/navinum.json').configSchema.properties.destinations.items.properties.scene.enum.includes('paris'));
 });
 
 test('les quais bas du plan sont ceux du terrain, et leur haut est au niveau de la rue', { skip: absent }, () => {
@@ -484,6 +486,80 @@ print(json.dumps(res))`);
     assert.ok(arts.portees.slice(1).every((l) => l < arts.portees[0]));
 });
 
+test('Champ-de-Mars (#758) : sable vide de la Seine à l\'École militaire, jardin fermé de chaque côté, Trocadéro en décor de l\'autre rive', { skip: absent }, () => {
+    const vus = promenade(champ);
+    const place = (id) => plan.emplacements.find((e) => e.id === id);
+    const monument = (id) => retouches.monuments.find((m) => m.id === id);
+    const dans = ({ repere: { centre: [cx, cz], axe: [ux, uz] } }) => (u, v) => [cx + ux * u - uz * v, cz + uz * u + ux * v];
+    // Léon à quelques pas du ponton et de la vue sur le palais
+    for (const [a, b] of [['ponton-champ-de-mars', 'champ-de-mars'], ['champ-de-mars', 'champ-de-mars-trocadero']]) assert.ok(distance(place(a), place(b)) < 80, `${a}, ${b}`);
+    // Le passage de sable, puis la place jusqu'à l'École : on y va tout droit, et on n'entre ni dans le jardin, ni dans l'École
+    const jardin = dans(monument('jardin-du-champ-de-mars'));
+    const ecole = dans(monument('ecole-militaire'));
+    for (let u = 0; u <= 1000; u += 20) assert.ok(pres(vus, ...jardin(u, 0)), `la place est coupée à ${u} m`);
+    for (const v of [-190, -120, -60, 60, 120, 190]) assert.ok(!pres(vus, ...jardin(75, v)), `on entre dans le jardin, ${v} m`);
+    for (const p of monument('ecole-militaire').pieces) assert.ok(!pres(vus, ...centreDe(p.emprise), 0.5), `${p.id} : on y entre`);
+    assert.ok(pres(vus, ...ecole(-6, 0)), 'on s\'approche de la façade');
+    // Vide : aucun bâtiment entre le jardin et l'École
+    for (const b of ville.batiments) {
+        const [x, z] = centreDe(b.emprise);
+        const [dx, dz] = [x - jardin(0, 0)[0], z - jardin(0, 0)[1]];
+        const [ux, uz] = monument('jardin-du-champ-de-mars').repere.axe;
+        const [u, v] = [dx * ux + dz * uz, dz * ux - dx * uz];
+        assert.ok(!(u > 130 && u < 1030 && Math.abs(v) < 230), `bâtiment sur la place en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    // Rien entre Léon et le palais
+    const palais = monument('palais-du-trocadero');
+    for (const id of ['champ-de-mars', 'champ-de-mars-trocadero']) assert.deepEqual(obstaclesDuRegard(place(id), palais.repere.centre), [], id);
+    assert.ok(!palais.pieces && !palais.murs, 'un décor : aucun obstacle');
+    // Ce qui n'est pas sûr est dit
+    for (const id of ['palais-du-trocadero', 'ecole-militaire', 'jardin-du-champ-de-mars']) assert.ok(monument(id).provisoire && /plausible/.test(monument(id).raison), id);
+    assert.match(monument('jardin-du-champ-de-mars').raison, /date d'ouverture est inconnue/);
+});
+
+test('Trocadéro, École militaire, jardin (#758) : tours de 82,50 m, une seule matière, budget de triangles, hors de l\'eau', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, math, villes
+villes.choisir('paris')
+import terrain
+d, _ = terrain.charger()
+bassin = max(d['bassin'], key=len)
+res = {}
+for ident in ('palais-du-trocadero', 'ecole-militaire', 'jardin-du-champ-de-mars'):
+    m = next(m for m in d['monuments'] if m['id'] == ident)
+    script = importlib.import_module(m['script'])
+    for detail in (True, False):
+        a = type('Atelier', (), {})()
+        a.monument, a.detail, a.pts, a.matieres, a.triangles, a.fautes, a.cle = m, detail, [], set(), 0, 0, None
+        a.rgb = lambda h, f=1: tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+        a.sol = lambda x, z: max(terrain.altitude(d['relief'], x, z), 1.2)
+        def ajouter(matiere, couleur, sommets, faces, uvs=None):
+            a.matieres.add(matiere)
+            a.pts += sommets
+            for face in faces:
+                a.triangles += len(face) - 2
+                a.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+        a.ajouter = ajouter
+        script.construire(a)
+        res[ident + (' pres' if detail else ' loin')] = dict(triangles=a.triangles, fautes=a.fautes, matieres=sorted(a.matieres), cle=a.cle, haut=max(p[1] for p in a.pts),
+            sol=a.sol(*m['repere']['centre']), eau=[p for p in a.pts if p[1] > 8.2 and terrain.dans(p[0], p[2], bassin)][:3])
+res['sol'] = importlib.import_module('palais_du_trocadero').SOL
+print(json.dumps(res))`);
+    for (const [id, pres, loin] of [['palais-du-trocadero', 22000, 22000], ['ecole-militaire', 9000, 2500], ['jardin-du-champ-de-mars', 22000, 5500]]) {
+        for (const [suite, plafond] of [['pres', pres], ['loin', loin]]) {
+            const m = r[`${id} ${suite}`];
+            assert.equal(m.fautes, 0, `${id} ${suite}`);
+            assert.deepEqual(m.matieres, ['couleurs'], `${id} ${suite}`);
+            assert.deepEqual(m.eau, [], `${id} ${suite} : au-dessus de la Seine`);
+            assert.ok(m.triangles < plafond, `${id} ${suite} : ${m.triangles} triangles`);
+        }
+    }
+    assert.ok(Math.abs(r['palais-du-trocadero loin'].haut - r.sol - 82.5) < 0.1, 'tours de 82,50 m');
+    assert.match(r['palais-du-trocadero loin'].cle, /-loin$/, 'rangé avec le décor : dessiné de loin, sans ombre cuite');
+    const dome = r['ecole-militaire pres'].haut - r['ecole-militaire pres'].sol;
+    assert.ok(dome > 29 && dome < 33, `dôme de l'École à ${dome} m`);
+});
+
 test('immeubles_zinc.py : les bandes de la façade se suivent, un étage de plus ou de moins', { skip: absent }, () => {
     const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/'))})
 sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
@@ -536,6 +612,18 @@ test('le vrai chemin (#779) sur les trajets prévus : on arrive en suivant la fl
             de = p;
         }
     }
+});
+
+test('le plan suit niveaux.json : départ, quartiers ouverts et bateau de chaque niveau (#760)', () => {
+    const attendus = { decouverte: [['q1'], false], explorateur: [['q1', 'q2'], false], troisieme: [['q1', 'q2', 'q3', 'q4'], true] };
+    assert.deepEqual(niveaux.niveaux.map((n) => n.id), Object.keys(attendus));
+    for (const { id, depart: d } of niveaux.niveaux) {
+        const reduit = planDuNiveau(plan, id);
+        assert.deepEqual(reduit.depart, d, id);
+        assert.deepEqual([reduit.quartiers.map((q) => q.id), Boolean(lireVehicule(reduit, { niveau: id }))], attendus[id], id);
+        assert.ok(reduit.quartiers.some((q) => q.id === quartierDe(plan.quartiers, d)), `${id} : départ dans un quartier fermé`);
+    }
+    assert.equal(new Set(niveaux.niveaux.map((n) => planDuNiveau(plan, n.id).texte)).size, 3, 'la phrase d\'arrivée dit le bon endroit');
 });
 
 test('trois départs dégagés, tour de drone compris ; celui du plan est celui du premier niveau (#760)', { skip: absent }, () => {
@@ -626,10 +714,9 @@ print(json.dumps(all(terrain.rangee(xs, z, b) == [terrain.dans(x, z, b) for x in
 
 const ligne = lireVehicule(plan);
 
-test('bateau : quatre arrêts dans l\'ordre du fleuve, un par quai bas ; absent du premier niveau ; durées de niveaux.json', { skip: absent }, () => {
+test('bateau : quatre arrêts dans l\'ordre du fleuve, un par quai bas ; durées de niveaux.json', { skip: absent }, () => {
     assert.deepEqual(ligne.embarcaderes.map((e) => e.id), ['cite', 'hotel-de-ville', 'tuileries', 'champ-de-mars']);
     assert.equal(ligne.forme, 'vapeur');
-    assert.equal(lireVehicule(planDuNiveau(plan, 'decouverte'), { niveau: 'decouverte' }), null);
     for (const e of ligne.embarcaderes) {
         assert.ok(libre(e.passeur.x, e.passeur.z, RAYON, terrain.obstacles) && libre(e.arrivee.x, e.arrivee.z, 0.7, terrain.obstacles), `${e.id} : à l'étroit`);
         assert.ok(Math.abs(hauteurSol(terrain.relief, e.passeur.x, e.passeur.z) - 1.8) < 0.05, `${e.id} : sur le quai bas`);
@@ -714,7 +801,8 @@ test('carte : aux limites de la scène, publiée, source citée ; voyage rapide 
 
 test('rues de 1880 : chaque voie d\'aujourd\'hui classée, une source par nom, une raison par nom changé ou laissé vide', () => {
     const { noms, absentes, provisoire } = retouches.rues;
-    assert.equal(provisoire, true, 'à valider par le porteur');
+    assert.equal(provisoire, false, 'relus le 31/12/2026 (#759)');
+    assert.doesNotMatch(readFileSync(new URL('../src/scenes/paris/plaques.json', import.meta.url), 'utf8'), /provisoire/);
     const liste = (r) => [r.aujourdhui].flat();
     const simple = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
     for (const r of noms) {
@@ -747,4 +835,130 @@ import carte, terrain
 d, _ = terrain.charger()
 print(json.dumps(carte.visibles(carte.carrefours(d['rues']), d)))`);
     assert.deepEqual(plaques.map(({ x, z, noms }) => ({ x, z, noms })), refaites.map(({ x, z, noms }) => ({ x, z, noms })));
+});
+
+test('veille de la fête (#757) : drapeaux sur l\'île surtout, aucun aux Tuileries ni au Champ-de-Mars ; mâts, caisses et fontaines là où l\'on passe', { skip: absent }, () => {
+    const fete = python(`import ast
+arbre = ast.parse(open(${JSON.stringify(`${ign}../blender/paris.py`)}, encoding='utf8').read())
+print(json.dumps(next(ast.literal_eval(n.value) for n in arbre.body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', None) == 'FETE')))`);
+    const part = Object.fromEntries(fete.facades);
+    assert.deepEqual(Object.keys(part), ['q1', 'q2']);
+    assert.ok(part.q1 > 2 * part.q2 && part.q1 < 1, 'l\'île surtout, et tout le monde ne pavoise pas');
+    const poses = lire('../outils/ign/paris/marche.json').filter((o) => /^(mat|livres|fontaine)-/.test(o.nom));
+    const nombre = (nom) => poses.filter((o) => o.nom.startsWith(nom)).length;
+    assert.ok(nombre('mat-') >= 10 && nombre('livres-') >= 10 && nombre('fontaine-') === fete.fontaines.length, `${nombre('mat-')} mâts, ${nombre('livres-')} caisses, ${nombre('fontaine-')} fontaines`);
+    const vus = promenade(ile);
+    for (const o of poses) {
+        const [x, z] = [(o.min[0] + o.max[0]) / 2, (o.min[2] + o.max[2]) / 2];
+        assert.ok(x > -760, `${o.nom} : rien aux Tuileries`);
+        assert.ok(pres(vus, x, z, 2.5), `${o.nom} : hors d'atteinte`);
+    }
+    // Bateaux-lavoirs : dans l'eau, loin de la route du bateau
+    for (const [[ax, az], [bx, bz], t] of fete.lavoirs) {
+        const lg = Math.hypot(bx - ax, bz - az);
+        const [ux, uz] = [(bx - ax) / lg, (bz - az) / lg];
+        for (const [long, large] of [[0, 4], [13, 1.5], [-13, 1.5], [13, 6.5], [-13, 6.5]]) {
+            const [x, z] = [ax + (bx - ax) * t + ux * long + uz * large, az + (bz - az) * t + uz * long - ux * large];
+            assert.ok(surLEau(x, z), `bateau-lavoir à terre ou sous un pont en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+            assert.ok(plan.vehicule.trace.every(([a, b]) => Math.hypot(a - x, b - z) > 12), 'bateau-lavoir sur la route du bateau');
+        }
+    }
+});
+
+test('drapeaux du modèle (#757) : des centaines sur l\'île, moins sur la rive droite, aucun ailleurs', { skip: !existsSync(new URL('../ressources/modeles/paris-q1.glb', import.meta.url)) && 'modèles non construits' }, () => {
+    const drapeaux = ['q1', 'q2', 'q3', 'q4'].map((q) => {
+        const b = readFileSync(new URL(`../ressources/modeles/paris-${q}.glb`, import.meta.url));
+        return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).nodes.filter((n) => /-(drapeau|mat-pavoise)-/.test(n.name)).length;
+    });
+    assert.ok(drapeaux[0] > 200 && drapeaux[1] > 20 && drapeaux[1] < drapeaux[0] / 2, drapeaux.join(', '));
+    assert.deepEqual(drapeaux.slice(2), [0, 0]);
+});
+
+test('vie de la ville (#757) : passants dans les quatre quartiers, omnibus à trois chevaux, tout à terre ; ni tour Eiffel ni Sacré-Cœur', { skip: absent }, () => {
+    const vie = lireVie(plan);
+    assert.equal(vie.trajets.length, plan.vie.trajets.length);
+    assert.equal(vie.circuits.length, plan.vie.circuits.length);
+    assert.ok(vie.circuits.some((c) => c.forme === 'omnibus'));
+    const quartiers = new Set(vie.trajets.map((t) => quartierDe(plan.quartiers, t.points[0])));
+    assert.equal(quartiers.size, 4);
+    for (const { points } of vie.trajets) for (const p of points) assert.ok(!surLEau(p.x, p.z), `${p.x}, ${p.z}`);
+    for (const c of vie.circuits) for (const p of c.boucle.points) assert.ok(!FORMES_CIRCUIT[c.forme].surEau && !surLEau(p.x, p.z), c.id);
+    // Ni l'une ni l'autre n'existe en 1880
+    for (const m of [...retouches.monuments, ...retouches.ajouter]) assert.doesNotMatch(`${m.id} ${m.nom} ${m.script}`, /eiffel|sacr[ée].c(œ|oe)ur/i);
+});
+
+test('Panthéon et Invalides (#836) : 83 et 107 m, à leur place de l\'IGN, hors de ce qu\'on visite, budgets ; esplanade ouverte du bateau à la façade', { skip: absent }, () => {
+    const monument = (id) => retouches.monuments.find((m) => m.id === id);
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, math, villes
+villes.choisir('paris')
+import terrain
+d, _ = terrain.charger()
+bassin = max(d['bassin'], key=len)
+res = {}
+for ident in ('pantheon', 'hotel-des-invalides'):
+    m = next(m for m in d['monuments'] if m['id'] == ident)
+    script = importlib.import_module(m['script'])
+    for nom, detail, cle in (('pres', True, None), ('allege', False, None), ('silhouette', False, 'lointain-' + ident)):
+        a = type('Atelier', (), {})()
+        a.monument, a.detail, a.cle, a.reparti, a.pts, a.matieres, a.triangles, a.fautes = m, detail, cle, True, [], set(), 0, 0
+        a.rgb = lambda h, f=1: tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+        a.sol = lambda x, z: 9
+        def ajouter(matiere, couleur, sommets, faces, uvs=None):
+            a.matieres.add(matiere)
+            a.pts += sommets
+            for face in faces:
+                a.triangles += len(face) - 2
+                a.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+        a.ajouter = ajouter
+        script.construire(a)
+        sommet = max(a.pts, key=lambda p: p[1])
+        res[ident + ' ' + nom] = dict(triangles=a.triangles, fautes=a.fautes, matieres=sorted(a.matieres), cle=a.cle, haut=sommet[1] - script.SOL, axe=[sommet[0], sommet[2]],
+            eau=any(terrain.dans(p[0], p[2], bassin) for p in a.pts), dedans=any(terrain.dans(p[0], p[2], d['contour']) for p in a.pts))
+print(json.dumps(res))`);
+    // Coupoles : longitude et latitude de l'IGN, ramenées au repère de la ville
+    const lieux = { pantheon: [83, 2.34614, 48.84619, 5000], 'hotel-des-invalides': [107, 2.31254, 48.85503, 11500] };
+    for (const [id, [haut, lon, lat, plafond]] of Object.entries(lieux)) {
+        const m = monument(id);
+        assert.ok(m.silhouette && m.provisoire && /plausible/.test(m.raison) && !m.pieces && !m.murs, `${id} : décor, sans obstacle`);
+        for (const s of m.sources) assert.ok(retouches.sources[s], `${id} : ${s}`);
+        const place = { x: (lon - 2.3488) * 73190, z: -(lat - 48.8534) * 111200 };
+        for (const [suite, max] of [['pres', plafond], ['allege', plafond], ['silhouette', 2000]]) {
+            const v = r[`${id} ${suite}`];
+            assert.equal(v.fautes, 0, `${id} ${suite}`);
+            assert.deepEqual(v.matieres, ['couleurs']);
+            assert.ok(Math.abs(v.haut - haut) < 0.1, `${id} ${suite} : ${v.haut} m`);
+            assert.ok(distance({ x: v.axe[0], z: v.axe[1] }, place) < 3, `${id} ${suite} : loin de sa place`);
+            assert.ok(!v.eau && !v.dedans, `${id} ${suite} : dans la Seine ou dans la ville visitée`);
+            assert.ok(v.triangles < max, `${id} ${suite} : ${v.triangles} triangles`);
+            assert.match(v.cle, suite === 'silhouette' ? /^lointain-/ : /-loin$/);
+        }
+        assert.equal(r[`${id} pres`].triangles, r[`${id} allege`].triangles, 'rien ne change quand le détail arrive');
+    }
+    // La façade des Invalides regarde la Seine, le portique du Panthéon le couchant
+    const [ux, uz] = monument('hotel-des-invalides').repere.axe;
+    assert.ok(ux > 0.99 && Math.abs(uz) < 0.1);
+    assert.ok(monument('pantheon').repere.axe[0] > 0.9);
+    // Du bateau, dans l'axe de l'esplanade, rien devant la façade ; et aucun îlot tiré au sort sur les deux monuments
+    const { trace } = plan.vehicule;
+    const passages = trace.slice(1).flatMap(([x, z], k) => Array.from({ length: 10 }, (_, i) => [trace[k][0] + ((x - trace[k][0]) * i) / 10, trace[k][1] + ((z - trace[k][1]) * i) / 10]));
+    const [cx, cz] = monument('hotel-des-invalides').repere.centre;
+    const facade = [cx + uz * 227, cz - ux * 227];
+    const enFace = passages.filter(([x, z]) => Math.abs((x - cx) * ux + (z - cz) * uz) < 60);
+    assert.ok(enFace.length > 0, 'le bateau passe devant l\'esplanade');
+    for (const [x, z] of enFace) {
+        assert.ok(Math.hypot(x - facade[0], z - facade[1]) < 800);
+        for (let t = 0.1; t < 1; t += 0.01) {
+            const [a, b] = [x + (facade[0] - x) * t, z + (facade[1] - z) * t];
+            assert.ok(!ville.batiments.some((m) => m.hauteur > 5 && dansPolygone(a, b, m.emprise)), 'un immeuble devant la façade');
+            if (t > 0.15) assert.ok(retouches.horizon.vides.some((v) => dansPolygone(a, b, v)), `îlot possible devant la façade, à ${t.toFixed(2)}`);
+        }
+    }
+    for (const id of Object.keys(lieux)) assert.ok(retouches.horizon.vides.some((v) => dansPolygone(...monument(id).repere.centre, v)), id);
+});
+
+test('silhouettes du modèle lointain (#836) : le Panthéon et les Invalides y sont, dessinés au-delà d\'un kilomètre', { skip: !existsSync(new URL('../ressources/modeles/paris-lointain.glb', import.meta.url)) && 'modèles non construits' }, () => {
+    const b = readFileSync(new URL('../ressources/modeles/paris-lointain.glb', import.meta.url));
+    const noms = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).nodes.map((n) => n.name);
+    for (const id of ['pantheon', 'hotel-des-invalides']) assert.ok(noms.some((n) => n.startsWith(`lointain-${id}-`)), id);
 });

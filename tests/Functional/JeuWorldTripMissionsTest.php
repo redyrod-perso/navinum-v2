@@ -221,7 +221,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
     {
         $rapport = static::getContainer()->get(JeuxDeDonnees::class)->charger('worldtrip', simuler: true);
         // Chargement simulé sans erreur : la configuration du voyage est validée par le schéma du manifeste
-        foreach (['marseille', 'bordeaux', 'nantes', 'la-rochelle'] as $ville) {
+        foreach (['marseille', 'bordeaux', 'nantes', 'la-rochelle', 'paris'] as $ville) {
             $this->assertContains("parcours:$ville-1880", [...$rapport['crees'], ...$rapport['misAJour']]);
         }
     }
@@ -268,7 +268,7 @@ class JeuWorldTripMissionsTest extends WebTestCase
                 }
             }
         }
-        $this->assertSame(16, $avec);
+        $this->assertSame(21, $avec);
         $this->assertSame(1, $avant);
     }
 }

@@ -10,14 +10,14 @@ import { DIFFICULTES } from '../outils/schema.js';
 import {
     OPTIONS_PAR_DEFAUT, lireMemoire, memoireAEcrire, objetsDe, ramasser, visiter,
 } from '../src/logique/carnet.js';
-import { niveauDeDepart, niveauxDifferents, voyageComplet, vueDuNiveau } from '../src/logique/choix-niveau.js';
+import { niveauDeDepart, niveauxDifferents, niveauxDuVoyage, voyageComplet, vueDuNiveau } from '../src/logique/choix-niveau.js';
 import { missionsDuVoyage } from '../src/logique/missions.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
 const SCENES = Object.fromEntries(readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(readFileSync(new URL(`${d.name}/plan.json`, dossier)))]));
-const declares = DIFFICULTES.niveaux;
+const declares = DIFFICULTES.niveaux.filter((n) => !n.optionnel);
 const [COURT, LONG] = declares.map((n) => n.id);
 const proposer = (...ids) => ({ niveaux: declares.filter((n) => ids.includes(n.id)), defaut: ids[0], choix: ids.length > 1 });
 const vue = (options) => vueDuNiveau({ declares, proposes: proposer(COURT, LONG), ...options });
@@ -132,4 +132,23 @@ test('mémoire d’avant les niveaux (version 5) : tout est gardé, le niveau le
     assert.equal(lireMemoire({ ...v5, carnet: {} }, d, { niveauAvant: LONG }).dernierNiveau, null, 'voyage jamais commencé');
     assert.equal(lireMemoire(null, d, { niveauAvant: LONG }).dernierNiveau, null);
     for (const niveau of [undefined, null, 7, '', {}]) assert.equal(lireMemoire({ ...v5, version: 6, niveau }, d, { niveauAvant: LONG }).dernierNiveau, null);
+});
+
+test('niveau optionnel (#760) coché par le musée dans une ville qui ne le prévoit pas : pas proposé', () => {
+    const trois = DIFFICULTES.niveaux;
+    const DERNIER = trois.at(-1).id;
+    const PLACE = SCENES.marseille.emplacements.find((e) => e.pour.includes('pnj')).id;
+    const reglage = (defaut = COURT) => ({ niveaux: trois, defaut, choix: true });
+    const voyages = (d) => new Map(trois.map((n) => [n.id, lireVoyage({ destinations: [d] }, SCENES, { parDefaut: 'marche', niveau: n.id })]));
+    const deMarseille = (...missions) => ({ scene: 'marseille', pnj: [{ emplacement: `marseille/${PLACE}`, nom: 'Honoré' }], missions: missions.map((m) => ({ ...m, pnj: `marseille/${PLACE}` })) });
+    const sans = niveauxDuVoyage(reglage(DERNIER), voyages(deMarseille(mission('m1', [COURT]), mission('m2', [LONG]))));
+    assert.deepEqual([ids(sans.niveaux), sans.defaut, sans.choix], [[COURT, LONG], COURT, true]);
+    // Le musée y a écrit une mission, ou la scène a un départ à ce niveau : proposé
+    assert.deepEqual(ids(niveauxDuVoyage(reglage(), voyages(deMarseille(mission('m3', [DERNIER])))).niveaux), ids(trois));
+    assert.deepEqual(ids(niveauxDuVoyage(reglage(), voyages({ scene: 'paris' })).niveaux), ids(trois));
+    // Jamais une liste vide, et un réglage sans niveau optionnel passe tel quel
+    const seul = { niveaux: [trois.at(-1)], defaut: DERNIER, choix: false };
+    assert.equal(niveauxDuVoyage(seul, voyages(deMarseille())), seul);
+    const p = proposer(COURT, LONG);
+    assert.equal(niveauxDuVoyage(p, voyages({ scene: 'paris' })), p);
 });

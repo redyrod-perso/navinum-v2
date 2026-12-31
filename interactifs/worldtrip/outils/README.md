@@ -179,6 +179,12 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 - **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.
 - **Bateaux** : écart entre les barques, nombre de voiliers, zone de mouillage, cap le long de la rive.
 
+**Trois niveaux dans une ville** (#760) : départs dans `niveaux` du plan, quartiers et missions du niveau `troisieme`, `noms` et `durees` dans `fiches.js`, puis cocher le
+niveau dans l'étape. Voir « Trois niveaux, un départ par niveau » dans le README du jeu.
+
+**Recette d'une ville : sans revenir sur ses pas** (#759). Suivre la flèche d'une mission à l'autre et noter les monuments découverts en route (à 30 m). Un monument manqué fait revenir de plus de
+100 m : l'écrire dans `enChemin` de la mission suivante. Descendre du véhicule à chaque arrêt : la ligne « À faire » mène au but, pas à l'arrêt qu'on vient de quitter.
+
 **Une ville de plus** : une entrée dans `ign/villes.py`, `quartiers.json` et `1880.json` à la main dans
 `ign/<ville>/`, un lanceur `blender/<ville>.py` (copie de `bordeaux.py`), `src/scenes/<ville>/plan.json` avec
 `"enPreparation": true` (la scène s'ouvre par `?scene=<ville>` sans être proposée dans l'admin) et une ligne dans
@@ -204,6 +210,7 @@ Le test « aucun personnage les pieds dans le sol » de `tests/paris.test.js` le
 prend chaque vue de `outils/vues/<scène>.json`, couchée (1 600 × 1 000) et debout (1 000 × 1 600). Le jeu de données et les ressources de la ville doivent être
 chargés, et les paquets de `tests/parties` installés. Le format du fichier est en tête du script. Regarder chaque image avant de la convertir : personne coupé, tour entière ;
 `attente` (s) laisse un passant s'éloigner.
+`bord` : `{ "de", "vers", "secondes" }` montre le véhicule de la ville arrêté à cet instant de sa traversée (Paris).
 
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
@@ -397,6 +404,29 @@ Avec les Tuileries (#755) :
   ne descendent plus jusqu'à l'eau pour la caméra (sortes 5 et 6 du terrain). Un piéton ne voit aucune différence. Une ville sans `dessous` garde ses fichiers à l'octet près.
 - **Vitres et cadres à 2 cm l'un de l'autre se mélangent** dès 50 m : 12 cm d'écart suffisent (`croisee` de `pavillons_du_louvre.py`).
 - **Une rue bordée par le décor léger n'est pas fermée** : il n'arrête personne. On contournait les ruines par la Grande Galerie ; un `murs` du monument voisin la ferme.
+
+Avec la veille de la fête (#757) :
+
+- **`fete.py`** : drapeau de façade, mât, guirlande, fontaine Wallace, caisse de livres, bateau-lavoir. `drapeaux_aux_facades()` cherche seul les façades sur rue ; donnez la part
+  des maisons par quartier.
+- **Une guirlande est rangée dans son carreau** (`lots.ajouter`), pas posée en instance : chaque longueur différente coûterait un appel de dessin.
+- **Le total ne baisse pas quand on allège un monument** : baissez `dalles` du plan (README du jeu, « Faire de la place à la foule »), puis remesurez.
+- **Ordre** : décor, terrain, puis trajets de `vie` : un mât ou une fontaine ajoutés après peuvent boucher un trajet (`tests/foule-villes.test.js`).
+
+Avec le Panthéon et les Invalides (#836) :
+
+- **Un monument de l'horizon, hors des quartiers où l'on marche** : `repere` seul (ni `pieces`, ni `murs`), `reparti` et `silhouette`. Le script choisit la clé `<quartier>-<nom>-loin`, sauf quand
+  l'atelier lui donne une clé `lointain-…` : il dessine alors la silhouette, plus légère. `Plan` de `pantheon.py` fait ce choix (`fin`).
+- **Écartez les îlots de l'horizon** (`horizon.vides`) de son emprise et de ce qui doit rester ouvert devant lui.
+- **Avant de modeler, calculez d'où on le voit** : les toits de l'IGN sur chaque ligne de vue, d'un bout à l'autre. S'il manque un quartier entre les deux, le résultat est faux.
+
+Avec le Champ-de-Mars et le Trocadéro (#758) :
+
+- **Un grand monument de l'autre rive** : un seul objet dont la clé finit par `-loin`, matière `couleurs` seule, et sa colline avec lui (les terres du décor sont plates). Son pied suit la rive :
+  vérifiez qu'aucun sommet n'est au-dessus de l'eau, la Seine n'est pas perpendiculaire à l'axe (`rive()`).
+- **Une pelouse posée sur le relief** : le terrain est en facettes de 4 m, il perce un tapis à 10 cm. 36 cm suffisent ici ; un plan d'eau se pose au plus haut du sol de toute sa rive.
+- **Fenêtres d'un monument qu'on approche de face** : 24 cm d'écart avec le mur (`vitre` de `ecole_militaire.py`). Avec moins, un téléphone en « basse » n'en dessine qu'un morceau : regardez-les
+  en 375 × 812, l'ordinateur ne le montre pas.
 
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche

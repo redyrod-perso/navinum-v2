@@ -17,7 +17,7 @@ import { lireVoyage } from '../src/logique/voyage.js';
 const { ouvrirEtape, ouvrirMission } = await import('../src/ecrans/missions.js');
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
+const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
 const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
 // Les villes du portail et les deux petits voyages des tests
@@ -95,13 +95,13 @@ test('le billet déjà dans le carnet : Lou ne dit plus de le chercher, à Borde
 test('toutes les étapes de toutes les villes, à tous les niveaux : déjà fait, jamais la phrase « à faire »', () => {
     const vues = new Set();
     for (const [c, config] of configs.entries()) {
-        for (const niveau of NIVEAUX) {
+        for (const niveau of config.niveauxProposes ?? NIVEAUX) {
             for (const d of lireVoyage(config, SCENES, { niveau })) {
                 for (const m of d.missions) m.etapes.forEach((_, i) => { if (verifier(d, m, i, `${c + 1}, ${d.scene.id}, ${niveau}, ${m.id}, étape ${i + 1}`)) vues.add(d.scene.id); });
             }
         }
     }
-    assert.deepEqual([...vues].sort(), ['bordeaux', 'la-rochelle', 'marche', 'marseille', 'nantes', 'village']);
+    assert.deepEqual([...vues].sort(), ['bordeaux', 'la-rochelle', 'marche', 'marseille', 'nantes', 'paris', 'village']);
 });
 
 /** Ville qui n'existe pas : une étape de chaque sorte. */

@@ -493,13 +493,18 @@ niveaux, ce qu'ils changent est l'affaire de l'interactif.
 - **Déclaration** : `x-navinum.difficultes` à la racine du `configSchema` : `niveaux` (2 à 6 : `id`, `nom`,
   `description`, `duree`, `details`), `defaut`, `champs` (noms des deux champs de configuration du placement,
   `niveauxProposes` et `niveauParDefaut` par défaut). Format et bornes : `docs/projet/kit-developpeur.md`.
+- **Niveau optionnel** (#760) : `optionnel: true` sur un niveau dont un seul des contenus du jeu a besoin (une ville plus grande).
+  Il n'est proposé qu'à l'étape dont `niveauxProposes` le nomme : une étape sans réglage, ou réglée avant son ajout, garde
+  ses niveaux d'avant. Il ne peut pas être `defaut`, et il faut au moins un niveau non optionnel.
+- **Nom, durée et phrase propres au contenu joué** (#706, #760) : `x-navinum.fiche.niveaux` (ou sa version pour ce contenu) les donne ;
+  `App\Portail\Fiches` les remet au portail, à l'admin de l'étape (`schemaDeLEtape`) et au jeu (`contexte.niveaux`).
 - **Vérifiée** par `ConfigSchema::erreursDuSchema` (import du manifeste, `--dry-run` compris, et champ
   « Configuration » de l'admin) : structure, bornes, `id` uniques, `defaut` parmi les niveaux. Les deux champs sont
   réservés : distincts, différents des autres réglages communs (`joueursMax`, `vocal`, `modeBorne`, `bandeau`, champ
   du bot) et, si l'interactif les déclare, une liste et un texte dont l'`enum` est pris dans les `id`. Sans
   déclaration, rien n'est réservé.
 - **Lecture** : `declaration(schema)` (normalisée, ou null), `proposes(config, declaration)` (`id` proposés, dans
-  l'ordre de la déclaration ; tous sans réglage utilisable), `defaut(config, declaration)` (placement, sinon manifeste ;
+  l'ordre de la déclaration ; tous sauf les optionnels sans réglage utilisable), `defaut(config, declaration)` (placement, sinon manifeste ;
   s'il n'est pas proposé, le premier proposé), `valide(id, config, declaration)`. Pour une partie,
   `ConfigurationPartie::difficultes(source)` donne `{ proposes, defaut }` de sa configuration, ou null.
 - **Réglages** : `OngletsConfiguration::reglagesCommuns` ajoute les deux champs à l'onglet Général (libellés : les
@@ -2086,6 +2091,16 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Paris, juillet 1880, partie 7/10 (#756) : bateau à quatre arrêts, carte, plaques, voyage rapide** : `traction: "vapeur"` d'une ligne, `dureeMax` et `lou` (phrases du
   compagnon à bord) ; `dessous` d'un pont, sous lequel la caméra passe avec le bateau ; véhicule à quai au départ du niveau. Noms de rues de 1880 sourcés, cinq laissés vides.
   Manifeste 0.151.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 8/10 (#757) : veille de la fête, passants et omnibus** : drapeaux et lanternes sur l'île surtout, aucun aux ruines ; forme générique `omnibus` de
+  `vie.circuits` ; bateaux-lavoirs, fontaines Wallace, caisses de livres. Réglages génériques du plan pour tenir le budget d'un téléphone : `dalles` et `vie.porteeVehicules`. Pire vue en
+  « basse » : 239 k triangles, foule comprise (268 k avant). Manifeste 0.155.0. **Socle : rien.**
+- **Trois niveaux possibles, départ et nom de niveau propres à une ville (#760)** : troisième niveau optionnel (`troisieme`), proposé par les seules étapes
+  qui le cochent ; départ et phrase d'arrivée par niveau (`niveaux` du plan) ; conclusion dite par le personnage de la dernière étape, même si un autre a donné la mission. Quatre premières villes
+  inchangées. Manifeste 0.158.0, librairie 0.124.0. **Socle : niveau `optionnel`, `nom` et `duree` par contenu** (voir « Niveaux de difficulté au choix »).
+- **Paris, juillet 1880, partie 10/10 (#759) : missions, trois niveaux, médailles et fiche** : six missions (deux par niveau, une au ton sobre), 6 personnages, 5 objets, 10 monuments,
+  événement `monuments.decouverts.paris` et trois médailles ; la scène n'est plus en préparation. Réglages génériques : `enChemin` d'une mission (monuments à découvrir en allant voir le
+  personnage), véhicule proposé pour tout objectif sans chemin à pied, `lieu` d'un fond de photo (légende). Tests : `tests/en-chemin.test.js`, `temoins-paris`, `guidage-villes-3`,
+  `JeuWorldTripParisMissionsTest`. Manifeste 0.159.0 (mis en ligne avec les parties 8 et 9 en 0.163.0), puis jeu de données à recharger. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**

@@ -791,7 +791,7 @@ def decor_leger(lots, detail):
         graine = int(abs(cx * 7.3 + cz * 3.1))
         haut = sol_ + (b.get('hauteur') or terrain.HAUTEUR_DEFAUT)
         if ZINC:
-            immeubles_zinc.immeuble(sys.modules[__name__], lots, f'{quartier(cx, cz)}-loin', poly, sol_, haut, graine, detail, 0.82, False)
+            immeubles_zinc.immeuble(sys.modules[__name__], lots, f'{quartier(cx, cz)}-loin', poly, sol_, haut, graine, detail, 0.82, False, cote_vu)
             n += 1
             continue
         cle, toit = f'{quartier(cx, cz)}-loin', rgb(('#7f868d', '#767c84', '#8a8f94')[graine % 3], 0.9)
@@ -805,6 +805,38 @@ def decor_leger(lots, detail):
             aplat(lots, cle, 'couleurs', toit, poly, haut)
         n += 1
     return n
+
+
+RECUL_CAMERA = 90    # m : la caméra ne s'éloigne pas plus du joueur (src/logique/qualite.js)
+
+
+def _enveloppe(points):
+    """Enveloppe convexe."""
+    points = sorted(set(map(tuple, points)))
+
+    def demi(suite):
+        bord = []
+        for p in suite:
+            while len(bord) > 1 and (bord[-1][0] - bord[-2][0]) * (p[1] - bord[-2][1]) <= (bord[-1][1] - bord[-2][1]) * (p[0] - bord[-2][0]):
+                bord.pop()
+            bord.append(p)
+        return bord[:-1]
+    return demi(points) + demi(points[::-1])
+
+
+# D'où l'on regarde : la ville où l'on marche et la ligne du véhicule
+REGARDS = _enveloppe([*(CONTOUR or []), *PLAN.get('vehicule', {}).get('trace', [])]) if D.get('decor') or D.get('horizon') else []
+
+
+def cote_vu(poly, k):
+    """Vrai si le côté `k` d'un bâtiment du décor peut se voir : ni le joueur ni sa caméra ne passent derrière ceux qui tournent le dos à toute la
+    ville (#757). Ne pas les dessiner ne change donc aucune image."""
+    (ax, az), (bx, bz) = poly[k], poly[(k + 1) % len(poly)]
+    lg = math.hypot(bx - ax, bz - az)
+    if lg < 0.01:
+        return True
+    signe = 1 if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1])) > 0 else -1
+    return any(signe * ((bz - az) * (x - ax) - (bx - ax) * (z - az)) / lg > -RECUL_CAMERA for x, z in REGARDS)
 
 
 SECTEURS = 16  # secteurs de l'horizon, écartés un à un quand la caméra ne les voit pas
@@ -844,9 +876,9 @@ def horizon(lots, detail):
                     n += 1
                     cle = f'{q}-h{int((math.atan2(z - cz, x - cx) / math.tau + 1) * SECTEURS) % SECTEURS}-loin'
                     if rang == 0:
-                        immeubles_zinc.immeuble(sys.modules[__name__], lots, cle, e, pied + 1, haut, hasard[2], detail, 0.82, False)
+                        immeubles_zinc.immeuble(sys.modules[__name__], lots, cle, e, pied + 1, haut, hasard[2], detail, 0.82, False, cote_vu)
                         continue
-                    murs(lots, cle, e, pied, haut, 'couleurs', rgb(FACADES[hasard[2] % len(FACADES)], 0.66 + 0.12 * hasard[1]), None)
+                    murs(lots, cle, e, pied, haut, 'couleurs', rgb(FACADES[hasard[2] % len(FACADES)], 0.66 + 0.12 * hasard[1]), None, vu=cote_vu)
                     faite = decaler(e, -4.0)
                     s = [(px, haut, pz) for px, pz in e] + [(px, haut + 3.5, pz) for px, pz in faite]
                     gris = rgb(immeubles_zinc.ZINC[hasard[2] % 4], 0.86)
@@ -1398,12 +1430,14 @@ def largeur_min(poly):
     return best
 
 
-def murs(lots, cle, poly, y0, y1, matiere, couleur, pas_v, largeur_motif=1):
-    """Murs de y0 à y1, travées de TRAVEE m (nombre entier par arête), v en étages entiers."""
+def murs(lots, cle, poly, y0, y1, matiere, couleur, pas_v, largeur_motif=1, vu=None):
+    """Murs de y0 à y1, travées de TRAVEE m (nombre entier par arête), v en étages entiers. `vu(poly, k)` : faux pour un côté à ne pas dessiner."""
     k = len(poly)
     etages = max(1, round((y1 - y0) / pas_v)) if pas_v else 1
     sommets, faces, uvs = [], [], []
     for i in range(k):
+        if vu and not vu(poly, i):
+            continue
         (xa, za), (xb, zb) = poly[i], poly[(i + 1) % k]
         lg = math.hypot(xb - xa, zb - za)
         travees = max(1, round(lg / TRAVEE)) if lg > 1.5 else 0.3
@@ -1554,7 +1588,7 @@ class Atelier:
         pts = [p for x in monument.get('pieces', []) for p in x['emprise']] + \
               [p for x in monument.get('murs', []) for p in x['ligne']]
         # Monument lointain : à part, dans <ville>-lointain.glb
-        self.cle = 'lointain' if 'lointain' in monument else None if monument.get('reparti') else \
+        self.cle = 'lointain' if 'lointain' in monument else None if monument.get('reparti') or not pts else \
             lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
         self.rgb = rgb
         self.sol = sol

@@ -117,6 +117,21 @@ class PartieDifficulteTest extends WebTestCase
         $this->assertSame(['id' => 'doux', 'figee' => false], $this->appel('reglages', ['difficulte' => 'doux'])['body']['session']['difficulte']);
     }
 
+    /** #760 : sans réglage, une étape déjà en ligne ne propose pas le niveau optionnel ajouté au jeu. */
+    public function testNiveauOptionnelRefuseTantQueLEtapeNeLeProposePas(): void
+    {
+        $schema = json_decode((string) $this->jeu->getVariable(), true);
+        $schema['x-navinum']['difficultes']['niveaux'][2]['optionnel'] = true;
+        $this->jeu->setVariable((string) json_encode($schema));
+        $this->groupe(['launchToken' => $this->lancement([])]);
+        $this->assertRefus(400, 'DIFFICULTE_INVALIDE', $this->appel('reglages', ['difficulte' => 'corse']));
+
+        $this->g .= ' bis';
+        $this->jeu = static::getContainer()->get(EntityManagerInterface::class)->find(Interactif::class, $this->jeu->getId());
+        $this->groupe(['launchToken' => $this->lancement(['niveauxProposes' => ['doux', 'moyen', 'corse']])]);
+        $this->assertSame(['id' => 'corse', 'figee' => false], $this->appel('reglages', ['difficulte' => 'corse'])['body']['session']['difficulte']);
+    }
+
     public function testSansLancementLeNiveauDeDepartEstCeluiDuManifeste(): void
     {
         $this->assertSame(['id' => 'moyen', 'figee' => false], $this->groupe()['difficulte']);

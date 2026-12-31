@@ -1,6 +1,7 @@
 /*
  * Véhicule conseillé (#811, #830), sans DOM ni moteur 3D (testé par `npm test`) : le ferry-boat ou la ligne de la ville est proposé quand il
  * épargne une longue marche vers l'objectif d'une mission : dès `gainSeul` m, ou dès `gain` m si la mission a le réglage `proposerVehicule`.
+ * Sans aucun chemin à pied (une autre rive, #759), il est proposé pour tout objectif, monument compris : marcher n'est pas un choix.
  * Proposé, jamais imposé : la ligne « À faire », la flèche, ses mètres et Lou mènent alors au passeur de l'arrêt ; le joueur qui s'en éloigne a
  * choisi de marcher, et tout le mène de nouveau à son but, jusqu'à l'objectif suivant.
  *
@@ -32,7 +33,7 @@ const MEME = (a, b) => Boolean(a && b) && a.x === b.x && a.z === b.z;
 
 /**
  * Meilleur trajet depuis `position` jusqu'à `cible`, celui qui laisse le moins de marche : { depuis, vers (embarcadères), gain, pied (m jusqu'à
- * l'arrêt, à vol d'oiseau), de (position), metres }, ou null si aucun n'épargne `gain` m. `metres` : marche jusqu'au but par le vrai chemin, si
+ * l'arrêt, à vol d'oiseau), de (position), metres, sans? (vrai : le but ne s'atteint pas à pied) }, ou null si aucun n'épargne `gain` m. `metres` : marche jusqu'au but par le vrai chemin, si
  * on la connaît (un port à contourner).
  */
 export function trajetConseille({ position, cible, vehicule, quartiers = [], fermes = [], metres = null, gain: seuil = CONSEIL.gain }) {
@@ -63,18 +64,24 @@ export function suiviVehicule() {
         attend: false,
         pas({ objectif, position, vehicule, quartiers, fermes, libre = true, guide = null, maintenant = 0 }) {
             suivre.attend = false;
-            if (!objectif.mission || !objectif.cible || !vehicule || !libre) return null;
-            if (suivi.cle !== objectif.cle) suivi = { cle: objectif.cle, trajet: null, marche: false, depuis: maintenant };
-            if (suivi.marche) return null;
+            if (!objectif.cible || !vehicule || !libre) return null;
+            // La clé d'un monument ne dit pas lequel : le plus proche change en marchant
+            const cle = objectif.mission ? objectif.cle : `${objectif.cle}|${objectif.cible.monument ?? ''}`;
+            if (suivi.cle !== cle) suivi = { cle, trajet: null, marche: false, depuis: maintenant };
+            const sans = guide?.etat === 'sans' && MEME(guide.but, objectif.cible);
+            if (!sans && (suivi.marche || (!suivi.trajet && !objectif.mission))) return null;
             const chemin = guide?.etat === 'chemin' ? guide : null;
             if (!suivi.trajet) {
                 const { cible } = objectif;
                 const commun = { position, cible, vehicule, quartiers, fermes };
                 const metres = MEME(chemin?.but, cible) ? chemin.metres : null;
-                suivi.trajet = trajetConseille({ ...commun, metres, gain: objectif.mission.proposerVehicule ? CONSEIL.gain : CONSEIL.gainSeul });
+                suivi.trajet = trajetConseille({ ...commun, metres, gain: sans ? 1 : objectif.mission.proposerVehicule ? CONSEIL.gain : CONSEIL.gainSeul });
+                if (sans && suivi.trajet) {
+                    suivi.trajet.sans = true;
+                    suivi.marche = false;
+                }
                 suivi.pres = { vol: Infinity, chemin: Infinity };
                 if (!suivi.trajet) {
-                    const sans = guide?.etat === 'sans' && MEME(guide.but, cible);
                     suivre.attend = metres === null && !sans && maintenant - suivi.depuis < CONSEIL.patience && trajetConseille({ ...commun, gain: 1 }) !== null;
                     return null;
                 }
@@ -143,7 +150,7 @@ export function avecVehicule(objectif, trajet, vehicule) {
         texte,
         repere: 'cible',
         but: objectif.cible,
-        vehicule: { loin: cEstLoin(objectif), quoi, ...valeursDeLArret(trajet.pied), descente: ouDescendre(vehicule, trajet), gain: trajet.gain },
+        vehicule: { ...(trajet.sans ? { sansChemin: true } : {}), loin: cEstLoin(objectif), quoi, ...valeursDeLArret(trajet.pied), descente: ouDescendre(vehicule, trajet), gain: trajet.gain },
         cible: { ...pointsDuFerry(vehicule).find((p) => p.embarcadere === depuis.id), donnees: { nom: vehicule.passeur } },
     };
 }
@@ -163,7 +170,7 @@ export function paroleDeLaDescente({ vehicule: { descente, gain } }, metres = nu
 
 /**
  * Marche épargnée par `trajet` jusqu'à `cible`, sur les vrais chemins, cherchés comme celui du guide, un peu à chaque image : `pas({ obstacles, limites })` ; `metres` :
- * null tant que tout n'est pas mesuré, ou si un chemin manque.
+ * null tant que tout n'est pas mesuré, ou si un chemin manque (`trajet.sans` : celui qui va au but à pied).
  */
 export function mesureDuGain(trajet, cible) {
     // Vers le but, le guide l'a peut-être déjà mesurée
@@ -181,6 +188,7 @@ export function mesureDuGain(trajet, cible) {
             recherche = null;
             marches.shift();
             if (!fini.etapes) {
+                if (signe === 1) trajet.sans = true;
                 marches.length = 0;
                 return;
             }

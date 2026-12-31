@@ -80,7 +80,7 @@ import {
     destinationsRapides, flechesDeRue, lieuxDeLaCarte, lieuxDecouverts, lireCarte, lireLieux, pastillesCoequipiers, plaquesProches,
     traitDeLigne,
 } from './logique/carte.js';
-import { niveauxDifferents, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
+import { niveauxDifferents, niveauxDuVoyage, voyageComplet, vueDuNiveau } from './logique/choix-niveau.js';
 import {
     avisQuartiersOuverts, bilanDuNiveau, derniereDuNiveau, niveauALArrivee, niveauFini, niveauSuivant, niveauxFinis, verrouDuNiveau,
 } from './logique/fin-niveau.js';
@@ -89,7 +89,7 @@ import { programmeDuNiveau } from './logique/programme.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
     bonusGagne, choixEssaye, consigneDeLEtape, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee, objetsAvantLEtape,
-    missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, reponsesDeLEtape,
+    missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, personnageDeLEtape, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
 import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, avecCompagnon, estFlou, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
@@ -325,7 +325,7 @@ function lireLesNiveaux(config) {
     const ids = declares.length ? declares.map((n) => n.id) : [null];
     const voyages = new Map(ids.map((niveau) => [niveau, lireVoyage(source, SCENES, { parDefaut: SCENE_PAR_DEFAUT, signaler, niveau })]));
     const tous = [...voyages.values()];
-    jeu.niveaux = { declares, proposes: api.difficultes.proposes(), voyages, differents: niveauxDifferents(tous) };
+    jeu.niveaux = { declares, proposes: niveauxDuVoyage(api.difficultes.proposes(), voyages), voyages, differents: niveauxDifferents(tous) };
     jeu.complet = voyageComplet(tous);
 }
 
@@ -354,11 +354,12 @@ function quartiersIci() {
     const cle = `${jeu.niveau}|${jeu.destination}|${reussies.join(',')}`;
     if (jeu.quartiers?.cle !== cle) {
         const quartiers = lireQuartiers(d.scene);
-        const selonMissions = quartiersFermes(lireQuartiers(d.plan), { missions: d.missions ?? [], reussies, depart: d.scene.depart });
+        const selonMissions = quartiersFermes(lireQuartiers(d.plan), { missions: d.missions ?? [], reussies, depart: d.plan.depart });
         const toutOuvert = jeu.niveaux.declares.findIndex((n) => n.id === jeu.niveau) > 0;
         const fermes = toutOuvert ? [] : jeu.monde && jeu.quartiers ? sansRefermer(selonMissions, jeu.quartiers.fermes) : selonMissions;
-        const ouverts = toutOuvert ? selonMissions : [];
-        jeu.quartiers = { cle, quartiers, fermes, ouverts, barres: [...fermes, ...quartiersHorsNiveau(d.scene, jeu.niveau, jeu.niveaux.proposes.niveaux)] };
+        const horsNiveau = quartiersHorsNiveau(d.scene, jeu.niveau, jeu.niveaux.proposes.niveaux);
+        const ouverts = toutOuvert && !horsNiveau.length ? selonMissions : []; // « Tous les quartiers sont ouverts » : seulement si c'est vrai (#760)
+        jeu.quartiers = { cle, quartiers, fermes, ouverts, barres: [...fermes, ...horsNiveau] };
     }
     return jeu.quartiers;
 }
@@ -377,9 +378,12 @@ async function lireLaMemoire() {
     }
 }
 
+/** Niveau de tout le monde avant la mémoire version 6 : le plus complet d'alors, donc jamais un niveau optionnel (#760). */
+const niveauAvant = () => jeu.niveaux.declares.findLast((n) => !n.optionnel)?.id ?? null;
+
 /** Mémoire brute (ou null) → progression de la ville ouverte, revérifiée sur tous les niveaux ; celle des autres villes, telle quelle (#694). */
 const lireSaMemoire = (m) => lireMemoire(m, jeu.complet, {
-    niveauAvant: jeu.niveaux.declares.at(-1)?.id ?? null, sceneConnue: (id) => Object.hasOwn(SCENES, id),
+    niveauAvant: niveauAvant(), sceneConnue: (id) => Object.hasOwn(SCENES, id),
 });
 
 /**
@@ -907,7 +911,7 @@ async function contenuAuNiveau(choix, exploration) {
         jeu.carte = preparerCarte(destination);
         exploration.remplacerMini(jeu.carte?.mini ?? null);
     }
-    return { points: destination.points, ramasses: ramassesDe(carnetDuJeu(), destination), fermes: quartiersIci().barres, vehicule: vehiculeIci() };
+    return { points: destination.points, ramasses: ramassesDe(carnetDuJeu(), destination), fermes: quartiersIci().barres, vehicule: vehiculeIci(), depart: destination.plan.depart };
 }
 
 /**
@@ -969,6 +973,7 @@ async function chargerDestination() {
             rang: monRang(),
             couleurs: couleursDuTheme(),
             scene: destination.scene,
+            depart: ici().plan.depart, // du niveau coché pour l'instant : ce qu'on charge d'abord
             // Tous niveaux confondus, pour charger les modèles pendant que le joueur choisit (#574)
             points: jeu.complet[jeu.destination].points,
             vehicules: [...jeu.niveaux.voyages].map(([niveau, voyage]) => lireVehicule(voyage[jeu.destination].plan, { niveau })).filter(Boolean),
@@ -1161,7 +1166,7 @@ function majConseil(proche, libre) {
         !suivi.connait('boussole') && cible && distance(jeu.monde.etat, cible) > PORTEE && (jeu.conseils.boussole || !jeu.ecran.bulle?.visible) ? { moment: 'boussole' } : null,
     ].filter((c) => c && texteConseil(c.moment));
     // La règle des monuments (#685) : seulement s'il n'y a rien de plus pressé à dire
-    const monument = jeu.objectif?.type === 'monument' ? jeu.monument?.monument : null;
+    const monument = jeu.objectif?.type === 'monument' ? jeu.restants.find((m) => m.id === jeu.objectif.cible?.monument) : null;
     if (monument && !candidats.length && !jeu.monde.tour && !jeu.avis.attend && jeu.options.conseils !== false && texteConseil('monument')) {
         candidats.push({ moment: 'monument', variables: { monument: dansLaPhrase(nomDuRepere(monument)) } });
     }
@@ -1197,7 +1202,7 @@ async function ouvrirLaVille(exploration, monde) {
     // Replacé là où il était (#687), sinon au départ
     const gardee = positionGardee();
     const place = gardee && monde.reprendre(gardee);
-    await monde.chauffer((place ?? ici().scene.depart).angle);
+    await monde.chauffer((place ?? ici().plan.depart).angle);
     const voile = el('div', { class: 'wt-app--chargement wt-voile', inert: true, 'aria-hidden': 'true' });
     const haut = window.scrollY;
     entrer(exploration, monde, place);
@@ -1230,6 +1235,7 @@ function entrer(exploration, monde, place) {
     direMaLecture(null);
     jeu.ecran = exploration;
     quartiersIci(); // point de départ de la visite (missions de l'équipe reçues pendant le chargement) : ensuite, rien ne se referme
+    exploration.canvas.setAttribute('aria-label', destination.plan.texte); // du niveau joué (#760)
     jeu.monde = monde;
     monde.retirerObjets(ramassesDe(carnetDuJeu(), destination)); // groupe arrêté pendant le chargement (#840) : la scène était celle de la partie
     jeu.ferryCommun = null; // bateau de l'équipe suivi (#527) : celui de la destination d'avant ne vaut plus
@@ -1250,7 +1256,7 @@ function entrer(exploration, monde, place) {
         // la caméra), Entrée laissée aux raccourcis du jeu
         deplacement: api.commandes.ecouter({ joystick: exploration.joystick, actif: () => !panneauOuvert(), touchesAction: [] }),
         joystick: exploration.joystick,
-        camera: cameraDepart((place ?? plan.depart).angle),
+        camera: cameraDepart((place ?? destination.plan.depart).angle),
         // reculMax : recul maximal du cran de qualité en cours (#521)
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax, joystick: jeu.options.joystick }),
         actif: () => !panneauOuvert(),
@@ -1309,7 +1315,7 @@ function entrer(exploration, monde, place) {
     if (revoila) montrerAvis({ titre: revoila, bref: true });
     else if (ouverts) montrerAvis({ ...ouverts, icone: 'autour', ouvrir: () => carnet({ onglet: 'missions' }) });
     annoncer([
-        revoila ? `${revoila}.` : plan.texte,
+        revoila ? `${revoila}.` : destination.plan.texte,
         ouverts && !revoila ? `${ouverts.titre}. ${ouverts.detail}.` : '',
         `Objets trouvés : ${compteObjets(carnetDuJeu(), destination)}.`,
         mission ? `Mission en cours : ${mission.titre}, étape ${jeu.missions.enCours.etape + 1}.` : '',
@@ -1582,13 +1588,13 @@ function majObjectif(q) {
     jeu.monument = jeu.carte ? choisirMonument(jeu.restants, etat, { ...q, fermes: q.barres, actuel: jeu.monument?.monument?.id }) : null;
     const leader = !enGroupe() || suisLeader();
     // Refait seulement si ce dont il dépend a changé : la ligne ne se redessine pas à chaque image
-    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader, Boolean(leadSuivi())];
+    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader, Boolean(leadSuivi()), jeu.trajetConseille?.sans];
     const refait = !jeu.objectif || depend.some((v, i) => v !== jeu.depend[i]);
     const suivi = () => suiviDesOffres(jeu.missions, faitesEnGroupe());
     if (refait) {
         jeu.depend = depend;
         jeu.aPied = objectifCourant({
-            destination: ici(), suivi: suivi(), marques: jeu.marques, monument: jeu.monument, suivant: jeu.suivant, leader,
+            destination: ici(), suivi: suivi(), marques: jeu.marques, monument: jeu.monument, restants: jeu.restants, suivant: jeu.suivant, leader,
             lieux: jeu.carte?.lieux ?? [], objets: jeu.objetsRestants, quartiers: q.quartiers, fermes: q.barres,
         });
     }
@@ -2643,7 +2649,7 @@ function jouerEtape(point, mission, rang, dans = null) {
         surSuite: poursuivre,
         surFermer,
         consigne: () => consigneIci(mission, rang),
-        pnj: pointDe(mission.pnj),
+        pnj: pointDe(personnageDeLEtape(mission, rang)),
         // Quiz, dialogue : les choix ; collecte : les objets de ce lieu déjà dans le carnet
         reponses: reponsesDeLEtape(mission.etapes[rang], ici(), [...ramassesDe(carnetDuJeu(), ici()), ...equipe.objets.map((o) => o.id)]),
         essais: mission.etapes[rang].type === 'collecte' ? [...essais, ...equipe.refuses.map(valeurDe)] : essais,
@@ -2685,7 +2691,7 @@ function jouerEtape(point, mission, rang, dans = null) {
                 });
                 jeu.monde?.compagnon?.geste(geste);
                 if (aPlusieurs && situation !== 'proposeIndice') return null;
-                return phraseCompagnon(situation, { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false, sobre: mission.sobre });
+                return phraseCompagnon(situation, { pnj: pointDe(personnageDeLEtape(mission, rang))?.donnees.nom }, { spontanee: true, cadence: false, sobre: mission.sobre });
             },
         } : null,
     });
@@ -2768,6 +2774,7 @@ async function finirMission(mission, {
     gainsEnvoyes = null, refaite = false, rang = null, point = null, dans = null, derniere = derniereDuNiveau(ici(), reussiesSeul(), mission.id),
 } = {}) {
     const { monde } = jeu;
+    const present = pointDe(personnageDeLEtape(mission, mission.etapes.length - 1)); // il conclut, sans retour chez un autre (#760)
     jeu.finEnCours = derniere;
     const { e: explications, n: indices } = jeu.missions.enCours;
     // Gardée en mémoire après l'événement seulement : une page fermée avant le retrouve au rechargement
@@ -2789,9 +2796,9 @@ async function finirMission(mission, {
         lue = new Promise((r) => { fermer = r; });
         const fete = () => {
             if (!dans) avantPanneau();
-            monde.occuper(pointDe(mission.pnj));
+            monde.occuper(present);
             majObjectif(quartiersIci());
-            reussite = ouvrirReussite(mission, pointDe(mission.pnj), {
+            reussite = ouvrirReussite(mission, present, {
                 dans, explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
                 equipe: presentsDeLEquipe(),
                 suite: suiteDeLaMission(jeu.objectif, { derniere, photo: Boolean(ici().photo) }),
@@ -2879,7 +2886,7 @@ function prendreLaPhoto(mission) {
     const { monde, photo: prete } = jeu;
     jeu.photo = null;
     if (!reglage || !monde) return null;
-    const point = pointDe(lieuDeLEtape(mission, mission.etapes.length - 1, ramassesDe(carnetDuJeu(), ici()))) ?? pointDe(mission.pnj) ?? monde.etat;
+    const point = pointDe(lieuDeLEtape(mission, mission.etapes.length - 1, ramassesDe(carnetDuJeu(), ici()))) ?? pointDe(personnageDeLEtape(mission, mission.etapes.length - 1)) ?? monde.etat;
     const centre = { x: point.x, z: point.z };
     const personne = (tenue, reglages) => {
         const r = reglages && api.avatar ? api.avatar.reglagesDepuis(reglages) : null;
@@ -2892,7 +2899,7 @@ function prendreLaPhoto(mission) {
             : [{ ...personne(tenue, mesReglages()), moi: true }];
         const personnes = avecCompagnon(joueurs, monde.compagnon ? { ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom } : null);
         const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence, fond: reglage.fonds?.[point.id] });
-        const textes = texteDuCarton(reglage, lireLieux(plan), seance.position);
+        const textes = texteDuCarton(reglage, lireLieux(plan), seance.position, reglage.fonds?.[point.id]?.lieu);
         let rangee = false;
         const ranger = () => {
             rangee = true;

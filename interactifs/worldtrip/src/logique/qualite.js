@@ -5,6 +5,7 @@
  * « basse » sur téléphone, puis on baisse d'un cran quand l'image tombe sous 30 i/s pendant 3 s ; on ne remonte jamais
  * (pas de va-et-vient). Chaque cran règle la résolution de rendu, la distance d'affichage et les effets.
  */
+import { DALLE_PROCHE } from './dalles.js';
 
 /**
  * Du plus beau au plus léger. `densite` : pixels de rendu par pixel CSS, au plus (un écran de densité 3 rendu à 1 en
@@ -111,6 +112,23 @@ export function brumeDe(plan, cranChoisi, facteur = 1) {
     const distance = cranChoisi.distance * (plan.vue ?? 1);
     const [debut, fin] = plan.brume?.[cranChoisi.nom] ?? [distance * DEBUT_BRUME, distance];
     return { debut: debut * facteur, distance: fin, proche: Math.min(distance, fin) };
+}
+
+/** Plus petite distance (m) où une ville peut garder ses carreaux en détail : plus près, des façades lisses se verraient. */
+export const PROCHE_MIN = 80;
+/**
+ * Ce que la ville peut coûter dans une vue, pour un cran (`dalles` ci-dessus) : { appels, triangles }, ou null si le cran ne borne rien.
+ * Une ville à la foule dense ou aux monuments lourds écrit le sien, cran par cran (`plan.dalles` : { <cran>: { triangles, appels, proche } }, #757) :
+ * moins de carreaux en détail au loin, et de la place pour les passants. Jamais plus que le cran. `proche` (m) : en deçà, un carreau est en
+ * détail quoi qu'il coûte (dalles.js) ; entre PROCHE_MIN et DALLE_PROCHE.
+ */
+export function dallesDe(plan, cranChoisi) {
+    const budget = cranChoisi.dalles;
+    if (!budget) return null;
+    const sien = plan.dalles?.[cranChoisi.nom] ?? {};
+    const borne = (cle) => (sien[cle] > 0 ? Math.min(sien[cle], budget[cle]) : budget[cle]);
+    const proche = sien.proche > 0 ? { proche: Math.min(DALLE_PROCHE, Math.max(PROCHE_MIN, sien.proche)) } : {};
+    return { appels: borne('appels'), triangles: borne('triangles'), ...proche };
 }
 
 /** Le personnage reste à cette part au plus du début de la brume : bien net, même sur une petite scène (#521). */

@@ -293,7 +293,7 @@ d'onglets fautive est refusée à l'import ; voir `docs/projet/kit-developpeur.m
 Scène du portail (#597) : `x-navinum.scene`, à la racine du `configSchema`, est lue par le portail seulement ; elle ne change
 rien au lancement ni à `config`. Format et contrôles : `docs/projet/kit-developpeur.md`, « Le manifeste ».
 
-Niveaux de difficulté (#706) : le contexte porte `niveaux`, `{ "<id du niveau>": { "texte": "…", "image": { … } | null } }`, la phrase et
+Niveaux de difficulté (#706) : le contexte porte `niveaux`, `{ "<id du niveau>": { "texte": "…", "image": { … } | null } }`, plus `nom` et `duree` si la fiche du jeu en donne pour ce contenu (#760) : la phrase et
 l'image de chaque niveau pour cette étape (phrase du musée, sinon `x-navinum.fiche.niveaux` du jeu) ; vide si rien n'est réglé. La
 librairie les rend dans `api.difficultes`.
 

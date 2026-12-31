@@ -7,6 +7,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.124.0] - 2026-12-31
+
+### Added
+- **Niveau optionnel** (#760) : un niveau déclaré avec `optionnel: true` n'est proposé que si le réglage `niveauxProposes` de l'étape le nomme.
+  `api.difficultes.proposes()` ne le rend donc pas sans réglage, ni pour une étape réglée avant son ajout. Il ne peut pas être le niveau par défaut.
+- **Nom et durée d'un niveau propres au contenu joué** (#760) : `nom` et `duree` de `x-navinum.fiche.niveaux`, rendus par
+  `api.difficultes.declaration()` et `proposes()` à la place de ceux de la déclaration.
+
 ## [0.123.0] - 2026-12-31
 
 ### Added

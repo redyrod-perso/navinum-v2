@@ -2218,7 +2218,7 @@ scène ; aucun nom de Bordeaux dans le moteur. **Marseille ne change pas** : san
   voient, dans la limite du cran (32 / 20 / 12 / 6). La rue où l'on est vit, les autres ne coûtent rien. Bordeaux : 25 trajets
   dans les cinq quartiers, environ 370 habitants. Costumes : les silhouettes de Marseille (#493), décision du porteur du 22/12
   (#549), à remplacer dès qu'une source bordelaise datée est trouvée.
-- **Circuits** (`vie.circuits`) : `{ id, forme, points, largeur, vitesse, nombre }`, `forme` parmi `fiacre`, `charrette`, `gabare`
+- **Circuits** (`vie.circuits`) : `{ id, forme, points, largeur, vitesse, nombre }`, `forme` parmi `fiacre`, `charrette`, `omnibus` (#757), `gabare`
   et `voilier` (`FORMES_CIRCUIT`). Le véhicule suit la ligne à droite, fait demi-tour au bout et revient de l'autre côté, à
   `largeur` m. Au plus 10 / 7 / 4 / 2 à la fois selon le cran, les plus proches. Bordeaux : 9 circuits à terre (fiacres sur les
   quais, le pont, l'esplanade, La Bastide et Saint-André ; charrettes de barriques aux Chartrons, aux Salinières et à la Monnaie),
@@ -4432,7 +4432,7 @@ l'arrêt de la place de la Bourse, à côté du départ ; la première étape es
 
 ## Paris, juillet 1880 : la Seine, l'île et trois niveaux (#750)
 
-Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` : ouverte par `?scene=paris` seulement.
+Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` jusqu'à #759 : ouverte par `?scene=paris` seulement.
 Origine : le parvis de Notre-Dame. Ville et ponts de 1880 depuis la partie 2 (#751, plus bas) ; monuments, rues, bateau, vie et missions viennent ensuite.
 
 - **Quatre quartiers** : `q1` L'île de la Cité, `q2` La rive droite, `q3` Les Tuileries, `q4` Le Champ-de-Mars, à 4 km. La brume (900 à 1 800 m) le cache
@@ -4446,8 +4446,8 @@ Origine : le parvis de Notre-Dame. Ville et ponts de 1880 depuis la partie 2 (#7
   arrivant du parvis. Trois autres ambiances dans le plan.
 - **Marseille, Bordeaux, Nantes et La Rochelle** reconstruites : fichiers identiques à l'octet près.
 
-**Trois niveaux prévus**, calculés sur le vrai terrain (`node outils/ign/trajets.mjs paris`, emplacements et ordre dans `outils/ign/paris/niveaux.json`). Le jeu ne
-connaît encore que deux niveaux et un départ par ville (#760) : le plan garde le départ du niveau 1, et les trois autres quartiers sont au niveau 2 en attendant.
+**Trois niveaux prévus**, calculés sur le vrai terrain (`node outils/ign/trajets.mjs paris`, emplacements et ordre dans `outils/ign/paris/niveaux.json`). Le
+plan donne le départ de chacun (#760, voir « Trois niveaux, un départ par niveau »).
 
 | Niveau | Départ | À pied | Durée estimée | Déjà parcouru dans le niveau | Aux niveaux d'avant | Plus long retour |
 |---|---|---|---|---|---|---|
@@ -4480,7 +4480,7 @@ Essai sur un vrai téléphone à faire.
 - **Ponts** : pont Notre-Dame à cinq arches de pierre, pont au Double à une arche de pierre, pont d'Arcole en fer, pont des Arts à huit arches de fonte (#755 : neuf en 1804, les deux de la rive gauche réunies en 1852), pont du
   Carrousel à trois. Six autres ponts sont en décor. Le **nombre d'arches** des ponts de Solférino, de la Concorde, des Invalides, de l'Alma, Louis-Philippe et de
   la Tournelle, et la matière du pont Saint-Louis, sont **à confirmer** (dit dans `1880.json`).
-- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde, les Champs-Élysées, les Invalides et la colline du Trocadéro (#758).
+- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde et les Champs-Élysées ; la colline du Trocadéro (#758), les Invalides et le Panthéon (#836) sont des monuments.
 - **Poids mesuré avant les monuments**, cran « basse », pire de 12 directions par lieu : **104 appels et 165 k triangles** en 812 × 375, 77 et 156 k en
   375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
   pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
@@ -4610,6 +4610,125 @@ d'époque). La coque reste dans l'eau et à plus de 1,5 m des piles sous dix pon
 1880. Cinq noms n'ont pas été trouvés : ces voies n'ont ni nom ni plaque. Huit lieux de voyage rapide, au moins un par quartier.
 Tests : `tests/ligne.test.js`, `tests/terrain.test.js`, `tests/vehicule-scene.test.js`, `tests/paris.test.js`. Manifeste **0.151.0**. Socle et librairie : rien.
 
+### La veille de la fête : drapeaux, omnibus, passants (#757)
+
+- **Drapeaux et lanternes** (`outils/blender/fete.py`, places dans `FETE` de `paris.py`) : 396 drapeaux aux façades, tirés maison par maison (80 % des maisons de
+  l'île, 30 % de la rive droite : tout le monde ne pavoise pas) ; deux rangs de mâts sur le parvis ; guirlandes de lanternes en papier entre les mâts et entre les candélabres
+  du Pont Neuf. **Aucun aux Tuileries, au Champ-de-Mars ni sur un monument**, vérifié par un test. Ils ne bougent pas.
+- **Rue** : 16 caisses de livres aux parapets de l'île, 4 fontaines Wallace, 3 bateaux-lavoirs (deux contre l'île, un en face des Tuileries), à plus de 12 m de la route du bateau.
+- **Omnibus à impériale** : forme générique `omnibus` de `vie.circuits`, à trois chevaux de front, cocher et deux voyageurs sur le toit. Trois lignes : boulevard du Palais, pont au
+  Change, avenue Victoria. Fiacres et une charrette ailleurs. On les contourne comme les autres (`emprise`).
+- **Passants** : 58 trajets dans les quatre quartiers, costumes de 1880 déjà dans le jeu ; aucun sur un départ, un emplacement, un lieu ou un arrêt du bateau.
+- **Vue au loin** : ni tour Eiffel, ni Sacré-Cœur (test). Aucune silhouette nouvelle : la spécification n'en donne pas.
+- **Mouvements réduits** : passants et attelages immobiles, pas de mouettes (règles de `src/logique/vie.js`).
+- **Plausible, sans source** : place et nombre des drapeaux, mâts, lanternes, caisses, fontaines et bateaux-lavoirs ; forme et couleur de l'omnibus, tracé de ses lignes.
+
+**Faire de la place à la foule.** Quatre réglages génériques ; une ville qui ne les écrit pas ne change pas :
+
+| Réglage | Effet | Paris |
+|---|---|---|
+| `dalles.<cran>.triangles` du plan | enveloppe de la ville, au plus celle du cran (190 000) | 110 000 en « basse » |
+| `dalles.<cran>.proche` du plan | distance où un carreau est toujours en détail (80 à 150 m) | 100 m |
+| `vie.porteeVehicules` | au-delà, les attelages ne sont pas dessinés | 160 m |
+| décor hors de la ville | un mur qui tourne le dos à toute la ville n'est pas construit (`cote_vu()` de `ville.py`) : aucune image ne change | - |
+
+**Pire vue** en « basse », 812 × 375, 12 directions par lieu, foule comprise :
+
+| Lieu | Avant #757 | Foule, sans ces réglages | Avec |
+|---|---|---|---|
+| Face à Notre-Dame | 156 appels, 268 k triangles | 184 et 299 k | 149 et 239 k |
+| Place de l'Hôtel de Ville | 152 et 254 k | 188 et 290 k | 148 et 218 k |
+| Départ du niveau 2 | 141 et 246 k | 189 et 286 k | 165 et 237 k |
+| Au milieu des blocs | 151 et 247 k | 188 et 284 k | 155 et 215 k |
+| Jardin des Tuileries | non remesuré | 123 et 233 k | 100 et 202 k |
+
+28 à 30 images par seconde (plafond de 30). En 375 × 812, 202 k triangles et 117 appels au plus.
+**Trajet en bateau** : de l'Hôtel de Ville aux Tuileries, 141 appels et 251 k triangles avant #757, 146 et 230 k après ; des Tuileries au Champ-de-Mars, 96 et 151 k. Poids : `q1` 7,83 Mo détaillé et 2,44 Mo allégé, `q2` 4,10 et 1,34, `q3` 7,75 et 2,66, `q4` 2,78 et 1,71.
+Tests : `tests/paris.test.js`, `tests/attelage.test.js`, `tests/qualite.test.js`, `tests/vie.test.js`, et la foule de `tests/foule-villes.test.js`. Manifeste **0.155.0**. Socle et
+librairie : rien.
+
+### Le Champ-de-Mars et le Trocadéro (#758)
+
+La place est **vide et sablée**, comme en 1880 : l'école militaire au fond, un jardin fermé côté Seine, le palais du Trocadéro sur l'autre rive. Léon attend à quelques pas du ponton.
+
+- **Palais du Trocadéro** (`palais_du_trocadero.py`) : rotonde à deux rangs de baies sous son grand toit, deux tours de 82,50 m à dôme doré, ailes en arc à colonnade, pavillons de tête, cascade,
+  bassin, jardins en pente et maisons de la crête. C'est un **décor** : aucun obstacle, on n'y va pas. Un seul objet (`q4-trocadero-loin`), le même dans les deux versions du modèle, sans texture. La colline
+  est construite avec lui ; en amont, son pied recule de 14 m pour suivre la rive (test).
+- **École militaire** (`ecole_militaire.py`) : pavillon central à huit colonnes et dôme carré, deux corps, galeries basses, ailes. Les bâtiments de l'IGN qu'elle remplace sont dans `retirer`.
+- **Jardin** (`jardin_du_champ_de_mars.py`) : deux massifs fermés par une balustrade de pierre et une grille, chacun avec son lac de 1878. Entre eux, **100 m de sable** mènent du ponton à l'École.
+  **La date d'ouverture est inconnue** (« après 1878 » pour Maindron) et le plan de Charles Smith (1880) montre la place **sans** jardin : décor seulement, `provisoire`, aucune mission ne doit en parler.
+- **Arbres** : rangs des avenues de La Bourdonnaye et de Suffren, d'après le plan de 1880.
+- **Arrivée du bateau** : le point d'arrivée n'a pas bougé ; à la descente, la caméra est dégagée derrière le joueur.
+- **Plausible, sans source** : cotes de détail, essences et nombre des arbres, cascade en eau, poses des animaux dorés, maisons de la crête, dessin des massifs et de la grille.
+
+**Pire vue** en « basse », 12 directions par lieu, foule comprise :
+
+| Lieu | 812 × 375 | 375 × 812 |
+|---|---|---|
+| Léon | 88 appels, 148 k triangles | 72 et 125 k |
+| Face au Trocadéro | 90 et 153 k | 73 et 122 k |
+| Ponton | 94 et 151 k | 67 et 117 k |
+| Milieu de la place | 84 et 126 k | - |
+| École militaire | 76 et 131 k | - |
+
+28 à 30 images par seconde (plafond de 30) ; « haute » en 1280 × 720 : 60, 161 appels et 244 k triangles au plus. Bateau des Tuileries au Champ-de-Mars : 99 appels, 149 k triangles, 27 images par seconde au
+minimum. Poids : `q4` 5,11 Mo détaillé et 3,03 Mo allégé (2,78 et 1,71 avant). Tests : `tests/paris.test.js`. Manifeste **0.156.0**. Socle et librairie : rien.
+
+### Trois niveaux, un départ par niveau (#760)
+
+Rien ici n'est propre à Paris : une ville s'en sert en remplissant son plan, ses missions et sa fiche. Sans ces données, tout reste comme avant.
+
+- **Troisième niveau** : `troisieme`, déclaré `optionnel: true` (`outils/schema.js`). Il n'apparaît que si l'étape le coche **et** qu'une ville du voyage a du contenu pour lui
+  (`niveauxDuVoyage()`, `src/logique/choix-niveau.js`). Marseille, Bordeaux, Nantes et La Rochelle montrent toujours deux niveaux, étapes déjà en ligne comprises.
+- **Départ d'un niveau** : `"niveaux": [{ "id": "explorateur", "depart": { x, z, angle }, "texte": "…" }]` à la racine du plan. Facultatif : sinon, `depart` de la ville.
+  `texte` est la phrase d'arrivée dans ce niveau. Le véhicule à quai, le tour d'arrivée, Lou et les rangs d'une équipe partent de là.
+- **Quartiers** : `niveaux` d'un quartier dit où il est ouvert ; ceux d'un niveau suivant restent fermés. À Paris, l'Hôtel de Ville s'ouvre au niveau 2, les Tuileries et le
+  Champ-de-Mars au niveau 3, avec le bateau (`desserte`).
+- **Verrou** : chaque niveau s'ouvre quand le précédent est fini, seul comme en équipe (majorité).
+- **Nom, durée, phrase et image d'un niveau** : `niveaux` de la version de la ville dans `outils/fiches.js` (`noms`, `durees` facultatifs).
+- **Finir chez quelqu'un d'autre** : rien à régler. Une étape dont l'`emplacement` est un autre personnage se joue avec lui ; si c'est la dernière, il dit la conclusion et le joueur
+  ne revient pas voir celui qui a donné la mission (`personnageDeLEtape()`, `src/logique/missions.js`).
+- **Tests** : `tests/niveaux.test.js`, `choix-niveau`, `fin-niveau`, `paris`. Manifeste **0.158.0**, librairie 0.124.0.
+
+### Le Panthéon et les Invalides (#836)
+
+Deux monuments de l'horizon, hors de ce qu'on visite : des décors, sans obstacle, sans page dans le carnet ni mission.
+
+- **État de juillet 1880** : le Panthéon est alors l'église Sainte-Geneviève (de 1851 à 1885), mais on dit toujours « le Panthéon » (guide de 1881) ; croix de pierre de 4 m depuis juillet 1873. Le dôme
+  des Invalides est **doré** (même guide, qui date la dorure de 1861). Aucun drapeau : aucune source n'en parle.
+- **Panthéon** (`pantheon.py`), 83 m : trente-deux colonnes, attique à seize fenêtres, coupole de plomb à nervures, lanterne, croix ; portique et fronton. Le reste de l'église n'a que ses masses : les
+  îlots de la montagne Sainte-Geneviève, dessinés avec lui, la cachent.
+- **Invalides** (`hotel_des_invalides.py`), 107 m : façade de 200 m et son grand arc, toits des cours, église du Dôme, tambour à colonnes jumelées, douze trophées d'or, lanterne ouverte, flèche. Rangs
+  d'arbres de l'esplanade (guide de 1881).
+- **Un seul objet par monument** (`q1-pantheon-loin`, `q3-invalides-loin`), le même dans les deux versions du modèle, et une `silhouette` (#554) de 1 600 triangles qui prend le relais à 1 100 m.
+- **Plausible, sans source** : nombre de fenêtres et de lucarnes, dessin des trophées, bâtiments des cours, nombre et place des arbres, îlots autour du Panthéon.
+
+**D'où on les voit.** Lignes de vue calculées sur les toits d'aujourd'hui (IGN), sans les arbres, puis regardées dans le jeu :
+
+| Depuis | Panthéon | Invalides |
+|---|---|---|
+| Parvis et chevet de Notre-Dame (830 m) | coupole et lanterne | - |
+| Pont Saint-Louis (880 m) | colonnade et coupole | - |
+| Pont Neuf (1 270 m) | coupole d'après l'IGN ; cachée dans le jeu à l'endroit essayé, par des îlots de l'horizon | - |
+| Tuileries (2 050 m) | presque rien : caché | presque rien : caché |
+| Bateau, dans l'axe de l'esplanade | - | **toute la façade**, à 720 m, et le dôme (950 m), en tournant la caméra vers la rive gauche |
+| École militaire (820 m) | - | dôme entier |
+| Milieu du Champ-de-Mars, Léon (1 050 et 1 480 m) | - | haut du dôme et lanterne |
+
+**Pire vue** en « basse », 812 × 375, douze directions par lieu, foule comprise (elle change d'une mesure à l'autre) :
+
+| Lieu | Avant | Après |
+|---|---|---|
+| Parvis | 136 appels, 228 k triangles | 142 et 243 k (seconde mesure : 136 et 239 k) |
+| Chevet | 134 et 212 k | 135 et 222 k |
+| Pont Saint-Louis | 129 et 207 k | 130 et 217 k |
+| École militaire | 76 et 131 k | 77 et 142 k |
+| Léon | 88 et 147 k | 91 et 160 k |
+| Bateau, des Tuileries au Champ-de-Mars | 99 et 149 k | 100 et 161 k |
+
+27 à 31 images par seconde (plafond de 30). Debout, 375 × 812 : 92 appels et 166 k au parvis. **Il reste 7 k triangles de marge au parvis** sur les 250 k. Poids : modèle lointain 292 Ko (157 avant), `q1` 7,97 Mo
+et `q3` 8,24 Mo détaillés (7,83 et 7,75), 2,59 et 3,16 Mo allégés (2,44 et 2,66). Tests : `tests/paris.test.js`. Manifeste **0.157.0**. Socle et librairie : rien.
+
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 
 Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version (0.145.0 comprise). Manifeste **0.146.0**.
@@ -4623,7 +4742,29 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
 - **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
 - **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
   et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
-- **Reste, avant de retirer `enPreparation`** : foule (#757), missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), trois niveaux (#757 à #760).
+- **Missions, trajets témoins, fiche et noms des niveaux** : « Missions, trois niveaux, médailles et fiche (#759) », plus bas.
+
+### Missions, trois niveaux, médailles et fiche (#759)
+
+Partie 10/10. La scène n'est plus `enPreparation` : elle est proposée dans l'admin. Textes validés par le porteur, repris mot pour mot ; noms de rues acceptés avec les textes (plus `provisoire`).
+
+| Niveau | Missions | Monuments nouveaux | Marche conseillée | Durée annoncée |
+|---|---|---|---|---|
+| 1 · L'île de la Cité | « La première fête » (Félix), « Vrai ou faux Moyen Âge ? » (Augustine) | 5 | de l'ouest à l'est de l'île ; retours de 99 m au plus | environ 15 min |
+| 2 · La ville qui se refait | « Où sont passées les vieilles rues ? » (Baptiste, finie chez Ernest), « Rien ne se perd » (Ernest) | 3 | 540 m ; retours de 59 m au plus | environ 15 min |
+| 3 · Au fil de la Seine | « La ville brûlée » (Eugénie, `ton: sobre`), « La tour introuvable » (Léon) | 2 | 350 m et deux trajets en bateau ; retours de 96 m au plus | environ 15 à 20 min |
+
+- **Récompenses** : événement `monuments.decouverts.paris`, une règle et une médaille par niveau (« Premiers pas à Paris », « Paris se refait », « Paris 1880 »).
+- **Sans revenir sur ses pas : `enChemin`** d'une mission (champ de l'admin), quatre lieux au plus. Avant d'aller voir le personnage qui confie la mission, la ligne « À faire », la flèche et Lou
+  passent par ces monuments, dans l'ordre, tant que leur page n'est pas au carnet. Au niveau 1, la flèche allait droit de Félix à Augustine et le joueur revenait de 270 m pour l'Horloge. Un
+  lieu inconnu ou absent du niveau est signalé et ignoré. Sans `enChemin`, rien ne change : les autres villes n'en ont pas.
+- **Aucun chemin à pied** (une autre rive) : le véhicule est proposé pour tout objectif, monument compris, et la note ne dit plus « Tu peux aussi y aller à pied ». Descendu, on n'est jamais
+  renvoyé au véhicule : le conseil s'efface dès qu'on est loin de l'arrêt de départ, et ne revient que si le guide ne trouve toujours pas de chemin (`suiviVehicule()`).
+- **Légende de la photo** : `photo.fonds.<emplacement>.lieu` donne le lieu que l'on voit derrière le groupe. Sans lui, c'est le lieu le plus proche (« Hôtel-Dieu » s'écrivait sous Notre-Dame).
+- **Départ du niveau 3** : tourné vers le bateau et la Seine. L'angle d'avant mettait le mur du quai derrière la caméra, qui regardait le sol.
+- **Fiche** : cinq images prises dans le jeu (`outils/vues/paris.json`), au choix du porteur avant la mise en ligne. `bord` d'une vue y arrête le bateau à un instant de sa traversée.
+- **Tests** : `en-chemin`, `temoins-paris`, `guidage-villes-3`, `vehicule-conseille`, `photo`, `monuments`, `fiche-ville` ; `JeuWorldTripParisMissionsTest`, `JeuWorldTripGamificationTest`,
+  `JeuWorldTripVoyageAPlusieursTest`. Manifeste **0.159.0** ; la foule de #837 et les parties 8 à 10 de Paris sont réunies en **0.163.0**. Socle et librairie : rien.
 
 ## Retours de Bordeaux du 31/12 (#828)
 

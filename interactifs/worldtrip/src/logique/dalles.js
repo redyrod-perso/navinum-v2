@@ -60,7 +60,7 @@ const ajouter = (t, appels, triangles, objets = []) => {
 /**
  * Carreaux à montrer en détail. `carreaux` : [{ cle, boite, detail, allege }] (`boite` : { minX, maxX, minZ, maxZ } en m ; coût de chaque
  * version : { appels, triangles, objets }, `objets` : modèles posés en plusieurs copies, dessinées en un appel pour toute la vue) ; `position` { x, z } du joueur ; `champ` : champ horizontal de la caméra ; `budget` : { appels,
- * triangles } pour toute la ville ; `avant` : choix précédent. Rend l'ensemble des clés.
+ * triangles, proche } pour toute la ville (`proche` : distance m où un carreau est toujours en détail, DALLE_PROCHE sinon) ; `avant` : choix précédent. Rend l'ensemble des clés.
  */
 export function carreauxEnDetail(carreaux, position, champ, budget, avant = new Set()) {
     const charge = Array.from({ length: DIRECTIONS }, () => ({ appels: 0, triangles: 0, objets: new Set() }));
@@ -69,7 +69,7 @@ export function carreauxEnDetail(carreaux, position, champ, budget, avant = new 
         for (const t of directions) ajouter(t, c.allege.appels, c.allege.triangles, c.allege.objets);
         const bord = auBord(c.boite, position);
         const garde = avant.has(c.cle);
-        return { c, directions, garde, rang: bord < DALLE_PROCHE + (garde ? MARGE_PROCHE : 0) ? -1 : bord * (garde ? GARDE_DALLE : 1) };
+        return { c, directions, garde, rang: bord < (budget.proche ?? DALLE_PROCHE) + (garde ? MARGE_PROCHE : 0) ? -1 : bord * (garde ? GARDE_DALLE : 1) };
     }).sort((a, b) => a.rang - b.rang);
     const choisis = new Set();
     for (const { c, directions, garde, rang } of vus) {

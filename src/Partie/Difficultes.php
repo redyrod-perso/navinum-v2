@@ -21,7 +21,9 @@ use Twig\Attribute\AsTwigFunction;
  *
  * - `niveaux` : de 2 à 6 niveaux, dans l'ordre d'affichage (du plus léger au plus difficile, conseillé). `id` et `nom`
  *   sont obligatoires ; `description`, `duree` (texte libre) et `details` (contenu en clair) sont facultatifs ;
- * - `defaut` : niveau par défaut (le premier si absent) ;
+ * - `optionnel` (booléen, #760), dans un niveau : proposé seulement là où la configuration le nomme. Un jeu ajoute ainsi un
+ *   niveau à certains contenus sans rien changer aux placements déjà en ligne, qui n'ont souvent aucun réglage ;
+ * - `defaut` : niveau par défaut (le premier si absent), jamais un niveau optionnel ;
  * - `champs` : champs de la configuration, réglés par placement, qui disent les niveaux proposés (liste d'`id`) et le
  *   niveau par défaut. Ces noms sont réservés dès que l'interactif déclare des niveaux.
  *
@@ -54,7 +56,7 @@ final class Difficultes
      * Déclaration normalisée `x-navinum.difficultes` du schéma, ou null (pas de niveaux, ou déclaration refusée).
      * En Twig : `niveaux_difficulte(schema)` (fiche de l'interactif dans l'admin).
      *
-     * @return array{niveaux: list<array{id: string, nom: string, description: string, duree: string, details: list<string>}>, defaut: string, champs: array{proposes: string, defaut: string}}|null
+     * @return array{niveaux: list<array{id: string, nom: string, description: string, duree: string, details: list<string>, optionnel: bool}>, defaut: string, champs: array{proposes: string, defaut: string}}|null
      */
     #[AsTwigFunction('niveaux_difficulte')]
     public static function declaration(?array $schema): ?array
@@ -69,6 +71,7 @@ final class Difficultes
             'description' => trim($n['description'] ?? ''),
             'duree' => trim($n['duree'] ?? ''),
             'details' => array_map('trim', $n['details'] ?? []),
+            'optionnel' => $n['optionnel'] ?? false,
         ], $difficultes['niveaux']);
 
         return [
@@ -99,24 +102,42 @@ final class Difficultes
         }
         $erreurs = [];
         $ids = [];
+        $optionnels = [];
         foreach ($niveaux as $i => $niveau) {
             array_push($erreurs, ...self::erreursDuNiveau($niveau, "$ou.niveaux[$i]", $ids));
             if (\is_string($niveau['id'] ?? null)) {
                 $ids[] = $niveau['id'];
+                if (true === ($niveau['optionnel'] ?? null)) {
+                    $optionnels[] = $niveau['id'];
+                }
             }
         }
         if (\array_key_exists('defaut', $difficultes) && !\in_array($difficultes['defaut'], $ids, true)) {
             $erreurs[] = "$ou.defaut : le niveau par défaut doit être l'« id » d'un des niveaux.";
+        } elseif (\in_array($difficultes['defaut'] ?? $ids[0] ?? null, $optionnels, true)) {
+            $erreurs[] = "$ou.defaut : le niveau par défaut ne peut pas être optionnel (le premier niveau, sans « defaut »).";
         }
 
         return [...$erreurs, ...self::erreursDesChamps($schema, $ids)];
     }
 
     /**
-     * Identifiants des niveaux proposés aux joueurs pour cette configuration, dans l'ordre de la déclaration. Sans
-     * réglage, ou si aucun niveau réglé n'est connu, tous le sont.
+     * Identifiants des niveaux proposés sans réglage : tous, sauf les optionnels (#760).
      *
-     * @param array{niveaux: list<array{id: string}>, champs: array{proposes: string}} $declaration
+     * @param array{niveaux: list<array{id: string, optionnel?: bool}>} $declaration
+     *
+     * @return non-empty-list<string>
+     */
+    public static function proposesSansReglage(array $declaration): array
+    {
+        return array_column(array_filter($declaration['niveaux'], static fn (array $n): bool => !($n['optionnel'] ?? false)), 'id');
+    }
+
+    /**
+     * Identifiants des niveaux proposés aux joueurs pour cette configuration, dans l'ordre de la déclaration. Sans
+     * réglage, ou si aucun niveau réglé n'est connu : {@see proposesSansReglage()}.
+     *
+     * @param array{niveaux: list<array{id: string, optionnel?: bool}>, champs: array{proposes: string}} $declaration
      *
      * @return non-empty-list<string>
      */
@@ -126,7 +147,7 @@ final class Difficultes
         $regles = $config[$declaration['champs']['proposes']] ?? null;
         $proposes = \is_array($regles) ? array_values(array_filter($ids, static fn (string $id): bool => \in_array($id, $regles, true))) : [];
 
-        return [] === $proposes ? $ids : $proposes;
+        return [] === $proposes ? self::proposesSansReglage($declaration) : $proposes;
     }
 
     /**
@@ -150,7 +171,7 @@ final class Difficultes
     {
         $ids = array_column($declaration['niveaux'], 'id');
         $defaut = $config[$declaration['champs']['defaut']] ?? $declaration['defaut'];
-        $regles = $config[$declaration['champs']['proposes']] ?? $ids;
+        $regles = $config[$declaration['champs']['proposes']] ?? self::proposesSansReglage($declaration);
 
         return \is_array($regles) && [] !== array_intersect($ids, array_filter($regles, 'is_string'))
             && \in_array($defaut, $ids, true) && !\in_array($defaut, $regles, true);
@@ -207,6 +228,9 @@ final class Difficultes
             if (\array_key_exists($cle, $niveau) && !self::texte($niveau[$cle], $max)) {
                 $erreurs[] = "$ou.$cle : un texte de $max caractères au plus est attendu.";
             }
+        }
+        if (!\is_bool($niveau['optionnel'] ?? false)) {
+            $erreurs[] = "$ou.optionnel : vrai ou faux attendu.";
         }
         if (\array_key_exists('details', $niveau)) {
             $details = $niveau['details'];

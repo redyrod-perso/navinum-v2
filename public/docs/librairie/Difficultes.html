@@ -363,7 +363,8 @@ const niveau = choix ? await demanderNiveau(niveaux, defaut) : defaut;</code></p
 <div class="description">
     <p>Déclaration du manifeste, complétée (textes absents : vides ; <code>defaut</code> et <code>champs</code> par défaut). Lancé par Navinum depuis une
 étape, <code>description</code> et <code>image</code> sont celles de cette étape (#706) : la phrase du musée, sinon celle de la fiche livrée par le
-jeu pour ce contenu (<code>x-navinum.fiche.niveaux</code>), sinon la <code>description</code> déclarée.</p>
+jeu pour ce contenu (<code>x-navinum.fiche.niveaux</code>), sinon la <code>description</code> déclarée. De même <code>nom</code> et <code>duree</code>, si la fiche livrée par
+le jeu en donne pour ce contenu (#760).</p>
 </div>
 
 
@@ -473,7 +474,7 @@ jeu pour ce contenu (<code>x-navinum.fiche.niveaux</code>), sinon la <code>descr
 
 <div class="description">
     <p>Niveaux proposés ici, filtrés par la configuration chargée, avec les mêmes règles que le serveur : aucun niveau
-connu dans le réglage, tous sont proposés ; niveau par défaut non proposé, le premier proposé le remplace
+connu dans le réglage, tous sont proposés, sauf les optionnels (#760) ; niveau par défaut non proposé, le premier proposé le remplace
 (avertissement dans la console).</p>
 </div>
 

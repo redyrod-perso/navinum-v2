@@ -1,0 +1,1460 @@
+{
+ "configuration 5, paris, decouverte, seul": {
+  "0 offre|premiere-fete (suit)": {
+   "empreinte": "e6f84aab09a49ec7",
+   "lisibles": [
+    "0|-560|-418|-574|-428|17.2|0|devant nous||suivre|-559.83|-419.1|repos",
+    "0.03|-560|-418|-572.75|-427.25|17.2|0|devant nous||guider|-559.83|-419.1|repos|objectifOffre : Félix cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "2.97|-570.92|-425.92|-572.75|-427.25|3.7|0|juste ici||guider|-572.25|-426.9|signe|arrive : Nous y sommes : pont-neuf.",
+    "3.13|-571.54|-426.37|-574|-428|2.9|2|juste ici||suivre|-572.1|-427.12|marche|fin|devant : C’est ici !",
+    "3.23|-571.93|-426.63|-574|-428|2.5|0|juste ici||suivre|-572.32|-427.48|course"
+   ]
+  },
+  "1 premiere-fete|0 (mauvais sens)": {
+   "empreinte": "1d8e3559dc613cf5",
+   "lisibles": [
+    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !"
+   ]
+  },
+  "2 premiere-fete|1|recherche (par le travers)": {
+   "empreinte": "68a306f5d644309d",
+   "lisibles": [
+    "0|-574|-428|-572.75|-417.25|24.3|2|devant nous||guider|-574.96|-427.42|repos|objectifRecherche : À nous de trouver l'affiche de la fête ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "4.43|-570.89|-409.45|-572.75|-405.25|6.1|-92|juste ici||guider|-572.75|-405.44|signe|arrive : Nous y sommes : recherche.",
+    "5|-568.89|-407.83|-572.75|-405.25|6.1|-92|juste ici||guider à côté|-570.81|-405.8|course|tourne : C’est juste ici !",
+    "10|-578.93|-401.62|-575.75|-404.25|7.9|-92|à droite||guider à côté|-576.05|-400.92|course",
+    "12.07|-574.82|-404.63|-573.25|-404.25|2.9|0|juste ici||suivre|-577.15|-404.57|repos|fin",
+    "12.17|-574.37|-404.53|-572|-404|2.4|0|juste ici||suivre|-576.67|-404.41|course"
+   ]
+  },
+  "3 premiere-fete|1 (arret)": {
+   "empreinte": "13bf5897c5081cfb",
+   "lisibles": [
+    "0|-572|-404|-574|-428|24.1|0|devant nous||suivre|-571.04|-404.58|repos",
+    "0.03|-572|-404|-573.25|-426.75|24.2|-2|devant nous||guider|-571.04|-404.58|repos|objectifRapport : On a de quoi aider, je crois ! Félix, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "4.63|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe|arrive : C’est ici : pont-neuf !",
+    "5|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe",
+    "10|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|repos",
+    "11.63|-573.16|-425.13|-573.25|-426.75|3.1|0|juste ici||suivre|-573.83|-425.98|repos|fin|devant : C’est ici !",
+    "11.77|-573.3|-425.72|-574|-428|2.4|0|juste ici||suivre|-573.54|-426.43|course"
+   ]
+  },
+  "4 premiere-fete|2 (camera tournee)": {
+   "empreinte": "8df0339d980a6339",
+   "lisibles": [
+    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Suis-moi, pont-neuf t’attend pour la suite."
+   ]
+  },
+  "5 chemin|vrai-ou-faux-moyen-age|tour-de-l-horloge (demi-tour)": {
+   "empreinte": "b5440ae0e56e33e2",
+   "lisibles": [
+    "0|-574|-428|-353.25|-379.25|426.5|3|devant nous||guider|-573.79|-426.9|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-560.82|-425.09|-353.25|-379.25|413|0|devant nous|demi-tour droite|guider attend|-552.35|-422.29|signe|attente : Je t’attends !",
+    "6.33|-566.81|-426.41|-353.25|-379.25|419.2|0|devant nous|demi-tour droite|guider attend|-564.37|-425.87|repos|reapparu",
+    "8.67|-577.29|-428.73|-353.25|-379.25|429.9|0|devant nous|demi-tour droite|guider attend|-574.85|-428.19|repos|reapparu",
+    "10|-582.72|-429.87|-353.25|-379.25|435.4|0|devant nous|demi-tour droite|guider attend|-573.04|-427.79|signe",
+    "15|-565.85|-427.67|-353.25|-379.25|418.5|0|devant nous||guider|-561.35|-425.21|course",
+    "20|-543.42|-422.56|-353.25|-379.25|395.5|0|devant nous||guider|-538.95|-420.26|course",
+    "25|-520.99|-417.45|-353.25|-379.25|372.5|0|devant nous||guider|-516.55|-415.31|course",
+    "30|-498.57|-412.35|-353.25|-379.25|349.5|0|devant nous||guider|-494.15|-410.37|course",
+    "35|-476.14|-407.24|-353.25|-379.25|326.5|0|devant nous||guider|-471.75|-405.42|course"
+   ]
+  },
+  "6 chemin|vrai-ou-faux-moyen-age|sainte-chapelle (change de but)": {
+   "empreinte": "f60cdb4d4b44d983",
+   "lisibles": [
+    "0|-164|-314|-196|-250|71.6|0|devant nous||suivre|-165.12|-314|repos",
+    "1.17|-164|-314|-195.25|-251.25|71.6|0|devant nous||guider|-165.12|-314|repos|objectifMonument : Il manque la Sainte-Chapelle dans notre carnet. C’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "3.7|-169.19|-303.57|-195.25|-251.25|59.9|0|devant nous||guider|-170.69|-302.46|course|approche : On approche !",
+    "5|-169.81|-302.33|-44|-50|282|53|à gauche||suivre|-170.98|-302.19|repos",
+    "5.53|-169.81|-302.33|-44|-50|282|53|à gauche||guider|-170.98|-302.19|repos|objectifMonument : Encore une page à trouver : l'Hôtel-Dieu, c’est à gauche.|guideEtape : Suis-moi, monument t’attend pour la suite.",
+    "8.73|-163.24|-289.16|-44|-50|267.2|0|devant nous||guider attend|-165.13|-290.8|repos|reapparu",
+    "10|-163.49|-286.19|-44|-50|264.7|0|devant nous||guider|-165.13|-290.8|repos",
+    "15|-163.16|-287|-44|-50|265.3|-57|à droite||guider|-165.13|-290.8|repos",
+    "20|-163.52|-286.15|-44|-50|264.7|0|devant nous||guider|-165.13|-290.8|repos",
+    "25|-163.17|-286.98|-44|-50|265.3|-57|à droite||guider|-165.13|-290.8|repos",
+    "30|-163.5|-286.19|-44|-50|264.7|0|devant nous||guider|-165.13|-290.8|repos",
+    "35|-163|-287.34|-44|-50|265.5|-80|à droite||guider|-165.13|-290.8|repos"
+   ]
+  },
+  "7 chemin|vrai-ou-faux-moyen-age|hotel-dieu (marche)": {
+   "empreinte": "5d2a2cafe169f6d4",
+   "lisibles": [
+    "0|-196|-250|-44|-50|251.2|0|devant nous||suivre|-196.49|-249|repos",
+    "1.5|-196|-250|-44|-50|251.2|0|devant nous||guider|-196.49|-249|repos|objectifMonument : Il manque l'Hôtel-Dieu dans notre carnet. C’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-191.34|-243.87|-44|-50|243.5|0|devant nous||guider attend|-196.49|-249|signe",
+    "6.5|-189.34|-241.24|-44|-50|240.2|0|devant nous||guider attend|-196.49|-249|repos|attente : Par ici !",
+    "8.53|-186.64|-237.68|-44|-50|235.7|0|devant nous||guider attend|-188.15|-239.67|repos|reapparu",
+    "10|-184.84|-235.15|-44|-50|232.6|0|devant nous||guider|-188.15|-239.67|repos",
+    "14.97|-179.79|-227.15|-44|-50|223.2|0|devant nous||guider attend|-181.31|-229.14|repos|reapparu",
+    "15|-179.75|-227.09|-44|-50|223.1|0|devant nous||guider|-181.31|-229.14|repos",
+    "20|-172.76|-218.83|-86.75|-140.75|230|0|devant nous||guider attend|-181.31|-229.14|repos",
+    "20.77|-171.51|-217.7|-86.75|-140.75|228.3|0|devant nous||guider attend|-173.36|-219.38|repos|reapparu",
+    "25|-164.62|-211.44|-86.75|-140.75|219|0|devant nous||guider attend|-172.32|-218.43|signe",
+    "27.1|-161.2|-208.34|-86.75|-140.75|214.4|0|devant nous||guider attend|-163.05|-210.02|signe|reapparu",
+    "30|-156.47|-204.05|-86.75|-140.75|208|0|devant nous||guider attend|-163.05|-210.02|signe",
+    "32.8|-151.91|-199.91|-86.75|-140.75|201.8|0|devant nous||guider attend|-153.76|-201.59|signe|reapparu",
+    "35|-148.33|-196.65|-86.75|-140.75|197|0|devant nous||guider attend|-153.76|-201.59|signe",
+    "38.5|-142.63|-191.48|-86.75|-140.75|189.3|0|devant nous||guider attend|-144.48|-193.16|signe|reapparu"
+   ]
+  },
+  "8 offre|vrai-ou-faux-moyen-age (suit)": {
+   "empreinte": "87f9c79101946663",
+   "lisibles": [
+    "0|-44|-50|-76.75|-26.75|41.6|0|devant nous||guider|-44.99|-50.53|repos|objectifOffre : Allons voir Augustine, c’est devant nous !|guideEtape : Suis-moi, parvis-marche t’attend pour la suite.",
+    "3.63|-57.63|-40.32|-76.75|-26.75|24.9|0|devant nous||guider|-59.74|-39.56|course|presque : On y est presque !",
+    "5|-62.75|-36.69|-76.75|-26.75|18.6|0|devant nous||guider|-65.29|-35.44|course",
+    "7.77|-73.13|-29.32|-76.75|-26.75|5.9|0|juste ici||guider|-76.4|-27.19|signe|arrive : Voilà parvis-marche !",
+    "8.4|-75.51|-27.63|-76.75|-26.75|3|0|juste ici||suivre|-76.66|-27.57|signe|fin|devant : C’est ici !",
+    "8.53|-76.02|-27.29|-78|-26|2.4|0|juste ici||suivre|-77.17|-27.41|course"
+   ]
+  },
+  "9 vrai-ou-faux-moyen-age|0 (mauvais sens)": {
+   "empreinte": "3723d10b1d224742",
+   "lisibles": [
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Suis-moi, parvis-marche t’attend pour la suite."
+   ]
+  },
+  "10 vrai-ou-faux-moyen-age|1|voir (par le travers)": {
+   "empreinte": "3b7f0532b72cbf63",
+   "lisibles": [
+    "0|-78|-26|-40|-12|40.5|0|devant nous||suivre|-77.88|-24.89|repos",
+    "0.43|-78|-26|-41.25|-12.75|40.5|0|devant nous||guider|-77.88|-24.89|repos|objectifVoir : Et si on regardait Notre-Dame de plus près ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre voir.",
+    "3.83|-63.29|-20.7|-41.25|-12.75|24.9|0|devant nous||guider|-61.59|-19.35|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-60.66|-24.77|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.58|-20.54|course",
+    "5.43|-59.54|-26.42|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.4|-22.72|course|tourne : Le chemin est à droite !",
+    "10|-41.49|-35.65|-41.25|-12.75|24.4|-90|à droite||guider à côté|-40.83|-34.7|course",
+    "15|-40.45|-17.04|-41.25|-12.75|5.8|0|juste ici||guider|-40.88|-14.56|course",
+    "15.37|-40.76|-15.39|-41.25|-12.75|4.1|0|juste ici||guider|-41.22|-12.9|signe|arrive : Voilà voir !",
+    "15.5|-40.87|-14.78|-41.25|-12.75|3.5|0|juste ici||suivre|-41.05|-12.87|signe|fin",
+    "15.63|-40.98|-14.18|-40|-12|2.4|35|juste ici||suivre|-41.22|-12.78|marche"
+   ]
+  },
+  "11 vrai-ou-faux-moyen-age|1 (arret)": {
+   "empreinte": "9e1a1e14da35a982",
+   "lisibles": [
+    "0|-40|-12|-76.75|-25.25|40.5|0|devant nous||guider|-40.12|-13.11|repos|objectifEtape : Augustine attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !",
+    "3.4|-54.71|-17.3|-76.75|-25.25|24.9|0|devant nous||guider|-56.41|-18.65|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider|-61.71|-20.46|marche",
+    "5.4|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|signe|attente : Hé, c’est de ce côté !",
+    "10|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|repos",
+    "14.23|-71.3|-23.29|-76.75|-25.25|7.3|0|devant nous||guider|-76.04|-25.33|signe|arrive : C’est ici : parvis-marche !",
+    "15|-74.62|-24.48|-76.75|-25.25|3.7|0|juste ici||guider|-75.93|-25.62|signe",
+    "15.17|-75.34|-24.74|-78|-26|2.9|-5|juste ici||suivre|-75.93|-25.62|signe|fin|devant : C’est ici !",
+    "15.27|-75.76|-24.94|-78|-26|2.5|0|juste ici||suivre|-76.21|-25.96|course"
+   ]
+  },
+  "12 vrai-ou-faux-moyen-age|2|recherche (camera tournee)": {
+   "empreinte": "7e1dc7328ddafbfc",
+   "lisibles": [
+    "0|-78|-26|8|24|99.5|0|devant nous||suivre|-78.07|-24.88|repos",
+    "1.5|-78|-26|8|24|99.5|0|devant nous||guider|-78.07|-24.88|repos|objectifRecherche : Trouvons le carnet du tailleur de pierre : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
+    "5|-64.08|-17.91|6.75|23.25|83.4|-120|à droite||guider à côté|-63.23|-17.58|course",
+    "6.5|-58.11|-14.44|6.75|23.25|76.5|-120|à droite||guider à côté|-56.99|-14.86|course|tourne : C’est à droite !",
+    "10|-44.19|-6.35|6.75|23.25|60.4|-120|à droite||guider à côté|-43.06|-6.78|course",
+    "10.1|-43.8|-6.12|6.75|23.25|59.9|-120|à droite||guider à côté|-42.66|-6.55|course|approche : On approche !",
+    "15|-24.31|5.2|6.75|23.25|37.4|0|devant nous||guider|-22.06|6.3|course",
+    "17.7|-13.57|11.44|6.75|23.25|25|0|devant nous||guider|-10.29|13.23|course|presque : On y est presque !",
+    "20|-4.42|16.76|6.75|23.25|14.4|0|devant nous||guider|-0.26|19.13|course",
+    "21.6|1.94|20.46|6.75|23.25|7|0|devant nous||guider|6.58|23.15|signe|arrive : C’est ici : recherche !",
+    "22.5|5.52|22.54|8|24|2.9|0|juste ici||suivre|6.88|22.62|signe|fin",
+    "22.6|5.92|22.77|8|24|2.4|0|juste ici||suivre|6.91|22.99|course"
+   ]
+  },
+  "13 vrai-ou-faux-moyen-age|2 (demi-tour)": {
+   "empreinte": "1a3aeaa4198b3fd6",
+   "lisibles": [
+    "0|8|24|-78|-26|99.5|0|devant nous||suivre|8.07|22.88|repos",
+    "1.5|8|24|-78|-26|99.5|0|devant nous||guider|8.07|22.88|repos|objectifRapport : Retournons voir Augustine, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
+    "5|2.3|20.69|-76.75|-25.25|92.9|0|devant nous|demi-tour gauche|guider attend|-4.69|15.64|signe",
+    "6.4|7.87|23.92|-76.75|-25.25|99.3|0|devant nous|demi-tour gauche|guider attend|5.71|22.67|repos|reapparu",
+    "6.8|9.46|24.85|-76.75|-25.25|101.2|0|devant nous|demi-tour gauche|guider attend|4.1|21.73|signe|attente : Je t’attends !",
+    "10|15.98|26.29|-76.75|-25.25|107.5|-34|devant nous||guider attend|4.1|21.73|repos",
+    "15|0.61|18.37|-76.75|-25.25|90.3|0|devant nous||guider|-4.06|16.99|course",
+    "20|-19.42|7.08|-76.75|-25.25|67.3|0|devant nous||guider|-23.89|5.46|course",
+    "21.6|-25.83|3.46|-76.75|-25.25|59.9|0|devant nous||guider|-30.89|1.39|course|approche : On approche !",
+    "25|-39.46|-4.22|-76.75|-25.25|44.3|0|devant nous||guider|-43.72|-6.07|course",
+    "29.2|-56.29|-13.71|-76.75|-25.25|25|0|devant nous||guider|-60.06|-15.57|course|presque : On y est presque !",
+    "30|-59.49|-15.52|-76.75|-25.25|21.3|0|devant nous||guider|-63.56|-17.6|course",
+    "32.93|-71.25|-22.15|-76.75|-25.25|7.8|0|devant nous||guider|-76.24|-24.98|signe|arrive : Nous y sommes : parvis-marche.",
+    "34|-75.52|-24.56|-78|-26|2.9|-1|juste ici||suivre|-75.94|-25.51|signe|fin|devant : C’est ici !",
+    "34.1|-75.92|-24.79|-78|-26|2.4|0|juste ici||suivre|-76.24|-25.81|course"
+   ]
+  },
+  "14 vrai-ou-faux-moyen-age|3 (change de but)": {
+   "empreinte": "ba8cd8fe8367714f",
+   "lisibles": [
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Augustine attend notre réponse, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche."
+   ]
+  }
+ },
+ "configuration 5, paris, decouverte, à plusieurs": {
+  "0 offre|premiere-fete (suit)": {
+   "empreinte": "e6f84aab09a49ec7",
+   "lisibles": [
+    "0|-560|-418|-574|-428|17.2|0|devant nous||suivre|-559.83|-419.1|repos",
+    "0.03|-560|-418|-572.75|-427.25|17.2|0|devant nous||guider|-559.83|-419.1|repos|objectifOffre : Félix cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "2.97|-570.92|-425.92|-572.75|-427.25|3.7|0|juste ici||guider|-572.25|-426.9|signe|arrive : Nous y sommes : pont-neuf.",
+    "3.13|-571.54|-426.37|-574|-428|2.9|2|juste ici||suivre|-572.1|-427.12|marche|fin|devant : C’est ici !",
+    "3.23|-571.93|-426.63|-574|-428|2.5|0|juste ici||suivre|-572.32|-427.48|course"
+   ]
+  },
+  "1 premiere-fete|0 (mauvais sens)": {
+   "empreinte": "1d8e3559dc613cf5",
+   "lisibles": [
+    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !"
+   ]
+  },
+  "2 premiere-fete|1|recherche (par le travers)": {
+   "empreinte": "68a306f5d644309d",
+   "lisibles": [
+    "0|-574|-428|-572.75|-417.25|24.3|2|devant nous||guider|-574.96|-427.42|repos|objectifRecherche : À nous de trouver l'affiche de la fête ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "4.43|-570.89|-409.45|-572.75|-405.25|6.1|-92|juste ici||guider|-572.75|-405.44|signe|arrive : Nous y sommes : recherche.",
+    "5|-568.89|-407.83|-572.75|-405.25|6.1|-92|juste ici||guider à côté|-570.81|-405.8|course|tourne : C’est juste ici !",
+    "10|-578.93|-401.62|-575.75|-404.25|7.9|-92|à droite||guider à côté|-576.05|-400.92|course",
+    "12.07|-574.82|-404.63|-573.25|-404.25|2.9|0|juste ici||suivre|-577.15|-404.57|repos|fin",
+    "12.17|-574.37|-404.53|-572|-404|2.4|0|juste ici||suivre|-576.67|-404.41|course"
+   ]
+  },
+  "3 premiere-fete|1 (arret)": {
+   "empreinte": "13bf5897c5081cfb",
+   "lisibles": [
+    "0|-572|-404|-574|-428|24.1|0|devant nous||suivre|-571.04|-404.58|repos",
+    "0.03|-572|-404|-573.25|-426.75|24.2|-2|devant nous||guider|-571.04|-404.58|repos|objectifRapport : On a de quoi aider, je crois ! Félix, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "4.63|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe|arrive : C’est ici : pont-neuf !",
+    "5|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe",
+    "10|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|repos",
+    "11.63|-573.16|-425.13|-573.25|-426.75|3.1|0|juste ici||suivre|-573.83|-425.98|repos|fin|devant : C’est ici !",
+    "11.77|-573.3|-425.72|-574|-428|2.4|0|juste ici||suivre|-573.54|-426.43|course"
+   ]
+  },
+  "4 premiere-fete|2 (camera tournee)": {
+   "empreinte": "8df0339d980a6339",
+   "lisibles": [
+    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Suis-moi, pont-neuf t’attend pour la suite."
+   ]
+  },
+  "5 chemin|vrai-ou-faux-moyen-age|tour-de-l-horloge (demi-tour)": {
+   "empreinte": "b5440ae0e56e33e2",
+   "lisibles": [
+    "0|-574|-428|-353.25|-379.25|426.5|3|devant nous||guider|-573.79|-426.9|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-560.82|-425.09|-353.25|-379.25|413|0|devant nous|demi-tour droite|guider attend|-552.35|-422.29|signe|attente : Je t’attends !",
+    "6.33|-566.81|-426.41|-353.25|-379.25|419.2|0|devant nous|demi-tour droite|guider attend|-564.37|-425.87|repos|reapparu",
+    "8.67|-577.29|-428.73|-353.25|-379.25|429.9|0|devant nous|demi-tour droite|guider attend|-574.85|-428.19|repos|reapparu",
+    "10|-582.72|-429.87|-353.25|-379.25|435.4|0|devant nous|demi-tour droite|guider attend|-573.04|-427.79|signe",
+    "15|-565.85|-427.67|-353.25|-379.25|418.5|0|devant nous||guider|-561.35|-425.21|course",
+    "20|-543.42|-422.56|-353.25|-379.25|395.5|0|devant nous||guider|-538.95|-420.26|course",
+    "25|-520.99|-417.45|-353.25|-379.25|372.5|0|devant nous||guider|-516.55|-415.31|course",
+    "30|-498.57|-412.35|-353.25|-379.25|349.5|0|devant nous||guider|-494.15|-410.37|course",
+    "35|-476.14|-407.24|-353.25|-379.25|326.5|0|devant nous||guider|-471.75|-405.42|course"
+   ]
+  },
+  "6 chemin|vrai-ou-faux-moyen-age|sainte-chapelle (change de but)": {
+   "empreinte": "f60cdb4d4b44d983",
+   "lisibles": [
+    "0|-164|-314|-196|-250|71.6|0|devant nous||suivre|-165.12|-314|repos",
+    "1.17|-164|-314|-195.25|-251.25|71.6|0|devant nous||guider|-165.12|-314|repos|objectifMonument : Il manque la Sainte-Chapelle dans notre carnet. C’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "3.7|-169.19|-303.57|-195.25|-251.25|59.9|0|devant nous||guider|-170.69|-302.46|course|approche : On approche !",
+    "5|-169.81|-302.33|-44|-50|282|53|à gauche||suivre|-170.98|-302.19|repos",
+    "5.53|-169.81|-302.33|-44|-50|282|53|à gauche||guider|-170.98|-302.19|repos|objectifMonument : Encore une page à trouver : l'Hôtel-Dieu, c’est à gauche.|guideEtape : Suis-moi, monument t’attend pour la suite.",
+    "8.73|-163.24|-289.16|-44|-50|267.2|0|devant nous||guider attend|-165.13|-290.8|repos|reapparu",
+    "10|-163.49|-286.19|-44|-50|264.7|0|devant nous||guider|-165.13|-290.8|repos",
+    "15|-163.16|-287|-44|-50|265.3|-57|à droite||guider|-165.13|-290.8|repos",
+    "20|-163.52|-286.15|-44|-50|264.7|0|devant nous||guider|-165.13|-290.8|repos",
+    "25|-163.17|-286.98|-44|-50|265.3|-57|à droite||guider|-165.13|-290.8|repos",
+    "30|-163.5|-286.19|-44|-50|264.7|0|devant nous||guider|-165.13|-290.8|repos",
+    "35|-163|-287.34|-44|-50|265.5|-80|à droite||guider|-165.13|-290.8|repos"
+   ]
+  },
+  "7 chemin|vrai-ou-faux-moyen-age|hotel-dieu (marche)": {
+   "empreinte": "5d2a2cafe169f6d4",
+   "lisibles": [
+    "0|-196|-250|-44|-50|251.2|0|devant nous||suivre|-196.49|-249|repos",
+    "1.5|-196|-250|-44|-50|251.2|0|devant nous||guider|-196.49|-249|repos|objectifMonument : Il manque l'Hôtel-Dieu dans notre carnet. C’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-191.34|-243.87|-44|-50|243.5|0|devant nous||guider attend|-196.49|-249|signe",
+    "6.5|-189.34|-241.24|-44|-50|240.2|0|devant nous||guider attend|-196.49|-249|repos|attente : Par ici !",
+    "8.53|-186.64|-237.68|-44|-50|235.7|0|devant nous||guider attend|-188.15|-239.67|repos|reapparu",
+    "10|-184.84|-235.15|-44|-50|232.6|0|devant nous||guider|-188.15|-239.67|repos",
+    "14.97|-179.79|-227.15|-44|-50|223.2|0|devant nous||guider attend|-181.31|-229.14|repos|reapparu",
+    "15|-179.75|-227.09|-44|-50|223.1|0|devant nous||guider|-181.31|-229.14|repos",
+    "20|-172.76|-218.83|-86.75|-140.75|230|0|devant nous||guider attend|-181.31|-229.14|repos",
+    "20.77|-171.51|-217.7|-86.75|-140.75|228.3|0|devant nous||guider attend|-173.36|-219.38|repos|reapparu",
+    "25|-164.62|-211.44|-86.75|-140.75|219|0|devant nous||guider attend|-172.32|-218.43|signe",
+    "27.1|-161.2|-208.34|-86.75|-140.75|214.4|0|devant nous||guider attend|-163.05|-210.02|signe|reapparu",
+    "30|-156.47|-204.05|-86.75|-140.75|208|0|devant nous||guider attend|-163.05|-210.02|signe",
+    "32.8|-151.91|-199.91|-86.75|-140.75|201.8|0|devant nous||guider attend|-153.76|-201.59|signe|reapparu",
+    "35|-148.33|-196.65|-86.75|-140.75|197|0|devant nous||guider attend|-153.76|-201.59|signe",
+    "38.5|-142.63|-191.48|-86.75|-140.75|189.3|0|devant nous||guider attend|-144.48|-193.16|signe|reapparu"
+   ]
+  },
+  "8 offre|vrai-ou-faux-moyen-age (suit)": {
+   "empreinte": "87f9c79101946663",
+   "lisibles": [
+    "0|-44|-50|-76.75|-26.75|41.6|0|devant nous||guider|-44.99|-50.53|repos|objectifOffre : Allons voir Augustine, c’est devant nous !|guideEtape : Suis-moi, parvis-marche t’attend pour la suite.",
+    "3.63|-57.63|-40.32|-76.75|-26.75|24.9|0|devant nous||guider|-59.74|-39.56|course|presque : On y est presque !",
+    "5|-62.75|-36.69|-76.75|-26.75|18.6|0|devant nous||guider|-65.29|-35.44|course",
+    "7.77|-73.13|-29.32|-76.75|-26.75|5.9|0|juste ici||guider|-76.4|-27.19|signe|arrive : Voilà parvis-marche !",
+    "8.4|-75.51|-27.63|-76.75|-26.75|3|0|juste ici||suivre|-76.66|-27.57|signe|fin|devant : C’est ici !",
+    "8.53|-76.02|-27.29|-78|-26|2.4|0|juste ici||suivre|-77.17|-27.41|course"
+   ]
+  },
+  "9 vrai-ou-faux-moyen-age|0 (mauvais sens)": {
+   "empreinte": "3723d10b1d224742",
+   "lisibles": [
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Suis-moi, parvis-marche t’attend pour la suite."
+   ]
+  },
+  "10 vrai-ou-faux-moyen-age|1|voir (par le travers)": {
+   "empreinte": "3b7f0532b72cbf63",
+   "lisibles": [
+    "0|-78|-26|-40|-12|40.5|0|devant nous||suivre|-77.88|-24.89|repos",
+    "0.43|-78|-26|-41.25|-12.75|40.5|0|devant nous||guider|-77.88|-24.89|repos|objectifVoir : Et si on regardait Notre-Dame de plus près ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre voir.",
+    "3.83|-63.29|-20.7|-41.25|-12.75|24.9|0|devant nous||guider|-61.59|-19.35|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-60.66|-24.77|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.58|-20.54|course",
+    "5.43|-59.54|-26.42|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.4|-22.72|course|tourne : Le chemin est à droite !",
+    "10|-41.49|-35.65|-41.25|-12.75|24.4|-90|à droite||guider à côté|-40.83|-34.7|course",
+    "15|-40.45|-17.04|-41.25|-12.75|5.8|0|juste ici||guider|-40.88|-14.56|course",
+    "15.37|-40.76|-15.39|-41.25|-12.75|4.1|0|juste ici||guider|-41.22|-12.9|signe|arrive : Voilà voir !",
+    "15.5|-40.87|-14.78|-41.25|-12.75|3.5|0|juste ici||suivre|-41.05|-12.87|signe|fin",
+    "15.63|-40.98|-14.18|-40|-12|2.4|35|juste ici||suivre|-41.22|-12.78|marche"
+   ]
+  },
+  "11 vrai-ou-faux-moyen-age|1 (arret)": {
+   "empreinte": "9e1a1e14da35a982",
+   "lisibles": [
+    "0|-40|-12|-76.75|-25.25|40.5|0|devant nous||guider|-40.12|-13.11|repos|objectifEtape : Augustine attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !",
+    "3.4|-54.71|-17.3|-76.75|-25.25|24.9|0|devant nous||guider|-56.41|-18.65|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider|-61.71|-20.46|marche",
+    "5.4|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|signe|attente : Hé, c’est de ce côté !",
+    "10|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|repos",
+    "14.23|-71.3|-23.29|-76.75|-25.25|7.3|0|devant nous||guider|-76.04|-25.33|signe|arrive : C’est ici : parvis-marche !",
+    "15|-74.62|-24.48|-76.75|-25.25|3.7|0|juste ici||guider|-75.93|-25.62|signe",
+    "15.17|-75.34|-24.74|-78|-26|2.9|-5|juste ici||suivre|-75.93|-25.62|signe|fin|devant : C’est ici !",
+    "15.27|-75.76|-24.94|-78|-26|2.5|0|juste ici||suivre|-76.21|-25.96|course"
+   ]
+  },
+  "12 vrai-ou-faux-moyen-age|2|recherche (camera tournee)": {
+   "empreinte": "7e1dc7328ddafbfc",
+   "lisibles": [
+    "0|-78|-26|8|24|99.5|0|devant nous||suivre|-78.07|-24.88|repos",
+    "1.5|-78|-26|8|24|99.5|0|devant nous||guider|-78.07|-24.88|repos|objectifRecherche : Trouvons le carnet du tailleur de pierre : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
+    "5|-64.08|-17.91|6.75|23.25|83.4|-120|à droite||guider à côté|-63.23|-17.58|course",
+    "6.5|-58.11|-14.44|6.75|23.25|76.5|-120|à droite||guider à côté|-56.99|-14.86|course|tourne : C’est à droite !",
+    "10|-44.19|-6.35|6.75|23.25|60.4|-120|à droite||guider à côté|-43.06|-6.78|course",
+    "10.1|-43.8|-6.12|6.75|23.25|59.9|-120|à droite||guider à côté|-42.66|-6.55|course|approche : On approche !",
+    "15|-24.31|5.2|6.75|23.25|37.4|0|devant nous||guider|-22.06|6.3|course",
+    "17.7|-13.57|11.44|6.75|23.25|25|0|devant nous||guider|-10.29|13.23|course|presque : On y est presque !",
+    "20|-4.42|16.76|6.75|23.25|14.4|0|devant nous||guider|-0.26|19.13|course",
+    "21.6|1.94|20.46|6.75|23.25|7|0|devant nous||guider|6.58|23.15|signe|arrive : C’est ici : recherche !",
+    "22.5|5.52|22.54|8|24|2.9|0|juste ici||suivre|6.88|22.62|signe|fin",
+    "22.6|5.92|22.77|8|24|2.4|0|juste ici||suivre|6.91|22.99|course"
+   ]
+  },
+  "13 vrai-ou-faux-moyen-age|2 (demi-tour)": {
+   "empreinte": "1a3aeaa4198b3fd6",
+   "lisibles": [
+    "0|8|24|-78|-26|99.5|0|devant nous||suivre|8.07|22.88|repos",
+    "1.5|8|24|-78|-26|99.5|0|devant nous||guider|8.07|22.88|repos|objectifRapport : Retournons voir Augustine, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
+    "5|2.3|20.69|-76.75|-25.25|92.9|0|devant nous|demi-tour gauche|guider attend|-4.69|15.64|signe",
+    "6.4|7.87|23.92|-76.75|-25.25|99.3|0|devant nous|demi-tour gauche|guider attend|5.71|22.67|repos|reapparu",
+    "6.8|9.46|24.85|-76.75|-25.25|101.2|0|devant nous|demi-tour gauche|guider attend|4.1|21.73|signe|attente : Je t’attends !",
+    "10|15.98|26.29|-76.75|-25.25|107.5|-34|devant nous||guider attend|4.1|21.73|repos",
+    "15|0.61|18.37|-76.75|-25.25|90.3|0|devant nous||guider|-4.06|16.99|course",
+    "20|-19.42|7.08|-76.75|-25.25|67.3|0|devant nous||guider|-23.89|5.46|course",
+    "21.6|-25.83|3.46|-76.75|-25.25|59.9|0|devant nous||guider|-30.89|1.39|course|approche : On approche !",
+    "25|-39.46|-4.22|-76.75|-25.25|44.3|0|devant nous||guider|-43.72|-6.07|course",
+    "29.2|-56.29|-13.71|-76.75|-25.25|25|0|devant nous||guider|-60.06|-15.57|course|presque : On y est presque !",
+    "30|-59.49|-15.52|-76.75|-25.25|21.3|0|devant nous||guider|-63.56|-17.6|course",
+    "32.93|-71.25|-22.15|-76.75|-25.25|7.8|0|devant nous||guider|-76.24|-24.98|signe|arrive : Nous y sommes : parvis-marche.",
+    "34|-75.52|-24.56|-78|-26|2.9|-1|juste ici||suivre|-75.94|-25.51|signe|fin|devant : C’est ici !",
+    "34.1|-75.92|-24.79|-78|-26|2.4|0|juste ici||suivre|-76.24|-25.81|course"
+   ]
+  },
+  "14 vrai-ou-faux-moyen-age|3 (change de but)": {
+   "empreinte": "ba8cd8fe8367714f",
+   "lisibles": [
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Augustine attend notre réponse, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche."
+   ]
+  }
+ },
+ "configuration 5, paris, explorateur, seul": {
+  "0 offre|vieilles-rues (suit)": {
+   "empreinte": "91677b720cb960be",
+   "lisibles": [
+    "0|172|-352|196|-338|27.8|0|devant nous||suivre|171.93|-350.88|repos",
+    "0.17|172|-352|194.75|-338.75|27.8|0|devant nous||guider|171.93|-350.88|repos|objectifOffre : Baptiste cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à hotel-de-ville !",
+    "0.8|174.52|-350.53|194.75|-338.75|24.9|0|devant nous||guider|174.75|-349.37|course|presque : C’est tout près, regarde autour de toi.",
+    "5|191.21|-340.81|194.75|-338.75|5.6|0|juste ici||guider|193.49|-339.34|course",
+    "5.2|192.01|-340.35|194.75|-338.75|4.6|0|juste ici||guider|194.23|-338.95|signe|arrive : Voilà hotel-de-ville !",
+    "5.57|193.46|-339.5|196|-338|2.9|0|juste ici||suivre|193.97|-338.5|marche|fin|devant : C’est ici !",
+    "5.67|193.86|-339.26|196|-338|2.5|0|juste ici||suivre|194.25|-338.2|course"
+   ]
+  },
+  "1 vieilles-rues|0 (mauvais sens)": {
+   "empreinte": "8021b22ef3c1d521",
+   "lisibles": [
+    "0|196|-338|196|-338|0|0|juste ici||guider|195|-337.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Baptiste nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à hotel-de-ville !"
+   ]
+  },
+  "2 vieilles-rues|1|voir (par le travers)": {
+   "empreinte": "9e1f1c1e03163456",
+   "lisibles": [
+    "0|196|-338|50.75|-442.75|230.6|6|devant nous||guider|196.3|-339.08|repos|objectifVoir : Viens, on va voir la tour Saint-Jacques ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "5|178.32|-344.9|77.75|-435.75|215.8|-90|à droite||guider à côté|177.48|-349.95|course|tourne : Le chemin est à droite !",
+    "10|158.83|-333.49|151.25|-370.75|213.2|-90|à droite||guider à côté|158.97|-334.6|course",
+    "15|153.3|-351.37|152.25|-368.75|194.8|0|devant nous||guider|153.06|-353.98|course",
+    "20|147.78|-372.38|50.75|-442.75|171.4|0|devant nous||guider|144.95|-376.28|course",
+    "25|129.16|-385.89|50.75|-442.75|148.4|0|devant nous||guider|126.21|-389.5|course",
+    "30|110.54|-399.39|50.75|-442.75|125.4|0|devant nous||guider|107.46|-402.73|course",
+    "35|91.92|-412.89|50.75|-442.75|102.4|0|devant nous||guider|88.72|-415.95|course"
+   ]
+  },
+  "3 vieilles-rues|1 (arret)": {
+   "empreinte": "5ff41da9b5c04c48",
+   "lisibles": [
+    "0|28|-489|-99|-470|128.4|0|devant nous||suivre|27.36|-489.92|repos",
+    "1.5|28|-489|-99|-470|128.4|0|devant nous||guider|27.36|-489.92|repos|objectifEtape : La suite de la mission, c’est devant nous : Ernest nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !",
+    "5|16.77|-487.37|-97.75|-470.75|117.2|0|devant nous||guider attend|27.36|-489.92|repos",
+    "6.5|16.77|-487.37|-97.75|-470.75|117.2|0|devant nous||guider attend|27.36|-489.92|repos|attente : Par ici !",
+    "10|16.77|-487.37|-97.75|-470.75|117.2|0|devant nous||guider attend|27.36|-489.92|repos",
+    "11.87|12.67|-486.77|-97.75|-470.75|113|0|devant nous||guider attend|15.15|-487.13|repos|reapparu",
+    "14.6|0.23|-484.97|-97.75|-470.75|100.5|0|devant nous||guider attend|2.71|-485.33|repos|reapparu",
+    "15|-1.59|-484.7|-97.75|-470.75|98.6|0|devant nous||guider|0.7|-485.05|course",
+    "17.93|-14.94|-482.77|-97.75|-470.75|85.1|0|devant nous||guider attend|-12.47|-483.13|signe|reapparu",
+    "20|-24.35|-481.4|-97.75|-470.75|75.6|0|devant nous||guider attend|-12.47|-483.13|signe",
+    "20.67|-27.39|-480.96|-97.75|-470.75|72.6|0|devant nous||guider attend|-24.91|-481.32|signe|reapparu",
+    "23.4|-39.83|-479.16|-97.75|-470.75|60|0|devant nous||guider attend|-37.36|-479.51|signe|reapparu|approche : On approche !",
+    "25|-47.11|-478.1|-97.75|-470.75|52.6|0|devant nous||guider attend|-37.36|-479.51|signe",
+    "26.13|-52.27|-477.35|-97.75|-470.75|47.4|0|devant nous||guider attend|-49.8|-477.71|signe|reapparu",
+    "28.93|-65.02|-475.5|-97.75|-470.75|34.5|0|devant nous||guider attend|-62.54|-475.86|signe|reapparu",
+    "30|-69.87|-474.8|-97.75|-470.75|29.6|0|devant nous||guider|-65.22|-475.52|course",
+    "31.03|-74.58|-474.11|-97.75|-470.75|24.9|0|devant nous||guider attend|-67.06|-475.28|signe|presque : On y est presque !",
+    "32.67|-82.01|-473.03|-97.75|-470.75|17.4|0|devant nous||guider attend|-79.54|-473.39|signe|reapparu",
+    "35|-92.64|-471.49|-97.75|-470.75|6.6|0|devant nous||guider|-90.44|-472.22|course",
+    "35.8|-96.28|-470.96|-99|-470|2.9|11|juste ici||suivre|-94.3|-471.8|repos|fin|devant : C’est ici !",
+    "35.9|-96.71|-470.81|-99|-470|2.4|0|juste ici||suivre|-94.8|-471.73|course"
+   ]
+  },
+  "4 vieilles-rues|2|recherche (camera tournee)": {
+   "empreinte": "4be2dbde42b2221e",
+   "lisibles": [
+    "0|-99|-470|-123|-473|24.2|0|devant nous||suivre|-99.37|-471.05|repos",
+    "0.07|-99|-470|-121.75|-472.25|24.3|1|devant nous||guider|-99.37|-471.05|repos|objectifRecherche : À nous de trouver le vieux plan de l'île ! C’est devant nous.|guideEtape : Suis-moi, recherche t’attend pour la suite.",
+    "4.43|-118.99|-471.98|-121.75|-472.25|4.2|-80|juste ici||guider|-121.06|-472.84|signe|arrive : C’est ici : recherche !",
+    "4.7|-120.21|-472.1|-121.75|-472.25|3|-120|juste ici||suivre|-121.13|-472.74|repos|fin",
+    "4.8|-120.65|-472.21|-123|-473|2.5|-122|juste ici||suivre|-121.45|-472.69|course"
+   ]
+  },
+  "5 vieilles-rues|2 (demi-tour)": {
+   "empreinte": "72f90456d2cbd7c2",
+   "lisibles": [
+    "0|-123|-473|-100.25|-470.75|24.3|1|devant nous||guider|-122.63|-471.95|repos|objectifRapport : Retournons voir Ernest, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !",
+    "4.33|-106.52|-471.37|-100.25|-470.75|7.8|17|devant nous||guider|-100.94|-470.16|signe|arrive : Nous y sommes : place-du-chatelet.",
+    "5|-109.57|-471.67|-100.25|-470.75|10.8|0|devant nous|demi-tour gauche|guider|-100.94|-470.16|signe",
+    "6.37|-115.83|-472.29|-100.25|-470.75|17.1|0|devant nous|demi-tour gauche|guider|-113.34|-472.04|repos|reapparu",
+    "9.1|-128.34|-473.53|-100.25|-470.75|29.7|0|devant nous|demi-tour gauche|guider|-125.85|-473.28|repos|reapparu",
+    "10|-132.46|-473.94|-100.25|-470.75|33.8|0|devant nous|demi-tour gauche|guider|-125.85|-473.28|repos",
+    "13.87|-123.61|-473.06|-100.25|-470.75|24.9|0|devant nous||guider|-125.79|-473.89|repos|presque : On y est presque !",
+    "15|-118.42|-472.55|-100.25|-470.75|19.7|0|devant nous||guider|-125.79|-473.89|signe",
+    "16.67|-110.79|-471.79|-100.25|-470.75|12.1|0|devant nous||guider|-113.28|-472.04|signe|reapparu",
+    "18.63|-101.79|-470.9|-100.25|-470.75|3|0|juste ici||suivre|-113.28|-472.04|signe|fin|devant : C’est ici !",
+    "18.73|-101.35|-470.79|-99|-470|2.5|-1|juste ici||suivre|-112.78|-471.94|course"
+   ]
+  },
+  "6 vieilles-rues|3 (change de but)": {
+   "empreinte": "c7b19fa257e021e8",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifEtape : Ernest attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !"
+   ]
+  },
+  "7 offre|rien-ne-se-perd (marche)": {
+   "empreinte": "cb89491172dba21e",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifOffre : Allons voir Ernest, c’est juste ici !|guideEtape : Pour ta mission, c’est par ici. Je te montre place-du-chatelet."
+   ]
+  },
+  "8 rien-ne-se-perd|0 (suit)": {
+   "empreinte": "e2f4e9e8d0c798cc",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifEtape : Ernest attend notre réponse, c’est juste ici.|guideEtape : Suis-moi, place-du-chatelet t’attend pour la suite."
+   ]
+  },
+  "9 rien-ne-se-perd|1|recherche (mauvais sens)": {
+   "empreinte": "7e7b0abee278bf47",
+   "lisibles": [
+    "0|-99|-470|-88|-414|57.1|0|devant nous||suivre|-99.88|-469.32|repos",
+    "1.23|-99|-470|-89.75|-456.75|59.1|24|devant nous||guider|-99.88|-469.32|repos|objectifRecherche : Trouvons la hotte : je crois que c’est devant nous.|guideEtape : Suis-moi, recherche t’attend pour la suite.",
+    "5|-97.51|-462.34|-88.75|-415.25|49.4|-178|derrière nous|demi-tour droite|guider à côté|-96.53|-453.99|course",
+    "6.23|-98.55|-467.91|-88.75|-415.25|55|180|derrière nous|demi-tour droite|guider à côté|-97.85|-460.08|course|tourne : On va par là, derrière nous !",
+    "10|-101.81|-484.92|-88.75|-415.25|72.3|-180|derrière nous|demi-tour droite|guider à côté|-101.62|-478.77|course",
+    "14.63|-99.52|-472.71|-88.75|-415.25|59.9|0|devant nous||guider|-99.36|-468.53|course|approche : On approche !",
+    "15|-99.21|-471.05|-88.75|-415.25|58.2|0|devant nous||guider|-99|-466.71|course",
+    "20|-94.97|-448.45|-88.75|-415.25|35.2|0|devant nous||guider|-94.52|-444.21|course",
+    "22.23|-93.08|-438.35|-88.75|-415.25|25|0|devant nous||guider|-92.31|-433.13|course|presque : On y est presque !",
+    "25|-90.73|-425.84|-88.75|-415.25|12.2|0|devant nous||guider|-90.04|-421.72|course",
+    "26.3|-89.63|-419.96|-88.75|-415.25|6.3|0|devant nous||guider|-88.79|-415.43|signe|arrive : Nous y sommes : recherche.",
+    "27|-89.04|-416.8|-88.75|-415.25|3|0|juste ici||suivre|-89.38|-415.32|marche|fin",
+    "27.13|-88.85|-416.22|-88|-414|2.4|0|juste ici||suivre|-88.91|-415.2|course"
+   ]
+  },
+  "10 rien-ne-se-perd|1 (par le travers)": {
+   "empreinte": "f89ba39a875ed0c0",
+   "lisibles": [
+    "0|-88|-414|-99|-470|57.1|0|devant nous||suivre|-87.12|-414.68|repos",
+    "0.7|-88|-414|-98.25|-464.25|57.2|0|devant nous||guider|-87.12|-414.68|repos|objectifRapport : Retournons voir Ernest, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre place-du-chatelet.",
+    "5|-95.71|-428.12|-98.25|-468.75|42.2|-90|à droite||guider à côté|-88.88|-418.76|course",
+    "5.7|-98.93|-428.04|-98.25|-468.75|42.2|-90|à droite||guider à côté|-91.43|-421.22|course|tourne : Le chemin est à droite !",
+    "10|-118|-432.62|-99.75|-468.75|41.9|-90|à droite||guider à côté|-110.91|-430.72|course",
+    "15|-109.49|-448.95|-99.75|-459.75|25|0|devant nous||guider|-110.84|-443.89|course|presque : C’est tout près, regarde autour de toi.",
+    "17.23|-104.12|-457.51|-99.75|-468.75|13.5|0|devant nous||guider attend|-104.06|-455.01|signe|reapparu",
+    "19.53|-100.28|-467.37|-99|-470|2.9|-5|juste ici||suivre|-100.39|-465.88|repos|fin|devant : C’est ici !",
+    "19.63|-100.08|-467.79|-99|-470|2.5|0|juste ici||suivre|-100.12|-466.31|course"
+   ]
+  },
+  "11 rien-ne-se-perd|2 (arret)": {
+   "empreinte": "c7b19fa257e021e8",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifEtape : Ernest attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !"
+   ]
+  },
+  "12 monument|5 (camera tournee)": {
+   "empreinte": "c8deae9df7d43857",
+   "lisibles": [
+    "0|-99|-470|-164|-314|169|0|devant nous||suivre|-100.12|-469.92|repos",
+    "1.5|-99|-470|-164|-314|169|0|devant nous||guider|-100.12|-469.92|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "4.87|-104.96|-455.7|-164|-314|153.5|-120|à droite||guider attend|-103.99|-458.01|repos|reapparu",
+    "5|-105.19|-455.14|-164|-314|152.9|-120|à droite||guider|-103.99|-458.01|repos",
+    "6.5|-107.71|-449.04|-163.25|-315.25|146.3|-120|à droite||guider attend|-103.99|-458.01|signe|attente : Par ici !",
+    "7.67|-109.77|-444.09|-163.25|-315.25|141|-120|à droite||guider attend|-108.81|-446.4|repos|reapparu",
+    "10|-113.88|-434.17|-163.25|-315.25|130.2|-120|à droite||guider à côté|-112.5|-435.2|course",
+    "15|-122.7|-412.93|-163.25|-315.25|107.2|0|devant nous||guider|-122.47|-412.04|course",
+    "20|-131.52|-391.69|-163.25|-315.25|84.2|0|devant nous||guider|-132.34|-388.74|course",
+    "25|-140.34|-370.45|-163.25|-315.25|61.2|0|devant nous||guider|-142.21|-365.45|course",
+    "25.27|-140.81|-369.31|-163.25|-315.25|60|0|devant nous||guider|-142.73|-364.2|course|approche : On approche !",
+    "30|-149.15|-349.2|-163.25|-315.25|38.2|0|devant nous||guider|-151.16|-344.33|course",
+    "32.9|-154.27|-336.88|-163.25|-315.25|24.9|0|devant nous||guider|-155.96|-332.99|course|presque : On y est presque !",
+    "35|-157.97|-327.96|-163.25|-315.25|15.2|0|devant nous||guider|-160.1|-323.2|course",
+    "36.6|-160.79|-321.16|-163.25|-315.25|7.9|0|devant nous||guider|-163.2|-315.91|signe|arrive : C’est ici : monument !",
+    "37.67|-162.68|-316.63|-164|-314|2.9|-4|juste ici||suivre|-163.58|-316.07|signe|fin",
+    "37.77|-162.88|-316.22|-164|-314|2.5|0|juste ici||suivre|-163.92|-315.79|course"
+   ]
+  },
+  "13 monument|4 (demi-tour)": {
+   "empreinte": "fc4519026410712d",
+   "lisibles": [
+    "0|-164|-314|-196|-250|71.6|0|devant nous||suivre|-165.12|-314|repos",
+    "1.17|-164|-314|-195.25|-251.25|71.6|0|devant nous||guider|-165.12|-314|repos|objectifMonument : On va voir la Sainte-Chapelle ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "3.7|-169.19|-303.57|-195.25|-251.25|59.9|0|devant nous||guider|-170.69|-302.46|course|approche : On approche !",
+    "5|-167.62|-306.73|-195.25|-251.25|63.4|0|devant nous|demi-tour gauche|guider attend|-172.23|-299.27|signe",
+    "6.17|-165.23|-311.53|-195.25|-251.25|68.8|0|devant nous|demi-tour gauche|guider attend|-172.23|-299.27|repos|attente : Je t’attends !",
+    "6.37|-164.82|-312.35|-195.25|-251.25|69.7|0|devant nous|demi-tour gauche|guider attend|-165.93|-310.12|repos|reapparu",
+    "8.7|-160.04|-321.96|-195.25|-251.25|80.5|0|devant nous|demi-tour gauche|guider attend|-161.15|-319.72|repos|reapparu",
+    "10|-157.37|-327.31|-195.25|-251.25|86.4|0|devant nous|demi-tour gauche|guider attend|-161.98|-318.06|signe",
+    "15|-163.66|-314.69|-195.25|-251.25|72.3|0|devant nous||guider|-165.83|-310.37|course",
+    "20|-173.91|-294.1|-195.25|-251.25|49.3|0|devant nous||guider|-176.08|-289.85|course",
+    "25|-184.16|-273.51|-195.25|-251.25|26.3|0|devant nous||guider|-186.34|-269.33|course",
+    "25.3|-184.78|-272.27|-195.25|-251.25|24.9|0|devant nous||guider|-187.02|-267.97|course|presque : On y est presque !",
+    "29.37|-193.12|-255.53|-195.25|-251.25|6.2|0|devant nous||guider|-195.08|-251.83|signe|arrive : Nous y sommes : monument.",
+    "30|-194.42|-252.92|-195.25|-251.25|3.3|0|juste ici||guider|-195.54|-252.06|signe",
+    "30.1|-194.62|-252.51|-196|-250|2.9|-2|juste ici||suivre|-195.54|-252.06|signe|fin",
+    "30.2|-194.84|-252.11|-196|-250|2.4|0|juste ici||suivre|-195.86|-251.76|course"
+   ]
+  },
+  "14 monument|3 (change de but)": {
+   "empreinte": "5dd5d8bcb53f4697",
+   "lisibles": [
+    "0|-196|-250|-184.75|-232.75|268.8|-4|devant nous||guider|-196.49|-249|repos|objectifMonument : Il manque l'Hôtel-Dieu dans notre carnet. C’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "4|-185.76|-234.75|-185.25|-233.25|281.3|-28|devant nous||guider|-184.69|-232.78|marche|objectifMonument : On va voir Notre-Dame ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-182.48|-231.54|-86.75|-140.75|276.5|0|devant nous||guider|-181|-229.31|course",
+    "10|-165.79|-215.72|-86.75|-140.75|253.5|0|devant nous||guider|-162.56|-211.99|course",
+    "12.73|-156.67|-207.06|-86.75|-140.75|241|0|devant nous||guider attend|-152.61|-202.63|signe|attente : Par ici !",
+    "15|-149.1|-199.89|-86.75|-140.75|230.5|0|devant nous||guider|-145.85|-196.28|course",
+    "20|-132.42|-184.06|-86.75|-140.75|207.5|0|devant nous||guider|-129.13|-180.57|course",
+    "25|-115.73|-168.23|-86.75|-140.75|184.5|0|devant nous||guider|-112.41|-164.86|course",
+    "30|-99.04|-152.41|-86.75|-140.75|161.5|0|devant nous||guider|-95.7|-149.16|course",
+    "35|-87.77|-134.87|-90.75|-86.25|138.6|0|devant nous||guider|-87.57|-130.72|course"
+   ]
+  },
+  "15 monument|2 (marche)": {
+   "empreinte": "360e3ed3ac7bf676",
+   "lisibles": [
+    "0|-44|-50|-40|-12|38.2|0|devant nous||suivre|-44.94|-49.4|repos",
+    "0.17|-44|-50|-40.75|-13.25|38.4|-1|devant nous||guider|-44.94|-49.4|repos|objectifMonument : On va voir Notre-Dame ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-43.06|-39.41|-40.75|-13.25|27.7|0|devant nous||guider|-43.27|-36.75|marche",
+    "6.27|-42.82|-36.63|-40.75|-13.25|24.9|0|devant nous||guider|-42.83|-33.43|marche|presque : C’est tout près, regarde autour de toi.",
+    "10|-42.09|-28.45|-40.75|-13.25|16.7|0|devant nous||guider|-41.54|-23.66|marche",
+    "12.87|-41.54|-22.17|-40.75|-13.25|10.4|0|devant nous||guider attend|-40.56|-16.25|signe|attente : Je t’attends !",
+    "14.63|-41.2|-18.3|-40.75|-13.25|6.5|0|devant nous||guider|-40.27|-14.07|signe|arrive : Nous y sommes : monument.",
+    "15|-41.13|-17.49|-40.75|-13.25|5.7|0|juste ici||guider|-40.27|-14.07|signe",
+    "16.2|-40.89|-14.86|-40.75|-13.25|3.1|0|juste ici||suivre|-40.2|-14.07|repos|fin",
+    "16.43|-40.77|-14.37|-40|-12|2.5|0|juste ici||suivre|-40.41|-13.74|marche"
+   ]
+  },
+  "16 monument|1 (suit)": {
+   "empreinte": "0ddd8685ac16273e",
+   "lisibles": [
+    "0|-40|-12|-552|-410|648.5|0|devant nous||suivre|-39.78|-13.1|repos",
+    "1.5|-40|-12|-552|-410|648.5|0|devant nous||guider|-39.78|-13.1|repos|objectifMonument : Encore une page à trouver : le Pont Neuf, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "4.87|-52.23|-21.5|-552|-410|633|0|devant nous||guider attend|-49.82|-20.84|repos|reapparu",
+    "5|-52.71|-21.88|-552|-410|632.4|0|devant nous||guider|-49.82|-20.84|repos",
+    "6.5|-58.16|-26.12|-552|-410|625.5|0|devant nous||guider attend|-49.82|-20.84|signe|attente : Je t’attends !",
+    "7.63|-62.27|-29.32|-552|-410|620.3|0|devant nous||guider attend|-59.86|-28.65|repos|reapparu",
+    "10|-70.87|-36|-552|-410|609.4|0|devant nous||guider attend|-59.86|-28.65|repos",
+    "10.4|-72.32|-37.13|-552|-410|607.6|0|devant nous||guider attend|-69.91|-36.46|repos|reapparu",
+    "13.17|-82.37|-44.94|-552|-410|594.8|0|devant nous||guider attend|-79.96|-44.27|repos|reapparu",
+    "15|-89.03|-50.11|-552|-410|586.4|0|devant nous||guider attend|-79.96|-44.27|signe",
+    "15.93|-92.42|-52.75|-552|-410|582.1|0|devant nous||guider attend|-90.01|-52.09|repos|reapparu",
+    "18.7|-102.47|-60.56|-552|-410|569.4|0|devant nous||guider attend|-100.06|-59.9|repos|reapparu",
+    "20|-107.19|-64.23|-552|-410|563.4|0|devant nous||guider attend|-100.06|-59.9|signe",
+    "21.47|-112.51|-68.37|-552|-410|556.7|0|devant nous||guider attend|-110.1|-67.71|repos|reapparu",
+    "25|-115.49|-66.76|-552|-410|555.3|-69|à droite||guider|-110.1|-67.71|repos",
+    "30|-118|-61.41|-552|-410|556.7|-40|devant nous||guider attend|-110.1|-67.71|repos",
+    "35|-119.81|-56.69|-552|-410|558.2|-6|devant nous||guider attend|-110.1|-67.71|repos",
+    "35.83|-119.94|-56.33|-552|-410|558.4|-17|devant nous||guider attend|-119.94|-56.33|repos|reapparu"
+   ]
+  }
+ },
+ "configuration 5, paris, explorateur, à plusieurs": {
+  "0 offre|vieilles-rues (suit)": {
+   "empreinte": "91677b720cb960be",
+   "lisibles": [
+    "0|172|-352|196|-338|27.8|0|devant nous||suivre|171.93|-350.88|repos",
+    "0.17|172|-352|194.75|-338.75|27.8|0|devant nous||guider|171.93|-350.88|repos|objectifOffre : Baptiste cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à hotel-de-ville !",
+    "0.8|174.52|-350.53|194.75|-338.75|24.9|0|devant nous||guider|174.75|-349.37|course|presque : C’est tout près, regarde autour de toi.",
+    "5|191.21|-340.81|194.75|-338.75|5.6|0|juste ici||guider|193.49|-339.34|course",
+    "5.2|192.01|-340.35|194.75|-338.75|4.6|0|juste ici||guider|194.23|-338.95|signe|arrive : Voilà hotel-de-ville !",
+    "5.57|193.46|-339.5|196|-338|2.9|0|juste ici||suivre|193.97|-338.5|marche|fin|devant : C’est ici !",
+    "5.67|193.86|-339.26|196|-338|2.5|0|juste ici||suivre|194.25|-338.2|course"
+   ]
+  },
+  "1 vieilles-rues|0 (mauvais sens)": {
+   "empreinte": "8021b22ef3c1d521",
+   "lisibles": [
+    "0|196|-338|196|-338|0|0|juste ici||guider|195|-337.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Baptiste nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à hotel-de-ville !"
+   ]
+  },
+  "2 vieilles-rues|1|voir (par le travers)": {
+   "empreinte": "9e1f1c1e03163456",
+   "lisibles": [
+    "0|196|-338|50.75|-442.75|230.6|6|devant nous||guider|196.3|-339.08|repos|objectifVoir : Viens, on va voir la tour Saint-Jacques ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "5|178.32|-344.9|77.75|-435.75|215.8|-90|à droite||guider à côté|177.48|-349.95|course|tourne : Le chemin est à droite !",
+    "10|158.83|-333.49|151.25|-370.75|213.2|-90|à droite||guider à côté|158.97|-334.6|course",
+    "15|153.3|-351.37|152.25|-368.75|194.8|0|devant nous||guider|153.06|-353.98|course",
+    "20|147.78|-372.38|50.75|-442.75|171.4|0|devant nous||guider|144.95|-376.28|course",
+    "25|129.16|-385.89|50.75|-442.75|148.4|0|devant nous||guider|126.21|-389.5|course",
+    "30|110.54|-399.39|50.75|-442.75|125.4|0|devant nous||guider|107.46|-402.73|course",
+    "35|91.92|-412.89|50.75|-442.75|102.4|0|devant nous||guider|88.72|-415.95|course"
+   ]
+  },
+  "3 vieilles-rues|1 (arret)": {
+   "empreinte": "5ff41da9b5c04c48",
+   "lisibles": [
+    "0|28|-489|-99|-470|128.4|0|devant nous||suivre|27.36|-489.92|repos",
+    "1.5|28|-489|-99|-470|128.4|0|devant nous||guider|27.36|-489.92|repos|objectifEtape : La suite de la mission, c’est devant nous : Ernest nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !",
+    "5|16.77|-487.37|-97.75|-470.75|117.2|0|devant nous||guider attend|27.36|-489.92|repos",
+    "6.5|16.77|-487.37|-97.75|-470.75|117.2|0|devant nous||guider attend|27.36|-489.92|repos|attente : Par ici !",
+    "10|16.77|-487.37|-97.75|-470.75|117.2|0|devant nous||guider attend|27.36|-489.92|repos",
+    "11.87|12.67|-486.77|-97.75|-470.75|113|0|devant nous||guider attend|15.15|-487.13|repos|reapparu",
+    "14.6|0.23|-484.97|-97.75|-470.75|100.5|0|devant nous||guider attend|2.71|-485.33|repos|reapparu",
+    "15|-1.59|-484.7|-97.75|-470.75|98.6|0|devant nous||guider|0.7|-485.05|course",
+    "17.93|-14.94|-482.77|-97.75|-470.75|85.1|0|devant nous||guider attend|-12.47|-483.13|signe|reapparu",
+    "20|-24.35|-481.4|-97.75|-470.75|75.6|0|devant nous||guider attend|-12.47|-483.13|signe",
+    "20.67|-27.39|-480.96|-97.75|-470.75|72.6|0|devant nous||guider attend|-24.91|-481.32|signe|reapparu",
+    "23.4|-39.83|-479.16|-97.75|-470.75|60|0|devant nous||guider attend|-37.36|-479.51|signe|reapparu|approche : On approche !",
+    "25|-47.11|-478.1|-97.75|-470.75|52.6|0|devant nous||guider attend|-37.36|-479.51|signe",
+    "26.13|-52.27|-477.35|-97.75|-470.75|47.4|0|devant nous||guider attend|-49.8|-477.71|signe|reapparu",
+    "28.93|-65.02|-475.5|-97.75|-470.75|34.5|0|devant nous||guider attend|-62.54|-475.86|signe|reapparu",
+    "30|-69.87|-474.8|-97.75|-470.75|29.6|0|devant nous||guider|-65.22|-475.52|course",
+    "31.03|-74.58|-474.11|-97.75|-470.75|24.9|0|devant nous||guider attend|-67.06|-475.28|signe|presque : On y est presque !",
+    "32.67|-82.01|-473.03|-97.75|-470.75|17.4|0|devant nous||guider attend|-79.54|-473.39|signe|reapparu",
+    "35|-92.64|-471.49|-97.75|-470.75|6.6|0|devant nous||guider|-90.44|-472.22|course",
+    "35.8|-96.28|-470.96|-99|-470|2.9|11|juste ici||suivre|-94.3|-471.8|repos|fin|devant : C’est ici !",
+    "35.9|-96.71|-470.81|-99|-470|2.4|0|juste ici||suivre|-94.8|-471.73|course"
+   ]
+  },
+  "4 vieilles-rues|2|recherche (camera tournee)": {
+   "empreinte": "4be2dbde42b2221e",
+   "lisibles": [
+    "0|-99|-470|-123|-473|24.2|0|devant nous||suivre|-99.37|-471.05|repos",
+    "0.07|-99|-470|-121.75|-472.25|24.3|1|devant nous||guider|-99.37|-471.05|repos|objectifRecherche : À nous de trouver le vieux plan de l'île ! C’est devant nous.|guideEtape : Suis-moi, recherche t’attend pour la suite.",
+    "4.43|-118.99|-471.98|-121.75|-472.25|4.2|-80|juste ici||guider|-121.06|-472.84|signe|arrive : C’est ici : recherche !",
+    "4.7|-120.21|-472.1|-121.75|-472.25|3|-120|juste ici||suivre|-121.13|-472.74|repos|fin",
+    "4.8|-120.65|-472.21|-123|-473|2.5|-122|juste ici||suivre|-121.45|-472.69|course"
+   ]
+  },
+  "5 vieilles-rues|2 (demi-tour)": {
+   "empreinte": "72f90456d2cbd7c2",
+   "lisibles": [
+    "0|-123|-473|-100.25|-470.75|24.3|1|devant nous||guider|-122.63|-471.95|repos|objectifRapport : Retournons voir Ernest, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !",
+    "4.33|-106.52|-471.37|-100.25|-470.75|7.8|17|devant nous||guider|-100.94|-470.16|signe|arrive : Nous y sommes : place-du-chatelet.",
+    "5|-109.57|-471.67|-100.25|-470.75|10.8|0|devant nous|demi-tour gauche|guider|-100.94|-470.16|signe",
+    "6.37|-115.83|-472.29|-100.25|-470.75|17.1|0|devant nous|demi-tour gauche|guider|-113.34|-472.04|repos|reapparu",
+    "9.1|-128.34|-473.53|-100.25|-470.75|29.7|0|devant nous|demi-tour gauche|guider|-125.85|-473.28|repos|reapparu",
+    "10|-132.46|-473.94|-100.25|-470.75|33.8|0|devant nous|demi-tour gauche|guider|-125.85|-473.28|repos",
+    "13.87|-123.61|-473.06|-100.25|-470.75|24.9|0|devant nous||guider|-125.79|-473.89|repos|presque : On y est presque !",
+    "15|-118.42|-472.55|-100.25|-470.75|19.7|0|devant nous||guider|-125.79|-473.89|signe",
+    "16.67|-110.79|-471.79|-100.25|-470.75|12.1|0|devant nous||guider|-113.28|-472.04|signe|reapparu",
+    "18.63|-101.79|-470.9|-100.25|-470.75|3|0|juste ici||suivre|-113.28|-472.04|signe|fin|devant : C’est ici !",
+    "18.73|-101.35|-470.79|-99|-470|2.5|-1|juste ici||suivre|-112.78|-471.94|course"
+   ]
+  },
+  "6 vieilles-rues|3 (change de but)": {
+   "empreinte": "c7b19fa257e021e8",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifEtape : Ernest attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !"
+   ]
+  },
+  "7 offre|rien-ne-se-perd (marche)": {
+   "empreinte": "cb89491172dba21e",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifOffre : Allons voir Ernest, c’est juste ici !|guideEtape : Pour ta mission, c’est par ici. Je te montre place-du-chatelet."
+   ]
+  },
+  "8 rien-ne-se-perd|0 (suit)": {
+   "empreinte": "e2f4e9e8d0c798cc",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifEtape : Ernest attend notre réponse, c’est juste ici.|guideEtape : Suis-moi, place-du-chatelet t’attend pour la suite."
+   ]
+  },
+  "9 rien-ne-se-perd|1|recherche (mauvais sens)": {
+   "empreinte": "7e7b0abee278bf47",
+   "lisibles": [
+    "0|-99|-470|-88|-414|57.1|0|devant nous||suivre|-99.88|-469.32|repos",
+    "1.23|-99|-470|-89.75|-456.75|59.1|24|devant nous||guider|-99.88|-469.32|repos|objectifRecherche : Trouvons la hotte : je crois que c’est devant nous.|guideEtape : Suis-moi, recherche t’attend pour la suite.",
+    "5|-97.51|-462.34|-88.75|-415.25|49.4|-178|derrière nous|demi-tour droite|guider à côté|-96.53|-453.99|course",
+    "6.23|-98.55|-467.91|-88.75|-415.25|55|180|derrière nous|demi-tour droite|guider à côté|-97.85|-460.08|course|tourne : On va par là, derrière nous !",
+    "10|-101.81|-484.92|-88.75|-415.25|72.3|-180|derrière nous|demi-tour droite|guider à côté|-101.62|-478.77|course",
+    "14.63|-99.52|-472.71|-88.75|-415.25|59.9|0|devant nous||guider|-99.36|-468.53|course|approche : On approche !",
+    "15|-99.21|-471.05|-88.75|-415.25|58.2|0|devant nous||guider|-99|-466.71|course",
+    "20|-94.97|-448.45|-88.75|-415.25|35.2|0|devant nous||guider|-94.52|-444.21|course",
+    "22.23|-93.08|-438.35|-88.75|-415.25|25|0|devant nous||guider|-92.31|-433.13|course|presque : On y est presque !",
+    "25|-90.73|-425.84|-88.75|-415.25|12.2|0|devant nous||guider|-90.04|-421.72|course",
+    "26.3|-89.63|-419.96|-88.75|-415.25|6.3|0|devant nous||guider|-88.79|-415.43|signe|arrive : Nous y sommes : recherche.",
+    "27|-89.04|-416.8|-88.75|-415.25|3|0|juste ici||suivre|-89.38|-415.32|marche|fin",
+    "27.13|-88.85|-416.22|-88|-414|2.4|0|juste ici||suivre|-88.91|-415.2|course"
+   ]
+  },
+  "10 rien-ne-se-perd|1 (par le travers)": {
+   "empreinte": "f89ba39a875ed0c0",
+   "lisibles": [
+    "0|-88|-414|-99|-470|57.1|0|devant nous||suivre|-87.12|-414.68|repos",
+    "0.7|-88|-414|-98.25|-464.25|57.2|0|devant nous||guider|-87.12|-414.68|repos|objectifRapport : Retournons voir Ernest, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre place-du-chatelet.",
+    "5|-95.71|-428.12|-98.25|-468.75|42.2|-90|à droite||guider à côté|-88.88|-418.76|course",
+    "5.7|-98.93|-428.04|-98.25|-468.75|42.2|-90|à droite||guider à côté|-91.43|-421.22|course|tourne : Le chemin est à droite !",
+    "10|-118|-432.62|-99.75|-468.75|41.9|-90|à droite||guider à côté|-110.91|-430.72|course",
+    "15|-109.49|-448.95|-99.75|-459.75|25|0|devant nous||guider|-110.84|-443.89|course|presque : C’est tout près, regarde autour de toi.",
+    "17.23|-104.12|-457.51|-99.75|-468.75|13.5|0|devant nous||guider attend|-104.06|-455.01|signe|reapparu",
+    "19.53|-100.28|-467.37|-99|-470|2.9|-5|juste ici||suivre|-100.39|-465.88|repos|fin|devant : C’est ici !",
+    "19.63|-100.08|-467.79|-99|-470|2.5|0|juste ici||suivre|-100.12|-466.31|course"
+   ]
+  },
+  "11 rien-ne-se-perd|2 (arret)": {
+   "empreinte": "c7b19fa257e021e8",
+   "lisibles": [
+    "0|-99|-470|-99|-470|0|0|juste ici||guider|-100|-469.5|repos|objectifEtape : Ernest attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à place-du-chatelet !"
+   ]
+  },
+  "12 monument|5 (camera tournee)": {
+   "empreinte": "c8deae9df7d43857",
+   "lisibles": [
+    "0|-99|-470|-164|-314|169|0|devant nous||suivre|-100.12|-469.92|repos",
+    "1.5|-99|-470|-164|-314|169|0|devant nous||guider|-100.12|-469.92|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "4.87|-104.96|-455.7|-164|-314|153.5|-120|à droite||guider attend|-103.99|-458.01|repos|reapparu",
+    "5|-105.19|-455.14|-164|-314|152.9|-120|à droite||guider|-103.99|-458.01|repos",
+    "6.5|-107.71|-449.04|-163.25|-315.25|146.3|-120|à droite||guider attend|-103.99|-458.01|signe|attente : Par ici !",
+    "7.67|-109.77|-444.09|-163.25|-315.25|141|-120|à droite||guider attend|-108.81|-446.4|repos|reapparu",
+    "10|-113.88|-434.17|-163.25|-315.25|130.2|-120|à droite||guider à côté|-112.5|-435.2|course",
+    "15|-122.7|-412.93|-163.25|-315.25|107.2|0|devant nous||guider|-122.47|-412.04|course",
+    "20|-131.52|-391.69|-163.25|-315.25|84.2|0|devant nous||guider|-132.34|-388.74|course",
+    "25|-140.34|-370.45|-163.25|-315.25|61.2|0|devant nous||guider|-142.21|-365.45|course",
+    "25.27|-140.81|-369.31|-163.25|-315.25|60|0|devant nous||guider|-142.73|-364.2|course|approche : On approche !",
+    "30|-149.15|-349.2|-163.25|-315.25|38.2|0|devant nous||guider|-151.16|-344.33|course",
+    "32.9|-154.27|-336.88|-163.25|-315.25|24.9|0|devant nous||guider|-155.96|-332.99|course|presque : On y est presque !",
+    "35|-157.97|-327.96|-163.25|-315.25|15.2|0|devant nous||guider|-160.1|-323.2|course",
+    "36.6|-160.79|-321.16|-163.25|-315.25|7.9|0|devant nous||guider|-163.2|-315.91|signe|arrive : C’est ici : monument !",
+    "37.67|-162.68|-316.63|-164|-314|2.9|-4|juste ici||suivre|-163.58|-316.07|signe|fin",
+    "37.77|-162.88|-316.22|-164|-314|2.5|0|juste ici||suivre|-163.92|-315.79|course"
+   ]
+  },
+  "13 monument|4 (demi-tour)": {
+   "empreinte": "fc4519026410712d",
+   "lisibles": [
+    "0|-164|-314|-196|-250|71.6|0|devant nous||suivre|-165.12|-314|repos",
+    "1.17|-164|-314|-195.25|-251.25|71.6|0|devant nous||guider|-165.12|-314|repos|objectifMonument : On va voir la Sainte-Chapelle ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "3.7|-169.19|-303.57|-195.25|-251.25|59.9|0|devant nous||guider|-170.69|-302.46|course|approche : On approche !",
+    "5|-167.62|-306.73|-195.25|-251.25|63.4|0|devant nous|demi-tour gauche|guider attend|-172.23|-299.27|signe",
+    "6.17|-165.23|-311.53|-195.25|-251.25|68.8|0|devant nous|demi-tour gauche|guider attend|-172.23|-299.27|repos|attente : Je t’attends !",
+    "6.37|-164.82|-312.35|-195.25|-251.25|69.7|0|devant nous|demi-tour gauche|guider attend|-165.93|-310.12|repos|reapparu",
+    "8.7|-160.04|-321.96|-195.25|-251.25|80.5|0|devant nous|demi-tour gauche|guider attend|-161.15|-319.72|repos|reapparu",
+    "10|-157.37|-327.31|-195.25|-251.25|86.4|0|devant nous|demi-tour gauche|guider attend|-161.98|-318.06|signe",
+    "15|-163.66|-314.69|-195.25|-251.25|72.3|0|devant nous||guider|-165.83|-310.37|course",
+    "20|-173.91|-294.1|-195.25|-251.25|49.3|0|devant nous||guider|-176.08|-289.85|course",
+    "25|-184.16|-273.51|-195.25|-251.25|26.3|0|devant nous||guider|-186.34|-269.33|course",
+    "25.3|-184.78|-272.27|-195.25|-251.25|24.9|0|devant nous||guider|-187.02|-267.97|course|presque : On y est presque !",
+    "29.37|-193.12|-255.53|-195.25|-251.25|6.2|0|devant nous||guider|-195.08|-251.83|signe|arrive : Nous y sommes : monument.",
+    "30|-194.42|-252.92|-195.25|-251.25|3.3|0|juste ici||guider|-195.54|-252.06|signe",
+    "30.1|-194.62|-252.51|-196|-250|2.9|-2|juste ici||suivre|-195.54|-252.06|signe|fin",
+    "30.2|-194.84|-252.11|-196|-250|2.4|0|juste ici||suivre|-195.86|-251.76|course"
+   ]
+  },
+  "14 monument|3 (change de but)": {
+   "empreinte": "5dd5d8bcb53f4697",
+   "lisibles": [
+    "0|-196|-250|-184.75|-232.75|268.8|-4|devant nous||guider|-196.49|-249|repos|objectifMonument : Il manque l'Hôtel-Dieu dans notre carnet. C’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "4|-185.76|-234.75|-185.25|-233.25|281.3|-28|devant nous||guider|-184.69|-232.78|marche|objectifMonument : On va voir Notre-Dame ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-182.48|-231.54|-86.75|-140.75|276.5|0|devant nous||guider|-181|-229.31|course",
+    "10|-165.79|-215.72|-86.75|-140.75|253.5|0|devant nous||guider|-162.56|-211.99|course",
+    "12.73|-156.67|-207.06|-86.75|-140.75|241|0|devant nous||guider attend|-152.61|-202.63|signe|attente : Par ici !",
+    "15|-149.1|-199.89|-86.75|-140.75|230.5|0|devant nous||guider|-145.85|-196.28|course",
+    "20|-132.42|-184.06|-86.75|-140.75|207.5|0|devant nous||guider|-129.13|-180.57|course",
+    "25|-115.73|-168.23|-86.75|-140.75|184.5|0|devant nous||guider|-112.41|-164.86|course",
+    "30|-99.04|-152.41|-86.75|-140.75|161.5|0|devant nous||guider|-95.7|-149.16|course",
+    "35|-87.77|-134.87|-90.75|-86.25|138.6|0|devant nous||guider|-87.57|-130.72|course"
+   ]
+  },
+  "15 monument|2 (marche)": {
+   "empreinte": "360e3ed3ac7bf676",
+   "lisibles": [
+    "0|-44|-50|-40|-12|38.2|0|devant nous||suivre|-44.94|-49.4|repos",
+    "0.17|-44|-50|-40.75|-13.25|38.4|-1|devant nous||guider|-44.94|-49.4|repos|objectifMonument : On va voir Notre-Dame ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-43.06|-39.41|-40.75|-13.25|27.7|0|devant nous||guider|-43.27|-36.75|marche",
+    "6.27|-42.82|-36.63|-40.75|-13.25|24.9|0|devant nous||guider|-42.83|-33.43|marche|presque : C’est tout près, regarde autour de toi.",
+    "10|-42.09|-28.45|-40.75|-13.25|16.7|0|devant nous||guider|-41.54|-23.66|marche",
+    "12.87|-41.54|-22.17|-40.75|-13.25|10.4|0|devant nous||guider attend|-40.56|-16.25|signe|attente : Je t’attends !",
+    "14.63|-41.2|-18.3|-40.75|-13.25|6.5|0|devant nous||guider|-40.27|-14.07|signe|arrive : Nous y sommes : monument.",
+    "15|-41.13|-17.49|-40.75|-13.25|5.7|0|juste ici||guider|-40.27|-14.07|signe",
+    "16.2|-40.89|-14.86|-40.75|-13.25|3.1|0|juste ici||suivre|-40.2|-14.07|repos|fin",
+    "16.43|-40.77|-14.37|-40|-12|2.5|0|juste ici||suivre|-40.41|-13.74|marche"
+   ]
+  },
+  "16 monument|1 (suit)": {
+   "empreinte": "0ddd8685ac16273e",
+   "lisibles": [
+    "0|-40|-12|-552|-410|648.5|0|devant nous||suivre|-39.78|-13.1|repos",
+    "1.5|-40|-12|-552|-410|648.5|0|devant nous||guider|-39.78|-13.1|repos|objectifMonument : Encore une page à trouver : le Pont Neuf, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "4.87|-52.23|-21.5|-552|-410|633|0|devant nous||guider attend|-49.82|-20.84|repos|reapparu",
+    "5|-52.71|-21.88|-552|-410|632.4|0|devant nous||guider|-49.82|-20.84|repos",
+    "6.5|-58.16|-26.12|-552|-410|625.5|0|devant nous||guider attend|-49.82|-20.84|signe|attente : Je t’attends !",
+    "7.63|-62.27|-29.32|-552|-410|620.3|0|devant nous||guider attend|-59.86|-28.65|repos|reapparu",
+    "10|-70.87|-36|-552|-410|609.4|0|devant nous||guider attend|-59.86|-28.65|repos",
+    "10.4|-72.32|-37.13|-552|-410|607.6|0|devant nous||guider attend|-69.91|-36.46|repos|reapparu",
+    "13.17|-82.37|-44.94|-552|-410|594.8|0|devant nous||guider attend|-79.96|-44.27|repos|reapparu",
+    "15|-89.03|-50.11|-552|-410|586.4|0|devant nous||guider attend|-79.96|-44.27|signe",
+    "15.93|-92.42|-52.75|-552|-410|582.1|0|devant nous||guider attend|-90.01|-52.09|repos|reapparu",
+    "18.7|-102.47|-60.56|-552|-410|569.4|0|devant nous||guider attend|-100.06|-59.9|repos|reapparu",
+    "20|-107.19|-64.23|-552|-410|563.4|0|devant nous||guider attend|-100.06|-59.9|signe",
+    "21.47|-112.51|-68.37|-552|-410|556.7|0|devant nous||guider attend|-110.1|-67.71|repos|reapparu",
+    "25|-115.49|-66.76|-552|-410|555.3|-69|à droite||guider|-110.1|-67.71|repos",
+    "30|-118|-61.41|-552|-410|556.7|-40|devant nous||guider attend|-110.1|-67.71|repos",
+    "35|-119.81|-56.69|-552|-410|558.2|-6|devant nous||guider attend|-110.1|-67.71|repos",
+    "35.83|-119.94|-56.33|-552|-410|558.4|-17|devant nous||guider attend|-119.94|-56.33|repos|reapparu"
+   ]
+  }
+ },
+ "configuration 5, paris, troisieme, seul": {
+  "v0 offre|ville-brulee|vehicule|hotel-de-ville (suit)": {
+   "empreinte": "f26c314c28fffd9b",
+   "lisibles": [
+    "0|54.1|-328.5|59.25|-323.25|8.7|5|devant nous||guider|53.64|-327.48|repos|objectifVehicule : Jardin des Tuileries, c’est loin ! Si on prenait le bateau, direction Champ-de-Mars ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-hotel-de-ville !",
+    "1.23|58.07|-324.45|59.25|-323.25|3.1|0|juste ici||suivre|58.04|-323.29|repos|fin",
+    "1.33|58.36|-324.1|59.5|-321.9|2.5|-11|juste ici||suivre|58.25|-322.93|course"
+   ]
+  },
+  "0 offre|ville-brulee (suit)": {
+   "empreinte": "406c67253906cbd7",
+   "lisibles": [
+    "0|-1466.4|-859.4|-1388|-866|78.7|0|devant nous||suivre|-1465.82|-858.45|repos",
+    "1.5|-1466.4|-859.4|-1388|-866|78.7|0|devant nous||guider|-1465.82|-858.45|repos|objectifOffre : Eugénie cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !",
+    "5|-1451.49|-854.58|-1400.75|-830.25|97.2|0|devant nous||guider attend|-1465.82|-858.45|repos",
+    "5.07|-1451.21|-854.44|-1400.75|-830.25|96.9|0|devant nous||guider attend|-1453.71|-854.58|repos|reapparu",
+    "6.5|-1445.27|-851.59|-1400.75|-830.25|90.3|0|devant nous||guider attend|-1451.26|-853.45|signe|attente : Je t’attends !",
+    "8.43|-1437.25|-847.75|-1400.75|-830.25|81.4|0|devant nous||guider attend|-1439.75|-847.88|signe|reapparu",
+    "10|-1430.75|-844.63|-1400.75|-830.25|74.2|0|devant nous||guider attend|-1439.75|-847.88|signe",
+    "11.2|-1425.77|-842.25|-1400.75|-830.25|68.7|0|devant nous||guider attend|-1428.27|-842.38|signe|reapparu",
+    "13.1|-1417.89|-838.47|-1400.75|-830.25|59.9|0|devant nous||guider attend|-1428.27|-842.38|signe|approche : On approche !",
+    "13.97|-1414.3|-836.74|-1400.75|-830.25|56|0|devant nous||guider attend|-1416.79|-836.88|signe|reapparu",
+    "15|-1410.01|-834.69|-1400.75|-830.25|51.2|0|devant nous||guider attend|-1416.79|-836.88|signe",
+    "16.73|-1402.82|-831.24|-1400.75|-830.25|43.2|0|devant nous|virage gauche|guider attend|-1405.32|-831.38|signe|reapparu",
+    "20|-1396.75|-841.37|-1388.75|-864.75|26.2|0|devant nous||guider attend|-1400.83|-830.42|signe",
+    "20.27|-1396.35|-842.53|-1388.75|-864.75|24.9|0|devant nous||guider attend|-1400.83|-830.42|signe|presque : C’est tout près, regarde autour de toi.",
+    "20.73|-1395.66|-844.56|-1388.75|-864.75|22.8|0|devant nous||guider attend|-1395.5|-842.06|signe|reapparu",
+    "25|-1389.3|-863.13|-1388.75|-864.75|3.2|0|juste ici||guider|-1388.95|-862.58|course",
+    "25.03|-1389.25|-863.28|-1388.75|-864.75|3|0|juste ici||suivre|-1388.95|-862.58|repos|fin|devant : C’est ici !",
+    "25.17|-1389.01|-863.84|-1388|-866|2.4|0|juste ici||suivre|-1388.6|-863.15|course"
+   ]
+  },
+  "1 ville-brulee|0|voir (mauvais sens)": {
+   "empreinte": "6a460077f1a69213",
+   "lisibles": [
+    "0|-1388|-866|-1375|-896|32.7|0|devant nous||suivre|-1386.88|-866.06|repos",
+    "0.27|-1388|-866|-1375.75|-894.75|32.7|0|devant nous||guider|-1386.88|-866.06|repos|objectifVoir : Viens, on va voir les ruines des Tuileries ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "1.97|-1384.93|-873.19|-1375.75|-894.75|24.9|0|devant nous||guider|-1383.71|-874.06|course|presque : On y est presque !",
+    "5|-1383.19|-877.28|-1375.75|-894.75|20.4|-178|derrière nous|demi-tour droite|guider à côté|-1379.4|-885.05|course",
+    "5.27|-1383.67|-876.16|-1375.75|-894.75|21.7|-180|derrière nous|demi-tour droite|guider à côté|-1380.09|-883.89|course|tourne : Le chemin est derrière nous !",
+    "10|-1392.21|-856.13|-1375.75|-894.75|43.4|-180|derrière nous|demi-tour droite|guider à côté|-1390.53|-862.35|course",
+    "15|-1386.68|-869.1|-1375.75|-894.75|29.3|0|devant nous||guider|-1385.45|-873.58|course",
+    "20|-1377.66|-890.26|-1375.75|-894.75|6.3|0|devant nous||guider|-1375.9|-894.43|course",
+    "20.07|-1377.54|-890.54|-1375.75|-894.75|6|0|devant nous||guider|-1375.83|-894.58|signe|arrive : Voilà voir !",
+    "20.73|-1376.34|-893.37|-1375.75|-894.75|3|0|juste ici||suivre|-1376.38|-894.82|signe|fin",
+    "20.83|-1376.14|-893.78|-1375|-896|2.5|0|juste ici||suivre|-1376.03|-894.86|course"
+   ]
+  },
+  "2 ville-brulee|0 (par le travers)": {
+   "empreinte": "34909fe001f4c106",
+   "lisibles": [
+    "0|-1375|-896|-1387.25|-867.25|32.7|0|devant nous||guider|-1376.12|-895.94|repos|objectifEtape : La suite de la mission, c’est devant nous : Eugénie nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !",
+    "1.7|-1378.07|-888.81|-1387.25|-867.25|24.9|0|devant nous||guider|-1379.29|-887.94|course|presque : On y est presque !",
+    "5|-1378.2|-876.62|-1387.25|-867.25|14.5|-91|à droite||guider à côté|-1382.47|-874.67|course|tourne : C’est à droite !",
+    "10|-1379.62|-856.52|-1387.25|-867.25|14.6|-91|à droite||guider à côté|-1380.81|-856.79|course",
+    "13.03|-1386.23|-863.71|-1387.25|-867.25|5.1|0|juste ici||suivre|-1386.71|-865.03|repos|fin|devant : C’est ici !",
+    "13.13|-1386.36|-864.15|-1387.25|-867.25|4.7|0|juste ici||suivre|-1386.68|-865.24|course"
+   ]
+  },
+  "3 ville-brulee|1|recherche (arret)": {
+   "empreinte": "e4581a0aa4a18ee8",
+   "lisibles": [
+    "0|-1388|-866|-1371|-901|38.9|0|devant nous||suivre|-1386.88|-866.01|repos",
+    "0.37|-1388|-866|-1371.75|-899.75|38.9|0|devant nous||guider|-1386.88|-866.01|repos|objectifRecherche : À nous de trouver la lettre du frère d'Eugénie ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "3.4|-1381.95|-878.57|-1371.75|-899.75|25|0|devant nous||guider|-1380.54|-879.99|course|presque : On y est presque !",
+    "5|-1380.82|-880.92|-1371.75|-899.75|22.4|0|devant nous||guider|-1378.22|-885.08|marche",
+    "5.47|-1380.82|-880.92|-1371.75|-899.75|22.4|0|devant nous||guider attend|-1377.75|-886.13|signe|attente : Par ici !",
+    "10|-1380.82|-880.92|-1371.75|-899.75|22.4|0|devant nous||guider attend|-1377.75|-886.13|repos",
+    "14.27|-1374.23|-894.6|-1371.75|-899.75|7.2|0|devant nous||guider|-1371.83|-899.18|signe|arrive : C’est ici : recherche !",
+    "15|-1372.77|-897.64|-1371.75|-899.75|3.8|0|juste ici||guider|-1371.44|-898.99|signe",
+    "15.2|-1372.37|-898.47|-1371|-901|2.9|-3|juste ici||suivre|-1371.44|-898.99|signe|fin",
+    "15.3|-1372.15|-898.87|-1371|-901|2.4|0|juste ici||suivre|-1371.11|-899.27|course"
+   ]
+  },
+  "4 ville-brulee|1 (camera tournee)": {
+   "empreinte": "345d763c323d416f",
+   "lisibles": [
+    "0|-1371|-901|-1388|-866|38.9|0|devant nous||suivre|-1372.12|-900.99|repos",
+    "0.37|-1371|-901|-1387.25|-867.25|38.9|0|devant nous||guider|-1372.12|-900.99|repos|objectifRapport : On a de quoi aider, je crois ! Eugénie, c’est devant nous.|guideEtape : Suis-moi, jardin-des-tuileries t’attend pour la suite.",
+    "3.4|-1377.05|-888.43|-1387.25|-867.25|25|0|devant nous||guider|-1378.46|-887.01|course|presque : On y est presque !",
+    "5|-1380.25|-881.8|-1387.25|-867.25|17.6|-120|à droite||guider à côté|-1380.53|-880.68|course",
+    "5.37|-1380.98|-880.28|-1387.25|-867.25|15.9|-120|à droite||guider à côté|-1380.71|-879.17|course|tourne : Le chemin est à droite !",
+    "8.2|-1386.63|-868.53|-1388|-866|2.9|-123|juste ici||suivre|-1386.05|-867.58|repos|fin|devant : C’est ici !",
+    "8.3|-1386.85|-868.13|-1388|-866|2.4|-120|juste ici||suivre|-1386.3|-867.14|course"
+   ]
+  },
+  "5 ville-brulee|2 (demi-tour)": {
+   "empreinte": "1b744a0915b64618",
+   "lisibles": [
+    "0|-1388|-866|-1388|-866|0|0|juste ici||guider|-1389|-865.5|repos|objectifEtape : Allons répondre : Eugénie, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !"
+   ]
+  },
+  "6 ville-brulee|3 (change de but)": {
+   "empreinte": "2056e335274d762b",
+   "lisibles": [
+    "0|-1388|-866|-1388|-866|0|0|juste ici||guider|-1389|-865.5|repos|objectifEtape : Eugénie attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !"
+   ]
+  },
+  "v1 offre|tour-introuvable|vehicule|tuileries (mauvais sens)": {
+   "empreinte": "caa5737bc10b114e",
+   "lisibles": [
+    "0|-1388|-866|-1470.8|-858.6|83.1|0|devant nous||suivre|-1388.59|-866.95|repos",
+    "1.5|-1388|-866|-1470.8|-858.6|83.1|0|devant nous||guider|-1388.59|-866.95|repos|objectifVehicule : Champ-de-Mars, c’est loin ! Et si on montait dans le bateau, direction Champ-de-Mars ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-tuileries !",
+    "5|-1394.57|-865.41|-1470.8|-858.6|76.5|-178|derrière nous||guider attend|-1388.59|-866.95|repos",
+    "7.63|-1382.5|-866.49|-1470.8|-858.6|88.7|180|derrière nous||guider attend|-1388.59|-866.95|signe|attente : Par ici !",
+    "9.6|-1373.49|-867.3|-1470.8|-858.6|97.7|180|derrière nous||guider attend|-1375.98|-867.07|repos|reapparu",
+    "10|-1371.66|-867.46|-1470.8|-858.6|99.5|180|derrière nous||guider|-1375.98|-867.07|repos",
+    "15|-1384.06|-863.83|-1399.75|-830.75|113.4|0|devant nous||guider attend|-1376.04|-867.68|signe",
+    "16.53|-1387.08|-857.46|-1399.75|-830.75|106.3|0|devant nous||guider attend|-1386.01|-859.72|repos|reapparu",
+    "19.87|-1393.65|-843.61|-1399.75|-830.75|91|0|devant nous||guider attend|-1392.58|-845.86|signe|reapparu",
+    "20|-1393.91|-843.05|-1399.75|-830.75|90.4|0|devant nous||guider|-1392.58|-845.86|signe",
+    "22.6|-1399.27|-832.4|-1401.25|-830.25|78.1|0|devant nous||guider attend|-1397.58|-834.24|signe|reapparu",
+    "25|-1403.62|-830.2|-1469.75|-857.75|73|0|devant nous||guider|-1403.33|-831.38|course",
+    "27.83|-1415.65|-835.21|-1469.75|-857.75|60|0|devant nous||guider|-1416.63|-836.74|course|approche : On approche !",
+    "30|-1424.85|-839.05|-1469.75|-857.75|50|0|devant nous||guider|-1426.8|-840.84|course",
+    "35|-1446.08|-847.89|-1469.75|-857.75|27|0|devant nous||guider|-1450.26|-850.31|course",
+    "35.43|-1447.92|-848.66|-1469.75|-857.75|25|0|devant nous||guider|-1452.29|-851.13|course|presque : C’est tout près, regarde autour de toi.",
+    "39.47|-1465.05|-855.79|-1469.75|-857.75|6.4|0|devant nous||guider|-1468.87|-857.82|signe|arrive : Nous y sommes : ferry-tuileries."
+   ]
+  },
+  "7 offre|tour-introuvable (marche)": {
+   "empreinte": "e78fe74632cfa038",
+   "lisibles": [
+    "0|-4032.9|-766.1|-4048|-679|88.4|0|devant nous||suivre|-4033.97|-765.78|repos",
+    "1.5|-4032.9|-766.1|-4048|-679|88.4|0|devant nous||guider|-4033.97|-765.78|repos|objectifOffre : Allons voir Léon, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre champ-de-mars.",
+    "5|-4036.47|-759.59|-4071.75|-719.25|100.5|0|devant nous||guider|-4034.86|-764.69|signe",
+    "6.5|-4038.64|-757.1|-4071.75|-719.25|97.2|0|devant nous||guider attend|-4034.86|-764.69|signe|attente : Par ici !",
+    "9.53|-4043.03|-752.08|-4071.75|-719.25|90.5|0|devant nous||guider attend|-4041.39|-753.96|signe|reapparu",
+    "10|-4043.71|-751.31|-4071.75|-719.25|89.5|0|devant nous||guider|-4041.39|-753.96|signe",
+    "15|-4050.95|-743.03|-4071.75|-719.25|78.5|0|devant nous||guider attend|-4041.39|-753.96|signe",
+    "15.23|-4051.29|-742.64|-4071.75|-719.25|78|0|devant nous||guider attend|-4049.64|-744.52|signe|reapparu",
+    "20|-4058.19|-734.75|-4071.75|-719.25|67.5|0|devant nous||guider attend|-4049.64|-744.52|signe",
+    "20.93|-4059.55|-733.2|-4071.75|-719.25|65.4|0|devant nous||guider attend|-4057.9|-735.08|signe|reapparu",
+    "23.4|-4063.12|-729.12|-4071.75|-719.25|60|0|devant nous||guider attend|-4057.9|-735.08|signe|approche : On approche !",
+    "25|-4065.44|-726.47|-4071.75|-719.25|56.5|0|devant nous||guider attend|-4057.9|-735.08|signe",
+    "26.63|-4067.8|-723.76|-4071.75|-719.25|52.9|0|devant nous||guider attend|-4066.16|-725.65|signe|reapparu",
+    "30|-4071.09|-719.41|-4048.75|-680.25|46.5|0|devant nous||guider|-4071.72|-719.36|marche",
+    "35|-4069.46|-721.14|-4048.75|-680.25|47.3|0|devant nous||guider attend|-4069.21|-714.6|repos"
+   ]
+  },
+  "8 tour-introuvable|0 (suit)": {
+   "empreinte": "408a81f2dfcb5e14",
+   "lisibles": [
+    "0|-4048|-679|-4048|-679|0|0|juste ici||guider|-4049|-678.5|repos|objectifEtape : Léon attend notre réponse, c’est juste ici.|guideEtape : Suis-moi, champ-de-mars t’attend pour la suite."
+   ]
+  },
+  "9 tour-introuvable|1 (mauvais sens)": {
+   "empreinte": "0feadc71307eed2e",
+   "lisibles": [
+    "0|-4048|-679|-4048|-679|0|0|juste ici||guider|-4049|-678.5|repos|objectifEtape : Allons répondre : Léon, c’est juste ici.|guideEtape : Suis-moi, champ-de-mars t’attend pour la suite."
+   ]
+  },
+  "v2 monument|8|vehicule|champ-de-mars (par le travers)": {
+   "empreinte": "7f88b03d7e698d62",
+   "lisibles": [
+    "0|-4048|-679|-4071.75|-718.75|112|40|devant nous||guider|-4046.93|-679.34|repos|objectifVehicule : C’est loin à pied ! Et si on montait dans le bateau, direction Île de la Cité ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-champ-de-mars !",
+    "5|-4061.62|-692.57|-4071.75|-718.75|93.7|-90|à droite||guider à côté|-4060.37|-696.95|course|tourne : Le chemin est à droite !",
+    "10|-4084.02|-693.35|-4071.75|-720.25|93.7|-90|à droite||guider à côté|-4083.93|-694.41|course",
+    "15|-4076.59|-710.39|-4071.75|-716.75|75.7|0|devant nous||guider|-4074.74|-712.15|course",
+    "18.33|-4068.61|-723.25|-4033.75|-770.25|59.9|0|devant nous||guider|-4066.97|-726.39|course|approche : On approche !",
+    "20|-4064.05|-729.41|-4033.75|-770.25|52.2|0|devant nous||guider|-4061.88|-733.11|course",
+    "25|-4050.34|-747.88|-4033.75|-770.25|29.2|0|devant nous||guider|-4048.03|-751.4|course",
+    "25.93|-4047.78|-751.33|-4033.75|-770.25|24.9|0|devant nous||guider|-4045.18|-755.16|course|presque : C’est tout près, regarde autour de toi.",
+    "30|-4036.64|-766.35|-4033.75|-770.25|6.2|0|devant nous||guider|-4034.18|-769.68|course",
+    "30.13|-4036.27|-766.85|-4033.75|-770.25|5.6|0|juste ici||guider|-4033.87|-770.09|signe|arrive : Nous y sommes : ferry-champ-de-mars.",
+    "30.7|-4034.72|-768.94|-4033.75|-770.25|3|0|juste ici||suivre|-4034.36|-770.45|marche|fin",
+    "30.8|-4034.51|-769.34|-4033.5|-771.6|2.5|1|juste ici||suivre|-4034.06|-770.45|marche"
+   ]
+  },
+  "10 monument|8 (par le travers)": {
+   "empreinte": "dae480ba9de136fa",
+   "lisibles": [
+    "0|6.3|-242.5|-164|-314|184.7|0|devant nous||suivre|6.23|-243.62|repos",
+    "1.5|6.3|-242.5|-164|-314|184.7|0|devant nous||guider|6.23|-243.62|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-5.25|-244.5|-164|-314|173.3|-90|à droite||guider attend|6.23|-243.62|repos",
+    "6.5|-3.23|-243.75|-164|-314|175.4|-96|à droite||guider attend|6.23|-243.62|repos|attente : Je t’attends !",
+    "10|0.69|-242.26|-164|-314|179.6|-90|à droite||guider attend|6.23|-243.62|repos",
+    "13.63|-8.54|-246.4|-164|-314|169.5|0|devant nous||guider attend|-6.04|-246.36|repos|reapparu",
+    "15|-13.98|-248.83|-164|-314|163.6|0|devant nous||guider attend|-6.04|-246.36|signe",
+    "19.63|0.71|-244.91|50.75|-224.25|290.8|0|devant nous||guider attend|-6.04|-246.36|signe|contourner : Il faut faire le tour : c’est le bon chemin !",
+    "20|2.27|-244.26|50.75|-224.25|289.1|0|devant nous||guider attend|-6.04|-246.36|signe",
+    "21.43|8.37|-241.75|50.75|-224.25|282.5|0|devant nous||guider attend|5.87|-241.74|repos|reapparu",
+    "24.2|20.13|-236.89|50.75|-224.25|269.8|0|devant nous||guider attend|17.63|-236.89|repos|reapparu",
+    "25|23.53|-235.49|50.75|-224.25|266.1|0|devant nous||guider attend|17.63|-236.89|signe",
+    "26.97|31.89|-232.03|50.75|-224.25|257.1|0|devant nous||guider attend|29.39|-232.03|repos|reapparu",
+    "29.73|43.66|-227.18|50.75|-224.25|244.4|0|devant nous|virage droite|guider attend|41.89|-228.94|repos|reapparu",
+    "30|44.79|-226.71|50.75|-224.25|243.1|0|devant nous|virage droite|guider|41.89|-228.94|repos",
+    "35|41.78|-223.52|-30.75|-251.75|224.9|0|devant nous||guider attend|41.89|-228.94|repos",
+    "38.5|26.78|-229.36|-30.75|-251.75|208.8|0|devant nous||guider attend|28.58|-227.63|repos|reapparu"
+   ]
+  },
+  "11 monument|7 (arret)": {
+   "empreinte": "a822866d715cce57",
+   "lisibles": [
+    "0|-164|-314|-195.25|-251.25|71.6|0|devant nous||guider|-165.12|-314|repos|objectifMonument : Il manque la Sainte-Chapelle dans notre carnet. C’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "2.53|-169.19|-303.57|-195.25|-251.25|59.9|0|devant nous||guider|-170.69|-302.46|course|approche : On approche !",
+    "5|-172.13|-297.67|-195.25|-251.25|53.3|0|devant nous||guider|-175.03|-293.47|marche",
+    "5.4|-172.13|-297.67|-195.25|-251.25|53.3|0|devant nous||guider attend|-175.45|-292.59|signe|attente : Hé, c’est de ce côté !",
+    "10|-172.13|-297.67|-195.25|-251.25|53.3|0|devant nous||guider attend|-175.45|-292.59|repos",
+    "15|-180.4|-281.06|-195.25|-251.25|34.8|0|devant nous||guider|-183.36|-276.19|course",
+    "17.13|-184.78|-272.27|-195.25|-251.25|24.9|0|devant nous||guider|-187.03|-268.59|course|presque : On y est presque !",
+    "20|-190.66|-260.47|-195.25|-251.25|11.8|0|devant nous||guider|-193.33|-255.53|course",
+    "20.83|-192.37|-257.04|-195.25|-251.25|7.9|0|devant nous||guider|-195.09|-251.88|signe|arrive : C’est ici : monument !",
+    "21.93|-194.62|-252.51|-196|-250|2.9|-2|juste ici||suivre|-195.52|-252.1|signe|fin",
+    "22.03|-194.84|-252.11|-196|-250|2.4|0|juste ici||suivre|-195.84|-251.79|course"
+   ]
+  },
+  "12 monument|6 (camera tournee)": {
+   "empreinte": "99fc6f21a16cb3fb",
+   "lisibles": [
+    "0|-196|-250|-98|-450|222.7|0|devant nous||suivre|-194.88|-250.01|repos",
+    "1.5|-196|-250|-98|-450|222.7|0|devant nous||guider|-194.88|-250.01|repos|objectifMonument : On va voir la place du Châtelet ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-188.92|-264.46|-98|-450|206.6|-120|à droite||guider à côté|-188.69|-265.19|course",
+    "6.5|-185.88|-270.65|-98.75|-448.75|199.7|-120|à droite||guider à côté|-186.38|-271.74|course|tourne : C’est à droite !",
+    "10|-178.81|-285.12|-98.75|-448.75|183.6|-120|à droite||guider à côté|-179.31|-286.21|course",
+    "15|-168.7|-305.78|-98.75|-448.75|160.6|0|devant nous||guider|-167.82|-308.12|course",
+    "20|-158.59|-326.44|-98.75|-448.75|137.6|0|devant nous||guider|-156.67|-330.83|course",
+    "25|-148.48|-347.1|-98.75|-448.75|114.6|0|devant nous||guider|-146.55|-351.42|course",
+    "30|-138.38|-367.76|-98.75|-448.75|91.6|0|devant nous||guider|-136.44|-372.01|course",
+    "35|-128.27|-388.42|-98.75|-448.75|68.6|0|devant nous||guider|-126.33|-392.6|course",
+    "36.9|-124.43|-396.27|-98.75|-448.75|59.9|0|devant nous||guider|-122.09|-401.23|course|approche : On approche !"
+   ]
+  },
+  "13 monument|5 (demi-tour)": {
+   "empreinte": "dc56549ec5355e84",
+   "lisibles": [
+    "0|-98|-450|28|-489|131.9|0|devant nous||suivre|-97.23|-449.19|repos",
+    "1.5|-98|-450|28|-489|131.9|0|devant nous||guider|-97.23|-449.19|repos|objectifMonument : On va voir la tour Saint-Jacques ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-91.7|-451.95|-93.75|-450.75|131.3|-167|derrière nous||guider attend|-97.23|-449.19|repos",
+    "6.6|-98.29|-449.44|1.25|-487.75|133.6|0|devant nous|demi-tour gauche|guider attend|-92.36|-451.1|signe|attente : Je t’attends !",
+    "8.53|-106.59|-446.24|1.25|-487.75|142.5|0|devant nous|demi-tour gauche|guider attend|-104.26|-447.14|repos|reapparu",
+    "10|-112.89|-443.82|1.25|-487.75|149.3|0|devant nous|demi-tour gauche|guider attend|-104.26|-447.14|signe",
+    "15|-99.68|-448.77|5.25|-488.25|135.1|0|devant nous||guider|-95.11|-450.59|course",
+    "20|-78.18|-456.94|4.25|-488.25|112.1|0|devant nous||guider|-73.64|-458.69|course",
+    "25|-56.68|-465.1|4.25|-488.25|89.1|0|devant nous||guider|-52.18|-466.78|course",
+    "30|-35.18|-473.27|4.25|-488.25|66.1|0|devant nous||guider|-30.72|-474.88|course",
+    "31.37|-29.3|-475.5|4.25|-488.25|59.8|0|devant nous||guider|-24.25|-477.32|course|approche : On approche !",
+    "35|-13.68|-481.44|4.25|-488.25|43.1|0|devant nous||guider|-9.25|-482.97|course",
+    "38.83|3.65|-484.54|26.75|-488.25|24.9|0|devant nous||guider|6.33|-488.16|course|presque : On y est presque !"
+   ]
+  },
+  "14 monument|4 (change de but)": {
+   "empreinte": "f0668a2c390ead08",
+   "lisibles": [
+    "0|28|-489|53.75|-439.75|203|-19|devant nous||guider|27.67|-487.93|repos|objectifMonument : Il manque l'Hôtel de Ville en chantier dans notre carnet. C’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "4|36.53|-472.69|38.75|-468.75|467.4|2|devant nous||guider|37.65|-470.53|marche|objectifMonument : On va voir l'Hôtel-Dieu ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|37.63|-469|-88.25|-97.75|462.8|0|devant nous||guider|37.67|-466.15|marche",
+    "9.83|34.55|-453.18|-88.25|-97.75|446.8|0|devant nous||guider attend|31.47|-448.01|signe|attente : Par ici !",
+    "10|34.3|-452.45|-88.25|-97.75|446|0|devant nous||guider attend|31.47|-448.01|signe",
+    "15|26.78|-430.71|-88.25|-97.75|423|0|devant nous||guider attend|23.78|-425.51|signe",
+    "20|19.27|-408.97|-88.25|-97.75|400|0|devant nous||guider|16.31|-403.64|course",
+    "25|11.76|-387.23|-88.25|-97.75|377|0|devant nous||guider|8.89|-381.94|course",
+    "30|4.25|-365.49|-88.25|-97.75|354|0|devant nous||guider|1.47|-360.23|course",
+    "35|-3.26|-343.75|-88.25|-97.75|331|0|devant nous||guider|-5.95|-338.53|course"
+   ]
+  },
+  "15 monument|3 (marche)": {
+   "empreinte": "5745873f9d618061",
+   "lisibles": [
+    "0|172|-352|-44|-50|371.3|0|devant nous||suivre|170.9|-352.18|repos",
+    "1.5|172|-352|-44|-50|371.3|0|devant nous||guider|170.9|-352.18|repos|objectifMonument : On va voir l'Hôtel-Dieu ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|167.52|-345.74|-44|-50|363.6|0|devant nous||guider attend|170.9|-352.18|signe",
+    "6.5|165.6|-343.05|-44|-50|360.3|0|devant nous||guider attend|170.9|-352.18|repos|attente : Hé, c’est de ce côté !",
+    "8.53|163|-339.41|-44|-50|355.8|0|devant nous||guider attend|164.45|-341.45|repos|reapparu",
+    "10|161.12|-336.79|-44|-50|352.6|0|devant nous||guider|164.45|-341.45|repos",
+    "14.23|155.7|-329.21|-44|-50|343.3|0|devant nous||guider attend|157.16|-331.25|repos|reapparu",
+    "15|154.72|-327.84|-44|-50|341.6|0|devant nous||guider|157.16|-331.25|repos",
+    "19.93|148.41|-319.02|-44|-50|330.7|0|devant nous||guider attend|149.86|-321.05|repos|reapparu",
+    "20|148.32|-318.9|-44|-50|330.6|0|devant nous||guider|149.86|-321.05|repos",
+    "25|141.92|-309.95|-44|-50|319.6|0|devant nous||guider attend|149.86|-321.05|repos",
+    "25.63|141.11|-308.82|-44|-50|318.2|0|devant nous||guider attend|142.57|-310.85|repos|reapparu",
+    "30|135.52|-301|-44|-50|308.6|0|devant nous||guider attend|142.57|-310.85|repos",
+    "31.33|133.82|-298.62|-44|-50|305.7|0|devant nous||guider attend|135.27|-300.65|repos|reapparu",
+    "35|129.13|-292.05|-44|-50|297.6|0|devant nous||guider attend|135.27|-300.65|repos",
+    "37.03|126.52|-288.42|-44|-50|293.1|0|devant nous||guider attend|127.98|-290.45|repos|reapparu"
+   ]
+  },
+  "16 monument|2 (suit)": {
+   "empreinte": "17955675e391e0bc",
+   "lisibles": [
+    "0|-44|-50|-40|-12|38.2|0|devant nous||suivre|-44.94|-49.4|repos",
+    "0.17|-44|-50|-40.75|-13.25|38.4|-1|devant nous||guider|-44.94|-49.4|repos|objectifMonument : Encore une page à trouver : Notre-Dame, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "3.1|-42.81|-36.56|-40.75|-13.25|24.9|0|devant nous||guider|-43|-34.68|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-42.04|-27.85|-40.75|-13.25|16.1|0|devant nous||guider|-41.74|-25.15|course",
+    "7.27|-41.12|-17.47|-40.75|-13.25|5.7|0|juste ici||guider|-40.26|-13.95|signe|arrive : C’est ici : monument !",
+    "7.87|-40.88|-14.72|-40|-12|2.9|13|juste ici||suivre|-40.19|-13.95|signe|fin",
+    "7.97|-40.74|-14.28|-40|-12|2.4|0|juste ici||suivre|-40.23|-13.67|course"
+   ]
+  },
+  "17 monument|1 (mauvais sens)": {
+   "empreinte": "08b9a0b4ee67f31e",
+   "lisibles": [
+    "0|-40|-12|-86.75|-28.25|674.2|19|devant nous||guider|-39.78|-13.1|repos|objectifMonument : On va voir le Pont Neuf ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-52.84|-16.08|-131.25|-30.25|659.8|-178|derrière nous|demi-tour droite|guider à côté|-60.08|-19.44|course|tourne : Le chemin est derrière nous !",
+    "10|-30.2|-11.99|-131.25|-30.25|682.8|180|derrière nous|demi-tour droite|guider à côté|-35.92|-12.19|course",
+    "15|-44.09|-14.49|-131.25|-30.25|668.7|0|devant nous||guider|-47.57|-16.42|course",
+    "20|-66.72|-18.58|-131.25|-30.25|645.7|0|devant nous||guider|-68.91|-22.78|course",
+    "25|-89.35|-22.67|-131.25|-30.25|622.7|0|devant nous||guider attend|-83.62|-27.17|signe",
+    "27|-98.41|-24.31|-131.25|-30.25|613.5|0|devant nous||guider attend|-95.95|-23.87|signe|reapparu",
+    "30|-111.99|-26.77|-131.25|-30.25|599.7|0|devant nous||guider|-110.86|-26.69|course",
+    "35|-133.95|-32.72|-300.25|-122.75|576.6|0|devant nous||guider|-134.75|-32.17|course"
+   ]
+  }
+ },
+ "configuration 5, paris, troisieme, à plusieurs": {
+  "v0 offre|ville-brulee|vehicule|hotel-de-ville (suit)": {
+   "empreinte": "f26c314c28fffd9b",
+   "lisibles": [
+    "0|54.1|-328.5|59.25|-323.25|8.7|5|devant nous||guider|53.64|-327.48|repos|objectifVehicule : Jardin des Tuileries, c’est loin ! Si on prenait le bateau, direction Champ-de-Mars ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-hotel-de-ville !",
+    "1.23|58.07|-324.45|59.25|-323.25|3.1|0|juste ici||suivre|58.04|-323.29|repos|fin",
+    "1.33|58.36|-324.1|59.5|-321.9|2.5|-11|juste ici||suivre|58.25|-322.93|course"
+   ]
+  },
+  "0 offre|ville-brulee (suit)": {
+   "empreinte": "81e097a3d997e742",
+   "lisibles": [
+    "0|-1466.4|-859.4|-1388|-866|78.7|0|devant nous||suivre|-1465.99|-860.44|repos",
+    "1.5|-1466.4|-859.4|-1388|-866|78.7|0|devant nous||guider|-1465.99|-860.44|repos|objectifOffre : Eugénie cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !",
+    "4.87|-1452.04|-854.84|-1400.75|-830.25|97.8|0|devant nous||guider attend|-1454.54|-854.98|repos|reapparu",
+    "5|-1451.49|-854.58|-1400.75|-830.25|97.2|0|devant nous||guider|-1453.93|-854.7|course",
+    "6.5|-1445.27|-851.59|-1400.75|-830.25|90.3|0|devant nous||guider attend|-1452.09|-853.85|signe|attente : Je t’attends !",
+    "8.23|-1438.08|-848.15|-1400.75|-830.25|82.3|0|devant nous||guider attend|-1440.57|-848.28|signe|reapparu",
+    "10|-1430.75|-844.63|-1400.75|-830.25|74.2|0|devant nous||guider attend|-1440.57|-848.28|signe",
+    "11|-1426.6|-842.64|-1400.75|-830.25|69.6|0|devant nous||guider attend|-1429.1|-842.78|signe|reapparu",
+    "13.1|-1417.89|-838.47|-1400.75|-830.25|59.9|0|devant nous||guider attend|-1429.1|-842.78|signe|approche : On approche !",
+    "13.77|-1415.13|-837.14|-1400.75|-830.25|56.9|0|devant nous||guider attend|-1417.62|-837.28|signe|reapparu",
+    "15|-1410.01|-834.69|-1400.75|-830.25|51.2|0|devant nous||guider attend|-1417.62|-837.28|signe",
+    "16.53|-1403.65|-831.64|-1400.75|-830.25|44.1|0|devant nous|virage gauche|guider attend|-1406.15|-831.78|signe|reapparu",
+    "20|-1396.75|-841.37|-1388.75|-864.75|26.2|0|devant nous||guider|-1396.9|-839.98|course",
+    "20.27|-1396.35|-842.53|-1388.75|-864.75|24.9|0|devant nous||guider|-1396.46|-841.26|course|presque : C’est tout près, regarde autour de toi.",
+    "25|-1389.3|-863.13|-1388.75|-864.75|3.2|0|juste ici||guider|-1388.73|-863.74|course",
+    "25.03|-1389.25|-863.28|-1388.75|-864.75|3|0|juste ici||suivre|-1388.73|-863.74|repos|fin|devant : C’est ici !",
+    "25.17|-1389.01|-863.84|-1388|-866|2.4|0|juste ici||suivre|-1388.4|-864.11|course"
+   ]
+  },
+  "1 ville-brulee|0|voir (mauvais sens)": {
+   "empreinte": "ffcbcd8255518f74",
+   "lisibles": [
+    "0|-1388|-866|-1375|-896|32.7|0|devant nous||suivre|-1388.72|-866.86|repos",
+    "0.27|-1388|-866|-1375.75|-894.75|32.7|0|devant nous||guider|-1388.72|-866.86|repos|objectifVoir : Viens, on va voir les ruines des Tuileries ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "1.97|-1384.93|-873.19|-1375.75|-894.75|24.9|0|devant nous||guider|-1385.06|-874.64|course|presque : On y est presque !",
+    "5|-1383.19|-877.28|-1375.75|-894.75|20.4|-178|derrière nous|demi-tour droite|guider à côté|-1379.93|-885.47|course",
+    "5.27|-1383.67|-876.16|-1375.75|-894.75|21.7|-180|derrière nous|demi-tour droite|guider à côté|-1380.33|-884.18|course|tourne : Le chemin est derrière nous !",
+    "10|-1392.21|-856.13|-1375.75|-894.75|43.4|-180|derrière nous|demi-tour droite|guider à côté|-1390.18|-862.43|course",
+    "15|-1386.68|-869.1|-1375.75|-894.75|29.3|0|devant nous||guider|-1385.29|-873.75|course",
+    "20|-1377.66|-890.26|-1375.75|-894.75|6.3|0|devant nous||guider|-1375.87|-894.48|signe|arrive : Voilà voir !",
+    "20.73|-1376.34|-893.37|-1375.75|-894.75|3|0|juste ici||suivre|-1376.43|-894.72|signe|fin",
+    "20.83|-1376.14|-893.78|-1375|-896|2.5|0|juste ici||suivre|-1376.06|-894.77|course"
+   ]
+  },
+  "2 ville-brulee|0 (par le travers)": {
+   "empreinte": "34909fe001f4c106",
+   "lisibles": [
+    "0|-1375|-896|-1387.25|-867.25|32.7|0|devant nous||guider|-1376.12|-895.94|repos|objectifEtape : La suite de la mission, c’est devant nous : Eugénie nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !",
+    "1.7|-1378.07|-888.81|-1387.25|-867.25|24.9|0|devant nous||guider|-1379.29|-887.94|course|presque : On y est presque !",
+    "5|-1378.2|-876.62|-1387.25|-867.25|14.5|-91|à droite||guider à côté|-1382.47|-874.67|course|tourne : C’est à droite !",
+    "10|-1379.62|-856.52|-1387.25|-867.25|14.6|-91|à droite||guider à côté|-1380.81|-856.79|course",
+    "13.03|-1386.23|-863.71|-1387.25|-867.25|5.1|0|juste ici||suivre|-1386.71|-865.03|repos|fin|devant : C’est ici !",
+    "13.13|-1386.36|-864.15|-1387.25|-867.25|4.7|0|juste ici||suivre|-1386.68|-865.24|course"
+   ]
+  },
+  "3 ville-brulee|1|recherche (arret)": {
+   "empreinte": "b6fa67f0ef9e79ae",
+   "lisibles": [
+    "0|-1388|-866|-1371|-901|38.9|0|devant nous||suivre|-1388.68|-866.89|repos",
+    "0.37|-1388|-866|-1371.75|-899.75|38.9|0|devant nous||guider|-1388.68|-866.89|repos|objectifRecherche : À nous de trouver la lettre du frère d'Eugénie ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "3.4|-1381.95|-878.57|-1371.75|-899.75|25|0|devant nous||guider|-1381.62|-880.51|course|presque : On y est presque !",
+    "5|-1380.82|-880.92|-1371.75|-899.75|22.4|0|devant nous||guider|-1379.04|-885.48|marche",
+    "5.47|-1380.82|-880.92|-1371.75|-899.75|22.4|0|devant nous||guider attend|-1378.52|-886.5|signe|attente : Par ici !",
+    "10|-1380.82|-880.92|-1371.75|-899.75|22.4|0|devant nous||guider attend|-1378.52|-886.5|repos",
+    "14.27|-1374.23|-894.6|-1371.75|-899.75|7.2|0|devant nous||guider|-1371.92|-899.23|signe|arrive : C’est ici : recherche !",
+    "15|-1372.77|-897.64|-1371.75|-899.75|3.8|0|juste ici||guider|-1371.45|-899|marche",
+    "15.2|-1372.37|-898.47|-1371|-901|2.9|-3|juste ici||suivre|-1371.43|-898.99|signe|fin",
+    "15.3|-1372.15|-898.87|-1371|-901|2.4|0|juste ici||suivre|-1371.45|-899.31|course"
+   ]
+  },
+  "4 ville-brulee|1 (camera tournee)": {
+   "empreinte": "345d763c323d416f",
+   "lisibles": [
+    "0|-1371|-901|-1388|-866|38.9|0|devant nous||suivre|-1372.12|-900.99|repos",
+    "0.37|-1371|-901|-1387.25|-867.25|38.9|0|devant nous||guider|-1372.12|-900.99|repos|objectifRapport : On a de quoi aider, je crois ! Eugénie, c’est devant nous.|guideEtape : Suis-moi, jardin-des-tuileries t’attend pour la suite.",
+    "3.4|-1377.05|-888.43|-1387.25|-867.25|25|0|devant nous||guider|-1378.46|-887.01|course|presque : On y est presque !",
+    "5|-1380.25|-881.8|-1387.25|-867.25|17.6|-120|à droite||guider à côté|-1380.53|-880.68|course",
+    "5.37|-1380.98|-880.28|-1387.25|-867.25|15.9|-120|à droite||guider à côté|-1380.71|-879.17|course|tourne : Le chemin est à droite !",
+    "8.2|-1386.63|-868.53|-1388|-866|2.9|-123|juste ici||suivre|-1386.05|-867.58|repos|fin|devant : C’est ici !",
+    "8.3|-1386.85|-868.13|-1388|-866|2.4|-120|juste ici||suivre|-1386.3|-867.14|course"
+   ]
+  },
+  "5 ville-brulee|2 (demi-tour)": {
+   "empreinte": "1b744a0915b64618",
+   "lisibles": [
+    "0|-1388|-866|-1388|-866|0|0|juste ici||guider|-1389|-865.5|repos|objectifEtape : Allons répondre : Eugénie, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !"
+   ]
+  },
+  "6 ville-brulee|3 (change de but)": {
+   "empreinte": "2056e335274d762b",
+   "lisibles": [
+    "0|-1388|-866|-1388|-866|0|0|juste ici||guider|-1389|-865.5|repos|objectifEtape : Eugénie attend notre réponse, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à jardin-des-tuileries !"
+   ]
+  },
+  "v1 offre|tour-introuvable|vehicule|tuileries (mauvais sens)": {
+   "empreinte": "caa5737bc10b114e",
+   "lisibles": [
+    "0|-1388|-866|-1470.8|-858.6|83.1|0|devant nous||suivre|-1388.59|-866.95|repos",
+    "1.5|-1388|-866|-1470.8|-858.6|83.1|0|devant nous||guider|-1388.59|-866.95|repos|objectifVehicule : Champ-de-Mars, c’est loin ! Et si on montait dans le bateau, direction Champ-de-Mars ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-tuileries !",
+    "5|-1394.57|-865.41|-1470.8|-858.6|76.5|-178|derrière nous||guider attend|-1388.59|-866.95|repos",
+    "7.63|-1382.5|-866.49|-1470.8|-858.6|88.7|180|derrière nous||guider attend|-1388.59|-866.95|signe|attente : Par ici !",
+    "9.6|-1373.49|-867.3|-1470.8|-858.6|97.7|180|derrière nous||guider attend|-1375.98|-867.07|repos|reapparu",
+    "10|-1371.66|-867.46|-1470.8|-858.6|99.5|180|derrière nous||guider|-1375.98|-867.07|repos",
+    "15|-1384.06|-863.83|-1399.75|-830.75|113.4|0|devant nous||guider attend|-1376.04|-867.68|signe",
+    "16.53|-1387.08|-857.46|-1399.75|-830.75|106.3|0|devant nous||guider attend|-1386.01|-859.72|repos|reapparu",
+    "19.87|-1393.65|-843.61|-1399.75|-830.75|91|0|devant nous||guider attend|-1392.58|-845.86|signe|reapparu",
+    "20|-1393.91|-843.05|-1399.75|-830.75|90.4|0|devant nous||guider|-1392.58|-845.86|signe",
+    "22.6|-1399.27|-832.4|-1401.25|-830.25|78.1|0|devant nous||guider attend|-1397.58|-834.24|signe|reapparu",
+    "25|-1403.62|-830.2|-1469.75|-857.75|73|0|devant nous||guider|-1403.33|-831.38|course",
+    "27.83|-1415.65|-835.21|-1469.75|-857.75|60|0|devant nous||guider|-1416.63|-836.74|course|approche : On approche !",
+    "30|-1424.85|-839.05|-1469.75|-857.75|50|0|devant nous||guider|-1426.8|-840.84|course",
+    "35|-1446.08|-847.89|-1469.75|-857.75|27|0|devant nous||guider|-1450.26|-850.31|course",
+    "35.43|-1447.92|-848.66|-1469.75|-857.75|25|0|devant nous||guider|-1452.29|-851.13|course|presque : C’est tout près, regarde autour de toi.",
+    "39.47|-1465.05|-855.79|-1469.75|-857.75|6.4|0|devant nous||guider|-1468.87|-857.82|signe|arrive : Nous y sommes : ferry-tuileries."
+   ]
+  },
+  "7 offre|tour-introuvable (marche)": {
+   "empreinte": "e78fe74632cfa038",
+   "lisibles": [
+    "0|-4032.9|-766.1|-4048|-679|88.4|0|devant nous||suivre|-4033.97|-765.78|repos",
+    "1.5|-4032.9|-766.1|-4048|-679|88.4|0|devant nous||guider|-4033.97|-765.78|repos|objectifOffre : Allons voir Léon, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre champ-de-mars.",
+    "5|-4036.47|-759.59|-4071.75|-719.25|100.5|0|devant nous||guider|-4034.86|-764.69|signe",
+    "6.5|-4038.64|-757.1|-4071.75|-719.25|97.2|0|devant nous||guider attend|-4034.86|-764.69|signe|attente : Par ici !",
+    "9.53|-4043.03|-752.08|-4071.75|-719.25|90.5|0|devant nous||guider attend|-4041.39|-753.96|signe|reapparu",
+    "10|-4043.71|-751.31|-4071.75|-719.25|89.5|0|devant nous||guider|-4041.39|-753.96|signe",
+    "15|-4050.95|-743.03|-4071.75|-719.25|78.5|0|devant nous||guider attend|-4041.39|-753.96|signe",
+    "15.23|-4051.29|-742.64|-4071.75|-719.25|78|0|devant nous||guider attend|-4049.64|-744.52|signe|reapparu",
+    "20|-4058.19|-734.75|-4071.75|-719.25|67.5|0|devant nous||guider attend|-4049.64|-744.52|signe",
+    "20.93|-4059.55|-733.2|-4071.75|-719.25|65.4|0|devant nous||guider attend|-4057.9|-735.08|signe|reapparu",
+    "23.4|-4063.12|-729.12|-4071.75|-719.25|60|0|devant nous||guider attend|-4057.9|-735.08|signe|approche : On approche !",
+    "25|-4065.44|-726.47|-4071.75|-719.25|56.5|0|devant nous||guider attend|-4057.9|-735.08|signe",
+    "26.63|-4067.8|-723.76|-4071.75|-719.25|52.9|0|devant nous||guider attend|-4066.16|-725.65|signe|reapparu",
+    "30|-4071.09|-719.41|-4048.75|-680.25|46.5|0|devant nous||guider|-4071.72|-719.36|marche",
+    "35|-4069.46|-721.14|-4048.75|-680.25|47.3|0|devant nous||guider attend|-4069.21|-714.6|repos"
+   ]
+  },
+  "8 tour-introuvable|0 (suit)": {
+   "empreinte": "408a81f2dfcb5e14",
+   "lisibles": [
+    "0|-4048|-679|-4048|-679|0|0|juste ici||guider|-4049|-678.5|repos|objectifEtape : Léon attend notre réponse, c’est juste ici.|guideEtape : Suis-moi, champ-de-mars t’attend pour la suite."
+   ]
+  },
+  "9 tour-introuvable|1 (mauvais sens)": {
+   "empreinte": "0feadc71307eed2e",
+   "lisibles": [
+    "0|-4048|-679|-4048|-679|0|0|juste ici||guider|-4049|-678.5|repos|objectifEtape : Allons répondre : Léon, c’est juste ici.|guideEtape : Suis-moi, champ-de-mars t’attend pour la suite."
+   ]
+  },
+  "v2 monument|8|vehicule|champ-de-mars (par le travers)": {
+   "empreinte": "7f88b03d7e698d62",
+   "lisibles": [
+    "0|-4048|-679|-4071.75|-718.75|112|40|devant nous||guider|-4046.93|-679.34|repos|objectifVehicule : C’est loin à pied ! Et si on montait dans le bateau, direction Île de la Cité ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-champ-de-mars !",
+    "5|-4061.62|-692.57|-4071.75|-718.75|93.7|-90|à droite||guider à côté|-4060.37|-696.95|course|tourne : Le chemin est à droite !",
+    "10|-4084.02|-693.35|-4071.75|-720.25|93.7|-90|à droite||guider à côté|-4083.93|-694.41|course",
+    "15|-4076.59|-710.39|-4071.75|-716.75|75.7|0|devant nous||guider|-4074.74|-712.15|course",
+    "18.33|-4068.61|-723.25|-4033.75|-770.25|59.9|0|devant nous||guider|-4066.97|-726.39|course|approche : On approche !",
+    "20|-4064.05|-729.41|-4033.75|-770.25|52.2|0|devant nous||guider|-4061.88|-733.11|course",
+    "25|-4050.34|-747.88|-4033.75|-770.25|29.2|0|devant nous||guider|-4048.03|-751.4|course",
+    "25.93|-4047.78|-751.33|-4033.75|-770.25|24.9|0|devant nous||guider|-4045.18|-755.16|course|presque : C’est tout près, regarde autour de toi.",
+    "30|-4036.64|-766.35|-4033.75|-770.25|6.2|0|devant nous||guider|-4034.18|-769.68|course",
+    "30.13|-4036.27|-766.85|-4033.75|-770.25|5.6|0|juste ici||guider|-4033.87|-770.09|signe|arrive : Nous y sommes : ferry-champ-de-mars.",
+    "30.7|-4034.72|-768.94|-4033.75|-770.25|3|0|juste ici||suivre|-4034.36|-770.45|marche|fin",
+    "30.8|-4034.51|-769.34|-4033.5|-771.6|2.5|1|juste ici||suivre|-4034.06|-770.45|marche"
+   ]
+  },
+  "10 monument|8 (par le travers)": {
+   "empreinte": "dae480ba9de136fa",
+   "lisibles": [
+    "0|6.3|-242.5|-164|-314|184.7|0|devant nous||suivre|6.23|-243.62|repos",
+    "1.5|6.3|-242.5|-164|-314|184.7|0|devant nous||guider|6.23|-243.62|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-5.25|-244.5|-164|-314|173.3|-90|à droite||guider attend|6.23|-243.62|repos",
+    "6.5|-3.23|-243.75|-164|-314|175.4|-96|à droite||guider attend|6.23|-243.62|repos|attente : Je t’attends !",
+    "10|0.69|-242.26|-164|-314|179.6|-90|à droite||guider attend|6.23|-243.62|repos",
+    "13.63|-8.54|-246.4|-164|-314|169.5|0|devant nous||guider attend|-6.04|-246.36|repos|reapparu",
+    "15|-13.98|-248.83|-164|-314|163.6|0|devant nous||guider attend|-6.04|-246.36|signe",
+    "19.63|0.71|-244.91|50.75|-224.25|290.8|0|devant nous||guider attend|-6.04|-246.36|signe|contourner : Il faut faire le tour : c’est le bon chemin !",
+    "20|2.27|-244.26|50.75|-224.25|289.1|0|devant nous||guider attend|-6.04|-246.36|signe",
+    "21.43|8.37|-241.75|50.75|-224.25|282.5|0|devant nous||guider attend|5.87|-241.74|repos|reapparu",
+    "24.2|20.13|-236.89|50.75|-224.25|269.8|0|devant nous||guider attend|17.63|-236.89|repos|reapparu",
+    "25|23.53|-235.49|50.75|-224.25|266.1|0|devant nous||guider attend|17.63|-236.89|signe",
+    "26.97|31.89|-232.03|50.75|-224.25|257.1|0|devant nous||guider attend|29.39|-232.03|repos|reapparu",
+    "29.73|43.66|-227.18|50.75|-224.25|244.4|0|devant nous|virage droite|guider attend|41.89|-228.94|repos|reapparu",
+    "30|44.79|-226.71|50.75|-224.25|243.1|0|devant nous|virage droite|guider|41.89|-228.94|repos",
+    "35|41.78|-223.52|-30.75|-251.75|224.9|0|devant nous||guider attend|41.89|-228.94|repos",
+    "38.5|26.78|-229.36|-30.75|-251.75|208.8|0|devant nous||guider attend|28.58|-227.63|repos|reapparu"
+   ]
+  },
+  "11 monument|7 (arret)": {
+   "empreinte": "a822866d715cce57",
+   "lisibles": [
+    "0|-164|-314|-195.25|-251.25|71.6|0|devant nous||guider|-165.12|-314|repos|objectifMonument : Il manque la Sainte-Chapelle dans notre carnet. C’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "2.53|-169.19|-303.57|-195.25|-251.25|59.9|0|devant nous||guider|-170.69|-302.46|course|approche : On approche !",
+    "5|-172.13|-297.67|-195.25|-251.25|53.3|0|devant nous||guider|-175.03|-293.47|marche",
+    "5.4|-172.13|-297.67|-195.25|-251.25|53.3|0|devant nous||guider attend|-175.45|-292.59|signe|attente : Hé, c’est de ce côté !",
+    "10|-172.13|-297.67|-195.25|-251.25|53.3|0|devant nous||guider attend|-175.45|-292.59|repos",
+    "15|-180.4|-281.06|-195.25|-251.25|34.8|0|devant nous||guider|-183.36|-276.19|course",
+    "17.13|-184.78|-272.27|-195.25|-251.25|24.9|0|devant nous||guider|-187.03|-268.59|course|presque : On y est presque !",
+    "20|-190.66|-260.47|-195.25|-251.25|11.8|0|devant nous||guider|-193.33|-255.53|course",
+    "20.83|-192.37|-257.04|-195.25|-251.25|7.9|0|devant nous||guider|-195.09|-251.88|signe|arrive : C’est ici : monument !",
+    "21.93|-194.62|-252.51|-196|-250|2.9|-2|juste ici||suivre|-195.52|-252.1|signe|fin",
+    "22.03|-194.84|-252.11|-196|-250|2.4|0|juste ici||suivre|-195.84|-251.79|course"
+   ]
+  },
+  "12 monument|6 (camera tournee)": {
+   "empreinte": "c43302bb90d57d92",
+   "lisibles": [
+    "0|-196|-250|-98|-450|222.7|0|devant nous||suivre|-196.68|-250.89|repos",
+    "1.5|-196|-250|-98|-450|222.7|0|devant nous||guider|-196.68|-250.89|repos|objectifMonument : On va voir la place du Châtelet ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-188.92|-264.46|-98|-450|206.6|-120|à droite||guider|-189.71|-264.94|repos",
+    "10|-178.81|-285.12|-98.75|-448.75|183.6|-120|à droite||guider|-179.45|-285.65|course",
+    "15|-168.7|-305.78|-98.75|-448.75|160.6|0|devant nous||guider|-168.44|-307.86|course",
+    "20|-158.59|-326.44|-98.75|-448.75|137.6|0|devant nous||guider|-157.21|-330.53|course",
+    "24.07|-150.37|-343.24|-98.75|-448.75|118.9|0|devant nous||guider attend|-148.14|-348.82|signe|attente : Par ici !",
+    "25|-148.48|-347.1|-98.75|-448.75|114.6|0|devant nous||guider|-147.02|-351.09|course",
+    "30|-138.38|-367.76|-98.75|-448.75|91.6|0|devant nous||guider|-136.84|-371.64|course",
+    "35|-128.27|-388.42|-98.75|-448.75|68.6|0|devant nous||guider|-126.65|-392.19|course",
+    "36.9|-124.43|-396.27|-98.75|-448.75|59.9|0|devant nous||guider|-122.38|-400.81|course|approche : On approche !"
+   ]
+  },
+  "13 monument|5 (demi-tour)": {
+   "empreinte": "509616465047788e",
+   "lisibles": [
+    "0|-98|-450|28|-489|131.9|0|devant nous||suivre|-97.82|-451.1|repos",
+    "1.5|-98|-450|28|-489|131.9|0|devant nous||guider|-97.82|-451.1|repos|objectifMonument : On va voir la tour Saint-Jacques ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-91.7|-451.95|-93.75|-450.75|131.3|-167|derrière nous||guider attend|-97.82|-451.1|repos",
+    "6.7|-98.72|-449.27|1.25|-487.75|134.1|0|devant nous|demi-tour gauche|guider attend|-94.23|-453.32|signe|attente : Je t’attends !",
+    "8.7|-107.31|-445.97|1.25|-487.75|143.3|0|devant nous|demi-tour gauche|guider attend|-104.98|-446.87|repos|reapparu",
+    "10|-112.89|-443.82|1.25|-487.75|149.3|0|devant nous|demi-tour gauche|guider attend|-104.98|-446.87|signe",
+    "15|-99.68|-448.77|5.25|-488.25|135.1|0|devant nous||guider|-95.03|-450.62|course",
+    "20|-78.18|-456.94|4.25|-488.25|112.1|0|devant nous||guider|-73.57|-458.71|course",
+    "25|-56.68|-465.1|4.25|-488.25|89.1|0|devant nous||guider|-52.11|-466.81|course",
+    "30|-35.18|-473.27|4.25|-488.25|66.1|0|devant nous||guider|-30.65|-474.9|course",
+    "31.37|-29.3|-475.5|4.25|-488.25|59.8|0|devant nous||guider|-24.18|-477.34|course|approche : On approche !",
+    "35|-13.68|-481.44|4.25|-488.25|43.1|0|devant nous||guider|-9.18|-483|course",
+    "38.83|3.65|-484.54|26.75|-488.25|24.9|0|devant nous||guider|6.57|-488.18|course|presque : On y est presque !"
+   ]
+  },
+  "14 monument|4 (change de but)": {
+   "empreinte": "f0668a2c390ead08",
+   "lisibles": [
+    "0|28|-489|53.75|-439.75|203|-19|devant nous||guider|27.67|-487.93|repos|objectifMonument : Il manque l'Hôtel de Ville en chantier dans notre carnet. C’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "4|36.53|-472.69|38.75|-468.75|467.4|2|devant nous||guider|37.65|-470.53|marche|objectifMonument : On va voir l'Hôtel-Dieu ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|37.63|-469|-88.25|-97.75|462.8|0|devant nous||guider|37.67|-466.15|marche",
+    "9.83|34.55|-453.18|-88.25|-97.75|446.8|0|devant nous||guider attend|31.47|-448.01|signe|attente : Par ici !",
+    "10|34.3|-452.45|-88.25|-97.75|446|0|devant nous||guider attend|31.47|-448.01|signe",
+    "15|26.78|-430.71|-88.25|-97.75|423|0|devant nous||guider attend|23.78|-425.51|signe",
+    "20|19.27|-408.97|-88.25|-97.75|400|0|devant nous||guider|16.31|-403.64|course",
+    "25|11.76|-387.23|-88.25|-97.75|377|0|devant nous||guider|8.89|-381.94|course",
+    "30|4.25|-365.49|-88.25|-97.75|354|0|devant nous||guider|1.47|-360.23|course",
+    "35|-3.26|-343.75|-88.25|-97.75|331|0|devant nous||guider|-5.95|-338.53|course"
+   ]
+  },
+  "15 monument|3 (marche)": {
+   "empreinte": "5745873f9d618061",
+   "lisibles": [
+    "0|172|-352|-44|-50|371.3|0|devant nous||suivre|170.9|-352.18|repos",
+    "1.5|172|-352|-44|-50|371.3|0|devant nous||guider|170.9|-352.18|repos|objectifMonument : On va voir l'Hôtel-Dieu ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|167.52|-345.74|-44|-50|363.6|0|devant nous||guider attend|170.9|-352.18|signe",
+    "6.5|165.6|-343.05|-44|-50|360.3|0|devant nous||guider attend|170.9|-352.18|repos|attente : Hé, c’est de ce côté !",
+    "8.53|163|-339.41|-44|-50|355.8|0|devant nous||guider attend|164.45|-341.45|repos|reapparu",
+    "10|161.12|-336.79|-44|-50|352.6|0|devant nous||guider|164.45|-341.45|repos",
+    "14.23|155.7|-329.21|-44|-50|343.3|0|devant nous||guider attend|157.16|-331.25|repos|reapparu",
+    "15|154.72|-327.84|-44|-50|341.6|0|devant nous||guider|157.16|-331.25|repos",
+    "19.93|148.41|-319.02|-44|-50|330.7|0|devant nous||guider attend|149.86|-321.05|repos|reapparu",
+    "20|148.32|-318.9|-44|-50|330.6|0|devant nous||guider|149.86|-321.05|repos",
+    "25|141.92|-309.95|-44|-50|319.6|0|devant nous||guider attend|149.86|-321.05|repos",
+    "25.63|141.11|-308.82|-44|-50|318.2|0|devant nous||guider attend|142.57|-310.85|repos|reapparu",
+    "30|135.52|-301|-44|-50|308.6|0|devant nous||guider attend|142.57|-310.85|repos",
+    "31.33|133.82|-298.62|-44|-50|305.7|0|devant nous||guider attend|135.27|-300.65|repos|reapparu",
+    "35|129.13|-292.05|-44|-50|297.6|0|devant nous||guider attend|135.27|-300.65|repos",
+    "37.03|126.52|-288.42|-44|-50|293.1|0|devant nous||guider attend|127.98|-290.45|repos|reapparu"
+   ]
+  },
+  "16 monument|2 (suit)": {
+   "empreinte": "17955675e391e0bc",
+   "lisibles": [
+    "0|-44|-50|-40|-12|38.2|0|devant nous||suivre|-44.94|-49.4|repos",
+    "0.17|-44|-50|-40.75|-13.25|38.4|-1|devant nous||guider|-44.94|-49.4|repos|objectifMonument : Encore une page à trouver : Notre-Dame, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "3.1|-42.81|-36.56|-40.75|-13.25|24.9|0|devant nous||guider|-43|-34.68|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-42.04|-27.85|-40.75|-13.25|16.1|0|devant nous||guider|-41.74|-25.15|course",
+    "7.27|-41.12|-17.47|-40.75|-13.25|5.7|0|juste ici||guider|-40.26|-13.95|signe|arrive : C’est ici : monument !",
+    "7.87|-40.88|-14.72|-40|-12|2.9|13|juste ici||suivre|-40.19|-13.95|signe|fin",
+    "7.97|-40.74|-14.28|-40|-12|2.4|0|juste ici||suivre|-40.23|-13.67|course"
+   ]
+  },
+  "17 monument|1 (mauvais sens)": {
+   "empreinte": "08b9a0b4ee67f31e",
+   "lisibles": [
+    "0|-40|-12|-86.75|-28.25|674.2|19|devant nous||guider|-39.78|-13.1|repos|objectifMonument : On va voir le Pont Neuf ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre monument.",
+    "5|-52.84|-16.08|-131.25|-30.25|659.8|-178|derrière nous|demi-tour droite|guider à côté|-60.08|-19.44|course|tourne : Le chemin est derrière nous !",
+    "10|-30.2|-11.99|-131.25|-30.25|682.8|180|derrière nous|demi-tour droite|guider à côté|-35.92|-12.19|course",
+    "15|-44.09|-14.49|-131.25|-30.25|668.7|0|devant nous||guider|-47.57|-16.42|course",
+    "20|-66.72|-18.58|-131.25|-30.25|645.7|0|devant nous||guider|-68.91|-22.78|course",
+    "25|-89.35|-22.67|-131.25|-30.25|622.7|0|devant nous||guider attend|-83.62|-27.17|signe",
+    "27|-98.41|-24.31|-131.25|-30.25|613.5|0|devant nous||guider attend|-95.95|-23.87|signe|reapparu",
+    "30|-111.99|-26.77|-131.25|-30.25|599.7|0|devant nous||guider|-110.86|-26.69|course",
+    "35|-133.95|-32.72|-300.25|-122.75|576.6|0|devant nous||guider|-134.75|-32.17|course"
+   ]
+  }
+ }
+}

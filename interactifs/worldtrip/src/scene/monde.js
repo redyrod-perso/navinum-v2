@@ -32,7 +32,7 @@ import {
 } from '../logique/camera.js';
 import { creerCadre, creerYeux } from '../logique/cadre.js';
 import {
-    brumeDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
+    brumeDe, dallesDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
 import { angleVers, distance } from '../logique/proximite.js';
 import { allureDeSuite, creerSuite } from '../logique/suite.js';
@@ -90,7 +90,7 @@ const lineaire = (rgb) => Color3.FromInts(...rgb).toLinearSpace();
  * Crée le moteur et charge la scène. `scene` : plan d'une scène du catalogue (src/scenes/) ; `points` et `vehicules` :
  * ses PNJ, ses objets (src/logique/voyage.js) et son véhicule **à tous les niveaux de difficulté** (#574), pour charger
  * tous les modèles possibles ; `contenu()` : appelée une fois tout chargé, promesse de ce qui est posé, une fois le niveau
- * choisi : { points, ramasses, fermes, vehicule } ; `presse()` : le joueur a-t-il déjà touché « Entrer » (#689) ? ; `couleurs` : couleurs du thème (main.js, variables --nv-*) : l'eau et
+ * choisi : { points, ramasses, fermes, vehicule, depart } ; `depart` : celui du niveau coché à l'ouverture (#760), autour duquel charger d'abord ; `presse()` : le joueur a-t-il déjà touché « Entrer » (#689) ? ; `couleurs` : couleurs du thème (main.js, variables --nv-*) : l'eau et
  * les barrières le suivent, à défaut celles de la scène ; le ciel, lui, vient de la scène, le thème ne servant que de
  * repli (#616). L'horizon et la brume ont la même couleur (au loin, le décor se fond dans le ciel).
  * `onProgres(fraction)` suit le téléchargement des modèles (src/logique/chargement.js) ; `ramasses` : objets déjà dans le
@@ -124,7 +124,7 @@ const PAR_LOT = 12;
 const LOT = 0x10000000;
 
 export async function creerMonde(canvas, {
-    mobile, reduit, qualite, lointain = null, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, points: pointsPossibles = [], vehicules = [], contenu, presse = () => false, rang = 0, compagnon = null,
+    mobile, reduit, qualite, lointain = null, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, depart: departPossible = planDeBase.depart, points: pointsPossibles = [], vehicules = [], contenu, presse = () => false, rang = 0, compagnon = null,
     ressource, onProgres, onQualite, onIps, onImage, onCompagnon, onElan, onQuartier,
 }) {
     const quartiers = lireQuartiers(planDeBase);
@@ -183,7 +183,7 @@ export async function creerMonde(canvas, {
 
     // Modèles : octets reçus quand le serveur donne la taille, sinon (fichiers compressés) un pas par fichier terminé
     // Grande scène : au départ, le détail des quartiers voulus et l'allégé des autres
-    let voulus = quartiersEnDetail(quartiers, planDeBase.depart);
+    let voulus = quartiersEnDetail(quartiers, departPossible);
     const versionDepart = (q) => (voulus.has(q.id) ? 'detail' : 'allege');
     const urlVersion = (q, version) => ressource(version === 'detail' ? q.modele : q.allege);
     const decors = quartiers.length ? quartiers.map((q) => urlVersion(q, versionDepart(q))) : [planDeBase.modele];
@@ -192,7 +192,7 @@ export async function creerMonde(canvas, {
     const pnjsDe = (liste) => liste.filter((point) => point.type === 'pnj' || point.type === 'ferry');
     const voyageursDe = (v) => (sansVie || !v ? [] : (v.voyageurs ?? []).filter((n) => Object.hasOwn(APPARENCES, n))); // assis à bord (#558)
     const vieDuPlan = lireVie(planDeBase);
-    const enCircuit = vieDuPlan.circuits.map((c) => FORMES_CIRCUIT[c.forme].homme); // cochers et matelots (circulation.js)
+    const enCircuit = vieDuPlan.circuits.flatMap((c) => [FORMES_CIRCUIT[c.forme].homme, ...(FORMES_CIRCUIT[c.forme].voyageurs ?? [])]); // cochers, voyageurs et matelots (circulation.js)
     const aLeurPoste = vieDuPlan.postes.flatMap((p) => p.gens.map((g) => g.apparence)); // groupes immobiles (#666)
     const humains = modelesNecessaires([...pnjsDe(pointsPossibles).map(apparenceDe), ...vehicules.flatMap(voyageursDe).map((n) => APPARENCES[n]),
         ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit, ...aLeurPoste].map((n) => APPARENCES[n]) : [])],
@@ -657,7 +657,7 @@ export async function creerMonde(canvas, {
         if (d.montre === 'detail') for (const n of d.allege.rootNodes) n.setEnabled(false);
     };
     const reglerDalles = () => {
-        const budget = cranCourant.dalles;
+        const budget = dallesDe(plan, cranCourant);
         const montres = quartiers.map((q) => ({ id: q.id, d: decorQuartiers[q.id] })).filter(({ d }) => d[d.montre]);
         const partage = ({ d }) => d.montre === 'detail' && d.detail && d.allege;
         if (!budget) {
@@ -807,7 +807,7 @@ export async function creerMonde(canvas, {
     await dessinerParLots();
 
     // Ce qui dépend du niveau de difficulté est posé une fois le niveau choisi (#574)
-    const { points, ramasses, fermes: fermesDeDepart, vehicule: ferry } = await choisi.catch((e) => {
+    const { points, ramasses, fermes: fermesDeDepart, vehicule: ferry, depart = departPossible } = await choisi.catch((e) => {
         engine.dispose(); // écran de chargement quitté (#786), ou niveau en erreur : personne ne recevra ce monde
         throw e;
     });
@@ -954,7 +954,7 @@ export async function creerMonde(canvas, {
     }, { CreateBox, Mesh, PBRMaterial, RawTexture }) : null;
     const bateau = vehicule3d?.noeud ?? null;
     /** Où il attend quand la scène s'ouvre (#756). */
-    const arretDeDepart = ferry ? premierArret(ferry, plan.depart) : null;
+    const arretDeDepart = ferry ? premierArret(ferry, depart) : null;
     /** Altitude et pente du véhicule (assiette()) : 0 sur l'eau. */
     let assise = { y: 0, pente: 0 };
     /** Pose le véhicule en `b` { x, z, angle } : à plat sur l'eau, sur le relief à terre. */
@@ -1068,7 +1068,7 @@ export async function creerMonde(canvas, {
     appliquer(debit.cran);
 
     // À plusieurs (#406), chacun part à côté du départ selon son rang dans la partie
-    const etat = { ...departDuRang(plan.depart, rang, obstacles, plan.limites), allure: 'repos' };
+    const etat = { ...departDuRang(depart, rang, obstacles, plan.limites), allure: 'repos' };
     // Visible par la caméra : à l'écran (dans le cadre et devant elle)
     const visible = (point) => {
         const p = projeterBrut({ x: point.x, y: 0.6, z: point.z });

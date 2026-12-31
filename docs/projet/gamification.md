@@ -177,7 +177,7 @@
     change (la variable est absente, le journal garde ce que le jeu envoie).
   - **Récompense propre à un lieu, une ville, une salle** : les règles ne lisent pas ce que le jeu déclare (#477), `scene` par
     exemple. Le jeu envoie donc un événement par lieu (WorldTrip : `monuments.decouverts` pour Marseille,
-    `monuments.decouverts.bordeaux`, #557, `monuments.decouverts.nantes`, #667, `monuments.decouverts.la-rochelle`, #724), chacun avec ses règles.
+    `monuments.decouverts.bordeaux`, #557, `monuments.decouverts.nantes`, #667, `monuments.decouverts.la-rochelle`, #724, `monuments.decouverts.paris`, #759), chacun avec ses règles.
   - **Journal** (`LogVisite`), export et webhook `partie.terminee` : `difficulte` y a la valeur contrôlée.
   - **Condition d'une médaille** : quand sa règle dépend du niveau, la `condition` en clair du manifeste le nomme (« Niveau
     1 · Premiers pas : … ») : c'est elle que lisent l'admin (🏆) et le joueur (`api.gamification.medailles()`).

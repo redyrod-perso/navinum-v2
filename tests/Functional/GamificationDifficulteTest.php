@@ -105,7 +105,7 @@ class GamificationDifficulteTest extends WebTestCase
     private function lancer(array $config = []): string
     {
         $em = $this->em();
-        $em->persist($parcours = (new Parcours())->setLibelle('Parcours '.$this->s));
+        $em->persist($parcours = (new Parcours())->setLibelle('Parcours '.$this->s.' '.bin2hex(random_bytes(3))));
         $em->persist($placement = (new ParcoursInteractif($parcours, $this->jeu))->setConfig($config));
         $em->persist($token = new LaunchToken($this->jeu, $placement));
         $em->flush();
@@ -216,6 +216,23 @@ class GamificationDifficulteTest extends WebTestCase
             $this->assertSame([$points], self::points($reponse), $nom);
             $this->assertEquals(['difficulte' => $niveau, 'salle' => 'A'], $this->journal($reponse), $nom);
         }
+    }
+
+    /** #760 : XP d'un troisième niveau optionnel, seulement là où l'étape le propose. */
+    public function testNiveauOptionnelCompteSeulementDansUneEtapeQuiLePropose(): void
+    {
+        $this->quiz();
+        $schema = json_decode((string) $this->jeu->getVariable(), true);
+        $schema['x-navinum']['difficultes']['niveaux'][2]['optionnel'] = true;
+        $this->jeu->setVariable((string) json_encode($schema));
+        $this->em()->flush();
+        $points = function (array $config): array {
+            $this->jeu = $this->em()->find(Interactif::class, $this->jeu->getId());
+
+            return self::points($this->evenement($this->lancer($config), 'salle.vue', ['difficulte' => 'corse']));
+        };
+        $this->assertSame([2], $points([]), 'étape sans réglage : niveau par défaut');
+        $this->assertSame([3], $points(['niveauxProposes' => ['doux', 'moyen', 'corse']]));
     }
 
     public function testHorsPartieSansReglageDuPlacementLeDefautEstCeluiDuManifeste(): void

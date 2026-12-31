@@ -9,6 +9,7 @@ const CHAMPS_DEFAUT = Object.freeze({ proposes: 'niveauxProposes', defaut: 'nive
  * @property {string} description - Phrase de présentation (vide si absente)
  * @property {string} duree - Durée annoncée, texte libre (vide si absente)
  * @property {string[]} details - Contenu en clair, une ligne par élément (`[]` si absent)
+ * @property {boolean} optionnel - Proposé seulement là où la configuration le nomme (#760)
  * @property {{adresse: string, texteAlternatif: string}|null} image - Image de ce niveau à l'étape lancée (#706)
  */
 
@@ -53,7 +54,8 @@ export class Difficultes {
     /**
      * Déclaration du manifeste, complétée (textes absents : vides ; `defaut` et `champs` par défaut). Lancé par Navinum depuis une
      * étape, `description` et `image` sont celles de cette étape (#706) : la phrase du musée, sinon celle de la fiche livrée par le
-     * jeu pour ce contenu (`x-navinum.fiche.niveaux`), sinon la `description` déclarée.
+     * jeu pour ce contenu (`x-navinum.fiche.niveaux`), sinon la `description` déclarée. De même `nom` et `duree`, si la fiche livrée par
+     * le jeu en donne pour ce contenu (#760).
      *
      * @returns {DeclarationDifficultes|null} null si le jeu ne déclare pas de niveaux, si sa déclaration est invalide
      *          (refusée aussi à l'import) ou avant `api.configuration.charger()`
@@ -66,8 +68,10 @@ export class Difficultes {
         if (!declaration) this.avertir('Déclaration x-navinum.difficultes invalide : niveaux de difficulté ignorés.');
         const ici = this.api.contexte?.niveaux ?? {};
         for (const niveau of declaration?.niveaux ?? []) {
-            const { texte, image } = (Object.hasOwn(ici, niveau.id) && ici[niveau.id]) || {};
+            const { texte, image, nom, duree } = (Object.hasOwn(ici, niveau.id) && ici[niveau.id]) || {};
             if (texte) niveau.description = texte;
+            if (nom) niveau.nom = nom;
+            if (duree) niveau.duree = duree;
             if (image?.adresse) niveau.image = image;
         }
         return declaration;
@@ -75,7 +79,7 @@ export class Difficultes {
 
     /**
      * Niveaux proposés ici, filtrés par la configuration chargée, avec les mêmes règles que le serveur : aucun niveau
-     * connu dans le réglage, tous sont proposés ; niveau par défaut non proposé, le premier proposé le remplace
+     * connu dans le réglage, tous sont proposés, sauf les optionnels (#760) ; niveau par défaut non proposé, le premier proposé le remplace
      * (avertissement dans la console).
      *
      * @returns {NiveauxProposes} `{ niveaux: [], defaut: null, choix: false }` si le jeu ne déclare pas de niveaux
@@ -86,7 +90,7 @@ export class Difficultes {
         const config = this.api.configuration.config || {};
         const regles = config[declaration.champs.proposes];
         const gardes = Array.isArray(regles) ? declaration.niveaux.filter(n => regles.includes(n.id)) : [];
-        const niveaux = gardes.length ? gardes : declaration.niveaux;
+        const niveaux = gardes.length ? gardes : declaration.niveaux.filter(n => !n.optionnel);
         const voulu = config[declaration.champs.defaut] ?? declaration.defaut;
         let defaut = voulu;
         if (!niveaux.some(n => n.id === voulu)) {
@@ -126,7 +130,7 @@ export class Difficultes {
         const ids = liste.map(n => n?.id);
         if (liste.length < 2 || new Set(ids).size !== ids.length || liste.some(n => !texte(n?.id) || !texte(n?.nom))) return null;
         const defaut = brute.defaut ?? ids[0];
-        if (!ids.includes(defaut)) return null;
+        if (!ids.includes(defaut) || liste.some(n => n.id === defaut && n.optionnel === true)) return null;
         return {
             niveaux: liste.map(n => ({
                 id: n.id,
@@ -134,6 +138,7 @@ export class Difficultes {
                 description: texte(n.description),
                 duree: texte(n.duree),
                 details: Array.isArray(n.details) ? n.details.map(texte).filter(Boolean) : [],
+                optionnel: n.optionnel === true,
                 image: null,
             })),
             defaut,
