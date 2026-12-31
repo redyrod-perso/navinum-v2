@@ -14,8 +14,6 @@ import { terrainsDe } from './aide-terrains.js';
 const TOUT_PRES = 15;
 /** On ramasse sans aller jusqu'au milieu de l'objet, souvent posé sur une caisse ou un étal (m). */
 const DEVANT = 2;
-/** Écarts connus, en attente d'une décision (texte ou place à changer) : à retirer d'ici une fois réglés. Ne pas en ajouter pour une ville nouvelle. */
-const EN_ATTENTE = { 'paris/place-du-chatelet-fontaine': 'à 24 m du personnage, bien en vue : vu avec #848, à trancher' };
 
 /** Le texte dit-il « près de » ou « à côté de » ce personnage (« d'Ernest », « de Félix ») ? */
 const ditPresDe = (texte, nom) => ['de ', 'd\'', 'd’'].some((de) => ['près ', 'à côté '].some((pres) => {
@@ -47,7 +45,7 @@ for (const { scene, indice, nom, personnage, objet } of promesses) {
     const [de, vers] = [place(scene, personnage), place(scene, objet)];
     const metres = distance(de, vers);
     const quoi = `« ${indice} » (${objet}, à ${metres.toFixed(1)} m de ${nom})`;
-    test(`${scene} : ${quoi} : à moins de ${TOUT_PRES} m`, { todo: EN_ATTENTE[objet] ?? false }, () => assert.ok(metres < TOUT_PRES, quoi));
+    test(`${scene} : ${quoi} : à moins de ${TOUT_PRES} m`, () => assert.ok(metres < TOUT_PRES, quoi));
 
     const plan = SCENES[scene];
     const terrains = terrainsDe(plan);

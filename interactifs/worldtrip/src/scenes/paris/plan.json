@@ -87,7 +87,7 @@
     {"id": "ponton-cite", "libelle": "sur le ponton de la Cité", "x": -2.7, "z": -245.9, "angle": 2.8, "pour": ["pnj", "objet"]},
     {"id": "hotel-de-ville", "libelle": "devant le chantier de l’Hôtel de Ville", "x": 196, "z": -338, "angle": -1.6, "pour": ["pnj", "objet"]},
     {"id": "tour-saint-jacques", "libelle": "au pied de la tour Saint-Jacques", "x": 24, "z": -494, "angle": -2.4, "pour": ["pnj", "objet"]},
-    {"id": "place-du-chatelet", "libelle": "place du Châtelet", "x": -99, "z": -470, "angle": 0.8, "pour": ["pnj", "objet"]},
+    {"id": "place-du-chatelet", "libelle": "place du Châtelet", "x": -112, "z": -473, "angle": 1.4, "pour": ["pnj", "objet"]},
     {"id": "place-du-chatelet-fontaine", "libelle": "place du Châtelet, près de la fontaine", "x": -123, "z": -473, "angle": 0.8, "pour": ["pnj", "objet"]},
     {"id": "quai-de-gesvres", "libelle": "au bord du quai, vers le pont au Change", "x": -88, "z": -414, "angle": 2.8, "pour": ["pnj", "objet"]},
     {"id": "ponton-hotel-de-ville", "libelle": "sur le ponton de l’Hôtel de Ville", "x": 54.1, "z": -328.5, "angle": 2.6, "pour": ["pnj", "objet"]},
