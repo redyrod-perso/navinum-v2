@@ -102,15 +102,19 @@ final class Difficultes
         }
         $erreurs = [];
         $ids = [];
+        $optionnels = [];
         foreach ($niveaux as $i => $niveau) {
             array_push($erreurs, ...self::erreursDuNiveau($niveau, "$ou.niveaux[$i]", $ids));
             if (\is_string($niveau['id'] ?? null)) {
                 $ids[] = $niveau['id'];
+                if (true === ($niveau['optionnel'] ?? null)) {
+                    $optionnels[] = $niveau['id'];
+                }
             }
         }
         if (\array_key_exists('defaut', $difficultes) && !\in_array($difficultes['defaut'], $ids, true)) {
             $erreurs[] = "$ou.defaut : le niveau par défaut doit être l'« id » d'un des niveaux.";
-        } elseif (true === (array_column($niveaux, 'optionnel', 'id')[$difficultes['defaut'] ?? $ids[0] ?? ''] ?? false)) {
+        } elseif (\in_array($difficultes['defaut'] ?? $ids[0] ?? null, $optionnels, true)) {
             $erreurs[] = "$ou.defaut : le niveau par défaut ne peut pas être optionnel (le premier niveau, sans « defaut »).";
         }
 

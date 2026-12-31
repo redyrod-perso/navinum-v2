@@ -123,6 +123,7 @@ class DifficultesTest extends TestCase
         yield 'optionnel en texte' => [$n(['optionnel' => 'oui']), ['.niveaux[0].optionnel :']];
         yield 'défaut optionnel' => [$n(['optionnel' => true]) + ['defaut' => 'a'], ['.defaut : le niveau par défaut ne peut pas être optionnel']];
         yield 'premier niveau optionnel, sans défaut' => [$n(['optionnel' => true]), ['.defaut :']];
+        yield 'id en liste, niveau optionnel' => [$n(['id' => ['a'], 'optionnel' => true]), ['.niveaux[0].id :']];
         yield 'défaut null' => [$n([]) + ['defaut' => null], ['.defaut :']];
         yield 'champs en liste' => [$n([]) + ['champs' => ['niveaux']], ['.champs :']];
         yield 'champ au nom invalide' => [$n([]) + ['champs' => ['proposes' => 'mes niveaux', 'defaut' => '']], ['.champs.proposes :', '.champs.defaut :']];
