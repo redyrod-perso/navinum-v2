@@ -2951,6 +2951,8 @@ plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.vo
 **Une recherche d'équipe** (WorldTrip, #767) : dire dès le départ que chacun peut partir de son côté et que ce que l'un trouve compte pour tous, sinon tout le monde cherche au même endroit. Un indice qui coûte des points dit d'abord **où aller**.
 Ce que l'un trouve entre dans le carnet de tous, avec son nom (#770) : le garder dans l'état partagé pour toute la partie, pas seulement pour l'étape, et
 le recopier à chaque lecture (un joueur absent le reçoit en revenant). Ne pas garder le nom d'un coéquipier dans la mémoire d'un autre joueur.
+Ce qu'un joueur a trouvé seul ne compte pas dans la partie (#840) : garder à part, dans `api.memoire`, ce qu'il trouve dans la partie, avec son identifiant (`partie.etat().groupe`), et n'avoir
+qu'une fonction qui dit quel carnet compte. Essayer à deux avec un joueur qui a déjà joué seul : deux joueurs neufs ne montrent pas ce défaut.
 
 **Signaler ce que le guide ferait manquer** (WorldTrip, #811) : quand l'objectif emmène loin d'un objet utile et tout proche, le personnage d'aide le fait remarquer une
 fois, avant de parler de l'objectif, sans jamais dire les deux à la suite. Sa bulle, comme un bloc déplié du HUD, ne couvre pas ce qu'elle montre.

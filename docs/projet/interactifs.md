@@ -2080,6 +2080,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   données à recharger. **Socle : rien.**
 - **Lou propose le tramway pour un long trajet (#830)** : pour toute mission, dès 500 m de marche épargnés (200 m avec `proposerVehicule`), même si l'arrêt est à plus de 120 m. Lou dit la
   direction, où descendre et les mètres en moins (vrais chemins) ; l'arrêt utile est signalé dans le choix du conducteur. Tests : `tests/tramway-propose.test.js`. Manifeste 0.154.1. **Socle : rien.**
+- **Objets par partie (#840)** : à plusieurs, les objets repartent de zéro, comme les missions ; compteurs, étapes, Lou et guidage ne connaissent que ceux de la partie, et une étape « Va voir… »
+  demande d'y passer pendant la partie. Le carnet personnel ne perd rien et reçoit ce que la partie apporte. Le carnet de la partie est dans la mémoire du joueur, sous l'identifiant de la partie :
+  un rechargement le retrouve, une autre partie repart de zéro. Une seule source, `carnetDuJeu()`. Tests : `tests/objets-par-partie.test.js`. Manifeste 0.154.2. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans
