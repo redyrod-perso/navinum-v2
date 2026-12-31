@@ -2100,7 +2100,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Paris, juillet 1880, partie 10/10 (#759) : missions, trois niveaux, médailles et fiche** : six missions (deux par niveau, une au ton sobre), 6 personnages, 5 objets, 10 monuments,
   événement `monuments.decouverts.paris` et trois médailles ; la scène n'est plus en préparation. Réglages génériques : `enChemin` d'une mission (monuments à découvrir en allant voir le
   personnage), véhicule proposé pour tout objectif sans chemin à pied, `lieu` d'un fond de photo (légende). Tests : `tests/en-chemin.test.js`, `temoins-paris`, `guidage-villes-3`,
-  `JeuWorldTripParisMissionsTest`. Manifeste 0.159.0, puis jeu de données à recharger. **Socle : rien.**
+  `JeuWorldTripParisMissionsTest`. Manifeste 0.159.0 (mis en ligne avec les parties 8 et 9 en 0.163.0), puis jeu de données à recharger. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**

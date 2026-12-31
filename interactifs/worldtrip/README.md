@@ -4764,7 +4764,7 @@ Partie 10/10. La scène n'est plus `enPreparation` : elle est proposée dans l'a
 - **Départ du niveau 3** : tourné vers le bateau et la Seine. L'angle d'avant mettait le mur du quai derrière la caméra, qui regardait le sol.
 - **Fiche** : cinq images prises dans le jeu (`outils/vues/paris.json`), au choix du porteur avant la mise en ligne. `bord` d'une vue y arrête le bateau à un instant de sa traversée.
 - **Tests** : `en-chemin`, `temoins-paris`, `guidage-villes-3`, `vehicule-conseille`, `photo`, `monuments`, `fiche-ville` ; `JeuWorldTripParisMissionsTest`, `JeuWorldTripGamificationTest`,
-  `JeuWorldTripVoyageAPlusieursTest`. Manifeste **0.159.0**. Socle et librairie : rien.
+  `JeuWorldTripVoyageAPlusieursTest`. Manifeste **0.159.0** ; la foule de #837 et les parties 8 à 10 de Paris sont réunies en **0.163.0**. Socle et librairie : rien.
 
 ## Retours de Bordeaux du 31/12 (#828)
 
