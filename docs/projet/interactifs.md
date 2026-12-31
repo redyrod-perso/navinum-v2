@@ -411,6 +411,12 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (`avecVie()`, toutes les 5 min au plus).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
+- **Même joueur sur deux appareils** (#838, librairie 0.122.0) : deux abonnés du même joueur pendant 10 s
+  (`Partie.DELAI_AUTRE_APPAREIL`) → `etat.autreAppareil`, message dans la salle d'attente des écrans communs. Le délai couvre un
+  rechargement (l'ancienne connexion se ferme avec la page). Il ne peut pas couvrir une connexion coupée sans être fermée (veille,
+  changement de réseau), que le hub garde jusqu'à 10 min (#441) : `Partie.guetterAutreAppareil()` retient l'abonné de la page
+  avant sa reconnexion et ne le compte plus. Reste possible : page rechargée juste après une telle coupure, message affiché à tort
+  jusqu'à ce que le hub oublie l'ancien abonné.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6
   prenant 1.0 par défaut) : jetons au format historique (claim `mercure.subscribe` + `mercure.payload`), créés par
   `TokenFactoryInterface::create([new Grant([Grant::ACTION_SUBSCRIBE], $topics)], $claims)`. Passer au protocole 1.0

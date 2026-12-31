@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.122.0] - 2026-12-31
+
+### Added
+- **Même joueur sur deux appareils** (#838) : dans la salle d'attente des écrans communs, les deux appareils affichent « Tu es déjà dans
+  cette partie sur un autre appareil. Pour jouer à deux, connecte-toi avec un autre compte ou en invité. » (annoncé aux lecteurs d'écran).
+  Information seulement : rien n'est bloqué, et le message s'en va quand l'autre appareil part. Rien à changer dans un jeu.
+- `etat.autreAppareil` (booléen) et `entree.modele().autreAppareil` (message ou null), après 10 s de doublon dans la présence
+  (`Partie.DELAI_AUTRE_APPAREIL`) ; l'ancienne connexion de la page elle-même, gardée par le hub après une coupure, ne compte pas.
+
 ## [0.121.0] - 2026-12-31
 
 ### Changed

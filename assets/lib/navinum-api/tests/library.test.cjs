@@ -8071,3 +8071,92 @@ test('multijoueur (#572) : niveau joué gardé après la fin, joueur qui rejoint
     await hote.terminer();
     await assert.rejects(() => hote.figerDifficulte(), refus('PARTIE_TERMINEE'));
 });
+
+// --- Même joueur sur deux appareils (#838) ---------------------------------------------------------
+
+/** Léa dans la salle d'attente de `groupe`, écrans communs, délai court ; `presence(abonné, actif, joueur)` : événement du hub. */
+async function salleDeLea(groupe, faire) {
+    const { routes, topic } = serveurPartie(groupe);
+    const api = connecter(makeApi(routes), 'Léa');
+    const partie = api.multijoueur.partie();
+    const delai = partie.constructor.DELAI_AUTRE_APPAREIL;
+    partie.constructor.DELAI_AUTRE_APPAREIL = 40;
+    const entree = api.multijoueur.entree(partie);
+    const abonne = (subscriber, joueur = 'Léa', active = true) => ({ type: 'Subscription', subscriber, topic, active, payload: { joueur } });
+    const presence = async (...args) => { FakeHub.ouvertes(topic)[0].emit(abonne(...args)); await flush(); };
+    try {
+        await partie.rejoindre(groupe, 'Léa');
+        await flush(); await flush();
+        await faire({ partie, entree, presence, abonne, topic, message: () => entree.modele().autreAppareil });
+    } finally {
+        entree.detruire();
+        await partie.quitter();
+        partie.constructor.DELAI_AUTRE_APPAREIL = delai;
+    }
+}
+
+test('même joueur sur deux appareils (#838) : prévenu après le délai, plus rien quand l’autre appareil part', async () => {
+    await salleDeLea('Deux', async ({ partie, presence, message }) => {
+        await presence('a1');
+        await presence('a2');
+        assert.equal(message(), null, 'pas avant le délai');
+        await attendre(25);
+        await presence('b1', 'Bob');
+        await attendre(30);
+        assert.equal(message(), 'Tu es déjà dans cette partie sur un autre appareil. Pour jouer à deux, connecte-toi avec un autre compte ou en invité.',
+            'l’arrivée d’un autre joueur ne remet pas le délai à zéro');
+        assert.equal(partie.etat().autreAppareil, true);
+        assert.deepEqual(partie.etat().presents, ['Léa', 'Bob'], 'presents toujours sans doublon');
+        await presence('a2', 'Léa', false);
+        assert.equal(message(), null, 'parti : tout de suite');
+        assert.equal(partie.etat().autreAppareil, false);
+    });
+});
+
+test('même joueur sur deux appareils (#838) : ni deux joueurs différents, ni le doublon d’un autre joueur, ni un doublon bref', async () => {
+    await salleDeLea('Fausses', async ({ presence, message }) => {
+        await presence('a1');
+        await presence('b1', 'Bob');
+        await presence('b2', 'Bob');
+        await attendre(60);
+        assert.equal(message(), null, 'Bob est sur deux appareils : Léa n’en sait rien');
+        await presence('a0');                       // page rechargée : l'ancien abonné part un instant après
+        await attendre(15);
+        await presence('a0', 'Léa', false);
+        await attendre(60);
+        assert.equal(message(), null, 'doublon bref');
+    });
+});
+
+test('même joueur sur deux appareils (#838) : l’ancienne connexion de cette page, restée au hub après une coupure, ne compte pas', async () => {
+    const minuterie = global.setTimeout;
+    await salleDeLea('Coupure', async ({ presence, abonne, topic, message }) => {
+        await presence('a1');
+        FakeHub.abonnements[topic] = { subscriptions: [abonne('a1'), abonne('a2')], lastEventID: null };
+        global.setTimeout = (f, ms, ...r) => minuterie(f, ms === 1000 ? 5 : ms, ...r);   // reconnexion sans attendre 1 s
+        try {
+            FakeHub.ouvertes(topic)[0].couper();
+            await attendre(120);
+        } finally {
+            global.setTimeout = minuterie;
+        }
+        assert.equal(FakeHub.ouvertes(topic).length, 1, 'reconnectée');
+        assert.equal(message(), null, 'a1 est l’ancienne connexion de cette page');
+        await presence('c1');                       // un vrai deuxième appareil est toujours vu
+        await attendre(60);
+        assert.notEqual(message(), null);
+    });
+});
+
+test('même joueur sur deux appareils (#838) : partie quittée pendant le délai, le minuteur s’arrête', async () => {
+    await salleDeLea('Quittee', async ({ partie, presence }) => {
+        await presence('a1');
+        await presence('a2');
+        await partie.quitter();
+        const changements = [];
+        partie.onChange((e) => changements.push(e.etape));
+        await attendre(60);
+        assert.deepEqual(changements, []);
+        assert.equal(partie.etat().autreAppareil, false);
+    });
+});

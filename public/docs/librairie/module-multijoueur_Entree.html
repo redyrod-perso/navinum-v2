@@ -60,7 +60,9 @@ partie ne se rejoint pas depuis un téléphone ;
 Interrupteur « Partie ouverte » (#499), éteint par défaut : les visiteurs qui se montrent aux autres voient la partie
 dans le portail et la rejoignent sans code ; le créateur peut retirer un joueur arrivé ainsi. Réservé à un compte qui
 se montre : sinon « Me montrer aux autres » à la place, et rien pour un invité ou sur une borne partagée ;</li>
-<li><code>salle</code> d'un invité : joueurs, code (sans partage : seul le créateur partage), « Quitter la partie » ;</li>
+<li><code>salle</code> d'un invité : joueurs, code (sans partage : seul le créateur partage), « Quitter la partie » ;
+Dans les deux salles, <code>autreAppareil</code> : message si le même joueur est aussi dans la partie sur un autre appareil (#838),
+sinon null ; annoncé aux lecteurs d'écran, sans rien bloquer ;</li>
 <li><code>inviter</code> (créateur connecté avec un compte) : joueurs présents sur cet interactif qui se montrent aux autres, à
 cocher (<code>mode: 'liste'</code>, <code>SEUIL_RECHERCHE</code> joueurs au plus) ou à chercher par leur pseudo, avec suggestions
 (<code>mode: 'recherche'</code>, au-delà) ; « Inviter » envoie les invitations nominatives (<a href="Partie.html#inviter"><code>Partie#inviter</code></a>) ;</li>
@@ -351,6 +353,63 @@ téléphone dont le flux temps réel est muet ne reste pas dans la salle quand l
 
 <div class="description">
     <p>Message du catalogue pour <code>JEU_OUVERT_AILLEURS</code> : déjà dit par l'écran <code>ailleurs</code> (#540).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="~MESSAGE_AUTRE_APPAREIL"><span class="type-signature">(inner, constant) </span>MESSAGE_AUTRE_APPAREIL<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Même joueur sur deux appareils dans la salle d'attente (#838) : information, rien n'est bloqué.</p>
 </div>
 
 

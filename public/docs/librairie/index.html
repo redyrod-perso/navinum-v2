@@ -1224,7 +1224,9 @@ tapé, ou un code collé, en commence un nouveau ; 0.117.1), salle d'attente d'u
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
 que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
 Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (<code>ailleurs</code>,
-0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.</p>
+0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.
+Le même joueur sur <strong>deux appareils</strong> ne compte que pour un : après 10 s, la salle d'attente le dit sur les deux (0.122.0, #838),
+sans rien bloquer, jusqu'au départ de l'un d'eux (<code>etat.autreAppareil</code>, <code>entree.modele().autreAppareil</code>).</p>
 <pre class="prettyprint source lang-javascript"><code>const partie = api.multijoueur.partie({ interactif: manifest.id });
 const entree = api.multijoueur.entree(partie, {
     lancer: (p) => p.demarrer('niveau-1'),   // « Lancer la partie » (défaut : p.demarrer())
