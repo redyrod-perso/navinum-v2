@@ -6,7 +6,7 @@
 import { demarrerBoucle, creerCadence, PAS } from './boucle.js';
 import { creerEclats } from './dessin.js';
 import { el, icone } from './elements.js';
-import { ecouterEntrees } from './entrees.js';
+import { desLAppui, ecouterEntrees } from './entrees.js';
 import { compterEssais } from './essais.js';
 import { creerSons } from './sons.js';
 
@@ -70,7 +70,7 @@ export async function monter(racine, jeu, options = {}) {
     const barre = el('i');
     const blocInfo = el('div', { class: 'mj-info' }, texteInfo, el('div', { class: 'mj-barre' }, barre));
     const boutonSon = el('button', { type: 'button', class: 'mj-rond', 'aria-label': 'Son', onclick: () => { basculerSon(); boutonSon.blur(); } });
-    const boutonPause = el('button', { type: 'button', class: 'mj-rond', 'aria-label': 'Pause', onclick: () => mettreEnPause() }, icone('pause'));
+    const boutonPause = el('button', { type: 'button', class: 'mj-rond', 'aria-label': 'Pause', ...desLAppui(() => mettreEnPause()) }, icone('pause'));
     const haut = el('div', { class: 'mj-haut' }, blocInfo, boutonSon, boutonPause);
     const message = el('p', { class: 'mj-message', role: 'status' });
     const carte = el('div', { class: 'mj-carte', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `mj-titre-${jeu.id}` });

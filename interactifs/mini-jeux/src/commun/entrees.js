@@ -10,6 +10,15 @@ const SAUT = ['ArrowUp', ' ', 'z', 'w'];
 const touche = (e) => (e.key?.length === 1 ? e.key.toLowerCase() : e.key);
 
 /**
+ * Écouteurs d'un bouton touché en pleine partie : il répond dès que le doigt se pose, car le navigateur n'envoie pas de clic tant qu'un autre
+ * doigt joue, ou s'il vient de se lever. Souris et clavier : le clic. `action` peut être appelée deux fois pour un même appui.
+ */
+export const desLAppui = (action) => ({
+    onpointerdown: (e) => { if (e.pointerType !== 'mouse') { e.preventDefault(); action(); } },
+    onclick: () => action(),
+});
+
+/**
  * @param {HTMLElement} zone où l'on pose le doigt (les boutons gardent le leur)
  * @param {{ actif: () => boolean, echelle: () => number, surPause: () => void, commandes?: object }} options `echelle` : pixels de l'écran
  *   par pixel du jeu ; `surPause` : Échap, P, ou page quittée des yeux ; `commandes` : voir commandes.js

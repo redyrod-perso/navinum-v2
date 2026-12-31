@@ -79,7 +79,8 @@ qui fait le tour et finit sous le suivant : une chute ramène au pire à ce pali
 
 ## Versions
 
-- **0.4.0** (#644) : « La tour du sonneur », boutons à l'écran, saut au clavier ; une touche encore tenue ne valide plus la carte qui s'ouvre.
+- **0.4.0** (#644) : « La tour du sonneur », boutons à l'écran, saut au clavier ; une touche encore tenue ne valide plus la carte qui s'ouvre ;
+  « Pause » répond même si l'autre pouce joue encore.
 - **0.3.0** (#851) : « Rayon de soleil », page Navinum commune (`/page`), outil d'images commun.
 - **0.2.0** (#850) : `direct`, `anecdote`, `perdus`, `sortie`, `ouvrirSuite()`, pour servir d'étape à un autre jeu (WorldTrip).
 - **0.1.0** (#746) : cadre commun, « Lever de rideau ».

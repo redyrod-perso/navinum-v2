@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { creerCadence } from '../src/commun/boucle.js';
 import { echelleDe } from '../src/commun/cadre.js';
 import { cerner } from '../src/commun/dessin.js';
-import { ecouterEntrees } from '../src/commun/entrees.js';
+import { desLAppui, ecouterEntrees } from '../src/commun/entrees.js';
 import { compterEssais } from '../src/commun/essais.js';
 
 test('cadence : même nombre de pas à 30, 60 et 144 images par seconde ; un long arrêt n’est pas rattrapé', () => {
@@ -129,4 +129,18 @@ test('entrées avec des boutons à l’écran : deux pouces à la fois, un saut 
     actif = false;
     envoyer(zone, 'pointerdown', { pointerId: 4, clientX: 50 });
     assert.equal(etat.gauche, false);
+});
+
+test('« Pause » répond dès que le doigt se pose (pas de clic quand l’autre pouce joue encore), au clic pour la souris', () => {
+    let pauses = 0;
+    let retenus = 0;
+    const { onpointerdown, onclick } = desLAppui(() => { pauses += 1; });
+    const appui = (pointerType) => onpointerdown({ pointerType, preventDefault: () => { retenus += 1; } });
+    appui('touch');
+    appui('pen');
+    assert.deepEqual([pauses, retenus], [2, 2]);
+    appui('mouse');
+    assert.deepEqual([pauses, retenus], [2, 2]);
+    onclick();
+    assert.equal(pauses, 3);
 });
