@@ -88,7 +88,7 @@ def construire(a):
             if a.detail:
                 sens = 1 if v0 > 0 else -1
                 f.prisme(a, 'couleurs', ombrer(pierre, 0.86), rect(u0 - 0.1, u1 + 0.1, *sorted((v0 if sens > 0 else v1, (v1 if sens > 0 else v0) + sens * 0.1))),
-                         g + PIEDESTAL - 0.24, g + PIEDESTAL + 0.02)
+                         g + PIEDESTAL - 0.24, g + PIEDESTAL + 0.07)
         for u in COLONNES:
             x, z = monde(s * u, AXE)
             if a.detail:
