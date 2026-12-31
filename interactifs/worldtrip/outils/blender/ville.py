@@ -1588,7 +1588,7 @@ class Atelier:
         pts = [p for x in monument.get('pieces', []) for p in x['emprise']] + \
               [p for x in monument.get('murs', []) for p in x['ligne']]
         # Monument lointain : à part, dans <ville>-lointain.glb
-        self.cle = 'lointain' if 'lointain' in monument else None if monument.get('reparti') else \
+        self.cle = 'lointain' if 'lointain' in monument else None if monument.get('reparti') or not pts else \
             lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
         self.rgb = rgb
         self.sol = sol

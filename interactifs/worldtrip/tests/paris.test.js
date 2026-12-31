@@ -873,3 +873,79 @@ test('vie de la ville (#757) : passants dans les quatre quartiers, omnibus à tr
     // Ni l'une ni l'autre n'existe en 1880
     for (const m of [...retouches.monuments, ...retouches.ajouter]) assert.doesNotMatch(`${m.id} ${m.nom} ${m.script}`, /eiffel|sacr[ée].c(œ|oe)ur/i);
 });
+
+test('Panthéon et Invalides (#836) : 83 et 107 m, à leur place de l\'IGN, hors de ce qu\'on visite, budgets ; esplanade ouverte du bateau à la façade', { skip: absent }, () => {
+    const monument = (id) => retouches.monuments.find((m) => m.id === id);
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, math, villes
+villes.choisir('paris')
+import terrain
+d, _ = terrain.charger()
+bassin = max(d['bassin'], key=len)
+res = {}
+for ident in ('pantheon', 'hotel-des-invalides'):
+    m = next(m for m in d['monuments'] if m['id'] == ident)
+    script = importlib.import_module(m['script'])
+    for nom, detail, cle in (('pres', True, None), ('allege', False, None), ('silhouette', False, 'lointain-' + ident)):
+        a = type('Atelier', (), {})()
+        a.monument, a.detail, a.cle, a.reparti, a.pts, a.matieres, a.triangles, a.fautes = m, detail, cle, True, [], set(), 0, 0
+        a.rgb = lambda h, f=1: tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+        a.sol = lambda x, z: 9
+        def ajouter(matiere, couleur, sommets, faces, uvs=None):
+            a.matieres.add(matiere)
+            a.pts += sommets
+            for face in faces:
+                a.triangles += len(face) - 2
+                a.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+        a.ajouter = ajouter
+        script.construire(a)
+        sommet = max(a.pts, key=lambda p: p[1])
+        res[ident + ' ' + nom] = dict(triangles=a.triangles, fautes=a.fautes, matieres=sorted(a.matieres), cle=a.cle, haut=sommet[1] - script.SOL, axe=[sommet[0], sommet[2]],
+            eau=any(terrain.dans(p[0], p[2], bassin) for p in a.pts), dedans=any(terrain.dans(p[0], p[2], d['contour']) for p in a.pts))
+print(json.dumps(res))`);
+    // Coupoles : longitude et latitude de l'IGN, ramenées au repère de la ville
+    const lieux = { pantheon: [83, 2.34614, 48.84619, 5000], 'hotel-des-invalides': [107, 2.31254, 48.85503, 11500] };
+    for (const [id, [haut, lon, lat, plafond]] of Object.entries(lieux)) {
+        const m = monument(id);
+        assert.ok(m.silhouette && m.provisoire && /plausible/.test(m.raison) && !m.pieces && !m.murs, `${id} : décor, sans obstacle`);
+        for (const s of m.sources) assert.ok(retouches.sources[s], `${id} : ${s}`);
+        const place = { x: (lon - 2.3488) * 73190, z: -(lat - 48.8534) * 111200 };
+        for (const [suite, max] of [['pres', plafond], ['allege', plafond], ['silhouette', 2000]]) {
+            const v = r[`${id} ${suite}`];
+            assert.equal(v.fautes, 0, `${id} ${suite}`);
+            assert.deepEqual(v.matieres, ['couleurs']);
+            assert.ok(Math.abs(v.haut - haut) < 0.1, `${id} ${suite} : ${v.haut} m`);
+            assert.ok(distance({ x: v.axe[0], z: v.axe[1] }, place) < 3, `${id} ${suite} : loin de sa place`);
+            assert.ok(!v.eau && !v.dedans, `${id} ${suite} : dans la Seine ou dans la ville visitée`);
+            assert.ok(v.triangles < max, `${id} ${suite} : ${v.triangles} triangles`);
+            assert.match(v.cle, suite === 'silhouette' ? /^lointain-/ : /-loin$/);
+        }
+        assert.equal(r[`${id} pres`].triangles, r[`${id} allege`].triangles, 'rien ne change quand le détail arrive');
+    }
+    // La façade des Invalides regarde la Seine, le portique du Panthéon le couchant
+    const [ux, uz] = monument('hotel-des-invalides').repere.axe;
+    assert.ok(ux > 0.99 && Math.abs(uz) < 0.1);
+    assert.ok(monument('pantheon').repere.axe[0] > 0.9);
+    // Du bateau, dans l'axe de l'esplanade, rien devant la façade ; et aucun îlot tiré au sort sur les deux monuments
+    const { trace } = plan.vehicule;
+    const passages = trace.slice(1).flatMap(([x, z], k) => Array.from({ length: 10 }, (_, i) => [trace[k][0] + ((x - trace[k][0]) * i) / 10, trace[k][1] + ((z - trace[k][1]) * i) / 10]));
+    const [cx, cz] = monument('hotel-des-invalides').repere.centre;
+    const facade = [cx + uz * 227, cz - ux * 227];
+    const enFace = passages.filter(([x, z]) => Math.abs((x - cx) * ux + (z - cz) * uz) < 60);
+    assert.ok(enFace.length > 0, 'le bateau passe devant l\'esplanade');
+    for (const [x, z] of enFace) {
+        assert.ok(Math.hypot(x - facade[0], z - facade[1]) < 800);
+        for (let t = 0.1; t < 1; t += 0.01) {
+            const [a, b] = [x + (facade[0] - x) * t, z + (facade[1] - z) * t];
+            assert.ok(!ville.batiments.some((m) => m.hauteur > 5 && dansPolygone(a, b, m.emprise)), 'un immeuble devant la façade');
+            if (t > 0.15) assert.ok(retouches.horizon.vides.some((v) => dansPolygone(a, b, v)), `îlot possible devant la façade, à ${t.toFixed(2)}`);
+        }
+    }
+    for (const id of Object.keys(lieux)) assert.ok(retouches.horizon.vides.some((v) => dansPolygone(...monument(id).repere.centre, v)), id);
+});
+
+test('silhouettes du modèle lointain (#836) : le Panthéon et les Invalides y sont, dessinés au-delà d\'un kilomètre', { skip: !existsSync(new URL('../ressources/modeles/paris-lointain.glb', import.meta.url)) && 'modèles non construits' }, () => {
+    const b = readFileSync(new URL('../ressources/modeles/paris-lointain.glb', import.meta.url));
+    const noms = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).nodes.map((n) => n.name);
+    for (const id of ['pantheon', 'hotel-des-invalides']) assert.ok(noms.some((n) => n.startsWith(`lointain-${id}-`)), id);
+});

@@ -4464,7 +4464,7 @@ Essai sur un vrai téléphone à faire.
 - **Ponts** : pont Notre-Dame à cinq arches de pierre, pont au Double à une arche de pierre, pont d'Arcole en fer, pont des Arts à huit arches de fonte (#755 : neuf en 1804, les deux de la rive gauche réunies en 1852), pont du
   Carrousel à trois. Six autres ponts sont en décor. Le **nombre d'arches** des ponts de Solférino, de la Concorde, des Invalides, de l'Alma, Louis-Philippe et de
   la Tournelle, et la matière du pont Saint-Louis, sont **à confirmer** (dit dans `1880.json`).
-- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde, les Champs-Élysées et les Invalides ; la colline du Trocadéro est un monument (#758).
+- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde et les Champs-Élysées ; la colline du Trocadéro (#758), les Invalides et le Panthéon (#836) sont des monuments.
 - **Poids mesuré avant les monuments**, cran « basse », pire de 12 directions par lieu : **104 appels et 165 k triangles** en 812 × 375, 77 et 156 k en
   375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
   pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
@@ -4657,6 +4657,45 @@ La place est **vide et sablée**, comme en 1880 : l'école militaire au fond, un
 
 28 à 30 images par seconde (plafond de 30) ; « haute » en 1280 × 720 : 60, 161 appels et 244 k triangles au plus. Bateau des Tuileries au Champ-de-Mars : 99 appels, 149 k triangles, 27 images par seconde au
 minimum. Poids : `q4` 5,11 Mo détaillé et 3,03 Mo allégé (2,78 et 1,71 avant). Tests : `tests/paris.test.js`. Manifeste **0.156.0**. Socle et librairie : rien.
+
+### Le Panthéon et les Invalides (#836)
+
+Deux monuments de l'horizon, hors de ce qu'on visite : des décors, sans obstacle, sans page dans le carnet ni mission.
+
+- **État de juillet 1880** : le Panthéon est alors l'église Sainte-Geneviève (de 1851 à 1885), mais on dit toujours « le Panthéon » (guide de 1881) ; croix de pierre de 4 m depuis juillet 1873. Le dôme
+  des Invalides est **doré** (même guide, qui date la dorure de 1861). Aucun drapeau : aucune source n'en parle.
+- **Panthéon** (`pantheon.py`), 83 m : trente-deux colonnes, attique à seize fenêtres, coupole de plomb à nervures, lanterne, croix ; portique et fronton. Le reste de l'église n'a que ses masses : les
+  îlots de la montagne Sainte-Geneviève, dessinés avec lui, la cachent.
+- **Invalides** (`hotel_des_invalides.py`), 107 m : façade de 200 m et son grand arc, toits des cours, église du Dôme, tambour à colonnes jumelées, douze trophées d'or, lanterne ouverte, flèche. Rangs
+  d'arbres de l'esplanade (guide de 1881).
+- **Un seul objet par monument** (`q1-pantheon-loin`, `q3-invalides-loin`), le même dans les deux versions du modèle, et une `silhouette` (#554) de 1 600 triangles qui prend le relais à 1 100 m.
+- **Plausible, sans source** : nombre de fenêtres et de lucarnes, dessin des trophées, bâtiments des cours, nombre et place des arbres, îlots autour du Panthéon.
+
+**D'où on les voit.** Lignes de vue calculées sur les toits d'aujourd'hui (IGN), sans les arbres, puis regardées dans le jeu :
+
+| Depuis | Panthéon | Invalides |
+|---|---|---|
+| Parvis et chevet de Notre-Dame (830 m) | coupole et lanterne | - |
+| Pont Saint-Louis (880 m) | colonnade et coupole | - |
+| Pont Neuf (1 270 m) | coupole d'après l'IGN ; cachée dans le jeu à l'endroit essayé, par des îlots de l'horizon | - |
+| Tuileries (2 050 m) | presque rien : caché | presque rien : caché |
+| Bateau, dans l'axe de l'esplanade | - | **toute la façade**, à 720 m, et le dôme (950 m), en tournant la caméra vers la rive gauche |
+| École militaire (820 m) | - | dôme entier |
+| Milieu du Champ-de-Mars, Léon (1 050 et 1 480 m) | - | haut du dôme et lanterne |
+
+**Pire vue** en « basse », 812 × 375, douze directions par lieu, foule comprise (elle change d'une mesure à l'autre) :
+
+| Lieu | Avant | Après |
+|---|---|---|
+| Parvis | 136 appels, 228 k triangles | 142 et 243 k (seconde mesure : 136 et 239 k) |
+| Chevet | 134 et 212 k | 135 et 222 k |
+| Pont Saint-Louis | 129 et 207 k | 130 et 217 k |
+| École militaire | 76 et 131 k | 77 et 142 k |
+| Léon | 88 et 147 k | 91 et 160 k |
+| Bateau, des Tuileries au Champ-de-Mars | 99 et 149 k | 100 et 161 k |
+
+27 à 31 images par seconde (plafond de 30). Debout, 375 × 812 : 92 appels et 166 k au parvis. **Il reste 7 k triangles de marge au parvis** sur les 250 k. Poids : modèle lointain 292 Ko (157 avant), `q1` 7,97 Mo
+et `q3` 8,24 Mo détaillés (7,83 et 7,75), 2,59 et 3,16 Mo allégés (2,44 et 2,66). Tests : `tests/paris.test.js`. Manifeste **0.157.0**. Socle et librairie : rien.
 
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 

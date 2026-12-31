@@ -14,6 +14,7 @@
 - Veille de la fête (#757) : drapeaux et lanternes, sur l'île surtout, jamais aux ruines ; caisses de livres, fontaines Wallace, bateaux-lavoirs : fete.py,
   places dans FETE. Les passants et les omnibus sont dans src/scenes/paris/plan.json (`vie`).
 - Champ-de-Mars (#758) : palais et colline du Trocadéro, École militaire, jardin des deux lacs : monuments/ ; rangs d'arbres : `arbres` de 1880.json.
+- Horizon (#836) : Panthéon et hôtel des Invalides, monuments/, avec leurs silhouettes ; `horizon.vides` leur laisse la place.
 """
 import math
 import os

@@ -79,6 +79,10 @@ Ruines et jardin des Tuileries, pavillons de Flore et de Marsan, arc du Carrouse
 Carrousel », « Palais d'Orsay » et « Pont des Arts » de Wikipédia. Images regardées, aucune copiée : plan du jardin et du palais en 1878 par Hoffbauer (Brown University
 Library), photographies de Godefroy (Carnavalet, PH83415), de Wulff (BnF), d'Alphonse Liébert (1871) et de Neurdein (pont des Arts, 1885-1890), peintures de Jane de Montchenu
 (1882) et du pavillon de Flore (Carnavalet, P2597), toutes dans le domaine public ou CC0.
+Panthéon et hôtel des Invalides (#836, `monuments/pantheon.py`, `hotel_des_invalides.py`) : dessin du projet. Dimensions et dates : articles « Panthéon (Paris) » et
+« Hôtel des Invalides » de Wikipédia, guide Baedeker de 1881 ; emprises : IGN. Images regardées, aucune copiée : coupes de Viollet-le-Duc (1881), photographies des frères
+Bisson et d'Édouard Baldus, coupe du Dôme gravée au XVIIIe siècle (Wikimedia Commons, domaine public ou CC BY-SA), photographies d'aujourd'hui de la façade nord.
+
 Palais du Trocadéro, École militaire et jardin du Champ-de-Mars (#758, `monuments/palais_du_trocadero.py`, `ecole_militaire.py`, `jardin_du_champ_de_mars.py`) : dessin du
 projet. Dimensions et dates : article « Palais du Trocadéro » de Wikipédia ; emprises : IGN. Images regardées, aucune copiée : vue stéréoscopique d'E. Neurdein (1878, Wikimedia
 Commons, CC BY 2.0), panorama pris de la tour Eiffel (PH2792, musée Carnavalet, CC0), plan de Charles Smith (1880), photographies d'aujourd'hui de l'École militaire

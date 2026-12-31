@@ -398,6 +398,13 @@ Avec la veille de la fête (#757) :
 - **Le total ne baisse pas quand on allège un monument** : baissez `dalles` du plan (README du jeu, « Faire de la place à la foule »), puis remesurez.
 - **Ordre** : décor, terrain, puis trajets de `vie` : un mât ou une fontaine ajoutés après peuvent boucher un trajet (`tests/foule-villes.test.js`).
 
+Avec le Panthéon et les Invalides (#836) :
+
+- **Un monument de l'horizon, hors des quartiers où l'on marche** : `repere` seul (ni `pieces`, ni `murs`), `reparti` et `silhouette`. Le script choisit la clé `<quartier>-<nom>-loin`, sauf quand
+  l'atelier lui donne une clé `lointain-…` : il dessine alors la silhouette, plus légère. `Plan` de `pantheon.py` fait ce choix (`fin`).
+- **Écartez les îlots de l'horizon** (`horizon.vides`) de son emprise et de ce qui doit rester ouvert devant lui.
+- **Avant de modeler, calculez d'où on le voit** : les toits de l'IGN sur chaque ligne de vue, d'un bout à l'autre. S'il manque un quartier entre les deux, le résultat est faux.
+
 Avec le Champ-de-Mars et le Trocadéro (#758) :
 
 - **Un grand monument de l'autre rive** : un seul objet dont la clé finit par `-loin`, matière `couleurs` seule, et sa colline avec lui (les terres du décor sont plates). Son pied suit la rive :
