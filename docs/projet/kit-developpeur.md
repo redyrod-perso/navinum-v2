@@ -1814,6 +1814,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   fois la hauteur du détail à voir, au moins, et vérifiez-le sur téléphone, debout et couché, bloc déplié.
 - **Un décor qui entoure la scène se coupe en secteurs** (même ville, #754) : en un seul objet, il touche toujours le champ de la caméra et se dessine en entier, même
   dans le dos du joueur. Seize secteurs ont rendu 17 000 triangles à la pire vue.
+- **Deux surfaces presque collées se mélangent de loin** (même ville, #755) : une vitre à 2 cm de son cadre est nette à 10 m et en lambeaux à 50 m. Laissez 10 cm entre deux
+  plans parallèles, et regardez chaque façade de près **et** de loin.
 - **Calculer les trajets avant de modeler** (même ville) : longueur, durée et retours sur ses pas se mesurent dès que le terrain existe
   (`outils/ign/trajets.mjs`), quand déplacer un personnage ne coûte encore rien.
 - **Un monument beau de près sans image de plus** (La Rochelle, #719) : modelez ce qui porte une ombre (baies creusées, corbeaux, cordon), laissez les

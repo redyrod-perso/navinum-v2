@@ -388,6 +388,15 @@ def sol_nu(x, z):
     return None
 
 
+def bords_nets(x0, z0, cote):
+    """Arêtes des sols à bord net (`net`, #755) qui traversent la case carrée de coin (x0, z0)."""
+    res = []
+    for s, (xa, za, xb, zb) in SOLS:
+        if s.get('net') and xa <= x0 + cote and xb >= x0 and za <= z0 + cote and zb >= z0:
+            res += [(a, b) for a, b in zip(s['zone'], s['zone'][1:] + s['zone'][:1]) if traverse(a, b, x0, z0, x0 + cote, z0 + cote)]
+    return res
+
+
 def teinte_du_sol(hexa, x, z):
     """Terre ou pré : la couleur varie doucement d'un endroit à l'autre (taches de 45 m), sinon une grande surface sans
     texture paraît vide."""
@@ -400,9 +409,9 @@ def teinte_du_sol(hexa, x, z):
 
 
 def quad_haut(lots, pts, couleur, detail):
-    """Quadrilatère de sol (x, z dans l'ordre de la grille) tourné vers le haut, pavé en détaillé."""
-    face = (0, 3, 2, 1)
-    cx, cz = sum(p[0] for p in pts) / 4, sum(p[2] for p in pts) / 4
+    """Quadrilatère de sol (x, z dans l'ordre de la grille), ou morceau convexe de case, tourné vers le haut, pavé en détaillé."""
+    face = (0, *range(len(pts) - 1, 0, -1))
+    cx, cz = sum(p[0] for p in pts) / len(pts), sum(p[2] for p in pts) / len(pts)
     cle = lot(cx, cz)
     nu = sol_nu(cx, cz)
     if nu:
@@ -459,6 +468,12 @@ def relief(lots, detail):
                             continue
                         quad_haut(lots, [(p[0], hh - sous_un_tablier(p[0], p[2]), p[2]) for p, hh in zip(pts, h)], terre,
                                   detail)
+            elif bords := bords_nets(x0, z0, pas):  # bord net d'un sol sans pavés : la case est coupée le long du bord
+                morceaux = [coins]
+                for bord in bords:
+                    morceaux = [m for poly in morceaux for m in partager(poly, *bord)]
+                for poly in morceaux:
+                    quad_haut(lots, [(x, max(altitude(x, z), terrain.SOL_MIN) - sous_un_tablier(x, z), z) for x, z in poly], terre, detail)
             elif detail and len({sol_nu(x, z) for x, z in coins}) > 1:  # bord d'un sol sans pavés : affiné à 5 m
                 for b in range(2):
                     for c in range(2):
@@ -1124,7 +1139,10 @@ def pont_soigne(lots, pont, detail):
     arches, demi, pile = pont['arches'], pont['largeur'] / 2, pont.get('pile', PILE)
     naissance = pont.get('naissance', 1.0)
     debut, fin = au_dessus_de_l_eau(pont)
-    travee = (fin - debut) / arches
+    travee_egale = (fin - debut) / arches
+    # Bords des arches, en t, d'une rive à l'autre ; `portees` (#755) : largeurs relatives, si elles ne sont pas toutes égales
+    portees = pont.get('portees')
+    limites = [debut + (fin - debut) * sum(portees[:a]) / sum(portees) for a in range(arches + 1)] if portees else [debut + travee_egale * a for a in range(arches + 1)]
     _, _, ux, uz, _ = terrain.repere_pont(pont)
     pierre, clair, sombre = rgb(PIERRE, 1.12), rgb(PIERRE, 1.24), rgb(PIERRE, 0.8)
     metal, garde = rgb(FER), rgb(GARDE_CORPS)
@@ -1149,20 +1167,25 @@ def pont_soigne(lots, pont, detail):
         else:
             lots.ajouter(cle, matiere, couleur, pts, [face], [[uv[k] for k in face]])
 
+    def portee(a):
+        return limites[a + 1] - limites[a] if portees else travee_egale
+
     def dessus(t, v=0):
         return terrain.niveau_tablier(pont, t) if decor else altitude(*terrain.point_pont(pont, t, v)) + 0.03
 
     def intrados(t, a):
         """Dessous de l'arche `a`, en t ; hors des arches, la naissance : un mur plein."""
-        milieu = debut + travee * (a + 0.5)
+        travee = portee(a)
+        milieu = limites[a] + travee * 0.5 if portees else debut + travee * (a + 0.5)
         u = min(1.0, abs(t - milieu) / (travee / 2 - pile / 2))
         cle_ = terrain.niveau_tablier(pont, milieu) - epais
         return min(naissance + (cle_ - naissance) * math.sqrt(max(0.0, 1 - u * u)), terrain.niveau_tablier(pont, t) - epais)
 
     for a in range(arches):
         # Plus de points aux naissances, où l'arche est raide
+        travee = portee(a)
         ouverture = travee / 2 - pile / 2
-        d = debut + travee * a
+        d = limites[a]
         ts = [d] + [d + travee / 2 - ouverture * math.cos(math.pi * k / PAS_ARCHE) for k in range(PAS_ARCHE + 1)] + [d + travee]
         bords = [r + s * refuges['rayon'] for r in refuges['t'] for s in (-1, 1)]  # le parapet s'ouvre devant les refuges (#753)
         if bords:
@@ -1223,8 +1246,8 @@ def pont_soigne(lots, pont, detail):
     if pont.get('consoles') and detail:
         consoles(pont, lg, debut, fin, plaque, p, dessus, clair, sombre)
     for a in range(1, arches):  # piles et leurs becs, coiffés d'un chaperon
-        t, r = debut + travee * a, pile / 2
-        haut = min(naissance + 2.4, intrados(debut + travee * (a + 0.5), a) - 0.4)
+        t, r = limites[a], pile / 2
+        haut = min(naissance + 2.4, intrados(limites[a] + portee(a) * 0.5 if portees else debut + travee_egale * (a + 0.5), a) - 0.4)
         bec = [(t - r, demi), (t - r * 0.7, demi + r * 0.72), (t, demi + r * 1.15), (t + r * 0.7, demi + r * 0.72), (t + r, demi)]
         for cote in (-1, 1):
             for (ta, va), (tb, vb) in zip(bec, bec[1:]):

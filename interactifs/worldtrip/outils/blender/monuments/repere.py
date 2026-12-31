@@ -60,8 +60,8 @@ class Plan(nd.Plan):
         ux, uz = a.monument['repere']['axe']
         lg = math.hypot(ux, uz)
         self.ux, self.uz = ux / lg, uz / lg
-        self.pieces = {p['id']: p for p in a.monument['pieces']}
-        coins = [p for x in a.monument['pieces'] for p in x['emprise']]
+        self.pieces = {p['id']: p for p in a.monument.get('pieces', [])}
+        coins = [p for x in a.monument.get('pieces', []) for p in x['emprise']] or [(self.cx, self.cz)]
         self.sol = a.sol
         self.g = a.sol(self.cx, self.cz)
         self.bas = min(a.sol(*p) for p in coins) - 0.8 - self.g

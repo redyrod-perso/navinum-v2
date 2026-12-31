@@ -378,6 +378,16 @@ Avec la rive droite (#754) :
 - **Tas répétés** : la boîte de `Pieces` a deux côtés par face et un dessous (24 triangles) ; pour un bloc plein posé au sol, dix suffisent (`tas_de_blocs`).
 - **Horizon** : rangé en `SECTEURS`, pour que la caméra écarte ce qu'elle ne voit pas. Tout ce qui entoure la ville se coupe ainsi, jamais en un seul objet.
 
+Avec les Tuileries (#755) :
+
+- **Une ruine** (`monuments/brule.py`) : `mur()` perce de vraies baies, vues des deux côtés, à partir d'une liste d'étages ; `haut(k, n)` donne la hauteur de chaque travée,
+  pour une crête rompue. L'épaisseur des murs n'est dessinée qu'en détaillé, les trous restent dans la version allégée. La suie est une teinte des sommets.
+- **`net`** d'un sol (`sols`) : les cases du relief sont coupées le long de la zone. Sans lui, le bord est en dents de scie, visibles du drone.
+- **`portees`** d'un pont à `style` : largeurs relatives des arches, quand elles ne sont pas égales.
+- **Hors du relief** (décor de l'autre rive), donnez `sol` dans le `repere` du monument : la hauteur de sa `terre`. Sans `pieces`, il n'arrête personne.
+- **Vitres et cadres à 2 cm l'un de l'autre se mélangent** dès 50 m : 12 cm d'écart suffisent (`croisee` de `pavillons_du_louvre.py`).
+- **Une rue bordée par le décor léger n'est pas fermée** : il n'arrête personne. On contournait les ruines par la Grande Galerie ; un `murs` du monument voisin la ferme.
+
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
 partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.

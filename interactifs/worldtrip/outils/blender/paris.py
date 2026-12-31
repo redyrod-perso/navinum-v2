@@ -10,7 +10,8 @@
   statue d'Henri IV (#753). Demi-lunes et consoles du Pont Neuf : `refuges` et `consoles` du pont.
 - Dessiné ici (#753) : le marché aux fleurs, la caisse du bouquiniste et les candélabres du Pont Neuf.
 - Rive droite et parvis (#754) : Hôtel de Ville en chantier, tour Saint-Jacques, place du Châtelet, Hôtel-Dieu ; blocs de pierre du chantier : ici.
-- À venir : autres monuments (#755), bateau (#756), vie (#757), Champ-de-Mars et Trocadéro (#758).
+- Tuileries (#755) : ruines, jardin, pavillons de Flore et de Marsan, arc du Carrousel, palais d'Orsay ; becs de gaz devant la palissade : ici.
+- À venir : bateau (#756), vie (#757), Champ-de-Mars et Trocadéro (#758).
 """
 import math
 import os
@@ -39,6 +40,8 @@ CAISSE = (-575.4, -402.2, -0.44)           # caisse du bouquiniste, à côté de
 # Une case sur la grille porte un tas ; `allees` : bandes de u laissées vides, dont celle qui ouvre la vue depuis l'emplacement du monument.
 BLOCS = {'monument': 'hotel-de-ville', 'u': (2.0, 140.0, 6.2), 'v': (-33.0, -10.5, 5.5), 'allees': ((38.0, 53.0), (90.0, 95.0)), 'autour': 5.5}
 PIERRES = ('#d2c6aa', '#c2b496', '#dad0b8', '#b3a88e')
+# Becs de gaz de la rue ouverte devant les ruines (photographie de Godefroy) : v dans le repère du monument, u de l'un à l'autre
+BECS = {'monument': 'ruines-des-tuileries', 'v': -28.0, 'u': (-135.0, -105.0, -78.0, -46.0, -14.0, 14.0, 46.0, 78.0, 105.0, 135.0)}
 CANDELABRES = 5.5                          # m entre l'axe d'une demi-lune et son candélabre
 
 
@@ -192,11 +195,22 @@ def pont_neuf(lots, obstacles):
     return n
 
 
+def becs_de_gaz(lots, obstacles):
+    m = next(m for m in D['monuments'] if m['id'] == BECS['monument'])
+    (cx, cz), (ux, uz) = m['repere']['centre'], m['repere']['axe']
+    for k, u in enumerate(BECS['u']):
+        x, z = cx + ux * u - uz * BECS['v'], cz + uz * u + ux * BECS['v']
+        lots.poser('reverbere', reverbere, x, sol(x, z), z)
+        obstacles.append({'nom': f'bec-de-gaz-{k}', 'cercle': {'x': round(x, 2), 'z': round(z, 2), 'r': 0.2},
+                          'min': [round(x - 0.2, 2), 0, round(z - 0.2, 2)], 'max': [round(x + 0.2, 2), 3.0, round(z + 0.2, 2)]})
+    return len(BECS['u'])
+
+
 def habiller(lots, obstacles, detail):
     if not detail:
         return '0 étal'
     poteaux = plaques_de_rue(lots, obstacles)
-    return f'{poteaux} poteaux de plaques, {marche(lots, obstacles)} étals de fleurs, {pont_neuf(lots, obstacles)} candélabres, {blocs(lots, obstacles)} tas de blocs'
+    return f'{poteaux} poteaux de plaques, {marche(lots, obstacles)} étals de fleurs, {pont_neuf(lots, obstacles)} candélabres, {blocs(lots, obstacles)} tas de blocs, {becs_de_gaz(lots, obstacles)} becs de gaz'
 
 
 lancer(habiller)

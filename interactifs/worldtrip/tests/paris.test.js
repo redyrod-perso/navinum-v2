@@ -135,10 +135,13 @@ test('aucun mur invisible : seuls arrêtent un bâtiment, le bord de l\'eau, un 
         const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
         return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
     };
-    const mobilier = lire('../outils/ign/paris/marche.json').map((o) => o.polygone).filter(Boolean);
+    const obstacles = lire('../outils/ign/paris/marche.json');
+    const mobilier = obstacles.map((o) => o.polygone).filter(Boolean);
+    const poteaux = obstacles.map((o) => o.cercle).filter(Boolean); // arbres et becs de gaz
     for (let x = limites.minX; x < limites.maxX; x += 7) for (let z = limites.minZ; z < limites.maxZ; z += 7) {
         if (!dansPolygone(x, z, decoupage.contour) || dansPolygone(x, z, ville.bassin) || libre(x, z, RAYON, terrain.obstacles)) continue;
         assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1.6)
+            || poteaux.some((o) => Math.hypot(x - o.x, z - o.z) < o.r + RAYON + 0.05)
             || mobilier.some((o) => dansPolygone(x, z, o) || cotes(o).some((c) => distance(x, z, c) < RAYON + 0.05)), `arrêté par rien en ${x}, ${z}`);
     }
 });
@@ -160,7 +163,7 @@ test('la ville de 1880 (#751) : ni édicule, ni immeuble récent plus haut que s
 test('les ponts de 1880 : arches, matière, et décor où l\'on ne va pas', { skip: absent }, () => {
     const pont = (id) => [...ville.ponts, ...ville.loin].find((p) => p.id === id);
     for (const [id, arches, style] of [['pont-notre-dame', 5, 'pierre'], ['pont-au-double', 1, 'pierre'], ['pont-d-arcole', 1, 'fer'],
-        ['pont-des-arts', 9, 'fer'], ['pont-du-carrousel', 3, 'fer'], ['pont-neuf-nord', 7, 'pierre'], ['pont-neuf-sud', 5, 'pierre'], ['pont-au-change', 3, 'pierre']]) {
+        ['pont-des-arts', 8, 'fer'], ['pont-du-carrousel', 3, 'fer'], ['pont-neuf-nord', 7, 'pierre'], ['pont-neuf-sud', 5, 'pierre'], ['pont-au-change', 3, 'pierre']]) {
         assert.deepEqual([pont(id)?.arches, pont(id)?.style], [arches, style], id);
     }
     for (const p of ville.loin) {
@@ -397,6 +400,84 @@ test('parvis de 1880 (#752) : vide jusqu\'à la Seine au sud, sans statue de Cha
         assert.ok(pres(vus, e.x, e.z), id);
     }
     for (const m of retouches.monuments) for (const s of m.sources) assert.ok(retouches.sources[s], `${m.id} : ${s}`);
+});
+
+test('Tuileries (#755) : on arrive du ponton, Eugénie et les ruines à moins de 100 m ; ni les ruines, ni le Carrousel ne s\'atteignent', { skip: absent }, () => {
+    const vus = promenade(tuileries);
+    const place = (id) => plan.emplacements.find((e) => e.id === id);
+    for (const id of ['ponton-tuileries', 'jardin-des-tuileries', 'ruines-des-tuileries']) assert.ok(pres(vus, place(id).x, place(id).z), id);
+    assert.ok(distance(place('jardin-des-tuileries'), place('ruines-des-tuileries')) <= 100);
+    const ruines = retouches.monuments.find((m) => m.id === 'ruines-des-tuileries');
+    for (const p of ruines.pieces) assert.ok(!pres(vus, ...centreDe(p.emprise), 12), `${p.id} : on y entre`);
+    const arc = retouches.monuments.find((m) => m.id === 'arc-du-carrousel');
+    assert.ok(!pres(vus, ...arc.repere.centre, 20), 'le Carrousel est un décor');
+    // Du jardin, rien d'autre que la palissade devant les ruines : le regard les voit entières
+    const devant = obstaclesDuRegard(place('ruines-des-tuileries'), centreDe(ruines.pieces.find((p) => p.id === 'pavillon-de-l-horloge').emprise));
+    assert.deepEqual(devant.filter((m) => m !== 'ruines-des-tuileries'), []);
+});
+
+/** Monuments ou bâtiments traversés par la ligne droite de `de` à (x, z). */
+function obstaclesDuRegard(de, [x, z]) {
+    const vus = new Set();
+    for (let t = 0; t <= 1; t += 0.005) {
+        const [a, b] = [de.x + (x - de.x) * t, de.z + (z - de.z) * t];
+        for (const m of ville.batiments) if (m.hauteur > 5 && dansPolygone(a, b, m.emprise)) vus.add(m.monument ?? 'immeuble');
+    }
+    return [...vus];
+}
+
+test('ruines (#755) : murs percés à jour, de près comme de loin, sans toit ; hors de leur emprise, rien au sol', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, villes
+villes.choisir('paris')
+import terrain
+d, _ = terrain.charger()
+res = {}
+for nom in ('ruines-des-tuileries', 'palais-d-orsay', 'pavillon-de-flore', 'pavillon-de-marsan', 'arc-du-carrousel', 'jardin-des-tuileries'):
+    m = next(m for m in d['monuments'] if m['id'] == nom)
+    script = importlib.import_module(m['script'])
+    for detail in (True, False):
+        faces, fautes, matieres = [], 0, set()
+        class Atelier:
+            monument = m
+            def rgb(s, h, f=1):
+                return tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+            def sol(s, x, z):
+                return max(terrain.altitude(d['relief'], x, z), 1.2)
+            def ajouter(s, matiere, couleur, sommets, fs, uvs=None):
+                global fautes
+                matieres.add(matiere)
+                for k, f in enumerate(fs):
+                    fautes += max(f) >= len(sommets) or (matiere != 'couleurs' and detail and (not uvs or len(uvs[k]) != len(f)))
+                    faces.append([sommets[i] for i in f])
+                if isinstance(couleur, list):
+                    fautes += any(not 0 <= v <= 1 for c in couleur for v in c)
+        Atelier.detail = detail
+        script.construire(Atelier())
+        # Rayons horizontaux à travers le bâtiment, à hauteur de chaque baie : part de ceux qu'aucune face n'arrête
+        ouverts = total = 0
+        if nom in ('ruines-des-tuileries', 'palais-d-orsay'):
+            (cx, cz), (ux, uz) = m['repere']['centre'], m['repere']['axe']
+            g = m['repere'].get('sol') or Atelier().sol(cx, cz)
+            plans = [[((x - cx) * ux + (z - cz) * uz, y - g) for x, y, z in f] for f in faces]
+            boites = [(min(u for u, _ in p), max(u for u, _ in p), min(y for _, y in p), max(y for _, y in p), p) for p in plans]
+            for i in range(60):
+                u = -42 + 84 * i / 59 + 0.013
+                total += 1
+                ouverts += not any(a < u < b and h0 < 12.05 < h1 and terrain.dans(u, 12.05, p) for a, b, h0, h1, p in boites)
+        res[nom + ('' if detail else '-loin')] = dict(fautes=int(fautes), inconnues=sorted(matieres - set(script.TEXTURES) - {'couleurs'}),
+            triangles=sum(len(f) - 2 for f in faces), ouverts=ouverts, haut=max(p[1] for f in faces for p in f))
+print(json.dumps(res))`);
+    for (const [nom, { fautes, inconnues }] of Object.entries(r)) assert.deepEqual([fautes, inconnues], [0, []], nom);
+    for (const nom of ['ruines-des-tuileries', 'palais-d-orsay']) for (const loin of ['', '-loin']) assert.ok(r[nom + loin].ouverts >= 8, `${nom}${loin} : le ciel se voit au travers (${r[nom + loin].ouverts} rayons sur 60)`);
+    for (const nom of ['ruines-des-tuileries', 'pavillon-de-flore', 'pavillon-de-marsan', 'arc-du-carrousel', 'jardin-des-tuileries']) {
+        assert.ok(r[`${nom}-loin`].triangles < r[nom].triangles / 2.5, nom);
+        assert.ok(Math.abs(r[`${nom}-loin`].haut - r[nom].haut) < 3, `${nom} : la version de loin a la même hauteur`);
+    }
+    // L'arche de la rive gauche du pont des Arts, plus large que les sept autres
+    const arts = retouches.ponts.find((p) => p.id === 'pont-des-arts');
+    assert.equal(arts.portees.length, arts.arches);
+    assert.ok(arts.portees.slice(1).every((l) => l < arts.portees[0]));
 });
 
 test('immeubles_zinc.py : les bandes de la façade se suivent, un étage de plus ou de moins', { skip: absent }, () => {

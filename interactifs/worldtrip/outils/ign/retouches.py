@@ -86,7 +86,7 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   sous l'eau. Une rive sans cale garde son mur de quai vertical.
 - `rails` (#552) : [{ id, nom, raison, sources, provisoire?, trace, ecartement, voies?, entraxe?, ligne? }] : rails posés au ras du
   sol le long de `trace` ([[x, z], …]). `sols` : [{ id, raison, sources, zone, couleur }] : sol sans pavés (terre battue,
-  prés). `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
+  prés) ; `net: true` (#755) : les cases du relief sont coupées le long de la zone, sans dents de scie. `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
   décalés d'un demi-pas un rang sur deux si `quinconce`.
 - `abris` (#584) : [{ id, forme, raison, sources, provisoire?, x, z, angle, taille }] : tentes et baraques posées sur les
   quais, de `taille` [longueur, largeur] m, le faîtage le long de l'angle ; `forme` : un dessin du lanceur de la ville.
@@ -98,7 +98,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   fer hors du contour, dessiné seulement (`arches` : un pont à arches, comme ci-dessous ; sinon poutres en croix de Saint-André de
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
   `style` (#751) : `pierre` (bandeau d'arche, corniche, avant-becs) ou `fer` (arcs minces, garde-corps à jour) ; les `arches` se partagent alors
-  la partie du pont qui passe au-dessus de l'eau ; `pile` : largeur d'une pile (m), `naissance` : altitude des naissances.
+  la partie du pont qui passe au-dessus de l'eau ; `pile` : largeur d'une pile (m), `naissance` : altitude des naissances ;
+  `portees` (#755) : largeurs relatives des arches depuis `de`, quand elles ne sont pas égales.
   `refuges` (#753) : { t : [m depuis `de`, …], rayon } : demi-lunes à banc au-dessus des piles, des deux côtés, où l'on entre (`t` : l'axe
   de chaque pile) ; `consoles` : pas (m) des consoles à tête sculptée sous la corniche. Pour un pont de pierre à `style`.
 - `horizon` (#751) : { raison, sources, provisoire?, angle, ilots : [[long, large], …], distances : [[min, max], …], hauteur, vides } : îlots sans

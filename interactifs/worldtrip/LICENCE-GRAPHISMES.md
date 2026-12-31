@@ -74,6 +74,11 @@ Hôtel de Ville en chantier, blocs de pierre, tour Saint-Jacques, place du Chât
 la Tour-Saint-Jacques », « Place du Châtelet », « Fontaine du Palmier » et « Hôtel-Dieu de Paris » de Wikipédia. Images regardées, aucune copiée : Victor Dargaud, *L'Hôtel de
 Ville en reconstruction* (1880, musée Carnavalet, P1238, CC0) ; *Place du Châtelet et Pont au Change* (lithographie, 1876) et deux vues de la place par Charles Marville
 (domaine public, Wikimedia Commons) ; photographies d'aujourd'hui de la tour et de l'Hôtel-Dieu sur Wikimedia Commons, pour leurs étages et leurs couleurs.
+Ruines et jardin des Tuileries, pavillons de Flore et de Marsan, arc du Carrousel, palais d'Orsay (#755, `monuments/brule.py`, `ruines_des_tuileries.py`,
+`jardin_des_tuileries.py`, `pavillons_du_louvre.py`, `arc_du_carrousel.py`, `palais_d_orsay.py`) : dessin du projet. Dimensions et dates : articles « Arc de triomphe du
+Carrousel », « Palais d'Orsay » et « Pont des Arts » de Wikipédia. Images regardées, aucune copiée : plan du jardin et du palais en 1878 par Hoffbauer (Brown University
+Library), photographies de Godefroy (Carnavalet, PH83415), de Wulff (BnF), d'Alphonse Liébert (1871) et de Neurdein (pont des Arts, 1885-1890), peintures de Jane de Montchenu
+(1882) et du pavillon de Flore (Carnavalet, P2597), toutes dans le domaine public ou CC0.
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

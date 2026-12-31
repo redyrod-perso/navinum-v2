@@ -4461,14 +4461,14 @@ Essai sur un vrai téléphone à faire.
   hauteurs viennent de l'IGN.
 - **Retiré** : édicules et abris d'aujourd'hui (métro compris), petits bâtiments d'après 1914, constructions de 1993 dans les cours du Louvre. 45 immeubles d'après
   1880 sont ramenés à la hauteur de leurs voisins d'alors. Statue de Charlemagne, voies sur berge et square du Vert-Galant : absents.
-- **Ponts** : pont Notre-Dame à cinq arches de pierre, pont au Double à une arche de pierre, pont d'Arcole en fer, pont des Arts à neuf arches de fonte, pont du
+- **Ponts** : pont Notre-Dame à cinq arches de pierre, pont au Double à une arche de pierre, pont d'Arcole en fer, pont des Arts à huit arches de fonte (#755 : neuf en 1804, les deux de la rive gauche réunies en 1852), pont du
   Carrousel à trois. Six autres ponts sont en décor. Le **nombre d'arches** des ponts de Solférino, de la Concorde, des Invalides, de l'Alma, Louis-Philippe et de
   la Tournelle, et la matière du pont Saint-Louis, sont **à confirmer** (dit dans `1880.json`).
 - **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde, les Champs-Élysées, les Invalides et la colline du Trocadéro (#758).
 - **Poids mesuré avant les monuments**, cran « basse », pire de 12 directions par lieu : **104 appels et 165 k triangles** en 812 × 375, 77 et 156 k en
   375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
   pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
-- **Encore de simples volumes**, habillés de façades ordinaires : Notre-Dame, Palais de Justice, Hôtel de Ville, Louvre, tour Saint-Jacques, ruines des
+- **Alors encore de simples volumes**, habillés de façades ordinaires : Notre-Dame, Palais de Justice, Hôtel de Ville, Louvre, tour Saint-Jacques, ruines des
   Tuileries (#752 à #755). Manifeste **0.146.0**.
 
 ### Notre-Dame et le parvis (#752)
@@ -4546,6 +4546,33 @@ Sainte-Chapelle se voit par-dessus l'aile basse de la cour du Mai, comme sur les
 375 × 812, 29 à 30 images par seconde (plafond de 30). Le jeu remplit de lui-même l'enveloppe de la ville (190 k, `qualite.js`) avec des cases détaillées : alléger un
 monument donne plus de détail autour, pas un total plus bas. La foule (#757) s'ajoutera à ce total. `q1` : 7,59 Mo détaillé, 2,52 Mo allégé ; `q2` : 3,96 et
 1,34 Mo. Manifeste **0.149.0**.
+
+### Les ruines des Tuileries, le jardin, l'arc du Carrousel et le palais d'Orsay (#755)
+
+- **Ruines** (`ruines_des_tuileries.py`) : murs vides et noircis, sans toit ni décombres, percés de part en part : le ciel se voit au travers, de près comme de loin.
+  Le plan de Hoffbauer (état de 1878) montre que le palais était **déjà séparé des pavillons de Flore et de Marsan** : 160 m de murs, et 50 m de vide à chaque
+  bout. Façade du jardin d'après la photographie de Godefroy (musée Carnavalet, entre 1871 et 1883) : au sud du pavillon de l'Horloge, le petit étage est tombé.
+- **On n'y entre pas** : la palissade de planches de la même photographie va d'un pavillon à l'autre. Le Carrousel et son arc ne s'atteignent pas non plus.
+- **Pavillons de Flore et de Marsan** et leurs ailes (`pavillons_du_louvre.py`) : un corps par pièce de `1880.json`. **Arc du Carrousel** (`arc_du_carrousel.py`) aux
+  dimensions publiées.
+- **Jardin** (`jardin_des_tuileries.py`) : parterres, trois bassins, statues et vases du plan de 1878 ; 200 arbres environ. Le bord du sable est net (`net`).
+- **Palais d'Orsay** (`palais_d_orsay.py`), en face : ruine de décor, d'après la photographie de Liébert (mai 1871). **Emprise estimée** entre la rue de Poitiers et la rue
+  de Bellechasse, dont l'IGN donne le tracé : 122 m sur le quai, 66 m de profondeur.
+- **Pont des Arts** : huit arches ; celle du quai de Conti est 1,16 fois plus large que les autres (`portees`).
+- **Emplacements** : `ruines-des-tuileries` bouge d'un mètre, à 39 m d'Eugénie (`jardin-des-tuileries`). Plus loin, la vue est plus large, mais le retour au ponton
+  dépasse les 100 m sur ses pas permis par la règle du parcours. Le lieu `jardin-des-tuileries` regarde maintenant les ruines.
+- **Aucune photographie de juillet 1880 n'a été trouvée** : les modèles sont de 1871 à 1882.
+- **Dessin plausible, sans source précise** : hauteurs des ruines (mesurées sur la photographie), murs intérieurs, bouts de la palissade, étages et travées des ailes du
+  Louvre, fleurs, sujets des statues, hauteurs et façades sur rue du palais d'Orsay. Les deux terrasses du jardin, hautes en vrai, sont au niveau des allées. Les bâtiments
+  provisoires du Carrousel (guide de 1881) ne sont pas dessinés : forme et place non trouvées.
+
+| | Ruines | Flore | Marsan | Arc | Jardin |
+|---|---|---|---|---|---|
+| Triangles, détaillé | 31 700 | 7 300 | 6 700 | 4 800 | 6 700 |
+| Triangles, allégé | 7 800 | 950 | 880 | 1 000 | 610 |
+
+**Pire vue** aux Tuileries, « basse », 812 × 375, 12 directions, quatre lieux : **125 appels et 231 k triangles**, 30 images par seconde (plafond de 30). `q3` : 7,74 Mo
+détaillé, 2,69 Mo allégé. Manifeste **0.150.0**.
 
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 
