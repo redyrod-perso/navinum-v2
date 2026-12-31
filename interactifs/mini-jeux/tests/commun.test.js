@@ -84,3 +84,11 @@ test('entrées : un seul doigt suivi, touches, pause quand la page est quittée,
     envoyer(globalThis.window, 'keydown', { key: 'ArrowLeft' });
     assert.equal(etat.gauche, false);
 });
+
+test('passer : les essais perdus avant un rechargement comptent', () => {
+    const essais = compterEssais(2, 1);
+    assert.equal(essais.peutPasser(), false);
+    essais.noter(false);
+    assert.deepEqual([essais.peutPasser(), essais.perdus], [true, 2]);
+    assert.equal(compterEssais(2, 2).peutPasser(), true);
+});

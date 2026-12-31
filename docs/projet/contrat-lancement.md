@@ -380,6 +380,11 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
   rendent inchangée, avec le temps passé depuis (`ecoule`, ms). Rien n'est publié au groupe, et les débuts ne sont pas
   dans l'état de la partie. Élément hors partie ou mal formé : 400 `VALIDATION` ;
   verrouillé : 409 `VERROUILLE` ; après la fin : 409 `PARTIE_TERMINEE`.
+- Activité (#850) : `activite: { champ, valeur, dureeMin }` dans `x-navinum.epreuve` ; est une activité tout élément dont le champ `champ` vaut
+  `valeur`. Fixé au `start` : la partie reçoit `epreuve.activites` (rang → durée la plus courte, ms). `commencer` : chaque appel est un nouvel essai,
+  `debut` repart de zéro. `verifier` : `{ element, reponse: true }` = réussie, toute autre réponse = essai perdu (200, `juste: false`) ; la `solution` de
+  l'élément est ignorée. 409 `VERROUILLE` si un élément d'avant n'est pas réglé (aussi pour `commencer` et `passer`), 409 `ELEMENT_NON_COMMENCE` sans essai commencé, 409 `TROP_TOT`
+  `{ error, code, attendre }` (ms) avant `dureeMin` : rien ne change. `passer` est permis pour une activité même sans l'option `passer`.
 - Temps limité par élément (#586) : `limite.duree` et `limite.tolerance`, en secondes (nombre ou pointeur ; tolérance 3 par
   défaut, 30 au plus ; durée absente ou 0 : pas de limite ; épreuve partagée : ignorée). Fixé au `start` : la partie
   reçoit `epreuve.limite` (secondes). `verifier` compte alors le temps depuis

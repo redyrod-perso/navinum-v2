@@ -3943,6 +3943,7 @@ l'heure du premier appel, par joueur et par élément ; un nouvel appel la rend 
 (secondes) et vaut aussi pour le serveur, avec une tolérance pour les réseaux lents ; sans déclaration, elle reste
 l'affaire du jeu. Temps écoulé : <code>verifier(null, { element })</code>. <code>ecoule</code> est mesuré par le serveur : pas besoin
 d'horloge synchronisée.</p>
+<p>Activité (#850) : à appeler au début de <strong>chaque</strong> essai, le temps repart de zéro (<a href="Partie.html#reussirActivite"><code>Partie#reussirActivite</code></a>).</p>
 </div>
 
 
@@ -9115,7 +9116,8 @@ partie mise en réserve (<a href="Partie.html#mettreEnReserve"><code>Partie#mett
     <p>Épreuve : <strong>passe</strong> des éléments (#345, <code>x-navinum.epreuve.passer</code>) : ils sont réglés sans point, pour tout le
 groupe dans une épreuve partagée (<code>etat().epreuve.passes</code>), sinon pour ce joueur seul. Un élément passé n'est
 jamais trouvé (épreuve coopérative : le groupe ne gagne pas s'il en a passé). L'épreuve se termine quand tous les
-éléments joués sont trouvés ou passés. Ex. : à la fin du temps d'une manche, passer les éléments restants du lot.</p>
+éléments joués sont trouvés ou passés. Une activité (#850) se passe toujours, même sans cette option, dès que les
+éléments d'avant sont réglés. Ex. : à la fin du temps d'une manche, passer les éléments restants du lot.</p>
 </div>
 
 
@@ -11778,6 +11780,199 @@ connecté. @returns {Object|null} @private</p>
 
 
 
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="reussirActivite"><span class="type-signature">(async) </span>reussirActivite<span class="signature">(element)</span><span class="type-signature"> &rarr; {Promise.&lt;{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: Array.&lt;number>, attente: null}>}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Épreuve : le joueur a <strong>réussi une activité</strong> (#850, <code>x-navinum.epreuve.activite</code>) : un élément qui se joue dans le
+navigateur (jeu d'adresse, manipulation…), sans réponse à trouver. Le serveur ne juge pas la partie ; il contrôle que
+les éléments d'avant sont réglés, qu'un essai a commencé (<a href="Partie.html#commencerElement"><code>Partie#commencerElement</code></a>, au début de chaque essai) et
+qu'il a duré au moins <code>dureeMin</code>. Réussite plus rapide, ou début perdu en route : la promesse attend le temps qui
+manque, puis renvoie la réussite. Essai perdu : rien à envoyer. Abandon : <a href="Partie.html#passer"><code>Partie#passer</code></a>, toujours permis.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>element</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Rang de l'activité</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Throws:</h5>
+
+        
+
+<dl>
+    <dt>
+        <div class="param-desc">
+        <p><code>VERROUILLE</code> (un élément d'avant n'est pas réglé), <code>PARTIE_TERMINEE</code>, <code>VALIDATION</code></p>
+        </div>
+    </dt>
+    <dd></dd>
+    <dt>
+        <dl>
+            <dt>
+                Type
+            </dt>
+            <dd>
+                
+<span class="param-type"><a href="NavinumAPIError.html">NavinumAPIError</a></span>
+
+
+            </dd>
+        </dl>
+    </dt>
+    <dd></dd>
+</dl>
+
+
+    
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>comme <a href="Partie.html#verifier"><code>Partie#verifier</code></a> ; <code>deja</code> : un coéquipier l'avait déjà réussie, ou passée</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Promise.&lt;{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: Array.&lt;number>, attente: null}></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+    <h5>Example</h5>
+    
+    <pre class="prettyprint"><code>jeu.surDebut(() => partie.commencerElement(2).catch(() => {}));   // chaque essai
+jeu.surReussite(async () => montrer((await partie.reussirActivite(2)).revele));</code></pre>
 
 
 

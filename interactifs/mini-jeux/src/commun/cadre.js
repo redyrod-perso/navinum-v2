@@ -28,15 +28,23 @@ export function echelleDe(largeur, hauteur, densite = 1) {
  * @param {boolean} [options.douce] vitesse douce cochée au départ
  * @param {boolean} [options.reduit] mouvements réduits (défaut : réglage de l'appareil)
  * @param {number} [options.passerApres] essais perdus avant de proposer « Passer et continuer » (0 : jamais)
+ * @param {number} [options.perdus] essais déjà perdus avant cette page (rechargée)
+ * @param {boolean} [options.direct] la partie commence tout de suite, sans carte de départ
+ * @param {boolean} [options.anecdote] faux : pas de « Le savais-tu ? » sur la carte de fin (la page autour le montre)
+ * @param {{ texte: string }} [options.sortie] bouton pour quitter sans finir : carte de pause, et de fin tant que « Passer » n'y est pas
+ * @param {() => void} [options.surSortie] bouton `sortie` touché
  * @param {{ texte: string, toujours?: boolean }} [options.suite] bouton de la carte de fin (`toujours` : aussi après un échec)
  * @param {() => void} [options.surSuite] bouton `suite` touché
  * @param {() => void} [options.surPasser] « Passer et continuer » touché
  * @param {(fin: { gagne: boolean, perdus: number }) => void} [options.surFin] une partie vient de finir
  * @param {(etat: 'debut'|'jeu'|'pause'|'fin') => void} [options.surEtat]
- * @returns {Promise<{ pause: Function, accueil: Function, detruire: Function, etat: string }>}
+ * @returns {Promise<{ pause: Function, accueil: Function, ouvrirSuite: Function, detruire: Function, etat: string }>}
  */
 export async function monter(racine, jeu, options = {}) {
-    const { passerApres = 0, suite = null, surSuite = () => {}, surPasser = () => {}, surFin = () => {}, surEtat = () => {} } = options;
+    const {
+        passerApres = 0, perdus = 0, direct = false, anecdote = true, suite = null, sortie = null,
+        surSuite = () => {}, surPasser = () => {}, surSortie = () => {}, surFin = () => {}, surEtat = () => {},
+    } = options;
     const reglages = jeu.normaliser(options.reglages);
     const textes = jeu.textes(reglages);
     const reduit = options.reduit ?? window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -52,7 +60,8 @@ export async function monter(racine, jeu, options = {}) {
     const taille = { largeur: 0, hauteur: 0 };
     const sons = creerSons();
     const eclats = creerEclats(reduit);
-    const essais = compterEssais(passerApres);
+    const essais = compterEssais(passerApres, perdus);
+    let suiteToujours = Boolean(suite?.toujours);
     const cadence = creerCadence();
 
     const toile = el('canvas', { class: 'mj-toile', role: 'img', 'aria-label': textes.scene });
@@ -146,24 +155,26 @@ export async function monter(racine, jeu, options = {}) {
     function mettreEnPause() {
         if (etat !== 'jeu') return;
         changerEtat('pause');
-        montrer('Pause', preferences(), el('div', { class: 'mj-actions' }, bouton('Reprendre', commencer, true), bouton('Recommencer', lancer)));
+        montrer('Pause', preferences(), el('div', { class: 'mj-actions' }, bouton('Reprendre', commencer, true), bouton('Recommencer', lancer), boutonSortie()));
     }
+
+    const boutonSortie = () => (sortie ? bouton(sortie.texte, () => surSortie()) : null);
 
     function finir({ gagne, titre, texte }) {
         if (etat !== 'jeu') return;
         changerEtat('fin');
         essais.noter(gagne);
+        suiteToujours ||= gagne; // réussi une fois : rejouer et perdre n'y change rien
         const continuer = (principal) => suite && bouton(suite.texte, () => surSuite(), principal);
         const actions = gagne
             ? [continuer(true), bouton('Rejouer', lancer, !suite)]
             : [
                 bouton('Réessayer', lancer, true),
                 douce ? null : bouton('Réessayer en douceur', () => { douce = true; lancer(); }),
-                essais.peutPasser() ? bouton('Passer et continuer', () => surPasser()) : null,
-                suite?.toujours ? continuer(false) : null,
+                suiteToujours ? continuer(false) : essais.peutPasser() ? bouton('Passer et continuer', () => surPasser()) : boutonSortie(),
             ];
         montrer(titre, el('p', {}, texte),
-            gagne ? el('p', { class: 'mj-anecdote' }, el('b', {}, 'Le savais-tu ?'), ' ', textes.anecdote) : null,
+            gagne && anecdote ? el('p', { class: 'mj-anecdote' }, el('b', {}, 'Le savais-tu ?'), ' ', textes.anecdote) : null,
             el('div', { class: 'mj-actions' }, actions));
         surFin({ gagne, perdus: essais.perdus });
     }
@@ -172,6 +183,7 @@ export async function monter(racine, jeu, options = {}) {
     carte.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || etat !== 'pause') return;
         e.stopPropagation();
+        e.preventDefault(); // dans un <dialog>, la même touche le ferme (« cancel »), donc remettrait en pause
         commencer();
     });
 
@@ -219,7 +231,8 @@ export async function monter(racine, jeu, options = {}) {
     });
 
     dessinerSon();
-    accueil();
+    if (direct) lancer();
+    else accueil();
 
     return {
         get etat() { return etat; },
@@ -227,6 +240,13 @@ export async function monter(racine, jeu, options = {}) {
         get scene() { return scene; },
         pause: mettreEnPause,
         accueil,
+        /** La suite est ouverte sans réussir (un coéquipier a réussi) : `texte` le dit, le joueur finit sa partie s'il veut. */
+        ouvrirSuite(texte) {
+            if (suiteToujours) return;
+            suiteToujours = true;
+            dire(texte, 3000);
+            if (etat === 'fin') carte.querySelector('.mj-actions').append(bouton(suite.texte, () => surSuite()));
+        },
         detruire() {
             boucle.arreter();
             observateur.disconnect();

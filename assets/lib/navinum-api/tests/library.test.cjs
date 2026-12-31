@@ -4698,6 +4698,51 @@ test('multijoueur (#566) : commencerElement() rend le temps déjà passé mesur�
     await alice.quitter();
 });
 
+test('multijoueur (#850) : reussirActivite() attend le temps qui manque, puis renvoie la réussite', async () => {
+    const { etat, routes } = serveurPartie('Activite');
+    const appels = [];
+    const reponses = [];
+    routes['POST /api/session/Activite/commencer'] = (call) => {
+        appels.push('commencer');
+        return { status: 200, body: { element: call.body.element, debut: 5000, ecoule: 0 } };
+    };
+    routes['POST /api/session/Activite/verifier'] = (call) => {
+        appels.push(call.body);
+        return reponses.shift();
+    };
+    const api = connecter(makeApi(routes), 'Alice');
+    const alice = api.multijoueur.partie();
+    await alice.rejoindre('Activite', 'Alice');
+    await flush();
+    const epreuve = { cle: '/suite', total: 2, mode: 'course', partage: true, resolus: {}, fin: null };
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve });
+    assert.deepEqual(alice.etat().epreuve.activites, [], 'sans activité déclarée');
+    alice.recevoir({ ...etat.session, status: 'playing', epreuve: { ...epreuve, activites: { 1: 15000 } } });
+    assert.deepEqual(alice.etat().epreuve.activites, [1]);
+
+    const tropTot = { status: 409, body: { error: 'Trop rapide.', code: 'TROP_TOT', attendre: 20 } };
+    const juste = { status: 200, body: { juste: true, deja: false, index: 1, revele: { mot: 'oui' }, debloques: [] } };
+    // Début perdu en route : l'essai commence, le temps manque, puis la réussite passe ; le jeu ne voit rien
+    reponses.push({ status: 409, body: { error: 'Pas commencé.', code: 'ELEMENT_NON_COMMENCE' } }, tropTot, juste);
+    const debut = Date.now();
+    assert.deepEqual((await alice.reussirActivite(1)).revele, { mot: 'oui' });
+    assert.ok(Date.now() - debut >= 20, 'le temps qui manque est attendu');
+    const envoi = { reponse: true, element: 1 };
+    for (const corps of appels.filter((a) => a !== 'commencer')) assert.deepEqual({ reponse: corps.reponse, element: corps.element }, envoi);
+    assert.equal(appels.splice(0).length, 4);
+
+    // Jamais sans fin, et une autre erreur est rendue tout de suite
+    reponses.push(tropTot, tropTot, tropTot);
+    await assert.rejects(alice.reussirActivite(1), (err) => NavinumAPI.erreurs.decrire(err).titre === 'Trop rapide');
+    assert.equal(appels.splice(0).length, 3);
+    reponses.push({ status: 409, body: { error: 'Verrouillé.', code: 'VERROUILLE' } });
+    await assert.rejects(alice.reussirActivite(1), (err) => NavinumAPI.erreurs.est(err, 'VERROUILLE'));
+    assert.equal(appels.splice(0).length, 1);
+    await assert.rejects(alice.reussirActivite('1'), (err) => NavinumAPI.erreurs.est(err, 'VALIDATION'));
+    assert.equal(appels.length, 0);
+    await alice.quitter();
+});
+
 test('multijoueur (#586) : temps limité par élément, limite publiée, réponse trop tardive, élément pas encore commencé', async () => {
     const { etat, routes } = serveurPartie('Limite');
     const appels = [];

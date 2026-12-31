@@ -2095,6 +2095,24 @@ obligatoire ; un début perdu en route est rattrapé par la librairie. Sans déc
 <li>Rien n'est publié aux autres joueurs. Une nouvelle épreuve (<code>epreuveSuivante</code>) efface les débuts.</li>
 <li>Erreurs : <code>VALIDATION</code> (élément hors de la partie), <code>VERROUILLE</code>, <code>PARTIE_TERMINEE</code>.</li>
 </ul>
+<h4>Activité : un élément qui se joue (<code>partie.reussirActivite</code>)</h4>
+<blockquote>
+<p>Depuis la version 0.125.0 (#850)</p>
+</blockquote>
+<p>Un élément sans réponse à trouver, réussi en jouant dans le navigateur : un jeu d'adresse au milieu d'un quiz. Déclaration, sur le champ
+secret de l'épreuve : <code>&quot;x-navinum&quot;: { &quot;epreuve&quot;: { &quot;activite&quot;: { &quot;champ&quot;: &quot;type&quot;, &quot;valeur&quot;: &quot;atelier&quot;, &quot;dureeMin&quot;: 15 } } }</code>. Est une activité
+tout élément dont le champ <code>champ</code> vaut <code>valeur</code> ; <code>dureeMin</code> : la plus courte réussite possible (secondes).</p>
+<pre class="prettyprint source lang-javascript"><code>jeu.surDebut(() => partie.commencerElement(rang).catch(() => {}));       // au début de CHAQUE essai : le temps repart de zéro
+jeu.surReussite(async () => montrer((await partie.reussirActivite(rang)).revele));
+jeu.surAbandon(() => partie.passer([rang]));                             // toujours permis, sans point
+</code></pre>
+<ul>
+<li>Le serveur ne juge pas la partie. Il contrôle que les éléments d'avant sont réglés (<code>VERROUILLE</code>), qu'un essai a commencé et qu'il a duré
+au moins <code>dureeMin</code> (<code>TROP_TOT</code>) : la librairie attend le temps qui manque, puis renvoie la réussite. <strong>Ne pas en faire un classement.</strong></li>
+<li>Essai perdu : rien à envoyer. Épreuve partagée : une réussite, ou un passage, vaut pour tout le groupe.</li>
+<li><code>etat.epreuve.activites</code> : rangs des activités ; <code>etat.epreuve.passes</code> : celles qui ont été passées.</li>
+<li>Gamification (<code>scoreSession</code>) : <code>activitesReussies</code> et <code>activitesPassees</code>, comptées par le serveur.</li>
+</ul>
 <h4>Épreuves enchaînées dans une même partie (<code>x-navinum.partie.enchainement</code>)</h4>
 <blockquote>
 <p>Depuis la version 0.70.0 (#467)</p>
@@ -2492,6 +2510,12 @@ Le serveur peut imposer le code : <code>{ &quot;error&quot;: &quot;…&quot;, &q
 <tr>
 <td><code>ELEMENT_NON_COMMENCE</code></td>
 <td>élément au temps limité pas encore commencé, <code>partie.commencerElement()</code> (#586)</td>
+<td style="text-align:center">oui</td>
+<td><code>REESSAYER</code></td>
+</tr>
+<tr>
+<td><code>TROP_TOT</code></td>
+<td>activité réussie plus vite que possible, <code>partie.reussirActivite()</code> (#850)</td>
 <td style="text-align:center">oui</td>
 <td><code>REESSAYER</code></td>
 </tr>

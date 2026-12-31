@@ -12,7 +12,11 @@
  *   les suivantes, c'est la mission entière qui est ignorée (et signalée en mode debug).
  * - Réponse envoyée au serveur : le numéro du choix (quiz, dialogue), ou l'emplacement « scène/emplacement » de l'objet
  *   donné (collecte, partie 2) ; `solution` en accepte un ou plusieurs.
+ * - Mini-jeu (#850) : rien à répondre, le joueur réussit en jouant, ou passe. Une étape passée est réglée sans point : elle
+ *   avance la mission comme une étape réussie (`epreuve.passes`).
  */
+
+import { lireMiniJeu } from './mini-jeux.js';
 
 /** Bornes (schéma de la configuration, revérifiées ici) ; 8 missions par destination, tous niveaux de difficulté compris (#573). */
 export const BORNES_MISSIONS = { parDestination: 8, etapes: 5, choixMin: 2, choixMax: 4, enChemin: 4 };
@@ -22,6 +26,7 @@ export const TYPES_ETAPES = {
     quiz: { libelle: 'Quiz : une question et ses choix', pour: ['pnj', 'objet'] },
     dialogue: { libelle: 'Dialogue : une réplique et les réponses du joueur', pour: ['pnj'] },
     collecte: { libelle: 'Collecte : rapporter un objet à un personnage', pour: ['pnj'] },
+    'mini-jeu': { libelle: 'Mini-jeu : réussir un petit jeu d’adresse', pour: ['pnj'] },
 };
 
 /**
@@ -93,6 +98,11 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, aVoirDe, signal
     if (e.type === 'collecte') {
         const collecte = lireCollecte(e, n, { pointDe, objets, lieuDe, signaler });
         return typeof collecte === 'string' ? collecte : { ...commun, ...collecte };
+    }
+    if (e.type === 'mini-jeu') {
+        const miniJeu = lireMiniJeu(e.miniJeu);
+        if (!miniJeu) return `étape ${n} : mini-jeu « ${objet(e.miniJeu).jeu} » inconnu`;
+        return { ...commun, choix: [], miniJeu, ...lireAvant(e, n, { objets, lieuDe, aVoirDe, signaler }) };
     }
     const choix = liste(e.choix).map((c) => objet(c)).map((c) => ({ texte: texte(c.texte, 120), reaction: texte(c.reaction, 300) }));
     if (choix.length < BORNES_MISSIONS.choixMin || choix.length > BORNES_MISSIONS.choixMax) {
@@ -177,10 +187,11 @@ export function missionDeLaPartie(voyage, etat) {
     return missionsDuVoyage(voyage).find((m) => cleEpreuve(m) === cle && m.id === etat.variante) ?? null;
 }
 
-/** Étape en cours (rang) d'après l'état de la partie : le nombre d'étapes réussies (score du joueur), borné. */
+/** Étape en cours (rang) d'après l'état de la partie : le nombre d'étapes réussies (score du joueur) ou passées (#850), borné. */
 export function etapeDeLaPartie(mission, etat) {
     const score = Number.isInteger(etat?.score) ? etat.score : 0;
-    return Math.max(0, Math.min(score, mission.etapes.length));
+    const passees = Array.isArray(etat?.epreuve?.passes) ? etat.epreuve.passes.length : 0;
+    return Math.max(0, Math.min(score + passees, mission.etapes.length));
 }
 
 /**

@@ -7,6 +7,15 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.125.0] - 2026-12-31
+
+### Added
+- **Activités dans une épreuve** (#850, `x-navinum.epreuve.activite`) : éléments que le joueur réussit en jouant dans son navigateur, sans
+  réponse à trouver (un jeu d'adresse au milieu d'un quiz). `partie.reussirActivite(rang)` dit la réussite ; le serveur contrôle son tour, son
+  début (`partie.commencerElement(rang)`, à chaque essai) et sa durée. `etat.epreuve.activites` : leurs rangs.
+- `partie.passer([rang])` est toujours permis pour une activité, même sans l'option `passer`.
+- Erreur `TROP_TOT` (409, `attendre` en ms) : activité réussie trop vite ; `reussirActivite()` attend et renvoie d'elle-même.
+
 ## [0.124.0] - 2026-12-31
 
 ### Added

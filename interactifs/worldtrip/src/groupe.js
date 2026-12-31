@@ -360,9 +360,9 @@ function suivreMission(etat) {
         annoncer(`${groupe.entre ? 'Nouvelle mission pour l’équipe' : 'Mission de l’équipe'} : ${m.mission.titre}. Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
     } else if (m && avant?.rang === m.rang && m.etape > avant.etape && !m.fini) {
         // Étape réglée par un coéquipier (ou par moi) : la suivante pour toute l'équipe
-        const par = m.resolus.get(m.etape - 1)?.joueur;
-        const qui = par && par !== etat.moi ? `${par} a réussi l’étape ${m.etape}. ` : '';
-        if (qui) groupe.jeu.nouvelle({ type: 'etape', joueur: par });
+        const { joueur: par, passee } = m.resolus.get(m.etape - 1) ?? {};
+        const qui = par && par !== etat.moi ? `${par} a ${passee ? 'passé' : 'réussi'} l’étape ${m.etape}. ` : '';
+        if (qui) groupe.jeu.nouvelle({ type: 'etape', joueur: par, passee });
         annoncer(`${qui}Étape ${m.etape + 1} : ${m.mission.etapes[m.etape].consigne}.`);
     } else if (m && avant?.rang === m.rang && m.etape === avant.etape && !m.fini) {
         // Indice révélé à l'équipe (#530) : annoncé à chacun, avec qui l'a demandé

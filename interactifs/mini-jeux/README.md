@@ -15,8 +15,12 @@ const jeu = await monter(element, leverDeRideau, {
     suite: { texte: 'Continuer la mission' }, // bouton de fin ; `toujours: true` : aussi après un échec
     surFin: ({ gagne, perdus }) => {},     // une partie finit (carte de fin affichée)
     surSuite: () => {}, surPasser: () => {},
+    // Étape d'un autre jeu : commence sans carte de départ, sans « Le savais-tu ? » (la page le montre), avec une sortie
+    direct: true, anecdote: false, perdus: 1, // `perdus` : essais déjà perdus avant un rechargement
+    sortie: { texte: 'Quitter le jeu' }, surSortie: () => {},
     surEtat: (etat) => {},                 // debut, jeu, pause, fin
 });
+jeu.ouvrirSuite('Léa a réussi !'); // un coéquipier a réussi : le bouton de suite est proposé même après un échec
 jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et son arrêtés
 ```
 
@@ -44,4 +48,5 @@ jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et 
 
 ## Versions
 
+- **0.2.0** (#850) : `direct`, `anecdote`, `perdus`, `sortie`, `ouvrirSuite()`, pour servir d'étape à un autre jeu (WorldTrip).
 - **0.1.0** (#746) : cadre commun, « Lever de rideau ».

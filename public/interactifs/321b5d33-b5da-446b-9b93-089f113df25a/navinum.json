@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.163.1",
+  "version": "0.164.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -51,7 +51,7 @@
   "events": [
     {
       "type": "mission.terminee",
-      "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie (scoreSession) : total (étapes), indicesEquipe (indices demandés pour la mission : par le joueur seul, ou par toute l'équipe à plusieurs, chacun compté une fois), termine."
+      "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie (scoreSession) : total (étapes), indicesEquipe (indices demandés pour la mission : par le joueur seul, ou par toute l'équipe à plusieurs, chacun compté une fois),activitesReussies et activitesPassees (mini-jeux réussis, ou passés sans XP), termine."
     },
     {
       "type": "objet.trouve",
@@ -83,9 +83,15 @@
       "xp": [
         {
           "evenement": "mission.terminee",
-          "points": "max(10, total * 15 - indicesEquipe * 5)",
+          "points": "max(10, (total - activitesReussies - activitesPassees) * 15 - indicesEquipe * 5)",
           "typologie": "Joueur",
           "si": "termine"
+        },
+        {
+          "evenement": "mission.terminee",
+          "points": "50 * activitesReussies",
+          "typologie": "Joueur",
+          "si": "termine and activitesReussies > 0"
         },
         {
           "evenement": "mission.terminee",
@@ -2721,13 +2727,15 @@
                           "enum": [
                             "quiz",
                             "dialogue",
-                            "collecte"
+                            "collecte",
+                            "mini-jeu"
                           ],
                           "options": {
                             "enum_titles": [
                               "Quiz : une question et ses choix",
                               "Dialogue : une réplique et les réponses du joueur",
-                              "Collecte : rapporter un objet à un personnage"
+                              "Collecte : rapporter un objet à un personnage",
+                              "Mini-jeu : réussir un petit jeu d’adresse"
                             ]
                           },
                           "default": "quiz"
@@ -2970,7 +2978,7 @@
                               "Paris, juillet 1880 · face au Trocadéro"
                             ]
                           },
-                          "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
+                          "description": "Le personnage (quiz, dialogue, collecte, mini-jeu) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
                           "default": ""
                         },
                         "ouChercher": {
@@ -3368,7 +3376,7 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 400,
-                          "description": "Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu'il dit quand le joueur revient le voir.",
+                          "description": "Quiz : la question. Dialogue, mini-jeu : ce que dit le personnage. Collecte : ce qu'il dit quand le joueur revient le voir.",
                           "format": "textarea"
                         },
                         "replique": {
@@ -3401,6 +3409,74 @@
                                 "type": "string",
                                 "maxLength": 300,
                                 "description": "Montrée si ce choix est faux. Publique (envoyée au navigateur) : n'y écrivez jamais la bonne réponse, et donnez une réaction à tous les choix ou à aucun (un seul choix sans réaction trahirait la réponse)."
+                              }
+                            }
+                          }
+                        },
+                        "miniJeu": {
+                          "title": "Mini-jeu",
+                          "description": "Pour une étape « Mini-jeu ». Il se joue aussi seul, depuis le portail ; ses réglages d'ici ne valent que pour cette étape.",
+                          "type": "object",
+                          "required": [
+                            "jeu"
+                          ],
+                          "properties": {
+                            "jeu": {
+                              "title": "Jeu",
+                              "type": "string",
+                              "enum": [
+                                "lever-de-rideau"
+                              ],
+                              "options": {
+                                "enum_titles": [
+                                  "Lever de rideau : rattraper les costumes qui tombent"
+                                ]
+                              }
+                            },
+                            "leverDeRideau": {
+                              "title": "Lever de rideau",
+                              "type": "object",
+                              "properties": {
+                                "duree": {
+                                  "title": "Durée (secondes)",
+                                  "description": "Temps pendant lequel les objets tombent.",
+                                  "type": "integer",
+                                  "minimum": 20,
+                                  "maximum": 120,
+                                  "default": 50
+                                },
+                                "vitesse": {
+                                  "title": "Vitesse",
+                                  "description": "1 : normale ; 0,5 : deux fois plus lente ; 1,5 : très rapide. Le joueur peut toujours choisir « Vitesse douce ».",
+                                  "type": "number",
+                                  "minimum": 0.5,
+                                  "maximum": 1.5,
+                                  "default": 1
+                                },
+                                "objetsParArtiste": {
+                                  "title": "Objets attendus par artiste",
+                                  "description": "Réduit tout seul si la durée est trop courte pour les rattraper.",
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 3,
+                                  "default": 3
+                                },
+                                "reussite": {
+                                  "title": "Artistes à habiller pour réussir",
+                                  "description": "Ramené au nombre d'artistes s'il le dépasse.",
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 4,
+                                  "default": 3
+                                },
+                                "frequencePieges": {
+                                  "title": "Fréquence des pièges",
+                                  "description": "0 : aucun ; 1 : normale ; 2 : deux fois plus.",
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 2,
+                                  "default": 1
+                                }
                               }
                             }
                           }
@@ -3660,7 +3736,7 @@
                         },
                         "solution": {
                           "title": "Bonne réponse (secrète)",
-                          "description": "Quiz, dialogue : le numéro du bon choix. Collecte : l'objet (ou les objets) accepté. Jugée par le serveur, jamais envoyée au navigateur.",
+                          "description": "Quiz, dialogue : le numéro du bon choix. Collecte : l'objet (ou les objets) accepté. Mini-jeu : « Mini-jeu réussi ». Jugée par le serveur, jamais envoyée au navigateur.",
                           "type": "array",
                           "minItems": 1,
                           "maxItems": 6,
@@ -3673,6 +3749,7 @@
                               "2",
                               "3",
                               "4",
+                              "mini-jeu",
                               "marseille/quai-poissonnieres",
                               "marseille/marche-cote-sud",
                               "marseille/marche-cote-nord",
@@ -3787,6 +3864,7 @@
                                 "Choix 2",
                                 "Choix 3",
                                 "Choix 4",
+                                "Mini-jeu réussi",
                                 "Objet : Le Vieux-Port · devant les étals des poissonnières",
                                 "Objet : Le Vieux-Port · au bout du marché, côté rive sud",
                                 "Objet : Le Vieux-Port · au bout du marché, côté Panier",
@@ -3910,6 +3988,11 @@
                               "partage": true,
                               "indices": {
                                 "equipe": true
+                              },
+                              "activite": {
+                                "champ": "type",
+                                "valeur": "mini-jeu",
+                                "dureeMin": 15
                               }
                             }
                           }

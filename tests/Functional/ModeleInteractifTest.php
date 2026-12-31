@@ -49,7 +49,7 @@ class ModeleInteractifTest extends WebTestCase
 
             $epreuve = Regles::resoudre($interactif->getConfigSchema(), $interactif->getConfigurationEffective(), '/enigmes');
             $this->assertNotNull($epreuve, 'épreuve vérifiable');
-            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 4, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'limite' => null], $epreuve['regles']);
+            $this->assertSame(['partage' => false, 'essais' => 3, 'nombre' => 4, 'mode' => 'course', 'duree' => 0, 'requiert' => [], 'conjoint' => null, 'indices' => null, 'tirage' => null, 'passer' => false, 'activites' => [], 'limite' => null], $epreuve['regles']);
         } finally {
             foreach ($rapport['medaillesCreees'] as $libelle) {
                 $em->remove($em->getRepository(Medaille::class)->findOneBy(['libelle' => $libelle]));

@@ -63,6 +63,7 @@ import { miniCarte, ouvrirCarte } from './ecrans/carte.js';
 import {
     ouvrirEtape, ouvrirMessage, ouvrirMission, ouvrirReussite,
 } from './ecrans/missions.js';
+import { gesteDuMiniJeu, ouvrirMiniJeu } from './ecrans/mini-jeu.js';
 import { fermerPanneau, panneauOuvert } from './ecrans/panneau.js';
 import { ouvrirTutoriel } from './ecrans/tutoriel.js';
 import { ecouterCommandes } from './interface/commandes.js';
@@ -92,6 +93,7 @@ import {
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, personnageDeLEtape, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
+import { essaiPerdu } from './logique/mini-jeux.js';
 import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, avecCompagnon, estFlou, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
 import { creerTemps } from './logique/photo-equipe.js';
 import { carnetQuiCompte, ramasserIci, recevoirIci, voirEnPartie } from './logique/carnet-partie.js';
@@ -129,7 +131,8 @@ import {
     allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, remplacerVoyage, retrouverJoueur, voyageEnAttente,
 } from './joueur.js';
 import {
-    commencerMission, demanderIndice, epreuveFinie, partieEnCours, preparerPartie, quitterPartie, repondre, reprendrePartie, signalerFin, signalerTrouvaille,
+    commencerActivite, commencerMission, demanderIndice, epreuveFinie, partieEnCours, passerActivite, preparerPartie, quitterPartie, repondre, reprendrePartie,
+    reussirActivite, signalerFin, signalerTrouvaille,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
@@ -236,6 +239,8 @@ const jeu = {
      * affiche), mission de l'équipe finie en attendant sa fermeture, débranchement des boutons vocaux de l'écran.
      */
     etapeOuverte: null,
+    /** Mini-jeu ouvert par-dessus la ville (#850, src/ecrans/mini-jeu.js), ou null. */
+    miniJeu: null,
     finEnAttente: null,
     /** Mission proposée à l'écran (#712) : { point, mission, vue, bloquee, attend (acceptée, réponse du leader attendue) }, ou null. */
     offreOuverte: null,
@@ -2643,6 +2648,7 @@ function jouerEtape(point, mission, rang, dans = null) {
     // À plusieurs (#691) : l'objet trouvé par un coéquipier se donne aussi, et un objet refusé l'est pour toute l'équipe
     const equipe = equipeIci() ?? RIEN_TROUVE;
     const valeurDe = (id) => `${ici().scene.id}/${id}`;
+    const { miniJeu } = mission.etapes[rang];
     const vue = ouvrirEtape(point, mission, rang, {
         dans,
         texteSuite: () => texteDeLaSuite(suite()),
@@ -2668,6 +2674,13 @@ function jouerEtape(point, mission, rang, dans = null) {
             majBandeau();
             return r;
         },
+        miniJeu: miniJeu ? miniJeuDeLEtape(miniJeu, rang, (r) => {
+            reussie = true;
+            if (!aPlusieurs) jeu.missions = etapeReussie(jeu.missions, r.explication);
+            sauver();
+            majBandeau();
+            return r;
+        }) : null,
         demanderIndice: async () => {
             const r = await demanderIndice(rang);
             if (!aPlusieurs) retenirIndices(rang, r);
@@ -2699,6 +2712,58 @@ function jouerEtape(point, mission, rang, dans = null) {
 }
 
 /**
+ * Mini-jeu de l'étape `rang` (#850), pour ouvrirEtape() : il s'ouvre par-dessus la ville, qui s'arrête. Chaque essai est dit au serveur ; un
+ * essai perdu est gardé en mémoire (« Passer » reste proposé après un rechargement) ; gagné, le serveur est prévenu tout de suite, sans attendre
+ * que l'écran se referme : `reglee(r)` met la mission à jour.
+ */
+function miniJeuDeLEtape(miniJeu, rang, reglee) {
+    let ouvert = null;
+    let envoi = null; // réussite en route
+    let quitte = false; // le panneau s'est refermé pendant que le jeu se chargeait
+    const reussir = () => {
+        envoi ??= reussirActivite(rang).then(reglee).catch((e) => {
+            envoi = null;
+            throw e;
+        });
+        return envoi;
+    };
+    return {
+        geste: gesteDuMiniJeu(miniJeu),
+        perdus: () => jeu.missions.enCours?.essais.length ?? 0,
+        reussir,
+        passer: () => passerActivite(rang).then(reglee),
+        arreter() {
+            quitte = true;
+            ouvert?.fermer();
+        },
+        async jouer() {
+            const { monde } = jeu;
+            monde?.suspendre(true);
+            try {
+                ouvert = await ouvrirMiniJeu(miniJeu, {
+                    perdus: jeu.missions.enCours?.essais.length ?? 0,
+                    reduit: sansMouvement(),
+                    surDebut: () => { if (!envoi) commencerActivite(rang); },
+                    surPerdu: () => {
+                        if (!jeu.missions.enCours || envoi) return;
+                        jeu.missions = choixEssaye(jeu.missions, essaiPerdu(jeu.missions.enCours.essais));
+                        sauver();
+                    },
+                    surGagne: () => { reussir().catch(() => {}); }, // l'erreur est dite au retour dans le panneau
+                });
+                if (quitte) ouvert.fermer();
+                jeu.miniJeu = ouvert;
+                return await ouvert.fin;
+            } finally {
+                jeu.miniJeu = null;
+                ouvert = null;
+                monde?.suspendre(false);
+            }
+        },
+    };
+}
+
+/**
  * Mission de l'équipe (`missionDuGroupe()` de src/logique/equipe.js, ou null) : l'étape en cours, les indices et les
  * explications viennent de la partie ; les choix déjà essayés restent ceux de ce joueur. Un panneau d'étape ouvert
  * montre l'étape réglée par un coéquipier (sa réponse, l'explication) et les indices révélés à l'équipe.
@@ -2722,7 +2787,11 @@ function suivreMissionDuGroupe(m) {
                 par: resolu.joueur || 'L’équipe',
                 texte: texteDeLaReponse(mission.etapes[ouverte.rang], resolu.solution, ici()),
                 explication: resolu.explication,
+                passee: resolu.passee,
+                moi: resolu.joueur === monNom(),
             });
+            // Le mini-jeu ouvert continue : un coéquipier l'a réglé, le joueur finit sa partie s'il veut (#850)
+            if (resolu.joueur && resolu.joueur !== monNom()) jeu.miniJeu?.ouvrirSuite(`${resolu.joueur} a ${resolu.passee ? 'passé l’étape' : 'réussi'} !`);
         }
     }
     if (jeu.ecran) majBandeau();

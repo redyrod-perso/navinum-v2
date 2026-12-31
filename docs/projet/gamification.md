@@ -90,7 +90,8 @@
   `duree` (secondes, côté serveur), `restant` (secondes qui restaient avant l'échéance à la fin, null sans échéance),
   `indicesEquipe` (indices demandés par tout le groupe), `cooperation` (indice de coopération du joueur, #283, #263),
   `joueurs`, et pour un tirage par lots d'une épreuve partagée `lotsTrouves` (lots tout trouvés par le groupe) et
-  `lotsSansErreur` (ceux-là sans aucune réponse fausse) (#348, null sinon), plus les **seuils** `medailles.*` de la configuration du lancement (une
+  `lotsSansErreur` (ceux-là sans aucune réponse fausse) (#348, null sinon), `activitesReussies` et `activitesPassees`
+  (éléments joués dans le navigateur, #850 ; 0 hors épreuve), plus les **seuils** `medailles.*` de la configuration du lancement (une
   règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
   Si le jeu envoie `gagnant` (Quiz), le journal et le webhook `partie.terminee` ont celui du serveur, calculé à la fin, même
   pour le joueur qui a fini le premier (#629) ; null à égalité, en coopératif ou avant la fin.

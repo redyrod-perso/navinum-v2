@@ -77,6 +77,8 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  *           `x-navinum.epreuve.indices.equipe`) : rang de l'élément → textes dans l'ordre (`{}` sinon)
  * @property {LotEpreuve[]} lots - Éléments tirés par le serveur au démarrage (#345, `x-navinum.epreuve.tirage`), par
  *           lot ; seuls eux sont joués (`total` = leur nombre). `[]` sans tirage : tous les éléments sont joués
+ * @property {number[]} activites - Rangs des activités (#850, `x-navinum.epreuve.activite`) : éléments réussis en jouant, voir
+ *           {@link Partie#reussirActivite} ; `[]` sans activité
  * @property {boolean} passer - Les éléments peuvent être passés ({@link Partie#passer}, `x-navinum.epreuve.passer`)
  * @property {ElementTrouve[]} passes - Éléments passés (#345), dans l'ordre : par le groupe (épreuve partagée, avec
  *           `joueur`, `a` et `revele`), sinon par le joueur de cette page (`joueur` et `a` nuls, `revele` vide)
@@ -513,7 +515,7 @@ export class Partie {
     /** État courant (copie). @returns {EtatPartie} */
     etat() {
         const e = this.courant.epreuve;
-        const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), requiert: { ...e.requiert }, verrouilles: [...e.verrouilles], lots: e.lots.map(l => ({ elements: [...l.elements], propositions: l.propositions ? [...l.propositions] : null })), passes: e.passes.map(t => ({ ...t })) } : null;
+        const epreuve = e ? { ...e, resolus: e.resolus.map(t => ({ ...t })), activites: [...e.activites], requiert: { ...e.requiert }, verrouilles: [...e.verrouilles], lots: e.lots.map(l => ({ elements: [...l.elements], propositions: l.propositions ? [...l.propositions] : null })), passes: e.passes.map(t => ({ ...t })) } : null;
         return { ...this.courant, epreuves: this.courant.epreuves.map(x => ({ ...x, scores: { ...x.scores } })), partages: this.courant.partages.map(p => ({ ...p })), joueurs: this.courant.joueurs.map(j => ({ ...j, ...(j.verrouilles ? { verrouilles: [...j.verrouilles] } : {}) })), presents: [...this.courant.presents], options: { ...this.courant.options }, difficulte: this.courant.difficulte ? { ...this.courant.difficulte } : null, epreuve };
     }
 
@@ -1748,7 +1750,8 @@ export class Partie {
      * Épreuve : **passe** des éléments (#345, `x-navinum.epreuve.passer`) : ils sont réglés sans point, pour tout le
      * groupe dans une épreuve partagée (`etat().epreuve.passes`), sinon pour ce joueur seul. Un élément passé n'est
      * jamais trouvé (épreuve coopérative : le groupe ne gagne pas s'il en a passé). L'épreuve se termine quand tous les
-     * éléments joués sont trouvés ou passés. Ex. : à la fin du temps d'une manche, passer les éléments restants du lot.
+     * éléments joués sont trouvés ou passés. Une activité (#850) se passe toujours, même sans cette option, dès que les
+     * éléments d'avant sont réglés. Ex. : à la fin du temps d'une manche, passer les éléments restants du lot.
      *
      * @param {number[]} rangs - Rangs des éléments à passer (ceux déjà réglés sont ignorés)
      * @returns {Promise<{passes: number[], revele: Object<string, Object>}>} `passes` : éléments réglés par cet appel ;
@@ -1769,6 +1772,34 @@ export class Partie {
     }
 
     /**
+     * Épreuve : le joueur a **réussi une activité** (#850, `x-navinum.epreuve.activite`) : un élément qui se joue dans le
+     * navigateur (jeu d'adresse, manipulation…), sans réponse à trouver. Le serveur ne juge pas la partie ; il contrôle que
+     * les éléments d'avant sont réglés, qu'un essai a commencé ({@link Partie#commencerElement}, au début de chaque essai) et
+     * qu'il a duré au moins `dureeMin`. Réussite plus rapide, ou début perdu en route : la promesse attend le temps qui
+     * manque, puis renvoie la réussite. Essai perdu : rien à envoyer. Abandon : {@link Partie#passer}, toujours permis.
+     *
+     * @param {number} element - Rang de l'activité
+     * @returns {Promise<{juste: boolean, deja: boolean, index: (number|null), revele: (Object|null), debloques: number[], attente: null}>}
+     *          comme {@link Partie#verifier} ; `deja` : un coéquipier l'avait déjà réussie, ou passée
+     * @throws {NavinumAPIError} `VERROUILLE` (un élément d'avant n'est pas réglé), `PARTIE_TERMINEE`, `VALIDATION`
+     * @example
+     * jeu.surDebut(() => partie.commencerElement(2).catch(() => {}));   // chaque essai
+     * jeu.surReussite(async () => montrer((await partie.reussirActivite(2)).revele));
+     */
+    async reussirActivite(element) {
+        if (!Number.isInteger(element)) throw erreurs.creer('VALIDATION', 'Activité réussie : un rang est attendu.');
+        for (let essai = 1; ; essai += 1) {
+            try {
+                return await this.verifier(true, { element });
+            } catch (err) {
+                const reste = err && err.body ? err.body.attendre : null;
+                if (essai >= 3 || !erreurs.est(err, 'TROP_TOT') || !Number.isFinite(reste)) throw err;
+                await new Promise((suite) => { setTimeout(suite, Math.max(0, reste) + 50); });
+            }
+        }
+    }
+
+    /**
      * Épreuve : le joueur **commence** un élément (#566), à appeler au moment où le jeu le lui montre. Le serveur garde
      * l'heure du premier appel, par joueur et par élément ; un nouvel appel la rend inchangée : après un rechargement
      * ({@link Partie#reprendre}), un temps limité par élément reprend où il en était au lieu de repartir de zéro.
@@ -1777,6 +1808,8 @@ export class Partie {
      * (secondes) et vaut aussi pour le serveur, avec une tolérance pour les réseaux lents ; sans déclaration, elle reste
      * l'affaire du jeu. Temps écoulé : `verifier(null, { element })`. `ecoule` est mesuré par le serveur : pas besoin
      * d'horloge synchronisée.
+     *
+     * Activité (#850) : à appeler au début de **chaque** essai, le temps repart de zéro ({@link Partie#reussirActivite}).
      *
      * @param {number} element - Rang de l'élément
      * @returns {Promise<{element: number, debut: number, ecoule: number}>} `debut` : heure du serveur (ms) ; `ecoule` :
@@ -2745,6 +2778,7 @@ export class Partie {
             verrouilles: [],
             indices: Partie.indicesEquipeDe(e),
             lots: Partie.lotsDe(e),
+            activites: e.activites && typeof e.activites === 'object' ? Object.keys(e.activites).map(Number) : [],
             passer: e.passer === true,
             passes: [],
             rang: Number.isInteger(e.rang) ? e.rang : 1,

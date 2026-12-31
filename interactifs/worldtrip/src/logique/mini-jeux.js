@@ -1,0 +1,29 @@
+/*
+ * Mini-jeux d'une étape de mission (#850) : ceux que WorldTrip sait ouvrir. Leur cœur (règles, dessin) est dans interactifs/mini-jeux,
+ * partagé sans copie avec leur interactif ; il est chargé seulement quand l'étape arrive (src/ecrans/mini-jeu.js). Sans DOM (testé).
+ */
+
+/** Essais perdus avant de proposer « Passer et continuer ». */
+export const PASSER_APRES = 2;
+
+/** `champ` : où sont les réglages du jeu dans l'étape ; `reglages` : ceux repris du manifeste de son interactif (outils/schema.js). */
+export const MINI_JEUX = {
+    'lever-de-rideau': {
+        libelle: 'Lever de rideau : rattraper les costumes qui tombent',
+        champ: 'leverDeRideau',
+        manifeste: 'lever-de-rideau',
+        reglages: ['duree', 'vitesse', 'objetsParArtiste', 'reussite', 'frequencePieges'],
+    },
+};
+
+/** Mini-jeu d'une étape de la configuration → { jeu, reglages } (bornés par le mini-jeu lui-même), ou null s'il est inconnu. */
+export function lireMiniJeu(valeur) {
+    const v = valeur && typeof valeur === 'object' ? valeur : {};
+    if (typeof v.jeu !== 'string' || !Object.hasOwn(MINI_JEUX, v.jeu)) return null;
+    const { champ, reglages } = MINI_JEUX[v.jeu];
+    const donnes = v[champ] && typeof v[champ] === 'object' ? v[champ] : {};
+    return { jeu: v.jeu, reglages: Object.fromEntries(reglages.filter((r) => Object.hasOwn(donnes, r)).map((r) => [r, donnes[r]])) };
+}
+
+/** Essais perdus à cette étape, d'après ceux gardés en mémoire (`essais` : 1, 2…), après un de plus : le numéro à garder. */
+export const essaiPerdu = (essais) => Math.min(PASSER_APRES, essais.length + 1);
