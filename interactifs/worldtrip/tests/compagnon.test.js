@@ -405,6 +405,16 @@ test('elle montre le chemin sans sortir de l’écran : cible derrière la camé
     }
 });
 
+test('revenue sur son chemin après un écart, elle montre la suite du chemin, pas le point de retour (#837)', () => {
+    const joueur = { x: 0, z: 0, angle: 0, allure: 'repos', vitesse: 0 };
+    const c = nouveauCompagnon(joueur, { ...VIDE, lacet: 0 });
+    guider(c, { id: 'derriere', x: 0, z: -40 }, { ...VIDE, maintenant: 0 });
+    c.trajet.etapes = [{ x: 0, z: 5, retour: true }, { x: 0, z: -40 }];
+    c.guide.chemin = c.trajet;
+    pasCompagnon(c, joueur, { ...VIDE, dt: IMAGE, maintenant: 0, visible: camera(joueur, 0, TELEPHONES.couche), lacet: 0 });
+    assert.ok(c.regard?.z < 0, `elle regarde vers ${JSON.stringify(c.regard)}`);
+});
+
 test('au coin d’une rue, elle attend à l’écran au lieu de disparaître derrière', () => {
     const joueur = { x: 0, z: 0, angle: 0, allure: 'repos', vitesse: 0 };
     const c = nouveauCompagnon(joueur, { ...VIDE, lacet: 0 });
