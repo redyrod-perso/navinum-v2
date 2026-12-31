@@ -9,7 +9,8 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * Menu de l'admin (#776), court et fixe, décrit une seule fois : colonne de gauche (`templates/admin/_menu.html.twig`) et
- * recherche rapide. Ni exposition, ni parcours, ni jeu : ils sont sur la page « Programmation ». Les droits restent ceux des
+ * recherche rapide. Ni exposition, ni parcours, ni jeu : ils sont sur la page « Programmation », et dans les
+ * listes complètes de la section « Listes ». Les droits restent ceux des
  * contrôleurs : une entrée est seulement montrée ou non.
  */
 final readonly class Menu
@@ -20,10 +21,14 @@ final readonly class Menu
      */
     private const GROUPES = [
         ['titre' => '', 'entrees' => [
-            ['Programmation', 'admin_dashboard', ['admin_dashboard', 'admin_exposition_', 'admin_parcours_'], User::ROLE_ORGANISATEUR, 'accueil arbre musée'],
+            ['Programmation', 'admin_dashboard', ['admin_dashboard'], User::ROLE_ORGANISATEUR, 'accueil arbre musée'],
             ['Rendez-vous', 'admin_rendez_vous_index', ['admin_rendez_vous_'], User::ROLE_ORGANISATEUR, 'agenda horaire séance'],
-            ['Catalogue des jeux', 'admin_interactif_index', ['admin_interactif_'], User::ROLE_ADMIN, 'interactifs manifeste'],
             ['Médiathèque', 'admin_media_index', ['admin_media_'], User::ROLE_ORGANISATEUR, 'images photos logo'],
+        ]],
+        ['titre' => 'Listes', 'entrees' => [
+            ['Expositions', 'admin_exposition_index', ['admin_exposition_'], User::ROLE_ORGANISATEUR, 'liste des expositions scène'],
+            ['Parcours', 'admin_parcours_index', ['admin_parcours_'], User::ROLE_ORGANISATEUR, 'liste des parcours étapes'],
+            ['Interactifs', 'admin_interactif_index', ['admin_interactif_'], User::ROLE_ADMIN, 'liste des interactifs catalogue des jeux manifeste'],
         ]],
         ['titre' => 'Visiteurs', 'entrees' => [
             ['Visiteurs', 'admin_visiteur_index', ['admin_visiteur_'], User::ROLE_ADMIN, 'joueurs comptes'],

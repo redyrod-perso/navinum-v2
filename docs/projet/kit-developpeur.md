@@ -2282,7 +2282,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - `logo` : **l'image du jeu dans le portail** (présentation d'une étape sans image à elle, #650, si le jeu n'a pas d'images 1 à 3).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
   `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
-  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Catalogue des jeux).
+  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Listes › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
 - **Fiche du portail** (`x-navinum.fiche`, #705, facultatif) : à la racine du `configSchema`, ce que le visiteur lit avant de jouer, une affiche

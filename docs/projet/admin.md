@@ -10,7 +10,8 @@
   - **Police** : Atkinson Hyperlegible Next (licence OFL 1.1, `@fontsource-variable`, par `importmap.php`), servie par Navinum.
   - **Menu** (`App\Admin\Menu`, `templates/admin/_menu.html.twig`), court et fixe : ni exposition, ni parcours, ni jeu. Une section
     s'ajoute à `Menu::GROUPES`, une seule fois, avec son rôle et ses mots de recherche. Le rôle montre ou cache l'entrée ; le
-    contrôle reste `#[IsGranted]` du contrôleur. Les listes « Expositions » et « Parcours » s'ouvrent depuis « Programmation ».
+    contrôle reste `#[IsGranted]` du contrôleur. La section « Listes » mène aux listes complètes : Expositions et Parcours (organisateur,
+    dans son périmètre), Interactifs (le catalogue des jeux, administrateur). Leurs fiches marquent leur entrée ; `/admin` marque « Programmation ».
   - **Recherche rapide** « Aller à… » (Ctrl+K ou « / ») : `/admin/aller`, `assets/admin/aller.js`. Pages, expositions, parcours, jeux
     placés que le compte gère, et catalogue (admin) ; jamais de visiteur ni de donnée personnelle.
   - Sans JavaScript : menu, listes et pages complètes marchent ; manquent la page « Programmation », la recherche et le choix du thème.
