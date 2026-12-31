@@ -1835,6 +1835,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
   `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
   dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
+- **Porte de Bourgogne (#829)** : au pied du pont de pierre, l'arc de 1750-1755 remplace l'immeuble que la chaîne dessinait à sa place ; on passe dessous,
+  la caméra aussi (`voutes`). Script `porte_de_bourgogne.py`, mêmes données et mêmes règles. Manifeste 0.154.0. **Socle : rien.**
 - **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
   flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
   dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa
@@ -2071,7 +2073,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   compteurs dans l'ordre des onglets du carnet ; `saviez` facultatif d'un personnage. Tests : `tests/aide-imparfait.js` (joueur imparfait). Manifeste 0.153.0, puis jeu de
   données à recharger. **Socle : rien.**
 - **Lou propose le tramway pour un long trajet (#830)** : pour toute mission, dès 500 m de marche épargnés (200 m avec `proposerVehicule`), même si l'arrêt est à plus de 120 m. Lou dit la
-  direction, où descendre et les mètres en moins (vrais chemins) ; l'arrêt utile est signalé dans le choix du conducteur. Tests : `tests/tramway-propose.test.js`. Manifeste 0.153.1. **Socle : rien.**
+  direction, où descendre et les mètres en moins (vrais chemins) ; l'arrêt utile est signalé dans le choix du conducteur. Tests : `tests/tramway-propose.test.js`. Manifeste 0.154.1. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

@@ -4637,6 +4637,23 @@ Essai du porteur, seul, sur un téléphone Android. Tout vaut pour toutes les vi
 Tests : `tests/imparfait-villes.test.js` et `-2`, `tests/direction.test.js`, `tests/bulle-cote.test.js`, `tests/tour-ecran.test.js`, `tests/repli.test.js`, `tests/compteurs-carnet.test.js`,
 `tests/fenetres.test.js`. Manifeste **0.153.0**. **Au déploiement : importer le manifeste, puis recharger le jeu de données.** Ressources, socle et librairie : rien.
 
+## Bordeaux : la porte de Bourgogne (#829)
+
+Au pied du pont de pierre, l'IGN donne bien la porte (nature « Arc de triomphe »), mais la chaîne la dessinait comme un immeuble. Elle est maintenant faite à la main
+(`outils/blender/monuments/porte_de_bourgogne.py`, section `monuments` de `outils/ign/bordeaux/1880.json`).
+
+- **Dessin** : arc de pierre de 19,3 m ; deux paires de colonnes doriques côté fleuve, pilastres côté ville, murs à refends, claveaux et clé en relief, frise à
+  triglyphes, corniche à mutules, attique nu. Ni armoiries ni trophées : ils n'ont jamais été posés.
+- **D'après** : emprise et hauteur de l'IGN, vue stéréoscopique de 1862-1876, carte postale d'avant 1909, photographies de 2022. **Plausible** : hauteur de chaque
+  moulure, nombre de triglyphes, côté ville en 1880 (aucune vue d'époque trouvée).
+- **On passe dessous** (5,8 m de large, 11,1 m sous la clé) : `pieces` ne compte que les deux piles, cinq `voutes` arrêtent la caméra. On passe aussi de chaque côté.
+- **Abords** : les maisons de la place sont celles de l'IGN, aucune n'est collée à la porte.
+- **Pas dans le carnet** : ce n'est pas un monument à découvrir.
+- **Poids** : 3 124 triangles en détaillé, 302 en allégé ; 0,27 Mo de plus pour le quartier Saint-Michel, dont 0,09 Mo pour la texture `refends`. Il pèse 2 % de plus que le
+  quartier le plus lourd de Marseille (test : 3 % au plus).
+- **Trajets témoins** : aucun changement. Les autres villes : mêmes octets.
+- **Tests** : `tests/bordeaux.test.js`. Manifeste **0.154.0**. Ressources de Bordeaux publiées de nouveau. Socle, librairie et jeu de données : rien.
+
 ## Lou propose le tramway pour un long trajet (#830)
 
 Essai du porteur, à Nantes : fin du niveau 1, l'objectif suivant est à 1 447 m, et rien ne parlait du tramway, dont l'arrêt est au départ. Toutes les villes, sans réglage.
@@ -4657,4 +4674,4 @@ Essai du porteur, à Nantes : fin du niveau 1, l'objectif suivant est à 1 447 m
   mission qu'avant, nouvelles phrases. La Rochelle : pas de véhicule. Les autres trajets témoins sont identiques.
 - **Plans** : `court` et `jusqua` des arrêts de Nantes, `jusqua` de ceux de Marseille.
 
-Tests : `tests/tramway-propose.test.js`. Manifeste **0.153.1**. Jeu de données, ressources, socle et librairie : rien.
+Tests : `tests/tramway-propose.test.js`. Manifeste **0.154.1**. Jeu de données, ressources, socle et librairie : rien.
