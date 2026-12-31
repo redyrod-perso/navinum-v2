@@ -68,6 +68,8 @@ final class RendezVousTest extends WebTestCase
 
         $s = bin2hex(random_bytes(4));
         $em = $this->em();
+        // Rendez-vous actifs laissés par d'autres tests : suivre() les compterait, selon l'heure où la suite passe
+        $em->getConnection()->executeStatement('UPDATE rendez_vous SET actif = false');
         $jeu = (new Interactif())->setLibelle("Jeu $s")->setUrlFichierInteractif("https://jeu.test/$s")
             ->setVariable((string) json_encode(['type' => 'object', 'properties' => [], 'x-navinum' => ['joueurs' => ['min' => 1, 'max' => 4]]]));
         $expo = (new Exposition())->setLibelle("Expo $s");
