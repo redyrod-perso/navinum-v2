@@ -472,7 +472,8 @@ ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, 
   sommaire et ouvre la première. `POST …/reglages/verifier` fait les mêmes contrôles sans rien enregistrer (import, JSON, éditeur du jeu).
 - **Essayer le jeu (#824)** : `POST …/reglages/essayer` contrôle les réglages de la page, puis rend l'adresse d'un lancement qui les porte
   (`LaunchToken::reglagesEssayes`, `LaunchService::creerEssai()`), valable une heure. L'étape ne change pas. Rien n'est compté : ni journal, ni XP, ni
-  médaille, ni présence. Ses parties sont privées et n'acceptent que les pages ouvertes avec ce même lien ; pas de lien d'invitation. Le titre, l'image et
+  médaille, ni présence. Ses parties sont privées et n'acceptent que les pages ouvertes avec ce même lien ; pas de lien d'invitation, et
+  « partie ouverte » y reste sans effet. Se connecter pendant l'essai ne crée pas de lancement ordinaire : on revient au même lien. Le titre, l'image et
   l'adresse de l'étape ne sont pas dans l'essai. « Essayer la version enregistrée » (menu « Plus ») ouvre le jeu comme un visiteur anonyme, et compte.
 - **Aperçu et éditeur du jeu (#824)** : ceux que le jeu livre (`x-navinum.apercu`, `x-navinum.editeur`, kit du développeur). L'aperçu suit la saisie, à
   droite ou au-dessus de la page ; l'éditeur s'ouvre dans une fenêtre, et ce qu'il rend est vérifié par le serveur, puis posé dans la page.

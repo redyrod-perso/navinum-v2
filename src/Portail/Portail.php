@@ -468,7 +468,8 @@ final class Portail
      *                       l'interactif, sans étape
      *
      * @return array{url: string, expiresAt: string, etape: ?string}|null null : interactif inconnu ou non hébergé par Navinum, ou étape
-     *                                                                  qui n'est que dans une exposition en préparation (#818)
+     *                                                                  qui n'est que dans une exposition en préparation (#818), ou essai de
+     *                                                                  réglages (#824 : un lancement ordinaire compterait, avec d'autres réglages)
      *
      * @throws JeuPasEncoreOuvert le joueur doit d'abord finir un autre jeu du parcours (#818)
      */
@@ -479,6 +480,9 @@ final class Portail
             return null;
         }
         $origine = \is_string($origine) && preg_match('/^[a-f0-9]{48}$/D', $origine) ? $this->em->getRepository(LaunchToken::class)->findOneBy(['token' => $origine, 'interactif' => $interactif]) : null;
+        if (true === $origine?->estUnEssai()) {
+            return null;
+        }
         $etape = $origine?->getParcoursInteractif();
         if (null !== $etape) {
             if ($etape->getParcours()->estEnPreparation()) {

@@ -190,7 +190,7 @@ class SessionController extends AbstractController
         // Nouveau lobby (ou partie terminée ou abandonnée : le groupe repart, avec son code et ses exclus ; jamais ouvert
         // d'office, #498)
         $session = $this->lobbies->nouveau(array_filter($groupe, static fn ($v) => null !== $v) + array_intersect_key($existante ?? [], array_flip(['code', 'exclus', 'exclusions', 'options', 'maxPlayers', 'minPlayers', 'seul', 'source', 'etape', 'exposition', 'ouverteAnnoncee'])), EntreePartie::joueur($playerName, $visiteur, true), $data);
-        if (true === ($data['ouverte'] ?? false)) {
+        if (true === ($data['ouverte'] ?? false) && !$this->configurations->estUnEssai($data['launchToken'] ?? null)) {
             $session = PartiesOuvertes::ouvrir($session, time()); // ouverte dès la création (#498), compte vérifié avant
         }
 
@@ -409,7 +409,8 @@ class SessionController extends AbstractController
                 if ($data['ouverte'] && !$this->partiesOuvertes->seMontre($this->acces->visiteurId())) {
                     return self::profilCache();
                 }
-                $session = $data['ouverte'] ? PartiesOuvertes::ouvrir($session, time()) : PartiesOuvertes::fermer($session);
+                // Partie d'essai de l'admin (#824) : reste fermée, sans erreur dans le jeu essayé
+                $session = $data['ouverte'] && !$this->configurations->partieDEssai($session) ? PartiesOuvertes::ouvrir($session, time()) : PartiesOuvertes::fermer($session);
             }
             if (self::regleLaDifficulte($data)) {
                 $session = $this->reglerDifficulte($session, $data);

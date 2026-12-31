@@ -75,6 +75,14 @@ final class ConfigurationPartie
             && true === $this->lancements->findOneByToken($jetonLancement)?->estUnEssai();
     }
 
+    /** Partie créée par un essai de réglages (#824), même expiré depuis : elle ne s'ouvre jamais aux visiteurs. */
+    public function partieDEssai(array $session): bool
+    {
+        $id = $session['source']['lancement'] ?? null;
+
+        return \is_string($id) && Uuid::isValid($id) && true === $this->lancements->find(Uuid::fromString($id))?->estUnEssai();
+    }
+
     /**
      * Interactif d'une partie (#146, clé de la partie) : celui du lancement s'il est valide, sinon l'interactif désigné
      * (mode autonome) s'il existe ; null si rien n'est connu. Appelé à chaque requête d'un joueur : ne lit jamais la fiche
