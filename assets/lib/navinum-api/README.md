@@ -1054,7 +1054,8 @@ d'attente du créateur (code à 4 caractères, « Partager » par les applicatio
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code (refusé, il reste affiché et le premier caractère
 tapé, ou un code collé, en commence un nouveau ; 0.117.1), salle d'attente d'un invité. Le lien
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
-que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
+que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie »
+(qui prévient d'abord si un coéquipier y joue encore, 0.123.0, #842).
 Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (`ailleurs`,
 0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.
 Le même joueur sur **deux appareils** ne compte que pour un : après 10 s, la salle d'attente le dit sur les deux (0.122.0, #838),
@@ -2126,7 +2127,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 - **Délai d'inactivité** (#540) : le retour n'est **silencieux** que si la page a été quittée depuis peu
   (`"retour": { "inactivite": 15 }`, secondes, 15 par défaut, 0 : jamais ; option `inactivite` de
   `api.multijoueur.partie()`). Au-delà, `reprendre()` rend null **et garde la partie** : `partie.repriseEnAttente()`
-  la décrit (`{ code, nom, depuis, seul }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
+  la décrit (`{ code, nom, depuis, seul, coequipier }`), les écrans communs affichent l'écran `reprise` (« Reprendre » →
   `reprendre({ forcer: true })`, « Nouvelle partie » → `abandonnerReprise()`, qui quitte proprement l'ancienne partie
   sans y entrer côté page). Ouvert avec `?nvnouvelle=1` (« Nouvelle partie » de la présentation du jeu sur le portail), le jeu quitte la
   partie gardée au lieu d'y revenir ; `api.multijoueur.nouvellePartieDemandee()` le lit (une fois, puis le retire de
@@ -2141,6 +2142,22 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
   ```
 
   Lancée à plusieurs, même si un seul joueur y reste, ou depuis un écran du musée : le délai habituel.
+- **Place gardée à plusieurs** (0.123.0, #842) : avec `"retour": { "delai": 900, "equipe": 7200 }` (secondes, 4 h au plus), un joueur parti
+  d'une partie en cours peut y revenir pendant deux heures **tant qu'un coéquipier est là**. Rien d'autre ne s'allonge : une partie vide se
+  ferme après `delai`, et une épreuve n'attend pas plus longtemps le joueur parti. Au-delà de `delai`, `reprendre()` demande d'abord au serveur
+  si la partie existe encore ; fermée : null et `etat.fermee`. Depuis un autre appareil : le code et le même compte. Jamais sur un écran du musée.
+- **« Nouvelle partie » alors qu'un coéquipier joue encore** (0.123.0, #842) : les écrans communs préviennent avant de quitter. Avec ses
+  propres écrans :
+
+  ```javascript
+  const coequipier = await partie.abandonnerReprise({ prevenir: true });   // son nom : rien n'est quitté ; null : partie quittée
+  if (coequipier) demander(`${coequipier} joue encore`, {
+      revenir: () => partie.reprendre({ forcer: true }),
+      quitter: () => partie.abandonnerReprise(),
+  });
+  ```
+
+  Ouvert avec `?nvnouvelle=1` : `reprendre()` rend null sans quitter, et `repriseEnAttente().coequipier` donne ce nom.
 - `quitter()` reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
   Proposez un bouton « Quitter la partie » **pendant le jeu** (pas seulement à la fin) : sans lui, un joueur ne peut
   revenir au menu (créer, inviter, jouer seul) que lorsque le délai de retour est écoulé.

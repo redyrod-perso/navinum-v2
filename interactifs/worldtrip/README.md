@@ -284,7 +284,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
   échappés : `tailleJson()`) et gardée sous 24 000 octets (#700 ; le reste est à la librairie, dont les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
-- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s ; `retour.seul` : 47 h depuis #809, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
+- **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s ; `retour.equipe` : 7200 s depuis #842, à plusieurs ; `retour.seul` : 47 h depuis #809, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
   début (annoncé à l'entrée). Partir vers la destination suivante abandonne la mission en cours (dit dans le panneau de
   la sortie).
@@ -4699,3 +4699,19 @@ poche, et il pouvait entrer d'office dans le carnet de l'équipe. Toutes les vil
 - **État partagé** : rien de plus.
 
 Tests : `tests/objets-par-partie.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #840 »). Manifeste **0.154.2**. Jeu de données, ressources, socle et librairie : rien.
+
+## Revenir dans une partie à plusieurs (#842)
+
+Recette à deux : l'onglet du téléphone fermé, le joueur ne savait pas comment revenir, et sa place n'était gardée que 15 minutes.
+
+- **Place gardée 2 heures** tant qu'un coéquipier est là : `x-navinum.retour.equipe` à 7200 dans le manifeste (le serveur et la librairie font le reste). Une partie où il n'y a plus personne se
+  ferme toujours au bout de 15 minutes, et sans activité aussi : c'est le battement du voyage (`VERIFIER_VIE`, `src/groupe.js`) qui la garde ouverte tant qu'une page est à l'écran.
+- **Menu**, à plusieurs seulement (ni seul, ni sur un écran du musée) : le code et comment revenir (`texteRevenir()`, `src/ecrans/menu.js`). Les « 2 heures » du texte sont celles du manifeste (test) :
+  changer les deux ensemble.
+- **Au retour** : en silence pendant 15 minutes (`retour.inactivite`), puis par « Une partie t'attend ». Depuis un autre appareil : le code et le même compte.
+- **« Nouvelle partie »** : les écrans communs préviennent d'abord si un coéquipier joue encore. Rien dans le jeu.
+- **« Tu continues le voyage seul »** se perdait si un panneau était ouvert (menu, carnet) ou pendant un chargement : il arrive maintenant en avis, dès que l'écran est libre. Partie fermée alors que la
+  page l'était aussi : dit sur l'écran d'entrée par la librairie (`etat.fermee`).
+
+Tests : `tests/revenir.test.js` ; serveur, `tests/Functional/PartieRetourEquipeTest.php` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #842 »). Manifeste **0.154.3**, librairie
+0.123.0. Jeu de données et ressources : rien.

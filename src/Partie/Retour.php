@@ -21,6 +21,11 @@ namespace App\Partie;
  * téléphone resté des heures en veille retrouve la partie telle que le serveur l'a jugée ({@see lancer()}). Rien sans cette
  * déclaration, ni sur un écran du musée, où le joueur suivant n'est pas le même.
  *
+ * Place gardée plus longtemps à plusieurs (#842) : avec `"retour": { "equipe": 7200 }` (secondes, borné à DELAI_EQUIPE_MAX), un
+ * joueur parti d'une partie en cours peut y revenir pendant ce délai tant qu'un autre joueur est encore là ({@see peutRevenir()}).
+ * Sa place seule en dépend : la fermeture d'une partie vide, le nom d'un groupe public et l'attente du dernier joueur d'une
+ * épreuve gardent le délai de retour. Jamais pour un joueur sur un écran du musée. Rien sans cette déclaration.
+ *
  * Abandon (#532) : une page fermée sans `pagehide` (téléphone) ne prévient pas. La tâche planifiée `app:parties:abandons`
  * ({@see Abandons}) relit la présence du hub : quand plus aucun joueur humain n'est là (ni abonné au canal de la partie,
  * ni présent sans être parti), la partie note `personneDepuis` ; passé le délai de retour, elle est close (supprimée,
@@ -44,6 +49,9 @@ final class Retour
     /** Délai maximal d'une partie lancée par un seul joueur (secondes, #809) : close par le suivi avant la fin de {@see Parties::CONSERVATION}. */
     public const DELAI_SEUL_MAX = 47 * 3600;
 
+    /** Délai maximal de la place gardée tant qu'un autre joueur est là (secondes, #842). */
+    public const DELAI_EQUIPE_MAX = 4 * 3600;
+
     /** Délai déclaré par le `configSchema` d'un interactif (`x-navinum.retour.delai`), ou null. */
     public static function delaiDeclare(?array $schema): ?int
     {
@@ -60,6 +68,14 @@ final class Retour
         return \is_int($valeur) && $valeur > 0 ? min(self::DELAI_SEUL_MAX, $valeur) : null;
     }
 
+    /** Délai de la place gardée tant qu'un autre joueur est là (#842, `x-navinum.retour.equipe`), borné à DELAI_EQUIPE_MAX, ou null. */
+    public static function delaiEquipeDeclare(?array $schema): ?int
+    {
+        $valeur = $schema['x-navinum']['retour']['equipe'] ?? null;
+
+        return \is_int($valeur) && $valeur > 0 ? min(self::DELAI_EQUIPE_MAX, $valeur) : null;
+    }
+
     /**
      * Lancement de la partie : le délai de retour devient celui d'une partie à un seul joueur (`retour.seul`, connu du
      * joueur) s'il est déclaré, que le joueur est bien seul et qu'il n'est pas sur un écran du musée. Jamais plus court.
@@ -69,6 +85,9 @@ final class Retour
         $seul = $session['retour']['delaiSeul'] ?? null;
         unset($session['retour']['delaiSeul']);
         $joueurs = array_values($session['players'] ?? []);
+        if (\count($joueurs) < 2) {
+            unset($session['retour']['equipe']); // #842 : personne d'autre n'entrera, il n'y aura pas d'équipe
+        }
         if (\is_int($seul) && 1 === \count($joueurs) && !isset($joueurs[0]['ecran'])) {
             $session['retour'] = ['delai' => max($seul, self::delaiPartie($session)), 'seul' => true];
         }
@@ -104,14 +123,48 @@ final class Retour
         return \is_int($joueur['parti'] ?? null);
     }
 
-    /** Le joueur parti peut-il encore revenir à l'heure `$maintenant` (secondes) ? Un joueur présent : oui ; sorti pour de bon (#609) : non. */
+    /**
+     * Le joueur parti peut-il encore revenir à l'heure `$maintenant` (secondes) ? Un joueur présent : oui ; sorti pour de bon
+     * (#609) : non. Passé le délai de retour, sa place est encore gardée tant qu'un autre joueur est là (#842).
+     */
     public static function peutRevenir(array $session, array $joueur, int $maintenant): bool
+    {
+        return self::attendu($session, $joueur, $maintenant) || self::gardeeParLEquipe($session, $joueur, $maintenant);
+    }
+
+    /**
+     * Joueur présent, ou parti depuis moins du délai de retour : la partie et ses épreuves l'attendent. Au-delà, sa place peut
+     * être encore gardée ({@see peutRevenir()}), mais il ne fait plus attendre personne.
+     */
+    public static function attendu(array $session, array $joueur, int $maintenant): bool
     {
         if (true === ($joueur['sorti'] ?? null)) {
             return false;
         }
 
         return !self::parti($joueur) || $maintenant - $joueur['parti'] <= self::delaiPartie($session);
+    }
+
+    /**
+     * Place gardée au-delà du délai de retour (#842) : partie en cours qui le déclare, et un autre joueur encore là. « Là » se
+     * lit dans la partie, pas dans la présence du hub : un téléphone à l'écran éteint n'y est plus abonné (#441), son joueur
+     * n'est pas parti pour autant. Un coéquipier qui recharge sa page (parti, mais attendu) compte aussi.
+     */
+    private static function gardeeParLEquipe(array $session, array $joueur, int $maintenant): bool
+    {
+        $delai = $session['retour']['equipe'] ?? null;
+        if (!\is_int($delai) || 0 === self::delaiPartie($session) || 'playing' !== ($session['status'] ?? null)
+            || !self::parti($joueur) || isset($joueur['ecran']) || true === ($joueur['sorti'] ?? null)
+            || $maintenant - $joueur['parti'] > min(self::DELAI_EQUIPE_MAX, $delai)) {
+            return false;
+        }
+        foreach ($session['players'] ?? [] as $autre) {
+            if (($autre['visiteur'] ?? null) !== ($joueur['visiteur'] ?? null) && self::attendu($session, $autre, $maintenant)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Rangs des joueurs présents (pas partis). @return list<int> */
@@ -124,7 +177,7 @@ final class Retour
     public static function occupee(array $session, int $maintenant): bool
     {
         foreach ($session['players'] ?? [] as $joueur) {
-            if (self::peutRevenir($session, $joueur, $maintenant)) {
+            if (self::attendu($session, $joueur, $maintenant)) {
                 return true;
             }
         }

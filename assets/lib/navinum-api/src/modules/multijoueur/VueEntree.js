@@ -25,7 +25,7 @@ export class VueEntree extends Vue {
     /** Affiche le modèle ; garde le focus sur l'élément équivalent, ou le donne au titre d'un nouvel écran. @private */
     rendre(modele) {
         const cle = this.cleActive();
-        const suite = { salle: modele.createur ? '-createur' : '-invite', inviter: `-${modele.mode}`, invitation: `-${modele.invitation && modele.invitation.id}` }[modele.ecran] || '';
+        const suite = { reprise: modele.coequipier ? '-equipe' : '', salle: modele.createur ? '-createur' : '-invite', inviter: `-${modele.mode}`, invitation: `-${modele.invitation && modele.invitation.id}` }[modele.ecran] || '';
         const ecran = modele.ecran ? `${modele.ecran}${suite}` : null;
         const change = ecran !== this.ecran;
         this.ecran = ecran;
@@ -125,14 +125,16 @@ export class VueEntree extends Vue {
         ];
     }
 
-    /** Écran 0 (#540) : partie gardée, pas reprise en silence : « Reprendre » ou « Nouvelle partie ». @private */
+    /** Écran 0 (#540) : partie gardée, pas reprise en silence : « Reprendre » ou « Nouvelle partie ». Prévenu qu'un coéquipier y joue encore (#842). @private */
     reprise(m) {
         const e = this.entree;
         return [
             this.el('div', { class: 'nv-entree__col nv-entree__col--tete' },
                 m.jeu ? this.el('span', { class: 'nv-entree__jeu' }, m.jeu) : null,
                 this.titre('Une partie t\'attend'),
-                this.el('p', { class: 'nv-entree__texte' }, `Tu as quitté la partie ${m.code} ${m.depuis}. Tu peux y revenir ou en commencer une autre.`)),
+                m.coequipier
+                    ? this.el('p', { class: 'nv-entree__texte nv-entree__texte--fort', role: 'alert' }, `${m.coequipier} joue encore dans ta partie. Si tu en commences une autre, tu quittes l'équipe.`)
+                    : this.el('p', { class: 'nv-entree__texte' }, `Tu as quitté la partie ${m.code} ${m.depuis}. Tu peux y revenir ou en commencer une autre.`)),
             this.el('div', { class: 'nv-entree__col nv-entree__col--choix' },
                 this.carte('reprendre', true, 'entrer', 'Reprendre', `Retour dans la partie ${m.code}, à ta place.`, () => e.reprendre()),
                 this.carte('nouvelle', false, 'plus', 'Nouvelle partie', 'Tu quittes l\'ancienne partie et choisis comment jouer.', () => e.nouvellePartie()),

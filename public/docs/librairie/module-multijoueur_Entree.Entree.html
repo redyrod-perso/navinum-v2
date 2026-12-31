@@ -3945,7 +3945,8 @@ retire (<a href="Partie.html#jouerIci"><code>Partie#jouerIci</code></a>). Sans p
 
 <div class="description">
     <p>« Nouvelle partie » (écran <code>reprise</code>, #540) : quitte proprement la partie gardée (<a href="Partie.html#abandonnerReprise"><code>Partie#abandonnerReprise</code></a>)
-et mène au choix « Jouer à plusieurs ».</p>
+et mène au choix « Jouer à plusieurs ». Si un coéquipier y joue encore (#842), le premier appel ne fait que prévenir
+(<code>modele().coequipier</code>) ; le second la quitte.</p>
 </div>
 
 

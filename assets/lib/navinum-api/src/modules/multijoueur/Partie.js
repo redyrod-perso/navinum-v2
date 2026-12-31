@@ -443,6 +443,10 @@ export class Partie {
         this.retourPropose = false;
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
+        /** Délai (s) de la place gardée tant qu'un coéquipier est là (#842), donné par le serveur ; null sinon. @private */
+        this.delaiEquipe = null;
+        /** Coéquipier encore en jeu dans la partie que le joueur veut quitter (#842), tant qu'il n'a pas choisi. @private */
+        this.equipierPrevenu = null;
         /** Partie lancée par un seul joueur et gardée plus longtemps (#809), dit par le serveur. @private */
         this.gardeeSeul = false;
         /** Clé des réglages gardés par le serveur pour cette partie (#821), null dans le lobby. @private */
@@ -671,7 +675,11 @@ export class Partie {
      * `x-navinum.retour.inactivite` secondes (15 par défaut, option `inactivite`), le retour n'est plus silencieux :
      * null, et la partie reste gardée ({@link Partie#repriseEnAttente}) ; les écrans communs proposent alors
      * « Reprendre » (`reprendre({ forcer: true })`) ou « Nouvelle partie » ({@link Partie#abandonnerReprise}). Page ouverte
-     * avec `?nvnouvelle=1` (« Nouvelle partie » du portail) : la partie gardée est quittée, null.
+     * avec `?nvnouvelle=1` (« Nouvelle partie » du portail) : la partie gardée est quittée, null ; si un coéquipier y joue
+     * encore (#842), elle ne l'est pas, et les écrans communs préviennent d'abord ({@link Partie#repriseEnAttente}, `coequipier`).
+     *
+     * Place gardée par l'équipe (#842, `x-navinum.retour.equipe`) : la partie reste reprenable plus longtemps que le délai de
+     * retour, tant qu'un coéquipier est là. Fermée entre-temps : null, et l'état porte `fermee: true` (hors de toute partie).
      *
      * Étape de la partie (#591) : la page conduite ici pour entrer dans une partie (invitation, code, lien…) termine cette
      * entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et {@link Partie#refusEntree} dit pourquoi
@@ -695,7 +703,8 @@ export class Partie {
         if (this.courant.etape !== 'hors') return this.etat();
         if (this.nouvelleDemandee()) {
             // Partie jouée dans un autre onglet : pas quittée, l'état le dit (`ailleurs`, #540)
-            await this.abandonnerReprise().catch((error) => { if (!erreurs.est(error, 'JEU_OUVERT_AILLEURS')) throw error; });
+            // et un coéquipier joue encore (#842) : pas quittée non plus, le joueur est prévenu et choisit
+            await this.abandonnerReprise({ prevenir: true }).catch((error) => { if (!erreurs.est(error, 'JEU_OUVERT_AILLEURS')) throw error; });
             return null;
         }
         const demandee = this.jeton() && this.api.multijoueur ? this.api.multijoueur.entreeDemandee() : null;
@@ -704,15 +713,28 @@ export class Partie {
         if (ouverte) return this.entrerDansOuverte(ouverte);
         // Entrée refusée sur cette page : repartir en silence vers la partie gardée cacherait le refus (#790)
         if (this.entreeRefusee && options.forcer !== true) return null;
+        const gardee = this.reprise.lire();
         const r = this.repriseLisible();
-        if (!r) return null;
+        if (!r) {
+            if (options.forcer !== true && this.perdueEnEquipe(gardee)) this.changer({ ...ETAT_INITIAL, fermee: true });
+            return null;
+        }
+        // « Nouvelle partie » demandée alors qu'un coéquipier joue encore (#842) : au joueur de choisir
+        if (this.equipierPrevenu && options.forcer !== true) return null;
         // Partie déjà jouée dans un autre onglet (#506) : la reprise y reste ; null et `ailleurs: true` (#540), les écrans
         // communs le disent. Vérifié avant le délai d'inactivité : sinon l'onglet de trop proposerait « Nouvelle
         // partie », qui la quitterait.
         const etat = await this.dansCetOnglet(async () => {
             // Page quittée depuis plus que le délai d'inactivité (#540) : pas de retour en silence, la partie reste
             // gardée pour « Reprendre » ou « Nouvelle partie » (écrans communs)
-            if (options.forcer !== true && Partie.inactiveDepuis(r, Date.now()) > this.delaiInactivite() * 1000) {
+            const inactive = Partie.inactiveDepuis(r, Date.now());
+            if (options.forcer !== true && inactive > this.delaiInactivite() * 1000) {
+                // Délai de retour passé : gardée seulement tant qu'un coéquipier est là (#842), le serveur dit si elle existe encore
+                if (inactive > Partie.delaiDe(r) * 1000 && (await this.lireGardee(r)) === null) {
+                    this.oublierReprise();
+                    this.changer({ ...ETAT_INITIAL, fermee: true });
+                    return null;
+                }
                 this.repriseProposee = true;
                 return null;
             }
@@ -728,6 +750,8 @@ export class Partie {
                 }
                 if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
                 this.oublierReprise();
+                // Partie à plusieurs fermée pendant l'absence (#842) : dit au joueur ; « Reprendre » a son propre message
+                if (options.forcer !== true && this.perdueEnEquipe(r)) this.changer({ ...ETAT_INITIAL, fermee: true });
                 return null;
             }
             return this.entrer(data, r.nom, data && data.sessionId);
@@ -742,7 +766,9 @@ export class Partie {
      * Partie gardée sur l'appareil que {@link Partie#reprendre} n'a pas reprise en silence (délai d'inactivité passé,
      * #540) : les écrans communs proposent « Reprendre » ou « Nouvelle partie ». Sans appel au serveur.
      * `seul` (#809) : partie lancée par ce seul joueur et gardée plus longtemps (`x-navinum.retour.seul`).
-     * @returns {{code: string, nom: string, depuis: number, seul: boolean}|null} Code de la partie, libellé du joueur, inactivité (ms)
+     * `coequipier` (#842) : « Nouvelle partie » a été demandée ({@link Partie#abandonnerReprise} avec `prevenir`, ou
+     * `?nvnouvelle=1`) alors que ce joueur joue encore dans la partie ; elle n'est pas quittée, null sinon.
+     * @returns {{code: string, nom: string, depuis: number, seul: boolean, coequipier: (string|null)}|null} Code de la partie, libellé du joueur, inactivité (ms)
      *
      * @example
      * // Jeu à un joueur, sans écrans d'entrée : revenir à l'élément où il en était, même des heures après
@@ -752,8 +778,11 @@ export class Partie {
     repriseEnAttente() {
         if (!this.repriseProposee || this.courant.etape !== 'hors') return null;
         const gardee = this.resumeReprise();
-        if (!gardee) this.repriseProposee = false;
-        return gardee;
+        if (!gardee) {
+            Object.assign(this, { repriseProposee: false, equipierPrevenu: null });
+            return null;
+        }
+        return { ...gardee, coequipier: this.equipierPrevenu };
     }
 
     /**
@@ -783,15 +812,26 @@ export class Partie {
      * écouteur prévenu) : le serveur rend la place puis enregistre le départ, comme {@link Partie#quitter}. Jamais
      * bloquant : partie déjà finie ou délai passé, la reprise est simplement oubliée. Partie jouée dans un autre onglet
      * de ce navigateur : elle n'est pas quittée, `JEU_OUVERT_AILLEURS` (#540).
-     * @returns {Promise<void>}
+     *
+     * Avec `prevenir: true` (#842), une partie où un coéquipier joue encore n'est pas quittée : la promesse rend son nom, et
+     * {@link Partie#repriseEnAttente} le donne (`coequipier`). Le jeu prévient le joueur, puis rappelle sans l'option (il
+     * quitte l'équipe) ou `reprendre({ forcer: true })`. Les écrans communs le font.
+     * @param {Object} [options]
+     * @param {boolean} [options.prevenir=false] - Ne pas quitter une partie où un coéquipier joue encore
+     * @returns {Promise<string|null>} Nom du coéquipier encore en jeu (partie pas quittée), sinon null
      * @throws {NavinumAPIError} `JEU_OUVERT_AILLEURS`
      */
-    async abandonnerReprise() {
+    async abandonnerReprise({ prevenir = false } = {}) {
         this.repriseProposee = false;
         const r = this.repriseLisible();
-        if (!r || this.courant.etape !== 'hors') return; // celle d'un autre interactif reste gardée pour lui
+        if (!r || this.courant.etape !== 'hors') return null; // celle d'un autre interactif reste gardée pour lui
         // Partie jouée dans un autre onglet (#540) : on ne l'y quitte pas, JEU_OUVERT_AILLEURS
-        await this.dansCetOnglet(async () => {
+        return this.dansCetOnglet(async () => {
+            this.equipierPrevenu = prevenir ? Partie.coequipierEnJeu(await this.lireGardee(r), r.nom) : null;
+            if (this.equipierPrevenu) {
+                this.repriseProposee = true;
+                return this.equipierPrevenu;
+            }
             this.oublierReprise();
             try {
                 const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur(PARTIE_FINIE))
@@ -806,7 +846,39 @@ export class Partie {
             } catch (error) {
                 this.api.config.log('Ancienne partie non quittée', error);
             }
+            return null;
         });
+    }
+
+    /**
+     * Lit la partie gardée sans y entrer (#842) : le serveur ne la donne qu'à ses joueurs, partis compris.
+     * @param {Object} r - Reprise lue sur l'appareil
+     * @returns {Promise<Object|null|undefined>} La partie en cours ; null : finie, fermée, ou plus la sienne ; undefined : on
+     *          ne sait pas (réseau, reprise gardée avant la 0.123.0)
+     * @private
+     */
+    async lireGardee(r) {
+        if (typeof r.groupe !== 'string') return undefined;
+        try {
+            const { session } = await this.api.sessions.get(r.groupe, { visiteurToken: this.jeton(), interactif: r.interactif || undefined });
+            return session && session.status === 'playing' ? session : null;
+        } catch (error) {
+            return erreurs.est(error, 'SESSION_INTROUVABLE', 'NON_AUTORISE') ? null : undefined;
+        }
+    }
+
+    /** Premier autre joueur encore dans la partie lue (#842) : son nom, ou null. @private */
+    static coequipierEnJeu(session, nom) {
+        const autre = ((session && session.players) || []).find((j) => j.name !== nom && !j.parti);
+        return autre ? autre.name : null;
+    }
+
+    /**
+     * Cette reprise, qui ne vaut plus rien, était-elle celle d'une partie de ce jeu à plusieurs, en cours et gardée par l'équipe
+     * (#842) ? Le joueur apprend alors qu'elle s'est arrêtée (`etat.fermee`). @private
+     */
+    perdueEnEquipe(r) {
+        return Boolean(r && Number.isFinite(r.equipe) && r.visiteur === this.visiteurId() && this.memeInteractif(r));
     }
 
     /**
@@ -920,10 +992,13 @@ export class Partie {
             this.oublierReprise();
             return null;
         }
-        // Même interactif seulement : celui de l'option `interactif`, sinon celui du lancement
+        return this.memeInteractif(r) ? r : null;
+    }
+
+    /** Partie gardée de cet interactif : celui de l'option `interactif`, sinon celui du lancement. @private */
+    memeInteractif(r) {
         const contexte = this.api.contexte && this.api.contexte.interactif;
-        const interactif = this.entree(r.nom).interactif || (contexte && contexte.id) || null;
-        return interactif === (r.interactif || null) ? r : null;
+        return (this.entree(r.nom).interactif || (contexte && contexte.id) || null) === (r.interactif || null);
     }
 
     /**
@@ -1221,7 +1296,7 @@ export class Partie {
         if (!data || !data.session || !Array.isArray(data.session.players)) {
             throw erreurs.creer('SERVEUR', 'Réponse inattendue du serveur.');
         }
-        Object.assign(this, { refus: null, refusOuverte: null, entreeRefusee: false, retourPropose: false });
+        Object.assign(this, { refus: null, refusOuverte: null, entreeRefusee: false, retourPropose: false, equipierPrevenu: null });
         const g = data.sessionId || data.session.id || groupe;
         this.quitterFinie(g);
         this.revision = Partie.revisionDe(data.session); // les états suivants de ce groupe se comparent à celui-ci (#624)
@@ -1256,7 +1331,7 @@ export class Partie {
 
     /**
      * Délai de retour donné par le serveur (#276) : celui du groupe, puis, au lancement par un seul joueur, celui de sa partie
-     * (#809). Changé en cours de route : noté tout de suite sur l'appareil, une page tuée sans prévenir ne le ferait plus.
+     * (#809) ; à plusieurs, dans une partie en cours, celui de la place gardée tant qu'un coéquipier est là (#842). Changé en cours de route : noté tout de suite sur l'appareil, une page tuée sans prévenir ne le ferait plus.
      * @private
      */
     lireRetour(session) {
@@ -1264,8 +1339,10 @@ export class Partie {
         if (!retour || typeof retour !== 'object') return;
         const delai = Number.isInteger(retour.delai) && retour.delai >= 0 ? retour.delai : null;
         const seul = retour.seul === true;
-        if (delai === this.delaiRetour && seul === this.gardeeSeul) return;
+        const equipe = session.status === 'playing' && delai !== 0 && Number.isInteger(retour.equipe) && retour.equipe > 0 ? retour.equipe : null;
+        if (delai === this.delaiRetour && seul === this.gardeeSeul && equipe === this.delaiEquipe) return;
         this.delaiRetour = delai;
+        this.delaiEquipe = equipe;
         this.gardeeSeul = seul;
         if (this.noterReprise) this.noterReprise();
     }
@@ -1301,8 +1378,9 @@ export class Partie {
             if (this.api.auth && !this.visiteurId()) return;
             const maintenant = Date.now();
             this.reprise.ecrire({
-                code: this.courant.code, nom: this.courant.moi, interactif: this.interactifPartie || null,
+                code: this.courant.code, groupe: this.courant.groupe, nom: this.courant.moi, interactif: this.interactifPartie || null,
                 visiteur: this.visiteurId(), delai: this.delaiRetour, ...(this.gardeeSeul ? { seul: true } : {}),
+                ...(this.delaiEquipe ? { equipe: this.delaiEquipe } : {}),
                 ...(this.reglagesPartie ? { reglages: this.reglagesPartie } : {}), vu: maintenant, ...(parti ? { parti: maintenant } : {}),
             });
         };
@@ -1332,14 +1410,19 @@ export class Partie {
 
     /**
      * Reprise expirée (#532) : délai de retour écoulé depuis le départ noté, sinon depuis la dernière activité notée ;
-     * une reprise sans aucune date (gardée avant #532) l'est toujours.
+     * une reprise sans aucune date (gardée avant #532) l'est toujours. Place gardée par l'équipe (#842) : son délai, plus long.
      * @param {Object} r - Reprise lue sur l'appareil
      * @param {number} maintenant - Heure (ms)
      * @returns {boolean}
      * @private
      */
     static repriseExpiree(r, maintenant) {
-        return Partie.inactiveDepuis(r, maintenant) > (Number.isFinite(r.delai) ? r.delai : DELAI_RETOUR_DEFAUT) * 1000;
+        return Partie.inactiveDepuis(r, maintenant) > Math.max(Partie.delaiDe(r), Number.isFinite(r.equipe) ? r.equipe : 0) * 1000;
+    }
+
+    /** Délai de retour (s) d'une partie gardée sur l'appareil. @private */
+    static delaiDe(r) {
+        return Number.isFinite(r.delai) ? r.delai : DELAI_RETOUR_DEFAUT;
     }
 
     /**
@@ -2271,7 +2354,7 @@ export class Partie {
         // Partie fermée par le serveur (#637) : il refuserait le dernier lot
         if (suite.fermee) this.api.tempsReel.journal.abandonner();
         else if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
-        Object.assign(this, { noterReprise: null, delaiRetour: null, gardeeSeul: false, reglagesPartie: null });
+        Object.assign(this, { noterReprise: null, delaiRetour: null, delaiEquipe: null, gardeeSeul: false, reglagesPartie: null });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });

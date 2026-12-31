@@ -771,3 +771,79 @@ test('#840 : à deux, les objets et les monuments trouvés seul sont à retrouve
     for (const j of [a, b]) expect(j.erreurs, `console de ${j.pseudo}`).toEqual([]);
     await fermer(a, b);
 });
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Revenir en partie (#842), sur téléphone : Bruno ferme sa page pendant qu'Alice joue encore.
+ * ---------------------------------------------------------------------------------------------------------- */
+
+/** Ferme la page du joueur et rouvre le jeu dans le même navigateur ; `il` : ms écoulées depuis son départ, vues de l'appareil. */
+async function rouvrir(joueur, { query = '', il = 0 } = {}) {
+    const adresse = new URL(joueur.page.url());
+    for (const [cle, valeur] of new URLSearchParams(query)) adresse.searchParams.set(cle, valeur);
+    await joueur.page.close({ runBeforeUnload: true });
+    await expect.poll(() => joueur.context.pages().length).toBe(0);
+    joueur.page = await joueur.context.newPage();
+    await joueur.page.emulateMedia({ reducedMotion: 'reduce' });
+    joueur.page.on('pageerror', (e) => joueur.erreurs.push(String(e)));
+    if (il) {
+        await joueur.page.addInitScript((ms) => {
+            const gardee = JSON.parse(localStorage.getItem('navinum.partie') ?? 'null');
+            if (!gardee || sessionStorage.getItem('vieillie')) return;
+            sessionStorage.setItem('vieillie', '1');
+            localStorage.setItem('navinum.partie', JSON.stringify({ ...gardee, vu: Date.now() - ms, parti: Date.now() - ms }));
+        }, il);
+    }
+    await joueur.page.goto(adresse.toString());
+}
+
+test('#842 : page fermée puis rouverte, le menu dit comment revenir ; « Nouvelle partie » prévient qu\'un coéquipier joue encore', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
+    for (const j of [a, b]) {
+        await j.page.emulateMedia({ reducedMotion: 'reduce' });
+        await lancerEtape(j, ETAPE, sansTutoriel({}));
+    }
+    const code = await creerPartie(a);
+    await rejoindreParCode(b, code, a);
+    await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+    for (const j of [a, b]) await entrer(j);
+
+    // Le menu donne le code et la façon de revenir
+    await b.page.getByRole('button', { name: 'Menu' }).click();
+    const phrase = b.page.getByText(`Partie ${code}. Tu dois t’arrêter ? Rouvre le jeu sur le même appareil : ta place est gardée 2 heures tant qu’un coéquipier joue.`);
+    await expect(phrase).toBeInViewport();
+    await capture(b.page, '1-menu');
+
+    // Page fermée, rouverte aussitôt : retour en silence
+    await rouvrir(b);
+    await entrer(b);
+    await expect(b.page.getByText('Alice', { exact: true }).first()).toBeVisible();
+    await capture(b.page, '2-rouverte-aussitot');
+
+    // Une heure après : « Une partie t'attend », et « Reprendre » ramène dans l'équipe
+    await rouvrir(b, { il: 3600_000 });
+    await expect(b.page.getByRole('heading', { name: 'Une partie t\'attend' })).toBeVisible({ timeout: 30_000 });
+    await capture(b.page, '3-une-heure-apres');
+    await b.page.getByRole('button', { name: /^Reprendre/ }).click();
+    await entrer(b);
+
+    // « Nouvelle partie » du portail : prévenu, rien n'est quitté tant qu'il n'a pas choisi
+    await rouvrir(b, { query: 'nvnouvelle=1' });
+    const prevenu = () => b.page.getByText('Alice joue encore dans ta partie. Si tu en commences une autre, tu quittes l\'équipe.');
+    await expect(prevenu()).toBeVisible({ timeout: 30_000 });
+    await capture(b.page, '4-nouvelle-partie-prevenu');
+    await b.page.getByRole('button', { name: /^Reprendre/ }).click();
+    await entrer(b);
+    await expect(b.page.getByText('Alice', { exact: true }).first()).toBeVisible();
+
+    // Et depuis « Une partie t'attend » : prévenu d'abord, puis il quitte l'équipe
+    await rouvrir(b, { il: 3600_000 });
+    const nouvelle = b.page.getByRole('button', { name: /^Nouvelle partie/ });
+    await nouvelle.click();
+    await expect(prevenu()).toBeVisible();
+    await nouvelle.click();
+    await expect(b.page.getByRole('button', { name: /Créer une partie/ })).toBeVisible();
+    await capture(b.page, '5-equipe-quittee');
+    expect([...a.erreurs, ...b.erreurs]).toEqual([]);
+    await fermer(a, b);
+});

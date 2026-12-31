@@ -92,6 +92,9 @@ export const enGroupe = () => groupe.actif;
 /** Identifiant de la partie de voyage en cours, ou null en jouant seul (#840). */
 export const idDuGroupe = () => (groupe.actif ? groupe.id : null);
 
+/** Code de la partie de voyage en cours, ou null en jouant seul (#842). */
+export const codeDuGroupe = () => (groupe.actif ? groupe.partie.etat().code ?? null : null);
+
 const ecrireCommun = (fn) => groupe.partie.etatPartage.modifier(fn).then((r) => {
     surCommun(r?.etat);
     return r;

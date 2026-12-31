@@ -354,7 +354,8 @@ class SessionController extends AbstractController
     }
 
     /**
-     * Partie en cours (#276) : un de ses joueurs y revient (présent, ou parti depuis moins du délai de retour) avec son
+     * Partie en cours (#276) : un de ses joueurs y revient (présent, ou parti depuis moins du délai de retour, plus long
+     * tant qu'un coéquipier est là : `x-navinum.retour.equipe`, #842) avec son
      * libellé, son score et son rang ; tout autre visiteur reçoit 409 `PARTIE_EN_COURS`.
      */
     private function retourEnPartie(string $sessionId, array $session, string $visiteur, array $data): JsonResponse

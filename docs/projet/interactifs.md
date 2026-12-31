@@ -651,6 +651,14 @@ Lecture :
   même sans activité (`LecturePartie::estFinie()`), avec ses étapes réussies ; le serveur reste seul juge. Elle n'est pas listée, personne
   n'y entre, et son joueur n'est plus « en partie » dès que le suivi constate son absence. Jamais pour une partie lancée à plusieurs, même
   s'il n'y reste qu'un joueur, ni sur un écran du musée. WorldTrip : 169200 (47 h). Tests : `PartieSeulTest`.
+- **Place gardée par l'équipe** (#842, librairie 0.123.0) : `x-navinum.retour.equipe` (secondes, 4 h au plus, rien par défaut ; sans effet si `delai` vaut 0).
+  Dans une partie en cours lancée à plusieurs, un joueur parti peut revenir pendant ce délai tant qu'un autre joueur est là (`Retour::peutRevenir()`). « Là » se
+  lit dans la partie : pas parti (un téléphone à l'écran éteint n'est plus abonné au hub, #441, mais compte), ou parti depuis moins de `delai` (il recharge sa
+  page). **Rien d'autre ne s'allonge** : la fermeture d'une partie vide ou inactive, le nom d'un groupe public et l'attente du dernier joueur d'une épreuve
+  suivent `Retour::attendu()`, c'est-à-dire `delai`. Jamais pour un joueur sur un écran du musée. Le retour par le code depuis un autre appareil est reconnu par
+  le visiteur ; un inconnu reçoit toujours `PARTIE_EN_COURS`. Place d'une partie déjà lancée : rien à compter dans une jauge d'entrée. WorldTrip : 7200.
+  La librairie garde la partie aussi longtemps sur l'appareil ; passé `delai`, elle lit d'abord son état (`GET /api/session/{id}`, réservé à ses joueurs,
+  partis compris) avant de la proposer. Tests : `PartieRetourEquipeTest`.
 - **Léger pour le serveur** : le délai est comparé à la date de départ à chaque demande. Une partie dont tous les
   joueurs sont partis reste fermée aux nouveaux venus pendant le délai, puis est abandonnée (`LecturePartie::estFinie()` : personne de
   présent ni de revenable ; de même pour un lobby, #480 : le suivant qui arrive ouvre un nouveau lobby, qu'il entre par
@@ -711,7 +719,8 @@ Lecture :
   d'inactivité** (`x-navinum.retour.inactivite`, 15 s par défaut, depuis le départ ou la dernière activité notée) ;
   au-delà, `partie.reprendre()` rend null en gardant la partie (`partie.repriseEnAttente()`) et l'entrée commune
   affiche l'écran `reprise` : « Reprendre » (`reprendre({ forcer: true })`) ou « Nouvelle partie »
-  (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie). Portail : une étape
+  (`abandonnerReprise()` : `join` avec reprise puis `leave`, sans que la page entre dans la partie).
+  Un coéquipier y joue encore (#842) : l'écran le dit d'abord, avec les deux mêmes choix, et rien n'est quitté ; de même avec `?nvnouvelle=1`. Portail : une étape
   en cours propose dans sa présentation (#602) « Reprendre » et « Nouvelle partie » (lancement avec `?nvnouvelle=1`, lu une fois par
   la librairie, qui quitte la partie gardée, puis retiré de l'adresse). WorldTrip garde le retour silencieux
   (`inactivite: 900`, missions solo reprises sans l'entrée, même des heures après : `repriseEnAttente().seul`, #809).

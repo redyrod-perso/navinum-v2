@@ -10,6 +10,12 @@ import { etatLocal } from '../etat.js';
 import { SENSIBILITES, mouvementsReduits } from '../logique/carnet.js';
 import { ouvrirPanneau } from './panneau.js';
 
+/**
+ * Comment revenir dans la partie à plusieurs après avoir fermé la page (#842). Les deux heures sont celles du manifeste
+ * (`x-navinum.retour.equipe`).
+ */
+export const texteRevenir = (code) => `Partie ${code}. Tu dois t’arrêter ? Rouvre le jeu sur le même appareil : ta place est gardée 2 heures tant qu’un coéquipier joue.`;
+
 /** Crans du curseur « Distance de la caméra ». */
 const CRANS_RECUL = 10;
 /** Réglage du joystick (#809) : JOYSTICKS, src/logique/commandes.js. */
@@ -40,7 +46,7 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
 /**
  * `compagnon` : vrai quand le compagnon de voyage est là (sa case n'est montrée qu'alors). `titre` : destination en
  * cours, rappelée en tête du menu (elle n'est en grand qu'à l'arrivée, #513), avec le `niveau` de difficulté joué (son
- * nom, ou '' ; il se choisit sur l'écran de chargement, #574). `surQuitterGroupe` : à plusieurs, le
+ * nom, ou '' ; il se choisit sur l'écran de chargement, #574). `codePartie` (#842) : code de la partie à plusieurs, avec la façon d'y revenir ; null en jouant seul. `surQuitterGroupe` : à plusieurs, le
  * bouton « Quitter le groupe » (#532) l'appelle après avoir fermé le menu. `surRejouer` (#503) : de même pour « Rejouer avec
  * d'autres », quand le voyage fait seul est terminé. `suivant` (#684) : { texte, passer() }, bouton du niveau suivant une fois
  * celui-ci terminé, ou null. `surRevoir` (#582) : rouvre le tutoriel, qui
@@ -48,7 +54,7 @@ export const listeAide = (lignes) => el('ul', { class: 'wt-aide' },
  * d'un de ces deux boutons, qui reprend le focus. `conseils` : le jeu a des bulles. `recul` (#765) : { part(), regler(part) }, distance de la
  * caméra de 0 à 1, sur un écran tactile (pour qui ne pince pas), sinon null. `joystick` (#809) : écran tactile, son réglage est montré.
  */
-export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', surQuitterGroupe = null, surRejouer = null, suivant = null, surRevoir = null, recommencer = null, conseils = false, retour = null, recul = null, joystick = false }) {
+export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true, compagnon = false, titre = '', niveau = '', codePartie = null, surQuitterGroupe = null, surRejouer = null, suivant = null, surRevoir = null, recommencer = null, conseils = false, retour = null, recul = null, joystick = false }) {
     const changer = (cle, valeur) => {
         options = { ...options, [cle]: valeur };
         surChanger(options);
@@ -84,6 +90,7 @@ export function ouvrirMenu(options, { surChanger, surFermer, couleurLibre = true
         contenu: [
             info('Tu es à', titre),
             info('Niveau', niveau),
+            codePartie ? el('p', { class: 'wt-menu__partie' }, texteRevenir(codePartie)) : null,
             suivant ? action(suivant.texte, suivant.passer, 'wt-menu__action--forte') : null,
             surRejouer ? action('Rejouer avec d’autres', surRejouer) : null,
             liste('Qualité de l’image', 'qualite', QUALITES),
