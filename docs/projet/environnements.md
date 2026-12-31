@@ -278,6 +278,36 @@ complet et le retour arrière ont été essayés sur un environnement local qui 
 production avec une surcharge Compose : autres noms, port et adresses ; `.env.prod.local` d'essai ; dépôt « origin »
 local).
 
+### Changer de serveur (#167)
+
+Le nouveau serveur tourne d'abord **en parallèle**, sous des noms de test (`NAVINUM_DOMAINE`, `INTERACTIFS_DOMAINE` et
+`CORS_ALLOW_ORIGIN` de son `.env.prod.local`), avec `MAILER_DSN=null://null` : son worker ne doit envoyer aucun e-mail
+tant que l'ancien est en service. Le code se déploie avec `bin/deployer`, comme ailleurs.
+
+**Avant**
+
+1. Système à jour (`apt upgrade`, redémarrage si le noyau change), Docker, Traefik seul à publier 80 et 443.
+2. Copier `public/ressources/` et `public/medias/` (hors Git), puis la base : `pg_dump -Fc` sur l'ancien, `pg_restore`
+   dans une base neuve sur le nouveau, application et worker arrêtés. Comparer le nombre de lignes de chaque table.
+3. Secrets recopiés par le porteur dans le `.env.prod.local` du nouveau, **sauf** `POSTGRES_PASSWORD` et `DATABASE_URL`
+   (propres à chaque serveur) et `MAILER_DSN` (le jour J). `BADGE_CLE` et `APP_SECRET` doivent être **les mêmes** que sur
+   l'ancien : les empreintes des badges en base en dépendent. Contrôle : `bin/console app:sante:reglages`.
+4. La veille : TTL des enregistrements DNS du site et du sous-domaine des interactifs à 300 s.
+
+**Le jour J** (site coupé une dizaine de minutes)
+
+1. Les deux serveurs sur le même commit. Ancien serveur : arrêter le worker, puis l'application.
+2. Refaire la copie de la base et de la médiathèque (étape 2 ci-dessus), comparer.
+3. Nouveau serveur : vrais domaines, CORS et `MAILER_DSN` dans `.env.prod.local`, puis `bin/compose-prod up -d app worker`,
+   `cache:clear` et redémarrage des deux conteneurs.
+4. DNS : les deux enregistrements vers le nouveau serveur. Quand ils répondent, redémarrer Traefik pour qu'il demande les
+   certificats tout de suite.
+5. Vérifier : site, admin, connexion Google, une partie à plusieurs sur téléphone, un e-mail, Santé tout au vert.
+
+**Retour arrière** : remettre le DNS et relancer l'ancien serveur (ce qui a été écrit entre-temps sur le nouveau est
+perdu). **Ne jamais laisser les deux workers en marche** avec un vrai `MAILER_DSN` : e-mails en double. Garder l'ancien
+serveur arrêté quelques jours avant de le rendre.
+
 ### Déployer la montée Symfony 8.2 (#168, #46)
 
 Procédure de l'époque, faite à la main ; `bin/deployer` (ci-dessus) enchaîne désormais ces étapes.
