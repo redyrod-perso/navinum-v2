@@ -12,8 +12,9 @@ import {
     pointsDuFerry, positionBateau, sansArticle, toitDuBateau, traversee, traverseePermise, vueFerry,
 } from '../src/logique/ferry.js';
 import {
-    ECART_ARRET, RAMPE, TRACTIONS, VITESSE_LIGNE, VITESSE_MAX, VITESSE_MIN, lireLigne, lireTrace, pointDuTrace, projeterSurTrace, raccourci,
+    ECART_ARRET, RAMPE, TRACTIONS, VITESSE_LIGNE, VITESSE_MAX, VITESSE_MIN, lireLigne, lireTrace, pointDuTrace, projeterSurTrace, raccourci, repliqueABord,
 } from '../src/logique/ligne.js';
+import { pasRonde, premierArret } from '../src/logique/ronde.js';
 import { RienAEcrire, rejoindrePermis } from '../src/logique/equipe.js';
 import { distance } from '../src/logique/proximite.js';
 import { lireQuartiers, quartiersFermes } from '../src/logique/quartiers.js';
@@ -223,11 +224,66 @@ test('traction (#662) : des chevaux par défaut, ou une automotrice ; seule la v
     const avec = (traction) => lireLigne({ vehicule: { ...PLAN.vehicule, traction } });
     const attelee = lireLigne(PLAN);
     assert.equal(attelee.forme, 'voiture');
-    for (const t of [undefined, null, '', 'chevaux', 'vapeur', 'toString', 3, {}]) assert.deepEqual(avec(t), attelee, `${t} : des chevaux`);
+    for (const t of [undefined, null, '', 'chevaux', 'toString', 3, {}]) assert.deepEqual(avec(t), attelee, `${t} : des chevaux`);
     const seule = avec('automotrice');
     assert.deepEqual({ ...seule, forme: 'voiture' }, attelee, 'mêmes arrêts, mots et tracé');
     assert.deepEqual(traversee(seule, 'gare', 'phare'), traversee(attelee, 'gare', 'phare'));
-    for (const forme of Object.values(TRACTIONS)) assert.ok(GABARITS[forme].aTerre, `${forme} sans gabarit`);
+    for (const forme of Object.values(TRACTIONS)) assert.ok((GABARITS[forme].aTerre ?? GABARITS[forme]).emprise, `${forme} sans gabarit`);
+});
+
+test('bateau d’une ligne (#756) : mêmes arrêts et même tracé, sur l’eau, avec les mots d’un bateau', () => {
+    const attelee = lireLigne(PLAN);
+    const bateau = lireLigne({ vehicule: { ...PLAN.vehicule, traction: 'vapeur' } });
+    assert.equal(bateau.forme, 'vapeur');
+    assert.equal(GABARITS.vapeur.aTerre, null, 'à plat sur l’eau, jamais un obstacle');
+    assert.equal(bateau.mots.monter, 'Monter à bord');
+    assert.deepEqual(Object.keys(bateau.mots).sort(), Object.keys(attelee.mots).sort());
+    assert.deepEqual({ ...bateau, forme: 'voiture', mots: attelee.mots }, attelee);
+});
+
+test('`dureeMax` (#756) : un long trajet tient dans le temps voulu, les courts et la ronde gardent la vitesse de la ligne', () => {
+    const vehicule = { nom: 'Le bateau', traction: 'vapeur', vitesse: 6, dureeMax: 90, trace: [[0, 0], [0, 4000]], arrets: [0, 200, 1500, 4000].map((z) => ({
+        id: `a${z}`, nom: `A${z}`, passeur: { x: 3, z }, arrivee: { x: 5, z } })) };
+    const ligne = lireLigne({ vehicule });
+    const lente = lireLigne({ vehicule: { ...vehicule, dureeMax: undefined } });
+    assert.deepEqual(traversee(ligne, 'a0', 'a200').duree, traversee(lente, 'a0', 'a200').duree);
+    for (const vers of ['a1500', 'a4000']) {
+        const tr = traversee(ligne, 'a0', vers);
+        assert.ok(Math.abs(tr.duree - 90) < 1e-6, `${vers} : ${tr.duree} s`);
+        // Démarrage : jamais plus de 3 m/s²
+        let avant = 0;
+        for (let t = 0.5; t < 20; t += 0.5) {
+            const v = (positionBateau(tr, t).z - positionBateau(tr, t - 0.5).z) / 0.5;
+            assert.ok((v - avant) / 0.5 < 3.05, `${((v - avant) / 0.5).toFixed(2)} m/s² à ${t} s`);
+            avant = v;
+        }
+        // Descendre avant : le même trajet, sans saut
+        const court = raccourci(ligne, tr, 3);
+        // À 200 m, il n'aurait pas la place de freiner : il démarrerait plus doucement, et sauterait
+        assert.equal(court?.arrivee.id, vers === 'a4000' ? 'a1500' : 'a200');
+        for (const t of [0, 1, 3]) assert.ok(Math.abs(positionBateau(court, t).z - positionBateau(tr, t).z) < 1e-6, `${vers}, ${t} s`);
+    }
+    const [ici, , , fin] = ligne.embarcaderes;
+    assert.ok(pasRonde({ arret: 0, sens: 1, trajet: null, t: 99 }, { ...ligne, embarcaderes: [ici, fin] }, 1).ronde.trajet.duree > 600, 'sans les joueurs, il va lentement');
+    for (const [d, lu] of [[5, 30], [999, 180], ['90', null], [NaN, null]]) assert.equal(lireLigne({ vehicule: { ...vehicule, dureeMax: d } }).dureeMax, lu);
+});
+
+test('à bord (#756) : la première phrase d’abord, puis les autres sans se répéter, et seulement si le trajet est assez long', () => {
+    const lou = ['Un.', { texte: 'Long.', metres: 500 }, 'Trois.', { texte: '' }, 7];
+    const ligne = lireLigne({ vehicule: { ...PLAN.vehicule, lou } });
+    assert.equal(ligne.lou.length, 3);
+    assert.equal(repliqueABord(ligne, { longueur: 100 }), 'Un.');
+    assert.equal(repliqueABord(ligne, { longueur: 100, deja: ['Un.'], hasard: () => 0.99 }), 'Trois.');
+    assert.equal(repliqueABord(ligne, { longueur: 600, deja: ['Un.'], hasard: () => 0 }), 'Long.');
+    assert.equal(repliqueABord(ligne, { longueur: 100, deja: ['Un.', 'Trois.'] }), null, 'rien plutôt que deux fois de suite');
+    assert.equal(repliqueABord(lireLigne(PLAN), { longueur: 100 }), null);
+});
+
+test('le véhicule attend à l’arrêt où est le joueur, sinon au premier (#756)', () => {
+    const ligne = lireLigne(PLAN);
+    const dernier = ligne.embarcaderes.at(-1);
+    assert.equal(premierArret(ligne, { x: dernier.passeur.x + 2, z: dernier.passeur.z }), dernier.id);
+    assert.equal(premierArret(ligne, { x: 9999, z: 9999 }), ligne.embarcaderes[0].id);
 });
 
 test('gabarits : l’automotrice garde les places de la voiture attelée, sans la longueur de l’attelage', () => {

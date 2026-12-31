@@ -2041,6 +2041,31 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   niveau 1 ; proposée dans l'admin. Dans une exposition à part (cinq parcours au plus par exposition). Nouveautés pour toutes les villes : mission au ton
   sobre (`ton`), fond voulu de la photo (`photo.fonds` ; depuis #809 pour chaque fin de niveau des quatre villes, l'appareil un peu plus loin), Lou qui contourne un grand bassin, prise des images de la fiche (`outils/vues`). Tests :
   `JeuWorldTripLaRochelleMissionsTest`. Manifeste 0.123.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 1/10 (#750) : terrain, Seine, quais et quatre quartiers** : cinquième ville de la chaîne, l'île de la Cité entre deux bras, quais
+  hauts et quais bas des pontons, Tuileries et Champ-de-Mars à 4 km. Nouveau dans la chaîne : `ports`, `decor`, îles, terrain en version 2, calcul des trajets
+  d'une ville (`outils/ign/trajets.mjs`). Trois niveaux prévus (`outils/ign/paris/niveaux.json`), pas encore joués (#760). Scène **en préparation**, ouverte par
+  `?scene=paris`. Manifeste 0.146.0. Détail : `interactifs/worldtrip/README.md`, « Paris, juillet 1880 ». **Socle : rien.**
+- **Paris, juillet 1880, partie 2/10 (#751) : la ville, ses ponts, ses toits et ses façades** : immeubles à toit de zinc, ponts de 1880 (pont des Arts à neuf
+  arches, pont Notre-Dame à cinq), bâtiments récents ôtés ou abaissés, ville au loin jusque dans la brume. Nouveau dans la chaîne : `immeubles`, `style` des
+  ponts, `horizon`. Poids avant les monuments : 104 appels et 165 k triangles au pire en « basse ». Manifeste 0.146.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 3/10 (#752) : Notre-Dame et le parvis** : façade aux 28 rois, chimères, flèche de 1859, arcs-boutants, chevet, sacristie ; parvis
+  vide au sud, promenade plantée. Version proche, allégée et silhouette au loin (`paris-lointain.glb`). Pire vue en « basse » : 107 appels et 180 k triangles.
+  Manifeste 0.146.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 4/10 (#753) : palais de Justice, Sainte-Chapelle, tour de l'Horloge et Pont Neuf** : palais redessiné aile par aile (cours, trois tours rondes,
+  restes de l'incendie de 1871), chapelle et flèche, horloge lisible, demi-lunes où l'on entre, statue d'Henri IV, marché aux fleurs. Nouveau dans la chaîne :
+  `refuges` et `consoles` des ponts. Pire vue en « basse » : 120 appels et 228 k triangles. Manifeste 0.148.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 5/10 (#754) : Hôtel de Ville en chantier, tour Saint-Jacques, place du Châtelet et Hôtel-Dieu** : chantier d'après le tableau de Dargaud (1880), blocs
+  de pierre qu'on contourne, square ouvert, deux théâtres et fontaine du Palmier. Nouveau dans la chaîne : `monuments/repere.py`, horizon coupé en secteurs. Pire vue en
+  « basse » : 155 appels et 251 k triangles. Manifeste 0.149.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 6/10 (#755) : ruines des Tuileries, jardin, pavillons de Flore et de Marsan, arc du Carrousel, palais d'Orsay en ruine** : murs percés à jour
+  d'après les photographies de 1871 et le plan de 1878, palissade qui ferme les ruines, pont des Arts à huit arches. Nouveau dans la chaîne : `monuments/brule.py`, `net`
+  des `sols`, `portees` des ponts. Pire vue en « basse » : 125 appels et 231 k triangles. Manifeste 0.150.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 7/10 (#756) : bateau à quatre arrêts, carte, plaques, voyage rapide** : `traction: "vapeur"` d'une ligne, `dureeMax` et `lou` (phrases du
+  compagnon à bord) ; `dessous` d'un pont, sous lequel la caméra passe avec le bateau ; véhicule à quai au départ du niveau. Noms de rues de 1880 sourcés, cinq laissés vides.
+  Manifeste 0.151.0. **Socle : rien.**
+- **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
+  (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
+  où commencer ». Manifeste 0.147.0. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

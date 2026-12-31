@@ -323,7 +323,7 @@ export const BANQUETTES = Object.freeze([1.55, 0.3, -0.95, 0.92, -0.32].flatMap(
 /**
  * Gabarits par `forme` de véhicule (m, dans son repère, l'avant vers +z) : `plancher` (hauteur du pont au-dessus de
  * l'eau ou du sol), `places`, `compagnon` (place de Lou ; `compagnonEquipe` à plusieurs, #691 : entre les places des joueurs, sans en prendre une), `toit` (obstacle de la caméra à bord), `aTerre` (posé sur le
- * relief : `demi` empattement et `emprise` au sol, obstacle à l'arrêt), `conducteur` (sa place, en route), `banquettes`
+ * relief : `demi` empattement et `emprise` au sol, obstacle à l'arrêt ; null sur l'eau), `coque` (`demi` : demi-longueur d'un bateau), `conducteur` (sa place, en route), `banquettes`
  * (places assises des voyageurs du décor, #558).
  * La caisse d'une voiture arrête la caméra du plancher au toit : un passager qui regarde derrière lui ne la traverse pas.
  */
@@ -344,8 +344,18 @@ const AUTOMOTRICE = {
     proue: 4.05,
     reservoir: { avant: 3.55, rayon: 0.32, haut: 1.55 },
 };
+const BATEAU = {
+    plancher: 0.55, coque: { demi: 6.5 }, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, compagnonEquipe: { cote: 0, avant: -2.4 },
+    toit: TENDELET, aTerre: null, conducteur: null, banquettes: [],
+};
+/** Vapeur d'une ligne sur l'eau (#756) : le ferry-boat en plus long ; `emprise` : la coque, pour savoir si elle se voit. */
+const VAPEUR = {
+    ...BATEAU, coque: { demi: 10 }, toit: { ...TENDELET, avant: 8.8 },
+    emprise: { demiLargeur: 1.95, arriere: -10, avant: 10, bas: 0, haut: 3.9 },
+};
 export const GABARITS = Object.freeze({
-    bateau: { plancher: 0.55, places: PLACES, compagnon: { cote: 1.1, avant: -2.6 }, compagnonEquipe: { cote: 0, avant: -2.4 }, toit: TENDELET, aTerre: null, conducteur: null, banquettes: [] },
+    bateau: BATEAU,
+    vapeur: VAPEUR,
     voiture: VOITURE,
     automotrice: AUTOMOTRICE,
 });

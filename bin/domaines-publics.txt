@@ -75,6 +75,7 @@ pubmed.ncbi.nlm.nih.gov
 mathshistory.st-andrews.ac.uk
 wellcomecollection.org
 musee-orsay.fr
+parismuseescollections.paris.fr
 khm.at
 rijksmuseum.nl
 vangoghmuseum.nl
@@ -92,6 +93,7 @@ muse.jhu.edu
 dsr.nii.ac.jp
 openedition.org
 metmuseum.org
+napoleon.org
 iranicaonline.org
 depts.washington.edu
 gia.edu

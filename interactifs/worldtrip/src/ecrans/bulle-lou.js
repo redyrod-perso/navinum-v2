@@ -4,7 +4,7 @@
  * même bouton n'ouvre que la liste. Elle se ferme en touchant ailleurs, avec Échap, en rappuyant, ou quand le joueur se
  * remet à marcher (src/logique/repli.js) ; le guide, lui, continue. Ce qu'elle propose : main.js.
  */
-import { el } from '../affichage/dom.js';
+import { el, insecable } from '../affichage/dom.js';
 import { placerConseil } from '../logique/conseils.js';
 import { repliEnMarche } from '../logique/repli.js';
 import { RAYON_AUTOUR, texteDistance } from '../logique/proximite.js';
@@ -109,7 +109,7 @@ export function bulleLou({ ancre, obstacles, quitter }) {
         },
         /** Ce que dit Lou pendant que la bulle est ouverte, à la place de sa bulle à elle. */
         dire(phrase) {
-            parole.textContent = phrase.replace(/ (?=[!?:;])/g, '\u00a0'); // jamais « ! » seul sur sa ligne
+            parole.textContent = insecable(phrase);
             derniere = 0;
         },
         /** À chaque image. `lire()` rend { guide : Lou montre-t-elle le chemin ?, distances : Map id → m des lieux encore là }. */

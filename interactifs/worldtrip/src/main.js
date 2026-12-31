@@ -51,7 +51,7 @@ import {
 import { autreMissionIci, etapeIci, suiteApresEtape, texteDeLaSuite } from './logique/conversation.js';
 import { ecartDuRang } from './logique/suite.js';
 import { rappelerActivite, seJoueSeul } from './logique/activite.js';
-import { raccourci } from './logique/ligne.js';
+import { raccourci, repliqueABord } from './logique/ligne.js';
 import { ouvrirFin, texteNiveau } from './ecrans/fin.js';
 import { ouvrirPhoto } from './ecrans/photo.js';
 import { ouvrirSequence } from './ecrans/sequence.js';
@@ -263,7 +263,7 @@ const jeu = {
      * l'étape en cours quand le serveur les a dits ({ id, rang, reste } ou null).
      */
     compagnon: {
-        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'partage', 'signal', 'autre' ou null */ spontanee: null, /** Mission où il a proposé de se répartir la recherche (#767), ou null */ partage: null, /** Objectif dont parle la bulle (sujetDeLObjectif()), ou null */ sujet: null, vus: new Set(), guide: null, cadence: cadenceParoles(), phrases: tireur(),
+        reglage: lireCompagnon(undefined), present: false, /** Bulle à l'écran dite de lui-même : 'objectif', 'partage', 'signal', 'autre' ou null */ spontanee: null, /** Mission où il a proposé de se répartir la recherche (#767), ou null */ partage: null, /** Objectif dont parle la bulle (sujetDeLObjectif()), ou null */ sujet: null, vus: new Set(), /** Ce qu'il a dit à bord du véhicule (#756) */ aBord: [], guide: null, cadence: cadenceParoles(), phrases: tireur(),
         veille: veilleImmobile(), paroles: suiviParoles(), aide: suiviAide(), reste: null,
     },
 };
@@ -3272,6 +3272,19 @@ function barreDuTrajet(secondes) {
     };
 }
 
+/** Ce que dit le compagnon en montant à bord (#756, `lou` de la ligne), dans sa bulle et en texte à annoncer ; rien pendant une mission grave. */
+function direABord(ferry, tr) {
+    const c = jeu.compagnon;
+    if (!jeu.ecran.bulle || !jeu.monde.compagnon || jeu.options.parleSeul === false || compagnonSeTait() || missionEnCours()?.sobre) return '';
+    const phrase = repliqueABord(ferry, { longueur: tr.longueur, deja: c.aBord });
+    if (!phrase) return '';
+    c.aBord.push(phrase);
+    jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
+    c.spontanee = 'autre';
+    c.sujet = null;
+    return ` ${c.reglage.nom} : ${phrase}`;
+}
+
 /**
  * Traversée depuis l'embarcadère `depuis` (jusqu'à `vers`, #555, ou en face) : le bateau avance (environ 30 s), « Passer »
  * (bouton, E ou Entrée) l'accélère. Avec les mouvements réduits, pas de traversée animée : on descend en face.
@@ -3299,11 +3312,11 @@ function embarquer(ferry, depuis, vers, commun = null) {
     jeu.commandes.relacher();
     if (jeu.ecran.joystick) jeu.ecran.joystick.hidden = true;
     if (commun) {
-        annoncer(`Tu montes à bord ${duVehicule(ferry)}, vers ${tr.arrivee.nom}.`);
+        annoncer(`Tu montes à bord ${duVehicule(ferry)}, vers ${tr.arrivee.nom}.${direABord(ferry, tr)}`);
         return;
     }
     jeu.ecran.traversee(barreDuTrajet(0));
-    annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}, environ ${Math.round(tr.duree)} secondes. ${etatLocal.mobile ? 'Bouton' : 'E ou bouton'} ${ferry.mots.passer}.`);
+    annoncer(`${ferry.nom} part vers ${tr.arrivee.nom}, environ ${Math.round(tr.duree)} secondes. ${etatLocal.mobile ? 'Bouton' : 'E ou bouton'} ${ferry.mots.passer}.${direABord(ferry, tr)}`);
     jeu.ecran.boutonPasser.focus({ preventScroll: true });
 }
 

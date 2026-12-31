@@ -16,6 +16,9 @@ export function el(balise, attributs = {}, ...enfants) {
     return noeud;
 }
 
+/** La phrase avec une espace insécable avant « ! », « ? », « : » et « ; » : jamais de signe seul sur sa ligne. */
+export const insecable = (phrase) => phrase.replace(/ (?=[!?:;])/g, '\u00a0');
+
 /** Clé d'un champ à conserver d'un rendu à l'autre : `data-cle` s'il y en a une, sinon son nom. */
 const cleDe = (champ) => champ.dataset.cle || champ.name;
 

@@ -139,3 +139,11 @@ test('le joueur se remet à marcher (#783) : la bulle se ferme, le guide continu
     } finally { performance.now = vraie; }
     assert.match(main, /function suivreLaBulle\(\) \{\n\s+const \{ lou \} = jeu\.ecran;\n\s+lou\.marcher\(jeu\.monde\.etat\);/, 'à chaque image');
 });
+
+test('bulle que Lou ouvre d’elle-même : jamais « ! » ni « ? » seul sur sa ligne (relecture de #756)', async () => {
+    const { bulleCompagnon } = await import('../src/ecrans/compagnon.js');
+    const bulle = bulleCompagnon();
+    bulle.noeud.classList ??= { add() {}, remove() {} };
+    bulle.montrer('Un bateau ? Baisse la tête, voilà un pont !', 1);
+    assert.equal(bulle.noeud.textContent, 'Un bateau\u00a0? Baisse la tête, voilà un pont\u00a0!');
+});

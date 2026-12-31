@@ -5,6 +5,8 @@
 > `assets/lib/navinum-api/README.md` ; détails des interactifs :
 > `docs/projet/interactifs.md` ; contrat de lancement : `docs/projet/contrat-lancement.md`.
 
+> **Nouvelle ville de WorldTrip ?** Lire d'abord [« Recette d'une ville : par où commencer »](../../interactifs/worldtrip/README.md#recette-dune-ville--par-où-commencer).
+
 ## En cinq minutes
 
 ```bash
@@ -1818,6 +1820,22 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   marche, donnez au relief la même valeur sous toutes les eaux : aucune règle de plus dans le jeu.
 - **Une ville au bord de la mer** (#717) : quand la vue porte à 1 800 m, dessinez l'eau et les terres au-delà de la brume, et vérifiez par un test
   qu'aucune direction ne tombe dans le vide.
+- **Vérifier qu'on ne marche pas sur l'eau** (WorldTrip, Paris, #750) : regarder la carte ne suffit pas. Un test qui avance de mètre en mètre depuis chaque
+  départ, partout où le personnage peut aller, a trouvé deux trous invisibles dans un mur de quai. Il tient en vingt lignes (`tests/paris.test.js`).
+- **Une façade, une texture** (WorldTrip, Paris, #751) : boutiques, étages et comble dans une seule image, étirée à la hauteur de l'immeuble. Un quadrilatère
+  par mur et par bande suffit, et chaque morceau de ville coûte un appel de rendu de moins qu'avec une matière par étage.
+- **Un détail dont dépend une question se vérifie depuis la place du joueur** (WorldTrip, Paris, #752) : les 28 rois de Notre-Dame sont comptés par un test, puis
+  regardés à l'écran du téléphone depuis l'endroit où la question est posée. Les voir dans Blender ne prouve rien.
+- **Un monument haut se regarde de loin** (même ville, #753) : à 14 m d'une tour de 47 m, l'en-tête et le bloc « À faire » cachent son horloge. Placez le point de vue à deux
+  fois la hauteur du détail à voir, au moins, et vérifiez-le sur téléphone, debout et couché, bloc déplié.
+- **Un décor qui entoure la scène se coupe en secteurs** (même ville, #754) : en un seul objet, il touche toujours le champ de la caméra et se dessine en entier, même
+  dans le dos du joueur. Seize secteurs ont rendu 17 000 triangles à la pire vue.
+- **Deux surfaces presque collées se mélangent de loin** (même ville, #755) : une vitre à 2 cm de son cadre est nette à 10 m et en lambeaux à 50 m. Laissez 10 cm entre deux
+  plans parallèles, et regardez chaque façade de près **et** de loin.
+- **Un véhicule qui passe sous un pont : pensez à la caméra** (même ville, #756) : elle suit à 13 m derrière et 5 m plus haut. Si le pont est un bloc plein pour elle, elle saute sur le
+  joueur à chaque arche. Décrivez l'ouverture, puis calculez la caméra tout le long du trajet, sans navigateur : une gêne se voit en une seconde.
+- **Calculer les trajets avant de modeler** (même ville) : longueur, durée et retours sur ses pas se mesurent dès que le terrain existe
+  (`outils/ign/trajets.mjs`), quand déplacer un personnage ne coûte encore rien.
 - **Un monument beau de près sans image de plus** (La Rochelle, #719) : modelez ce qui porte une ombre (baies creusées, corbeaux, cordon), laissez les
   joints à une petite texture répétée, et cachez la répétition par une patine dans la couleur des sommets. 8 300 triangles et 0,65 Mo pour une tour de 37 m.
 - **Un passage sous un bâtiment** (La Rochelle, #720) : des obstacles pour les piles ne suffisent pas. Si le joueur relève la caméra, elle entre dans la
@@ -2833,6 +2851,9 @@ constantes nommées, aucune valeur cachée dans Blender : les `.blend` ne sont j
     d'un modèle Blender n'a pas de coordonnées de texture : on les calcule au chargement depuis les positions.
 
 ### WorldTrip : décliner une ville, réglages des personnages (#519)
+
+> **Avant de commencer une ville, lire [« Recette d'une ville : par où commencer »](../../interactifs/worldtrip/README.md#recette-dune-ville--par-où-commencer)** (README du jeu) : la liste
+> des recettes à suivre (lumière, vue au loin, passants, ligne « À faire », fin de niveau, fiche), les tests de trajets et l'essai « Suivre un lead » (#781).
 
 Les personnages de WorldTrip (joueur, coéquipiers, PNJ, passants, compagnon Lou) sortent d'une seule chaîne réglée par
 fichier : pour une autre ville ou une autre époque, on change les réglages, pas le code. Références : README du jeu
