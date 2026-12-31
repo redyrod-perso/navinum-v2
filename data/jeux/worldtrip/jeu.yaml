@@ -515,11 +515,12 @@ parcours:
                   nom: Louise
                   metier: marchande de légumes
                   apparence: poissonniere
-                  replique: "Choux, poireaux, carottes ! Approche donc : aux Capucins, on trouve de quoi remplir toutes les marmites du quartier."
+                  replique: "Bienvenue aux Capucins, le marché en plein air ! Choux, poireaux, carottes : tu trouveras de quoi remplir toutes les marmites du quartier."
                   choix: ['Tu connais Baptiste ?', 'Merci, Louise !']
                   reponses:
                     - "Le sonneur de la Grosse Cloche ? Bien sûr ! Je lui ai préparé un panier, mais il ne quitte jamais sa tour."
                     - "À ton service ! L'an prochain, on doit nous construire une grande halle en métal. Finie, la pluie sur mes choux !"
+                  saviez: "En 1880, le marché des Capucins se tient en plein air. Sa halle en métal date de 1881."
                 - emplacement: bordeaux/grosse-cloche
                   niveaux: [explorateur]
                   nom: Baptiste

@@ -181,6 +181,8 @@ function lirePnj(p, scene, signaler, n) {
         metier: texte(p.metier, 60),
         apparence,
         replique: texte(p.replique, 400),
+        // Fait donné sous le dialogue, hors de la bouche du personnage (#828) ; '' : rien
+        saviez: texte(p.saviez, 300),
         // Un choix sans texte ou sans réponse n'est pas proposé
         dialogue: choix.map((c, i) => ({ choix: c, reponse: reponses[i] ?? '' })).filter((d) => d.choix && d.reponse),
     };

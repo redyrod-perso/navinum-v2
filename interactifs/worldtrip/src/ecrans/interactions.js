@@ -3,12 +3,13 @@
  * voyage. Textes de la configuration (nom, métier, répliques, fiches), déjà revérifiés par
  * src/logique/voyage.js (`point.donnees`) : textContent, jamais du HTML (voir affichage/dom.js).
  */
-import { el } from '../affichage/dom.js';
+import { el, insecable } from '../affichage/dom.js';
 import { REGLE, ouAllerPour } from '../logique/objectif.js';
 import { cleLieu, cleObjet, compteObjets, possede } from '../logique/carnet.js';
 import { texteMedaille } from '../logique/monuments.js';
 import { COMPTEURS } from '../logique/score.js';
 import { ouvrirPanneau } from './panneau.js';
+import { savaisTu } from './savais-tu.js';
 import { couleurDuJoueur, pastilleJoueur } from './pastille.js';
 
 /** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton », « Prendre le bateau ». */
@@ -40,10 +41,10 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
 
 /**
  * Dialogue : la réplique du PNJ, deux réponses au choix, puis sa réplique à la réponse choisie. Bulle en bas en
- * portrait, panneau à droite en paysage (styles.css).
+ * portrait, panneau à droite en paysage (styles.css). « Le savais-tu ? » (`saviez`, #828, facultatif) dessous, dès l'ouverture.
  */
 export function ouvrirDialogue(point, { surFermer }) {
-    const { nom, replique, dialogue } = point.donnees;
+    const { nom, replique, dialogue, saviez } = point.donnees;
     const idReplique = 'wt-replique';
     const bulle = el('p', { id: idReplique, class: 'wt-dialogue__replique' }, replique);
     const choix = el('div', { class: 'wt-dialogue__choix' });
@@ -52,7 +53,7 @@ export function ouvrirDialogue(point, { surFermer }) {
     const panneau = ouvrirPanneau({
         titre: libelle(point),
         classe: 'wt-panneau--dialogue',
-        contenu: [bulle, suite, choix],
+        contenu: [bulle, suite, choix, saviez ? savaisTu(insecable(saviez)) : null].filter(Boolean),
         decrit: idReplique,
         surFermer,
     });

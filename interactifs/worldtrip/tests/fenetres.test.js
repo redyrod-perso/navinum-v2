@@ -2,6 +2,8 @@
  * Fenêtres du jeu (#710) : elles étaient noires, à coins carrés et presque sans bordure, faute de fond dans styles.css (celui du
  * navigateur prenait la place). Toutes passent par ouvrirPanneau(), un volet à trait doré, et se ferment par la croix seule.
  */
+import { SCENES, parcours } from './aide-parcours.js';
+import { lireVoyage } from '../src/logique/voyage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -72,4 +74,25 @@ test('sans autre commande, la croix prend le focus', () => {
     ouvrirPanneau({ titre: 'Message' });
     assert.equal(document.activeElement.getAttribute('aria-label'), 'Fermer');
     fermerPanneau();
+});
+
+test('« Le savais-tu ? » sous un dialogue (#828) : facultatif, là dès l’ouverture et après la réponse, hors de la bouche du personnage', () => {
+    const lu = (plus) => lireVoyage({ destinations: [{ scene: 'marche', titre: 'M', pnj: [{ emplacement: 'marche/etal-poissons', nom: 'Ada', apparence: 'marchande', replique: 'Bonjour.', choix: ['Salut', 'Non'], reponses: ['Oui.', 'Ah.'], ...plus }], objets: [] }] }, SCENES)[0].points.find((p) => p.type === 'pnj');
+    ouvrirDialogue(lu({}), { surFermer() {} });
+    assert.doesNotMatch(app.textContent, /savais-tu/);
+    fermerPanneau();
+    ouvrirDialogue(lu({ saviez: 'Un fait daté : 1881 !' }), { surFermer() {} });
+    const encart = () => app.tous.find((n) => n.getAttribute('class') === 'wt-etape__savais');
+    assert.equal(encart().textContent, 'Le savais-tu ?Un fait daté\u00a0: 1881\u00a0!');
+    const salut = app.tous.find((n) => n.nom === 'button' && n.textContent === 'Salut');
+    (salut.ecoutes.click ?? salut.onclick)();
+    assert.ok(encart());
+    fermerPanneau();
+});
+
+test('Louise (#828) : elle dit que son marché est en plein air ; la date de la halle est sous le dialogue, jamais dite par elle', () => {
+    const louise = parcours.flatMap(({ d }) => d.points).find((p) => p.donnees?.nom === 'Louise').donnees;
+    assert.match(louise.replique.split('!')[0], /plein air/);
+    assert.doesNotMatch(JSON.stringify([louise.replique, louise.dialogue]), /188\d/);
+    assert.match(louise.saviez, /plein air.*1881/);
 });
