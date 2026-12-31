@@ -1708,8 +1708,8 @@ reporter un réglage plus facile à faire sur l'image (des repères, un cadrage)
 - **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "apercu": { "page": "apercu.html", "onglets": ["textes"] } }`.
   `page` : mêmes règles que l'éditeur dédié. `onglets` (facultatif) : onglets du jeu qui montrent l'aperçu, ouvert d'avance dans
   le premier (sur un écran d'au moins 1 200 px), sur demande dans les autres ; absent : tous ceux du jeu. Déclaration fautive :
-  import refusé. Page absente du build : l'onglet le dit. Dans la page des réglages d'une étape (#824), l'aperçu s'ouvre sur demande
-  et suit la page réglée, quel que soit l'onglet ; `champ` y est le réglage en cours de saisie.
+  import refusé. Page absente du build : l'onglet le dit. Dans la page des réglages d'une étape (#824), l'aperçu ne s'ouvre
+  que sur demande, dans les pages des mêmes `onglets`, et suit la page réglée ; `champ` y est le réglage en cours de saisie.
 - **Placez la page à côté de `index.html`** (`apercu.html`, seconde entrée Vite) : les images livrées gardent le même chemin.
 - **Ce que fait la page** (`const api = new NavinumAPI()`, sans lancement ni joueur) :
 
