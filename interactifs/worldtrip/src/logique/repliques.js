@@ -2,7 +2,7 @@
  * Phrases du compagnon (#484) : 3 à 5 par situation, tirées au hasard sans répéter la dernière dite dans la même
  * situation. Remplacements : `{nom}` (nom du compagnon, configuration), `{lieu}` (titre de la destination), `{pnj}`
  * (nom du point d'intérêt montré : personnage, objet, sortie), `{quoi}` (l'objet à trouver) et `{cote}` (« à gauche »,
- * « devant nous »… : après « c’est »), `{vers}` (« jusqu’aux Quinconces »), `{a}` (« à Rosa », « au passeur ») et `{avoir}` (« tu as », « on a »). Génériques : aucune ne dépend d'une solution ni d'un
+ * « devant nous »… : après « c’est »), `{a}` (« à Rosa », « au passeur ») et `{avoir}` (« tu as », « on a »). Génériques : aucune ne dépend d'une solution ni d'un
  * jeu de données. Sans DOM (testé par `npm test`).
  */
 
@@ -23,12 +23,19 @@ export const REPLIQUES = {
         '{pnj} cherche de l’aide. On y va ? C’est {cote}.',
         'Je crois qu’on a besoin de nous : {pnj}, c’est {cote}.',
     ],
-    /** Le véhicule de la ville épargne une longue marche (#811) ; `{quoi}` : « le tramway », `{vers}` : « jusqu’aux Quinconces ». */
+    /**
+     * Le véhicule de la ville épargne une longue marche (#811, #830), en deux bulles. `{loin}` : « Les Salorges, c’est loin ! » ; `{quoi}` : « le tramway,
+     * direction Sainte-Anne » ou « le ferry-boat jusqu’à la place aux Huiles » ; `{arret}` : « C’est », ou « L’arrêt est à 285 m, ».
+     */
     objectifVehicule: [
-        'C’est loin à pied ! Si on prenait {quoi} {vers} ? C’est {cote}.',
-        'Prenons {quoi} {vers}, c’est {cote}. On peut aussi marcher !',
-        'Et si on montait dans {quoi} ? Il nous mène {vers}. C’est {cote}.',
+        '{loin} Prenons {quoi}. {arret} {cote}.',
+        '{loin} Si on prenait {quoi} ? {arret} {cote}.',
+        '{loin} Et si on montait dans {quoi} ? {arret} {cote}.',
     ],
+    /** Puis où descendre (« au bout de la ligne, au 2e arrêt ») et la marche en moins (« 1 100 m », « environ 1 100 m »). */
+    objectifDescente: ['On descend {descente} : {gain} de marche en moins !'],
+    /** Deux arrêts seulement : rien à choisir. */
+    objectifGain: ['On marchera {gain} de moins !'],
     /** L'objet d'une mission pas encore acceptée, tout près, avant de proposer le véhicule (#811). */
     objectifSignale: ['Oh, quelque chose est tombé par terre, c’est {cote} ! On va voir ?'],
     /** L'objet à trouver, quand on sait où. */
@@ -315,8 +322,9 @@ const NEUTRE = { lieu: 'destination', quoi: 'ce qu’on nous demande', a: 'au pe
 
 /** Remplace les `{…}` de `phrase` (une valeur absente laisse un texte neutre) ; la première lettre reste une majuscule. */
 export function remplacer(phrase, valeurs = {}) {
-    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|vers|cote|avoir|a)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
-    return texte.charAt(0).toUpperCase() + texte.slice(1);
+    const texte = phrase.replace(/\{(nom|lieu|pnj|quoi|cote|avoir|a|loin|arret|descente|gain)\}/g, (_, cle) => valeurs[cle] ?? NEUTRE[cle] ?? 'ça');
+    const dite = texte.trimStart(); // une valeur vide en tête
+    return dite.charAt(0).toUpperCase() + dite.slice(1);
 }
 
 /**

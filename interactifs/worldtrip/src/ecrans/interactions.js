@@ -192,21 +192,22 @@ export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCa
 
 /**
  * Cocher d'une ligne à plusieurs arrêts (#555) : l'histoire, les arrêts où l'on peut aller (durée ; arrêt d'un quartier
- * fermé : la mission qui l'ouvre), puis « Monter ». `arrets` : destinationsDepuis() de ferry.js ; `surMonter(id)` et
+ * fermé : la mission qui l'ouvre), puis « Monter ». `arrets` : destinationsDepuis() de ferry.js ; `conseil` : { id, texte }, l'arrêt pour l'objectif (#830),
+ * signalé et choisi d'avance, ou null ; `surMonter(id)` et
  * `surCarte` sont appelés une fois le panneau fermé. Même `attente()` que le panneau du passeur.
  */
-export function ouvrirLigne(point, { ligne, arrets, surMonter, surCarte = null, surFermer }) {
+export function ouvrirLigne(point, { ligne, arrets, conseil = null, surMonter, surCarte = null, surFermer }) {
     let suite = null;
     let panneau = null;
     const choisir = (f) => { suite = f; panneau.fermer(); };
     const ouverts = arrets.filter((a) => !a.ferme);
-    let choix = ouverts[0]?.arret.id ?? null;
+    let choix = (ouverts.find((a) => a.arret.id === conseil?.id) ?? ouverts[0])?.arret.id ?? null;
     const lignes = arrets.map(({ arret, duree, ferme }) => el('label', { class: `wt-ligne__arret${ferme ? ' wt-ligne__arret--ferme' : ''}` },
         el('input', {
             type: 'radio', name: 'wt-ligne-arret', value: arret.id, checked: arret.id === choix, disabled: Boolean(ferme),
             onchange: () => { choix = arret.id; },
         }),
-        el('span', { class: 'wt-ligne__nom' }, arret.nom),
+        el('span', { class: 'wt-ligne__nom' }, arret.nom, arret.id === conseil?.id ? el('span', { class: 'wt-ligne__pour nv-petit' }, conseil.texte) : null),
         el('span', { class: 'nv-petit nv-doux' }, ferme ? `fermé : mission « ${ferme.mission.titre} »` : `environ ${Math.round(duree)} s`)));
     const principal = choix
         ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(() => surMonter(choix)) }, ligne.mots.monter)
