@@ -4391,15 +4391,17 @@ détaillé affine aussi certaines cases (bord d'un sol sans pavés à 5 m, bord 
 À Bordeaux, les deux étapes de Jules étaient deux questions au même endroit, et rien n'invitait à prendre le tramway. Le billet est maintenant à
 l'arrêt de la place de la Bourse, à côté du départ ; la première étape est une collecte (le rapporter à Jules), et la mission propose le tramway.
 
-- **Réglage** : `proposerVehicule: true` sur une mission (schéma : « Proposer le véhicule de la ville »). Vaut pour toute ville qui a un `ferry` ou un
-  `vehicule`, de l'offre à la dernière étape. Sans lui, rien ne change.
+> Depuis #830 (fin de ce fichier), le véhicule est aussi proposé **sans réglage**, dès 500 m épargnés ; phrases de Lou, ligne et distance de l'arrêt : voir là-bas.
+
+- **Réglage** : `proposerVehicule: true` sur une mission (schéma : « Proposer le véhicule de la ville ») : dès 200 m. Vaut pour toute ville qui a un `ferry` ou un
+  `vehicule`, de l'offre à la dernière étape. Sans lui, 500 m (#830).
 - **Quand** (`src/logique/vehicule-conseille.js`, `CONSEIL`) : un arrêt à moins de 120 m, et au moins 200 m de marche épargnés, à vol d'oiseau, jusqu'au but
   de l'objectif, dans un sens ou dans l'autre. Jamais vers un arrêt fermé, à bord, ni pour un joueur mené par un lead.
 - **Effet** : `avecVehicule()` remplace la cible de l'objectif par le passeur de l'arrêt (`but` : la vraie). Ligne « À faire », flèche, mètres, repère, carte et
   Lou la lisent tous : ils montrent le même point. « Prends le tramway jusqu’aux Quinconces » ; déplié : « Tu peux aussi y aller à pied. »
 - **Marcher reste possible** : s'éloigner de 35 m de l'arrêt (depuis le plus près qu'on en a été) suffit ; tout mène alors au but, et le véhicule n'est
   plus proposé avant l'objectif suivant.
-- **Phrases de Lou** : `objectifVehicule` (`{quoi}` : « le tramway », `{vers}` : « jusqu’aux Quinconces »). Sans `court` ni `jusqua` dans le plan, « jusqu’à l’arrêt
+- **Phrases de Lou** : `objectifVehicule` (`{quoi}` : « le tramway jusqu’aux Quinconces »). Sans `court` ni `jusqua` dans le plan, « jusqu’à l’arrêt
   <nom> » ; trop long pour la ligne (50 caractères) : « Prends <véhicule> ».
 - **L'objet signalé d'abord** : `signalerObjet: true` sur la mission (schéma : « Signaler l'objet de la première étape »), pour éviter l'aller-retour à qui partirait
   sans le billet. Mission pas encore acceptée, véhicule proposé, objet de la première étape (posé à son `ouChercher`) encore à prendre et à moins de 40 m : Lou dit
@@ -4634,3 +4636,25 @@ Essai du porteur, seul, sur un téléphone Android. Tout vaut pour toutes les vi
 
 Tests : `tests/imparfait-villes.test.js` et `-2`, `tests/direction.test.js`, `tests/bulle-cote.test.js`, `tests/tour-ecran.test.js`, `tests/repli.test.js`, `tests/compteurs-carnet.test.js`,
 `tests/fenetres.test.js`. Manifeste **0.153.0**. **Au déploiement : importer le manifeste, puis recharger le jeu de données.** Ressources, socle et librairie : rien.
+
+## Lou propose le tramway pour un long trajet (#830)
+
+Essai du porteur, à Nantes : fin du niveau 1, l'objectif suivant est à 1 447 m, et rien ne parlait du tramway, dont l'arrêt est au départ. Toutes les villes, sans réglage.
+
+- **Quand** (`src/logique/vehicule-conseille.js`, `CONSEIL`) : pour toute mission, dès 500 m de marche épargnés ; dès 200 m si elle a `proposerVehicule`. Le trajet choisi laisse le moins de marche
+  en tout. Un arrêt à plus de 120 m est accepté si l'on gagne au moins 500 m et deux fois la marche jusqu'à lui.
+- **Vol d'oiseau et vrai chemin** : la décision est immédiate à vol d'oiseau. S'il ne suffit pas (un port à contourner), le chemin que le guide calcule de toute façon décide ; Lou attend de le
+  savoir, 5 s au plus. Exemple : le ferry-boat de Marseille, 260 m à vol d'oiseau, 539 m en vrai.
+- **Lou, en deux bulles** : « Les Salorges, c’est loin ! Prenons le tramway, direction Sainte-Anne. C’est devant nous. » (trois tournures ; arrêt à plus de 120 m : « L’arrêt est à 285 m, à gauche. »), puis « On
+  descend au bout de la ligne, au 2e arrêt : 1 100 m de marche en moins ! » (`objectifDescente`). Deux arrêts seulement : ni direction ni nombre, « On marchera 500 m de moins ! » (`objectifGain`).
+- **Direction et nombre d'arrêts** : `sensDuTrajet()`, sur les arrêts desservis au niveau joué, les mêmes que dans le choix de l'arrêt et le bouton « Descendre à… » du trajet.
+- **Mètres** : `mesureDuGain()` cherche les vrais chemins pendant la première bulle, 4 ms par image, jamais en même temps que le guide. Pas fini (téléphone lent) : vol d'oiseau, « environ ».
+  Arrondis vers le bas, aux 100 m (50 m sous 500 m).
+- **« À faire »** : « Prends le tramway, direction Sainte-Anne » ; déplié : où descendre, et « Tu peux aussi y aller à pied. »
+- **Au conducteur** : l'arrêt utile est choisi d'avance et signalé (« Pour Les Salorges »), même si l'on a refusé ou si l'on est à un autre arrêt (`arretConseille()`).
+- **Marcher** : s'éloigner de 35 m de l'arrêt, compté sur le vrai chemin quand il est connu : les rues vers un arrêt lointain s'en écartent parfois d'abord.
+- **Ce que ça change** : Nantes, niveau 2 : « La boîte de sardines » (Les Salorges) et « Les visages de pierre » (Île Feydeau) ; Marseille, niveau 1 : « Examine les jarres de la place aux Huiles ». Bordeaux : même
+  mission qu'avant, nouvelles phrases. La Rochelle : pas de véhicule. Les autres trajets témoins sont identiques.
+- **Plans** : `court` et `jusqua` des arrêts de Nantes, `jusqua` de ceux de Marseille.
+
+Tests : `tests/tramway-propose.test.js`. Manifeste **0.153.1**. Jeu de données, ressources, socle et librairie : rien.

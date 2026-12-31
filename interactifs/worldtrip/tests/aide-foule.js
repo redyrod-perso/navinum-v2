@@ -98,7 +98,10 @@ export function fouleDesVilles(choisie) {
         for (const { nom, d, niveau } of siens.filter((p) => !p.equipe)) {
             test(`${nom} : toutes les missions, à pied à travers la foule, en mouvement ou immobile`, { skip }, () => {
                 const fixes = obstaclesFixes(d.plan, terrainsDe(d.plan), d.points);
-                for (const [i, { de, objectif: { cle, cible }, fermes }] of trajetsDe({ d, niveau }).entries()) {
+                // Trajets jusqu'à un arrêt conseillé comptés à part (#830), comme les témoins : l'instant de la foule des autres ne change pas
+                const rangs = { pied: 0, vehicule: 0 };
+                for (const { de, objectif: { cle, cible }, fermes, vehicule } of trajetsDe({ d, niveau })) {
+                    const i = vehicule ? rangs.vehicule++ : rangs.pied++;
                     const obstacles = indexer([...fixes.filter((o) => !o.objet), ...obstaclesFermes(lireQuartiers(d.plan), fermes)]);
                     const limites = d.plan.limites;
                     const depart = degager(de, obstacles, limites);

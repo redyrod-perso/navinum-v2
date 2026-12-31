@@ -8,6 +8,7 @@
  * mesurés pendant la première sur le vrai chemin (mesureDuGain()), sinon à vol d'oiseau et « environ ».
  */
 import { destinationDe, pointsDuFerry, traverseePermise } from './ferry.js';
+import { GUIDAGE } from './guidage.js';
 import { LIGNE_MAX, dansLaPhrase } from './objectif.js';
 import { distance, texteDistance } from './proximite.js';
 import { chercherChemin, poursuivre } from './trajet.js';
@@ -25,9 +26,6 @@ export const CONSEIL = {
     ecart: 35,
     /** Temps (ms) où Lou attend le vrai chemin, quand lui seul peut dire si le véhicule vaut la peine. */
     patience: 5000,
-    /** Mesure du gain : temps de calcul par image (ms), et distance (m) où un chemin s'arrête, comme ceux du guide. */
-    calcul: 3,
-    portee: 1.5,
 };
 
 const MEME = (a, b) => Boolean(a && b) && a.x === b.x && a.z === b.z;
@@ -164,7 +162,7 @@ export function paroleDeLaDescente({ vehicule: { descente, gain } }, metres = nu
 }
 
 /**
- * Marche épargnée par `trajet` jusqu'à `cible`, sur les vrais chemins, cherchés un peu à chaque image : `pas({ obstacles, limites })` ; `metres` :
+ * Marche épargnée par `trajet` jusqu'à `cible`, sur les vrais chemins, cherchés comme celui du guide, un peu à chaque image : `pas({ obstacles, limites })` ; `metres` :
  * null tant que tout n'est pas mesuré, ou si un chemin manque.
  */
 export function mesureDuGain(trajet, cible) {
@@ -174,10 +172,10 @@ export function mesureDuGain(trajet, cible) {
     let recherche = null;
     const mesure = {
         metres: null,
-        pas({ obstacles, limites, calcul = CONSEIL.calcul }) {
+        pas({ obstacles, limites, calcul = GUIDAGE.calcul }) {
             if (!marches.length) return;
             const [de, a, signe] = marches[0];
-            recherche ??= chercherChemin(de, a, { obstacles, limites, portee: CONSEIL.portee });
+            recherche ??= chercherChemin(de, a, { obstacles, limites, portee: GUIDAGE.portee });
             const fini = poursuivre(recherche, calcul);
             if (!fini) return;
             recherche = null;

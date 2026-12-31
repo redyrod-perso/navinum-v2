@@ -1919,6 +1919,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   juste quand elle est dite devient fausse en 2 s de course : une bulle qui dit un côté s'efface dès qu'il change (`src/logique/bulle-cote.js`).
 - **Cacher l'interface pendant une séquence** (WorldTrip, #828) : `visibility: hidden` (ni doigt, ni focus), sauf les zones `aria-live`, puis un fondu d'opacité seule. Le toucher qui
   passe la séquence ne doit pas appuyer sur le bouton qui réapparaît dessous : `pointer-events: none` le temps que le doigt se lève.
+- **Proposer un raccourci : comparer de vrais chemins** (WorldTrip, #830) : à vol d'oiseau, un ferry-boat qui évite le tour d'un port ne semble rien gagner. Décidez vite à vol d'oiseau, puis avec le
+  chemin du guide ; mesurez en fond, un peu à chaque image, et dites « environ » tant que ce n'est pas fini. Dans les tests, posez aussi les personnages : ils sont des obstacles, et
+  un chemin qui doit s'en approcher trop près n'existe pas.
 - **Ce qu'un personnage ne peut pas savoir** (WorldTrip, #828) : une date d'après son époque va dans un « Le savais-tu ? » sous son dialogue (champ facultatif `saviez`), pas dans sa bouche.
 - **Hauteurs des obstacles sur un relief** (#523) : décidez si elles se comptent depuis le sol ou en altitude, et
   tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous

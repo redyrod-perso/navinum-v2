@@ -5,13 +5,14 @@ import { readFileSync } from 'node:fs';
 import { NIVEAUX, SCENES, configs, parcours, partie, trajetsDe } from './aide-parcours.js';
 import { terrainsDe } from './aide-terrains.js';
 import { obstaclesDeLaVille } from './aide-temoins.js';
-import { lireVehicule, traversee } from '../src/logique/ferry.js';
+import { lireVehicule, pointsDuFerry, traversee } from '../src/logique/ferry.js';
 import { raccourci } from '../src/logique/ligne.js';
 import { LIGNE_MAX, NOTE_VEHICULE, detailDeLObjectif, parleDeLObjectif, paroleDeLObjectif } from '../src/logique/objectif.js';
 import { distance } from '../src/logique/proximite.js';
 import { lireQuartiers } from '../src/logique/quartiers.js';
 import { REPLIQUES, tireur } from '../src/logique/repliques.js';
 import { chemin } from '../src/logique/trajet.js';
+import { obstaclesDesPoints } from '../src/logique/voyage.js';
 import {
     CONSEIL, arretConseille, avecVehicule, mesureDuGain, metresDits, paroleDeLaDescente, sensDuTrajet, suiviVehicule, trajetConseille, valeursDeLArret,
 } from '../src/logique/vehicule-conseille.js';
@@ -198,7 +199,10 @@ test('mètres mesurés sur le vrai chemin, un peu à chaque image, et arrondis v
     assert.deepEqual([1153, 1099, 540, 499, 130, 20].map((m) => insecables(metresDits(m))), ['1 100 m', '1 000 m', '500 m', '450 m', '100 m', '50 m']);
     const terrains = terrainsDe(nantes.plan);
     if (!terrains) return t.skip('terrains non générés');
-    const contexte = { obstacles: obstaclesDeLaVille(nantes.plan, terrains)([]), limites: nantes.plan.limites };
+    // Personnages et passeurs compris, comme dans le jeu : on ne s'approche pas d'eux à moins de 2 m
+    const gens = obstaclesDesPoints([...nantes.points, ...pointsDuFerry(tram)]);
+    assert.ok(gens.length > 5);
+    const contexte = { obstacles: obstaclesDeLaVille({ ...nantes.plan, obstacles: [...nantes.plan.obstacles, ...gens] }, terrains)([]), limites: nantes.plan.limites };
     const { o } = vers(nantes, 'boite-de-sardines');
     const mesure = mesureDuGain(propose(o, nantes.scene.depart), o.cible);
     assert.equal(mesure.metres, null);
