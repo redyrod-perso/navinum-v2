@@ -121,9 +121,17 @@ final class AdminEditeurInteractifTest extends WebTestCase
         $this->assertContains(['valeur' => $media->getAdresse(), 'titre' => 'Plan du musée', 'adresse' => 'http://localhost'.$media->getAdresse(), 'type' => 'image/webp', 'id' => (string) $media->getId()], $editeur['medias']);
         $this->assertStringNotContainsString('sesame', (string) json_encode($editeur), 'aucun secret dans ce que lit l\'éditeur');
 
-        // Page du parcours : lien direct vers l'onglet
-        $crawler = $this->client->request('GET', '/admin/parcours/'.$placement->getParcours()->getId());
-        $this->assertContains('Éditeur du jeu '.self::url($placement).'?onglet=editeur', $crawler->filter('nav[aria-label^="Onglets de la configuration"] a')->each(static fn ($a) => $a->text().' '.$a->attr('href')));
+        // Page des réglages (#824) : le même éditeur, dans une fenêtre, chargé à l'ouverture seulement
+        $crawler = $this->client->request('GET', preg_replace('#/config$#', '/reglages', self::url($placement)));
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('[data-ouvrir-editeur]'));
+        $fenetre = $crawler->filter('dialog iframe[data-src*="editeur/index.html"]');
+        $this->assertSame($iframe->attr('data-src'), $fenetre->attr('data-src'));
+        $this->assertSame('allow-scripts allow-same-origin', $fenetre->attr('sandbox'));
+        $this->assertNull($fenetre->attr('src'));
+        $donnees = json_decode($crawler->filter('#reglages-donnees')->text(), true);
+        $this->assertFalse($donnees['editeur']['secrets'], 'la page masque les secrets avant de les donner à l\'éditeur');
+        $this->assertStringNotContainsString('sesame', (string) json_encode($donnees['editeur']));
 
         // Configuration de l'interactif : même onglet
         $crawler = $this->client->request('GET', '/admin/interactifs/'.$interactif->getId().'/configuration');

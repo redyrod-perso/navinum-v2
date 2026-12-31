@@ -354,11 +354,11 @@ test('refus : écrit à côté du réglage en cause, sur sa page ; il s’efface
     p.saisir('salles.0.objets.0.phrase', 'Et lui ?');
     assert.equal(p.$('[data-faute]'), null);
     assert.equal(p.champ('salles.0.objets.0.phrase').getAttribute('aria-invalid'), null);
-    p.bouton('Voir la première erreur').click();
+    p.bouton('Voir l’erreur').click();
     assert.equal(document.activeElement, p.champ('duree'));
     assert.equal(p.champ('duree').value, '20');
     p.saisir('duree', '21');
-    p.bouton('Voir la première erreur').click();
+    p.bouton('Voir l’erreur').click();
     assert.equal(p.$('[data-faute]').textContent, 'Adresse déjà prise.');
 });
 

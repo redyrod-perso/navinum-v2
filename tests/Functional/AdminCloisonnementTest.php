@@ -627,7 +627,7 @@ final class AdminCloisonnementTest extends WebTestCase
         $em = $this->em();
         $suffixe = bin2hex(random_bytes(4));
         $monde = ['suffixe' => $suffixe];
-        $interactif = (new Interactif())->setLibelle('Cloison '.$suffixe)
+        $interactif = (new Interactif())->setLibelle('Cloison '.$suffixe)->setUrlFichierInteractif('https://jeu.test/')
             ->setVariable((string) json_encode(['type' => 'object', 'properties' => [], 'x-navinum' => ['joueurs' => ['max' => 4]]])); // à plusieurs : rendez-vous possible
         $em->persist($interactif);
         foreach (['A', 'B'] as $c) {
@@ -681,8 +681,8 @@ final class AdminCloisonnementTest extends WebTestCase
         if ('POST' === $methode) {
             $id = strtr(self::JETONS[$nom] ?? 'delete{id}', ['{id}' => $parametres['id'] ?? '', '{placement}' => $parametres['placement'] ?? '']);
             $donnees = ['_token' => $this->jeton($id), 'interactif' => $this->interactifQuelconque()];
-            if ('admin_parcours_reglages_enregistrer' === $nom) { // les réglages tels que la page les donne, si elle s'ouvre
-                $page = $this->client->request('GET', $url)->filter('#reglages-donnees');
+            if (str_starts_with($nom, 'admin_parcours_reglages_')) { // les réglages tels que la page les donne, si elle s'ouvre
+                $page = $this->client->request('GET', (string) preg_replace('#/reglages/\w+$#', '/reglages', $url))->filter('#reglages-donnees');
                 $donnees['donnees'] = 0 === $page->count() ? '{}' : (string) json_encode(json_decode($page->text(), true)['page']);
             }
         }

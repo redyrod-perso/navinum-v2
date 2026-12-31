@@ -588,8 +588,7 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 /* Outils de la page, liste des changements, erreurs, pages livrées par le jeu (#824) */
 .adm-tete-reglages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
 .adm-tete-reglages h1 { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
-.adm-reglages-outils { display: flex; flex-wrap: wrap; gap: .5rem; }
-.adm-plus-menu { position: relative; }
+.adm-reglages-outils { position: relative; display: flex; flex-wrap: wrap; gap: .5rem; }
 .adm-plus-menu > summary { list-style: none; }
 .adm-plus-menu > summary::-webkit-details-marker { display: none; }
 .adm-plus-menu > div { position: absolute; z-index: 9; right: 0; width: min(20rem, calc(100vw - 2rem)); margin-top: .25rem; padding: .3rem; border: 1px solid var(--adm-bord); border-radius: 4px; background: var(--adm-surface); box-shadow: 0 .6rem 1.6rem var(--adm-ombre); }
@@ -609,6 +608,10 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-apercu-du-jeu aside:fullscreen { overflow: auto; background: var(--adm-fond); }
 .adm-reglages-pret:has(> .adm-apercu-du-jeu) { grid-template-rows: auto 1fr auto; }
 .adm-reglages-pret > .adm-apercu-du-jeu { grid-row: 1; }
+.adm-reglages-pret:has(> .adm-apercu-du-jeu) > :is(.adm-plan, .adm-regler) { grid-row: 2; }
+.adm-reglages-pret:has(> .adm-apercu-du-jeu) > .adm-reglages-bas { grid-row: 3; }
+.adm-fenetre-tete h2:focus { outline: 0; }
+@media (max-width: 575.98px) { .adm-reglages-outils { width: 100%; } }
 @media (min-width: 1300px) {
     .adm-reglages-pret:has(> .adm-apercu-du-jeu > :not([hidden])) { grid-template-columns: 15rem minmax(0, 1fr) clamp(22rem, 34%, 42rem); }
     .adm-reglages-pret > .adm-apercu-du-jeu { position: sticky; top: 3.6rem; align-self: start; grid-area: 2 / 3; }

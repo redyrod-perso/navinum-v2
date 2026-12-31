@@ -755,7 +755,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
     const enregistrerBouton = h('button', { type: 'button', class: 'btn btn-primary', click: enregistrer }, 'Enregistrer');
     const compte = h('strong', { role: 'status' });
     const sousLeCompte = h('small', {}, 'Les visiteurs jouent toujours avec les réglages d’avant.');
-    const premiereErreur = h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => { const [p] = fautives(); if (p) atteindre(p); else zone.querySelector('[data-refus]')?.focus(); } }, 'Voir la première erreur');
+    const premiereErreur = h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => { const [p] = fautives(); if (p) atteindre(p); else zone.querySelector('[data-refus]')?.focus(); } }, 'Voir l’erreur');
     const voir = h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => journal() }, 'Voir ou annuler');
     const bande = h('div', { class: 'adm-publier' }, h('p', {}, compte, sousLeCompte), premiereErreur, voir, enregistrerBouton);
     barre.replaceChildren(bande);
@@ -923,6 +923,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
             [action('Appliquer', () => { try { appliquer(lireJson(texte.value), 'JSON appliqué.'); fenetre.close(); } catch (e) { faux.textContent = e.message; } }, true)], true);
         texte.focus();
         texte.setSelectionRange(0, 0);
+        texte.scrollTop = 0;
     }
     const menu = outil('plus');
     const choixDuMenu = {

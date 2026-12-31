@@ -464,7 +464,7 @@ export function creerModele({ schema, sections, base, page, libre = false }) {
             case 'oui': return v ? 'Oui' : 'Non';
             case 'choix': case 'image': return nommer(v, designes(p) ?? choix(s));
             case 'cases': return [v].flat().map((x) => nommer(x, choix(vers(s.items)))).join(', ');
-            case 'textes': return [v].flat().join(', ');
+            case 'textes': return [v].flat().map((x) => ('' === x ? '(vide)' : x)).join(', ');
             case 'riche': return sansBalises(v);
             case 'liste': return `${v.length} élément${v.length > 1 ? 's' : ''}`;
             case 'nombre': return designes(p) ? nommer(v, designes(p)) : String(v);

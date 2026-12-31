@@ -71,7 +71,7 @@
   `admin_parcours_adresse`) ; un champ refusé, rien n'est enregistré.
   Changer le titre ne change pas l'adresse ; vider l'adresse la recalcule depuis le nouveau titre. Le titre n'est pas
   un réglage du jeu : il n'est pas dans la configuration (JSON) de l'étape.
-  Aussi réglables, avec le jeu, dans la nouvelle page des réglages (#822, plus bas).
+  Réglés d'habitude avec le jeu, dans la page des réglages d'une étape (#822, #824, plus bas) ; `config` en est le secours.
 - **Configuration en onglets (#410)** : pages de configuration d'un interactif (`/admin/interactifs/<id>/configuration`)
   et d'une étape (`…/config`), communes (`_config_formulaire.html.twig`, `_config_script.html.twig`, module
   `assets/admin/configuration.js`, service `App\Service\OngletsConfiguration`, `OngletsConfigurationTrait`). Onglets
@@ -444,10 +444,10 @@ ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, 
 - Sans JavaScript : la liste et ses formulaires (`data-secours`).
 - Tests : `PageDeParcoursTest`, `parcours-admin.test.cjs` (tests de la librairie).
 
-### Réglages d'un jeu, nouvelle page (#822)
+### Réglages d'un jeu dans un parcours (#822, #823, #824)
 
-`/admin/parcours/<id>/interactifs/<étape>/reglages` (organisateur, dans son périmètre), en essai : la page « …/config » reste celle par
-défaut, et y mène par un lien, tant que la nouvelle ne fait pas tout ce qu'elle fait (import, export, aperçu, éditeur du jeu, essai : #824).
+`/admin/parcours/<id>/interactifs/<étape>/reglages` (organisateur, dans son périmètre) : la page où mènent tous les liens de l'admin.
+« …/config » reste le secours, sans JavaScript ou sans JSON Schema. Un interactif au catalogue, hors parcours, garde le formulaire à onglets.
 
 - **Une page à la fois** : sommaire à gauche, un élément au centre, l'essentiel d'abord, « Autres réglages » replié (réglage avancé,
   identifiant, facultatif encore vide). Ordre : réglages du jeu, réglages communs, puis titre, image et adresse de l'étape. Écran étroit en
@@ -466,8 +466,21 @@ défaut, et y mène par un lien, tant que la nouvelle ne fait pas tout ce qu'ell
 - **Enregistrer** envoie tout d'un coup (`donnees` : `{ config, etape, etat }`) ; mêmes contrôles que la page habituelle (`controler()`,
   `retenir()`, `poserEtape()`, communs aux deux). Un refus (422) : rien n'est enregistré, messages par section. `etat` est l'empreinte des
   réglages, de l'étape et des valeurs reprises du jeu : s'ils ont changé depuis l'ouverture, 409. Une partie en cours garde les siens (#821).
-- Sans script, ou sans JSON Schema : la page habituelle.
-- Tests : `ReglagesDEtapeTest`, `reglages-admin.test.cjs`.
+- **Barre des changements (#824)** : leur nombre, et leur liste (avant, après), chacun annulable ; « Tout annuler » se défait lui-même.
+- **Erreurs près du champ (#824)** : le serveur les rend avec leur chemin (`erreurs: [{ section, message, chemin }]`,
+  `OngletsConfiguration::erreursParChamp()`, `MediasConfiguration::erreursParChamp()`) ; la page montre le message sous le réglage, compte les erreurs dans le
+  sommaire et ouvre la première. `POST …/reglages/verifier` fait les mêmes contrôles sans rien enregistrer (import, JSON, éditeur du jeu).
+- **Essayer le jeu (#824)** : `POST …/reglages/essayer` contrôle les réglages de la page, puis rend l'adresse d'un lancement qui les porte
+  (`LaunchToken::reglagesEssayes`, `LaunchService::creerEssai()`), valable une heure. L'étape ne change pas. Rien n'est compté : ni journal, ni XP, ni
+  médaille, ni présence. Ses parties sont privées et n'acceptent que les pages ouvertes avec ce même lien ; pas de lien d'invitation. Le titre, l'image et
+  l'adresse de l'étape ne sont pas dans l'essai. « Essayer la version enregistrée » (menu « Plus ») ouvre le jeu comme un visiteur anonyme, et compte.
+- **Aperçu et éditeur du jeu (#824)** : ceux que le jeu livre (`x-navinum.apercu`, `x-navinum.editeur`, kit du développeur). L'aperçu suit la saisie, à
+  droite ou au-dessus de la page ; l'éditeur s'ouvre dans une fenêtre, et ce qu'il rend est vérifié par le serveur, puis posé dans la page.
+- **Menu « Plus » (#824)** : télécharger les réglages enregistrés (secrets en clair : administrateur seulement), ouvrir un fichier, voir ou coller le JSON,
+  remettre les valeurs du jeu. Tout se pose dans la page : rien n'est enregistré avant « Enregistrer ». Un réglage inconnu du jeu est laissé de côté, et nommé.
+- **Secrets** (`x-navinum.secret`, cachés aux joueurs) : visibles dans leur champ pour qui règle le jeu ; `•••` dans le JSON, l'aperçu et l'éditeur, et
+  `•••` renvoyé garde la valeur.
+- Tests : `ReglagesDEtapeTest`, `PartieAutreEtapeTest` (partie d'essai), `reglages-admin.test.cjs`.
 
 ### Page du portail (#820)
 

@@ -43,6 +43,11 @@ vérifiées par le serveur, les événements et l'XP ou les médailles attendus.
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
 exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Le musée, « Ajouter un jeu ».
 
+**« Essayer le jeu »** (#824), dans la page des réglages d'une étape, ouvre le jeu avec les changements **non enregistrés** : `ctx.config`
+les porte, `ctx.mercure` est `null` (les réglages de cet essai ne changent plus : `ctx.onConfigChange` n'est pas appelé), sans visiteur connu ;
+`api` accepte vos événements mais rien n'est compté (`gamification: null`). Le lien vaut une heure. À plusieurs : ouvrez le **même lien** sur
+les autres appareils, la partie n'accepte que lui, et n'a pas de lien d'invitation.
+
 Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à chaud) ; la librairie, le thème et
 `/config.js` viennent du Navinum local. Pour tester avec un vrai lancement, ajouter à l'adresse de Vite le paramètre
 `?nv=<jeton>` d'un lancement « Aperçu ».
@@ -1636,7 +1641,7 @@ bouton.onclick = () => api.boutons.occuper(bouton, () => preparerLaPartie(), { t
 Quand le formulaire généré par l'admin ne suffit pas (placer des zones en cliquant sur une image, poser des
 personnages sur un plan, ordonner une longue liste), le jeu livre **son propre éditeur** : une page de son build,
 ouverte par l'admin dans l'onglet **« Éditeur du jeu »** de la configuration (de l'interactif comme d'une étape ; la
-page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la déclaration du manifeste ouvre l'onglet.
+page des réglages d'une étape, #824, l'ouvre par le bouton « Éditeur du jeu », dans une fenêtre). Le socle ne connaît aucun jeu : seule la déclaration du manifeste ouvre l'onglet.
 
 - **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "editeur": { "page": "editeur/index.html" } }`.
   Chemin d'une page `.html` du dossier du jeu, sans `..`, ni `/` au début, ni adresse : sinon l'import refuse le
@@ -1703,7 +1708,8 @@ reporter un réglage plus facile à faire sur l'image (des repères, un cadrage)
 - **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "apercu": { "page": "apercu.html", "onglets": ["textes"] } }`.
   `page` : mêmes règles que l'éditeur dédié. `onglets` (facultatif) : onglets du jeu qui montrent l'aperçu, ouvert d'avance dans
   le premier (sur un écran d'au moins 1 200 px), sur demande dans les autres ; absent : tous ceux du jeu. Déclaration fautive :
-  import refusé. Page absente du build : l'onglet le dit.
+  import refusé. Page absente du build : l'onglet le dit. Dans la page des réglages d'une étape (#824), l'aperçu s'ouvre sur demande
+  et suit la page réglée, quel que soit l'onglet ; `champ` y est le réglage en cours de saisie.
 - **Placez la page à côté de `index.html`** (`apercu.html`, seconde entrée Vite) : les images livrées gardent le même chemin.
 - **Ce que fait la page** (`const api = new NavinumAPI()`, sans lancement ni joueur) :
 
