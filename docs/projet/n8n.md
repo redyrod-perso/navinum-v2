@@ -4,7 +4,10 @@
 
 ### n8n (automatisation, communication, IA)
 
-n8n tourne sur le VPS (`https://n8n.<serveur>`, adresse hors dépôt ; même réseau Docker que Navinum : appels internes).
+**En sommeil depuis le 31/12/2026** : aucun besoin trouvé pour l'instant, Symfony (Messenger, Scheduler, Mailer) couvre
+les usages actuels. Les **webhooks sortants et les clés d'intégration restent actifs et maintenus** : ils servent avec
+n'importe quel outil (Make, Zapier, outil d'un musée). n8n ne sera pas installé en production sur le nouveau serveur
+(#167). À réveiller le jour où un musée veut relier Navinum à ses propres outils.
 
 - **Navinum → n8n (#10, fait)** : webhooks sortants (`Webhook`, journal `WebhookEnvoi`) déclarés dans **Admin ›
   Réglages › Intégrations** (adresse http(s), événements cochés, secret `whsec_…`, test, activer/désactiver, journal
@@ -27,11 +30,11 @@ n8n tourne sur le VPS (`https://n8n.<serveur>`, adresse hors dépôt ; même ré
   `GamificationService::attribuer()`, sans doublon, origine `integration:<clé>` ; refus 400 `VALIDATION`,
   404 `MEDAILLE_INCONNUE` ou `INTROUVABLE` pour un visiteur inconnu, codes du catalogue des erreurs). À venir : écriture de configuration
   en brouillon. n8n peut ainsi porter des règles de gamification « intelligentes » en complément des règles JSON.
-- Idées : mail de médaille ; **souvenir de visite** (récapitulatif, e-mail Twig envoyé par `EmailsCompte`/Messenger, consentement
+- Idées (en sommeil avec n8n) : mail de médaille ; **souvenir de visite** (récapitulatif, e-mail Twig envoyé par `EmailsCompte`/Messenger, consentement
   `has_newsletter`) ; récapitulatif de groupe pour l'enseignant ; rapport hebdomadaire aux organisateurs ;
   **questions de quiz générées par IA** (validées par le JSON Schema, déposées en brouillon) ; traduction ; surveillance
   et alertes.
-- **Dev : n8n local facultatif (#16)** : service `n8n` au profil Compose `n8n` dans `docker-compose.dev.yaml`, même
-  version que le VPS (2.44.6) ; `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml --profile n8n up -d`,
+- **Dev : n8n local (#16), en sommeil** : service `n8n` (2.44.6) commenté dans `docker-compose.dev.yaml` ; pour le
+  réveiller, le décommenter avec le volume `n8n_data`, puis `docker compose -f docker-compose.yaml -f docker-compose.dev.yaml --profile n8n up -d`,
   interface http://localhost:5678. En local comme en prod, n8n joint Navinum à `http://app` (réseau Docker interne).
   Workflows versionnés en JSON sans secret dans `n8n/workflows/` (voir `n8n/README.md`).

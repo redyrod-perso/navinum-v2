@@ -1,5 +1,8 @@
 # Workflows n8n de Navinum
 
+> **En sommeil depuis le 31/12/2026** : le service est commenté dans `docker-compose.dev.yaml`. Pour le réveiller, le
+> décommenter avec le volume `n8n_data` (voir `docs/projet/n8n.md`).
+
 Les workflows sont **versionnés ici en JSON** (export n8n), relus en PR comme le code. Ils ne contiennent **aucun
 secret** : les identifiants (Brevo, clé d'intégration Navinum…) sont créés dans n8n et référencés par leur nom.
 
