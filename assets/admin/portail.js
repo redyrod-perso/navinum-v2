@@ -279,7 +279,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
             champ('mode', h('div', { role: 'radiogroup', 'aria-label': 'Où joue-t-on ?' }, h('span', { class: 'form-label d-block' }, 'Où joue-t-on ?'), choix(`mode-${e.id}`, MODES, e.mode, cle('mode'), (v) => regler('mode', v))),
                 'sur_place' === e.mode && e.sans_borne.length > 0 && h('p', { class: 'alert alert-warning mt-2 mb-0' }, `Pas prévu pour un appareil partagé : ${e.sans_borne.join(', ')}.`)),
             h('p', { class: 'form-text' }, e.parcours.length > 0 && [compter(e.parcours.length, 'parcours', 'parcours'), ' : ', ...e.parcours.flatMap((p, i) => [i ? ', ' : '', h('a', { href: adresse('parcours', p.id) }, p.libelle)]), '. '],
-                'Nom et dates : ', h('a', { href: `${adresses.musee}#${e.id}` }, 'dans Le musée'), '.'));
+                'Nom et dates : ', h('a', { href: `${adresses.musee}#${e.id}` }, 'dans Programmation'), '.'));
     }
 
     function infos(e, rang) {
@@ -331,7 +331,7 @@ export function monterPortail(racine, { envoyer = requete, Sortable = null, dela
             h('header', { class: 'adm-parcours-tete' }, h('div', { class: 'adm-titre' }, h('h1', { class: 'h3' }, 'Portail'), h('a', { class: 'btn btn-outline-secondary', href: adresses.portail, target: '_blank' }, 'Voir en ligne'))),
             h('section', {}, h('h2', { class: 'h5' }, 'Le chemin des expositions'),
                 b.expositions.length ? [h('p', { class: 'form-text' }, 'La première est celle qu’on voit en arrivant.'), h('ol', { class: 'adm-etapes' }, b.expositions.map(rangee))]
-                    : h('div', { class: 'adm-parcours-vide' }, h('p', {}, 'Aucune exposition pour l’instant.'), h('a', { class: 'btn btn-primary', href: adresses.musee }, 'En créer une dans Le musée')),
+                    : h('div', { class: 'adm-parcours-vide' }, h('p', {}, 'Aucune exposition pour l’instant.'), h('a', { class: 'btn btn-primary', href: adresses.musee }, 'En créer une dans Programmation')),
                 b.terminees > 0 && h('p', { class: 'form-text' }, `${compter(b.terminees, 'exposition terminée n’est', 'expositions terminées ne sont')} plus dans le portail : `, h('a', { href: adresses.musee }, 'Le musée'), '.')),
             communes());
         if (actif) {

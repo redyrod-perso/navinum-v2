@@ -41,7 +41,7 @@ vérifiées par le serveur, les événements et l'XP ou les médailles attendus.
 `PartieArchivesEnigmesTest.php` (partie complète jouée par l'API).
 
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
-exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Le musée, « Ajouter un jeu ».
+exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Programmation, « Ajouter un jeu ».
 
 **« Essayer le jeu »** (#824), dans la page des réglages d'une étape, ouvre le jeu avec les changements **non enregistrés** : `ctx.config`
 les porte, `ctx.mercure` est `null` (les réglages de cet essai ne changent plus : `ctx.onConfigChange` n'est pas appelé), sans visiteur connu ;
@@ -1244,7 +1244,7 @@ api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() }); // en jeu 
 - **Rien à dire** pour un jeu en parties (`api.multijoueur`) : l'en-tête sait si la partie est en cours, et le retour des écrans d'entrée est
   fait. `ecran()` sert à un jeu qui a un écran avant le jeu (niveau, scène) ou qui se joue sans partie. Exemple : WorldTrip 0.109.0. Une
   fonction `retour` qui rend `false` laisse l'en-tête ouvrir la page du jeu.
-- **Nom** : celui de l'étape (Admin › Le musée), coupé par « … » s'il est long. Ne répétez pas un autre titre juste dessous.
+- **Nom** : celui de l'étape (Admin › Programmation), coupé par « … » s'il est long. Ne répétez pas un autre titre juste dessous.
 - **Accueil et retour** : pendant une partie, appui maintenu 1,5 s ; ailleurs, un appui.
   Au retour (`api.bandeau.retour()`, `api.bandeau.retourPortail()` ou Précédent), le portail montre lui-même les XP et médailles de la
   partie sur la scène du jeu (#602) : rien à faire dans le jeu, sinon envoyer ses événements **avant** de quitter la page.

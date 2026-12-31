@@ -1,6 +1,6 @@
 /*
  * Page d'un parcours de l'admin (#819) : ses jeux dans l'ordre, chacun réglé sur place, la durée totale, et ce que voit le visiteur à
- * côté. Mêmes actions du serveur que la page « Le musée » (`/admin/arbre`, #774), avec `page` : elles répondent avec ce parcours à
+ * côté. Mêmes actions du serveur que la page « Programmation » (`/admin/arbre`, #774), avec `page` : elles répondent avec ce parcours à
  * jour (App\Arbre\PageDeParcours), et la page redessine toujours ce que dit le serveur.
  *
  * - Enregistrement immédiat, une action à la fois, avec l'état connu au moment de l'envoi.
@@ -373,7 +373,7 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
             else { dessiner(); if (clavier) viser('renommer'); }
         };
         return h('header', { class: 'adm-parcours-tete' },
-            h('nav', { 'aria-label': 'Fil d’Ariane' }, h('ol', { class: 'breadcrumb' }, h('li', { class: 'breadcrumb-item' }, h('a', { href: adresses.musee }, 'Le musée')),
+            h('nav', { 'aria-label': 'Fil d’Ariane' }, h('ol', { class: 'breadcrumb' }, h('li', { class: 'breadcrumb-item' }, h('a', { href: adresses.musee }, 'Programmation')),
                 e && h('li', { class: 'breadcrumb-item' }, h('a', { href: `${adresses.musee}#${e.id}` }, e.libelle)), h('li', { class: 'breadcrumb-item active', 'aria-current': 'page' }, 'Parcours'))),
             h('div', { class: 'adm-titre' }, saisie || h('h1', { class: 'h3' }, page.libelle, ' ', h('button', { type: 'button', class: 'btn btn-link', 'data-cle': 'renommer', click: () => { renomme = true; erreur = null; dessiner(); viser('nom'); zone.querySelector('[data-cle="nom"]').select(); } }, 'Renommer')),
                 page.etapes.length > 0 && e && lien('QR codes', `${adresses.planche}?exposition=${e.id}`, { target: '_blank' }),
@@ -409,7 +409,7 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
         return h('section', {}, h('h2', { class: 'h5' }, 'Le parcours'), h('dl', { class: 'adm-paires' },
             h('dt', {}, page.expositions.length > 1 ? 'Expositions' : 'Exposition'),
             h('dd', {}, page.expositions.map((x) => x.libelle).join(', ') || 'Aucune', page.expositions_masquees > 0 && `, et ${compter(page.expositions_masquees, 'exposition d’un autre organisateur', 'expositions d’un autre organisateur')}`,
-                '. ', h('a', { href: `${adresses.musee}#${e?.id ?? '-'}/${page.id}` }, 'Changer dans Le musée')),
+                '. ', h('a', { href: `${adresses.musee}#${e?.id ?? '-'}/${page.id}` }, 'Changer dans Programmation')),
             h('dt', {}, 'Adresse'), h('dd', {}, `${e ? adresse('portail', e.slug) : '…'}/${page.slug} `, h('button', { type: 'button', class: 'btn btn-link', 'data-cle': 'adresse', click: changerAdresse }, 'Changer'))),
         h('a', { href: adresses.fiche }, 'Tous les réglages du parcours'));
     }
@@ -497,7 +497,7 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
         const e = exposition();
         if (!page.etapes.length) vue = 'chemin';
         marquerVues();
-        absent.textContent = !page.etapes.length ? 'Ce parcours n’y est pas encore : ajoute un jeu.' : !e ? 'Dans aucune exposition : range-le dans Le musée pour voir la page.' : '';
+        absent.textContent = !page.etapes.length ? 'Ce parcours n’y est pas encore : ajoute un jeu.' : !e ? 'Dans aucune exposition : range-le dans Programmation pour voir la page.' : '';
         absent.hidden = !absent.textContent;
         appareil.hidden = Boolean(absent.textContent);
         if (absent.textContent || voir.hidden || (etroit?.matches && !racine.classList.contains('adm-sur-apercu'))) return;

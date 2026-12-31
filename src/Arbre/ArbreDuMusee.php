@@ -215,7 +215,7 @@ final class ArbreDuMusee
     }
 
     /**
-     * Change un champ d'une exposition, du panneau de la page « Le musée » (#776) ; les autres restent sur sa page complète.
+     * Change un champ d'une exposition, du panneau de la page « Programmation » (#776) ; les autres restent sur sa page complète.
      *
      * @param string $champ `synopsis`, `mode`, `en_preparation` (`1` ou `0`), `debut` ou `fin` (dates : AAAA-MM-JJ, vide pour aucune)
      */

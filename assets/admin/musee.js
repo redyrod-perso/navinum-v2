@@ -1,5 +1,5 @@
 /*
- * Page « Le musée » de l'admin (#776) : expositions, parcours et jeux dans un seul arbre. Créer et renommer sur place, le reste
+ * Page « Programmation » de l'admin (#776) : expositions, parcours et jeux dans un seul arbre. Créer et renommer sur place, le reste
  * dans le panneau. Chaque changement part tout de suite aux actions du serveur (`/admin/arbre`, #774), qui répondent avec
  * l'arbre à jour : la page redessine toujours ce que dit le serveur, jamais ce qu'elle suppose.
  *
@@ -460,7 +460,7 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
         const reponse = await envoyer(adresses.arbre);
         if (!reponse.arbre) {
             if (!arbre) {
-                zone.replaceChildren(h('div', { class: 'adm-vide', role: 'alert' }, h('p', {}, 'Le musée n’a pas pu être chargé.'),
+                zone.replaceChildren(h('div', { class: 'adm-vide', role: 'alert' }, h('p', {}, 'La programmation n’a pas pu être chargée.'),
                     h('button', { type: 'button', class: 'btn btn-primary', click: charger }, 'Réessayer')));
             }
             return;

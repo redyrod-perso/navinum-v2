@@ -13,7 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Page « Le musée », menu fixe et recherche rapide de l'admin (#776). L'arbre lui-même : ArbreDuMuseeTest et musee-admin.test.cjs. */
+/** Page « Programmation », menu fixe et recherche rapide de l'admin (#776). L'arbre lui-même : ArbreDuMuseeTest et musee-admin.test.cjs. */
 final class AdminMuseeTest extends WebTestCase
 {
     use DatabaseTestTrait;
@@ -60,18 +60,18 @@ final class AdminMuseeTest extends WebTestCase
         $page = $this->client->request('GET', '/admin/groupes-badges');
         $this->assertResponseIsSuccessful();
         $menu = $page->filter('.adm-menu');
-        $this->assertSame(['Le musée', 'Rendez-vous', 'Catalogue des jeux', 'Médiathèque'], $menu->filter('nav > ul a')->each(static fn ($a) => $a->text()));
+        $this->assertSame(['Programmation', 'Rendez-vous', 'Catalogue des jeux', 'Médiathèque'], $menu->filter('nav > ul a')->each(static fn ($a) => $a->text()));
         $this->assertSame(['Visiteurs', 'Matériel', 'Réglages'], $menu->filter('summary')->each(static fn ($a) => $a->text()));
         $this->assertSame(['Groupes de badges'], $menu->filter('[aria-current]')->each(static fn ($a) => $a->text()), 'la section la plus précise');
         $this->assertCount(1, $menu->filter('details[open]'), 'seul son groupe est ouvert');
         $this->assertStringNotContainsString($this->s, $menu->html());
 
-        // Une exposition ou un parcours : on est dans « Le musée »
+        // Une exposition ou un parcours : on est dans « Programmation »
         $page = $this->client->request('GET', '/admin/parcours/'.$this->id['parcours']);
-        $this->assertSame(['Le musée'], $page->filter('.adm-menu [aria-current="true"]')->each(static fn ($a) => $a->text()));
+        $this->assertSame(['Programmation'], $page->filter('.adm-menu [aria-current="true"]')->each(static fn ($a) => $a->text()));
     }
 
-    /** Toutes les sections d'avant restent joignables depuis le menu ou la page « Le musée ». */
+    /** Toutes les sections d'avant restent joignables depuis le menu ou la page « Programmation ». */
     public function testChaqueSectionResteJoignable(): void
     {
         $this->login($this->client);

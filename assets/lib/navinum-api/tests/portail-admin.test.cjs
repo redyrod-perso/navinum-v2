@@ -167,7 +167,7 @@ test('couleur, scène sans image, jeux non prévus sur place', async () => {
     depart.expositions[2].scene_reglable = false;
     const { $, cle, cocher, publier, envois } = await ouvrir(null, depart);
     cle('ouvre:c').click();
-    assert.match($('.adm-reglages').textContent, /1 parcours : Parcours c\. Nom et dates : dans Le musée\./);
+    assert.match($('.adm-reglages').textContent, /1 parcours : Parcours c\. Nom et dates : dans Programmation\./);
     assert.equal(cle('c.couleur:#e9c46a'), undefined);
     cle('ouvre:b').click();
     cle('b.couleur:#e9c46a').click();

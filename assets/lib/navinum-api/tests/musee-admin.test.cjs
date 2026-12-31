@@ -1,5 +1,5 @@
 /**
- * Page « Le musée » de l'admin (#776) : assets/admin/musee.js (arbre, saisies, panneau) et assets/admin/aller.js (recherche
+ * Page « Programmation » de l'admin (#776) : assets/admin/musee.js (arbre, saisies, panneau) et assets/admin/aller.js (recherche
  * rapide), modules de l'admin sans dépendance. Le serveur est remplacé par une fonction ; ses règles : ArbreDuMuseeTest.
  */
 const { test } = require('node:test');

@@ -10,10 +10,10 @@
   - **Police** : Atkinson Hyperlegible Next (licence OFL 1.1, `@fontsource-variable`, par `importmap.php`), servie par Navinum.
   - **Menu** (`App\Admin\Menu`, `templates/admin/_menu.html.twig`), court et fixe : ni exposition, ni parcours, ni jeu. Une section
     s'ajoute à `Menu::GROUPES`, une seule fois, avec son rôle et ses mots de recherche. Le rôle montre ou cache l'entrée ; le
-    contrôle reste `#[IsGranted]` du contrôleur. Les listes « Expositions » et « Parcours » s'ouvrent depuis « Le musée ».
+    contrôle reste `#[IsGranted]` du contrôleur. Les listes « Expositions » et « Parcours » s'ouvrent depuis « Programmation ».
   - **Recherche rapide** « Aller à… » (Ctrl+K ou « / ») : `/admin/aller`, `assets/admin/aller.js`. Pages, expositions, parcours, jeux
     placés que le compte gère, et catalogue (admin) ; jamais de visiteur ni de donnée personnelle.
-  - Sans JavaScript : menu, listes et pages complètes marchent ; manquent la page « Le musée », la recherche et le choix du thème.
+  - Sans JavaScript : menu, listes et pages complètes marchent ; manquent la page « Programmation », la recherche et le choix du thème.
 - **Sans CDN (#224)** : Bootstrap 5.3.3 (CSS et JS, avec Popper), Bootstrap Icons 1.11.3 (polices comprises) et
   json-editor 2.15.1 sont servis par Navinum via AssetMapper (`importmap.php`, point d'entrée `assets/admin.js`,
   `{{ importmap('admin') }}` dans `templates/admin/layout.html.twig`). L'admin garde donc sa mise en page sans accès à
@@ -259,7 +259,7 @@
   échec (file `failed` : réessayer ou supprimer depuis l'admin), webhooks en échec, espace disque, réglages de
   production (secrets propres au serveur, en `prod` seulement, #474, `App\Sante\ReglagesProduction`), ressources
   lourdes déclarées par les interactifs (en ligne, bonne taille, CORS, #485, `App\Service\RessourcesLourdes`). Alerte sur la
-  page « Le musée » (échecs, worker arrêté ou sans temps réel).
+  page « Programmation » (échecs, worker arrêté ou sans temps réel).
   - **Chronologie d'une partie (#448)** : Admin › Santé › « Chronologie d'une partie » (`/admin/sante/chronologie`,
     ROLE_ADMIN). Un champ « code de partie » (code des joueurs, clé du topic ou début de clé) ; sans code, les parties
     actives depuis 24 h (`Parties::recentes()` : code, groupe, nombre de joueurs, dernière activité) mènent chacune à
@@ -354,7 +354,7 @@
 Expositions, parcours et étapes en un seul arbre, dans l'ordre du portail : `App\Arbre\ArbreDuMusee` (service) et
 `ArbreAdminController` (`/admin/arbre`, réponses JSON).
 
-**La page « Le musée » (#776)**, accueil de l'admin (`/admin`, `templates/admin/musee.html.twig`, `assets/admin/musee.js`), s'en sert :
+**La page « Programmation » (#776)**, accueil de l'admin (`/admin`, `templates/admin/musee.html.twig`, `assets/admin/musee.js`), s'en sert :
 créer (exposition, parcours, jeu du catalogue) et renommer sur place (crayon ou F2 ; Entrée valide, Échap annule), et un panneau
 pour le reste : dates, présentation (`synopsis`), mode, liens vers les réglages, la scène, les QR codes et le portail. Les chiffres et les
 dernières sessions, qui étaient à l'accueil, sont dans Visiteurs › Activité (`/admin/activite`, admin seulement).
@@ -428,7 +428,7 @@ non compté.
 ### Page d'un parcours (#819)
 
 `/admin/parcours/<id>` (`templates/admin/parcours/show.html.twig`, `assets/admin/parcours.js`, données : `App\Arbre\PageDeParcours`). Créer un parcours, le
-ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, ses textes avant de jouer et sa scène gardent leur page.
+ranger ailleurs ou le supprimer : dans « Programmation ». Les réglages d'un jeu, ses textes avant de jouer et sa scène gardent leur page.
 
 - **Les jeux dans l'ordre**, avec le titre de l'étape, son image et sa durée. Toucher un jeu ouvre ses réglages sur place : titre, durée, image,
   QR code, « Essayer », « Avancer » / « Reculer », « Retirer du parcours ». Ordre : poignée (souris, doigt) ou flèches du clavier dessus.
@@ -486,11 +486,11 @@ ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, 
 ### Page du portail (#820)
 
 `/admin/portail`, Réglages › Portail, administrateur seulement (`templates/admin/reglages_portail.html.twig`, `assets/admin/portail.js`, données et règles :
-`App\Arbre\PageDuPortail`). Un organisateur règle ses expositions dans « Le musée » et leur fiche.
+`App\Arbre\PageDuPortail`). Un organisateur règle ses expositions dans « Programmation » et leur fiche.
 
 - **Expositions dans l'ordre du portail**, en préparation et sans jeu comprises ; les terminées sont comptées et gardent leur rang. Ordre : poignée, flèches
   du clavier ou boutons. Réglages sur place : montrée ou en préparation (#818), présentation, couleur et forme de la scène, question à découvrir et sa réponse,
-  où l'on joue. Le nom et les dates restent dans « Le musée », le sol et les objets dans l'onglet « Scène ».
+  où l'on joue. Le nom et les dates restent dans « Programmation », le sol et les objets dans l'onglet « Scène ».
 - **Couleur ou forme d'une scène automatique** : la scène tirée de l'image de l'exposition devient une scène composée, avec cette image au sol ; changer ensuite
   l'image de l'exposition ne la change plus. Sans image de la médiathèque, il n'y a rien à colorer.
 - **Pages communes** : mode et textes de présence (#504).

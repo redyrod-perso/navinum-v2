@@ -183,7 +183,7 @@
   adresse répond 404. Dans une exposition montrée, un parcours sans étape n'est pas proposé (adresse : 404). Aucun réglage : la
   première étape placée les fait apparaître, la dernière retirée les cache. Règle : `Exposition::aDesJeux()` et
   `estDansLePortail()` (qui compte aussi la date de fin et la préparation), `ExpositionRepository::montree()` dans une requête. Tests : `ExpositionSansJeuTest`.
-- **Exposition en préparation (#818)** : case « En préparation » de sa fiche, ou panneau « Le musée » (`Exposition::isEnPreparation()`, faux par
+- **Exposition en préparation (#818)** : case « En préparation » de sa fiche, ou panneau « Programmation » (`Exposition::isEnPreparation()`, faux par
   défaut). Ni elle ni ses jeux ne s'ouvrent aux visiteurs : absente du chemin, des listes, des crédits, de `GET /api/portail/catalogue` et de
   `GET /api/expositions` ; ses adresses et ses QR codes répondent 404 (sauf ancienne adresse d'un élément montré ailleurs), aucun
   lancement (`INTROUVABLE`), ni rendez-vous annoncé ou ouvert, ni partie dans les parties ouvertes, ni présence. Un écran du musée réglé sur
