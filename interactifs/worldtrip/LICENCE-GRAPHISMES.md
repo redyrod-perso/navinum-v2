@@ -272,6 +272,15 @@ règle : formes et textures écrites dans les scripts, vues **regardées** pour 
   [Cathédrale Saint-André de Bordeaux](https://fr.wikipedia.org/wiki/Cath%C3%A9drale_Saint-Andr%C3%A9_de_Bordeaux),
   [Gare de Bordeaux-Bastide](https://fr.wikipedia.org/wiki/Gare_de_Bordeaux-Bastide).
 
+**Porte de Bourgogne** (`outils/blender/monuments/porte_de_bourgogne.py`, #829) : même règle, formes et textures écrites dans le script (CC0 ci-dessus), vues
+**regardées** seulement, jamais copiées :
+
+- « Porte Salinière, à Bordeaux », vue stéréoscopique n° 1927, entre 1862 et 1876 (Rijksmuseum, CC0), https://commons.wikimedia.org/wiki/File:Porte_de_Bourgogne_te_Bordeaux_Porte_Salini%C3%A8re,_%C3%A0_Bordeaux_(titel_op_object),_RP-F-F06377.jpg ;
+- carte postale LL n° 26, avant septembre 1909 (domaine public), https://commons.wikimedia.org/wiki/File:Bordeaux_-_Porte_des_Salini%C3%A8res_(LL)_1.jpg ;
+- photographies des deux côtés, Chabe01, 10 septembre 2022 (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:Porte_Bourgogne_-_Bordeaux_(FR33)_-_2022-09-10_-_3.jpg ;
+- faits seulement : [Porte de Bourgogne](https://fr.wikipedia.org/wiki/Porte_de_Bourgogne), Wikipédia (CC BY-SA 4.0) ; inventaire du patrimoine de Bordeaux Métropole,
+  https://identificationpatrimoine.bordeaux-metropole.fr/lieux/porte-de-bourgogne.
+
 Noms des rues de Nantes vers 1880 (section `rues` de `outils/ign/nantes/1880.json`, #663 ; faits seulement, aucun texte copié) :
 
 - Notices sur les rues, ruelles, cours, impasses, quais, ponts, boulevards et promenades de la ville de Nantes, Édouard Pied, imprimerie A. Dugas, 1906 (préface de mars 1905), avec la table des noms anciens et actuels, domaine public :
