@@ -485,6 +485,80 @@ print(json.dumps(res))`);
     assert.ok(arts.portees.slice(1).every((l) => l < arts.portees[0]));
 });
 
+test('Champ-de-Mars (#758) : sable vide de la Seine à l\'École militaire, jardin fermé de chaque côté, Trocadéro en décor de l\'autre rive', { skip: absent }, () => {
+    const vus = promenade(champ);
+    const place = (id) => plan.emplacements.find((e) => e.id === id);
+    const monument = (id) => retouches.monuments.find((m) => m.id === id);
+    const dans = ({ repere: { centre: [cx, cz], axe: [ux, uz] } }) => (u, v) => [cx + ux * u - uz * v, cz + uz * u + ux * v];
+    // Léon à quelques pas du ponton et de la vue sur le palais
+    for (const [a, b] of [['ponton-champ-de-mars', 'champ-de-mars'], ['champ-de-mars', 'champ-de-mars-trocadero']]) assert.ok(distance(place(a), place(b)) < 80, `${a}, ${b}`);
+    // Le passage de sable, puis la place jusqu'à l'École : on y va tout droit, et on n'entre ni dans le jardin, ni dans l'École
+    const jardin = dans(monument('jardin-du-champ-de-mars'));
+    const ecole = dans(monument('ecole-militaire'));
+    for (let u = 0; u <= 1000; u += 20) assert.ok(pres(vus, ...jardin(u, 0)), `la place est coupée à ${u} m`);
+    for (const v of [-190, -120, -60, 60, 120, 190]) assert.ok(!pres(vus, ...jardin(75, v)), `on entre dans le jardin, ${v} m`);
+    for (const p of monument('ecole-militaire').pieces) assert.ok(!pres(vus, ...centreDe(p.emprise), 0.5), `${p.id} : on y entre`);
+    assert.ok(pres(vus, ...ecole(-6, 0)), 'on s\'approche de la façade');
+    // Vide : aucun bâtiment entre le jardin et l'École
+    for (const b of ville.batiments) {
+        const [x, z] = centreDe(b.emprise);
+        const [dx, dz] = [x - jardin(0, 0)[0], z - jardin(0, 0)[1]];
+        const [ux, uz] = monument('jardin-du-champ-de-mars').repere.axe;
+        const [u, v] = [dx * ux + dz * uz, dz * ux - dx * uz];
+        assert.ok(!(u > 130 && u < 1030 && Math.abs(v) < 230), `bâtiment sur la place en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    // Rien entre Léon et le palais
+    const palais = monument('palais-du-trocadero');
+    for (const id of ['champ-de-mars', 'champ-de-mars-trocadero']) assert.deepEqual(obstaclesDuRegard(place(id), palais.repere.centre), [], id);
+    assert.ok(!palais.pieces && !palais.murs, 'un décor : aucun obstacle');
+    // Ce qui n'est pas sûr est dit
+    for (const id of ['palais-du-trocadero', 'ecole-militaire', 'jardin-du-champ-de-mars']) assert.ok(monument(id).provisoire && /plausible/.test(monument(id).raison), id);
+    assert.match(monument('jardin-du-champ-de-mars').raison, /date d'ouverture est inconnue/);
+});
+
+test('Trocadéro, École militaire, jardin (#758) : tours de 82,50 m, une seule matière, budget de triangles, hors de l\'eau', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, math, villes
+villes.choisir('paris')
+import terrain
+d, _ = terrain.charger()
+bassin = max(d['bassin'], key=len)
+res = {}
+for ident in ('palais-du-trocadero', 'ecole-militaire', 'jardin-du-champ-de-mars'):
+    m = next(m for m in d['monuments'] if m['id'] == ident)
+    script = importlib.import_module(m['script'])
+    for detail in (True, False):
+        a = type('Atelier', (), {})()
+        a.monument, a.detail, a.pts, a.matieres, a.triangles, a.fautes, a.cle = m, detail, [], set(), 0, 0, None
+        a.rgb = lambda h, f=1: tuple(min(1, int(h[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1,)
+        a.sol = lambda x, z: max(terrain.altitude(d['relief'], x, z), 1.2)
+        def ajouter(matiere, couleur, sommets, faces, uvs=None):
+            a.matieres.add(matiere)
+            a.pts += sommets
+            for face in faces:
+                a.triangles += len(face) - 2
+                a.fautes += max(face) >= len(sommets) or any(not math.isfinite(v) for p in sommets for v in p)
+        a.ajouter = ajouter
+        script.construire(a)
+        res[ident + (' pres' if detail else ' loin')] = dict(triangles=a.triangles, fautes=a.fautes, matieres=sorted(a.matieres), cle=a.cle, haut=max(p[1] for p in a.pts),
+            sol=a.sol(*m['repere']['centre']), eau=[p for p in a.pts if p[1] > 8.2 and terrain.dans(p[0], p[2], bassin)][:3])
+res['sol'] = importlib.import_module('palais_du_trocadero').SOL
+print(json.dumps(res))`);
+    for (const [id, pres, loin] of [['palais-du-trocadero', 22000, 22000], ['ecole-militaire', 9000, 2500], ['jardin-du-champ-de-mars', 22000, 5500]]) {
+        for (const [suite, plafond] of [['pres', pres], ['loin', loin]]) {
+            const m = r[`${id} ${suite}`];
+            assert.equal(m.fautes, 0, `${id} ${suite}`);
+            assert.deepEqual(m.matieres, ['couleurs'], `${id} ${suite}`);
+            assert.deepEqual(m.eau, [], `${id} ${suite} : au-dessus de la Seine`);
+            assert.ok(m.triangles < plafond, `${id} ${suite} : ${m.triangles} triangles`);
+        }
+    }
+    assert.ok(Math.abs(r['palais-du-trocadero loin'].haut - r.sol - 82.5) < 0.1, 'tours de 82,50 m');
+    assert.match(r['palais-du-trocadero loin'].cle, /-loin$/, 'rangé avec le décor : dessiné de loin, sans ombre cuite');
+    const dome = r['ecole-militaire pres'].haut - r['ecole-militaire pres'].sol;
+    assert.ok(dome > 29 && dome < 33, `dôme de l'École à ${dome} m`);
+});
+
 test('immeubles_zinc.py : les bandes de la façade se suivent, un étage de plus ou de moins', { skip: absent }, () => {
     const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/'))})
 sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})

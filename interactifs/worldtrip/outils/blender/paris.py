@@ -13,7 +13,7 @@
 - Tuileries (#755) : ruines, jardin, pavillons de Flore et de Marsan, arc du Carrousel, palais d'Orsay ; becs de gaz devant la palissade : ici.
 - Veille de la fête (#757) : drapeaux et lanternes, sur l'île surtout, jamais aux ruines ; caisses de livres, fontaines Wallace, bateaux-lavoirs : fete.py,
   places dans FETE. Les passants et les omnibus sont dans src/scenes/paris/plan.json (`vie`).
-- À venir : Champ-de-Mars et Trocadéro (#758).
+- Champ-de-Mars (#758) : palais et colline du Trocadéro, École militaire, jardin des deux lacs : monuments/ ; rangs d'arbres : `arbres` de 1880.json.
 """
 import math
 import os

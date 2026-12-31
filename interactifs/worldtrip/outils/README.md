@@ -398,6 +398,14 @@ Avec la veille de la fête (#757) :
 - **Le total ne baisse pas quand on allège un monument** : baissez `dalles` du plan (README du jeu, « Faire de la place à la foule »), puis remesurez.
 - **Ordre** : décor, terrain, puis trajets de `vie` : un mât ou une fontaine ajoutés après peuvent boucher un trajet (`tests/foule-villes.test.js`).
 
+Avec le Champ-de-Mars et le Trocadéro (#758) :
+
+- **Un grand monument de l'autre rive** : un seul objet dont la clé finit par `-loin`, matière `couleurs` seule, et sa colline avec lui (les terres du décor sont plates). Son pied suit la rive :
+  vérifiez qu'aucun sommet n'est au-dessus de l'eau, la Seine n'est pas perpendiculaire à l'axe (`rive()`).
+- **Une pelouse posée sur le relief** : le terrain est en facettes de 4 m, il perce un tapis à 10 cm. 36 cm suffisent ici ; un plan d'eau se pose au plus haut du sol de toute sa rive.
+- **Fenêtres d'un monument qu'on approche de face** : 24 cm d'écart avec le mur (`vitre` de `ecole_militaire.py`). Avec moins, un téléphone en « basse » n'en dessine qu'un morceau : regardez-les
+  en 375 × 812, l'ordinateur ne le montre pas.
+
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
 partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.

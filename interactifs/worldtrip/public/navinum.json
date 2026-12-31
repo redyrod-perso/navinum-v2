@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.155.0",
+  "version": "0.156.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -568,9 +568,9 @@
           "sha256": "72b5ba889a119c29442dcacc8857316fa99ef32f21a0d8fee46fac09159a92fb"
         },
         "images/paris-carte.webp": {
-          "fichier": "paris-carte-32fcb72e.webp",
-          "taille": 162616,
-          "sha256": "32fcb72e5cae5223fc5ff002afa957a2c847410b7f5ee5fb3f06ed44ce784449"
+          "fichier": "paris-carte-45a9d7bc.webp",
+          "taille": 163044,
+          "sha256": "45a9d7bc9f78c5d3e4e84a5f30509f1a8518f6c73319b201a5c8c5815ccd7880"
         },
         "modeles/ancien.glb": {
           "fichier": "ancien-5f2a7cc3.glb",
@@ -778,14 +778,14 @@
           "sha256": "fe329eec1ffb11794f6aca39710903b33ce184d8ca29eee5b77491fff6d7680e"
         },
         "modeles/paris-q1-allege.glb": {
-          "fichier": "paris-q1-allege-44846578.glb",
+          "fichier": "paris-q1-allege-41c5f91f.glb",
           "taille": 2444848,
-          "sha256": "4484657847a791be939b9e8a1953c35c2e65cb03b4b67c15d5031761fd54e1d5"
+          "sha256": "41c5f91f05411dbad0be11f646a98181614d73d5b26ad1c1a57ae4e697ed5e2e"
         },
         "modeles/paris-q1.glb": {
-          "fichier": "paris-q1-1ad224f5.glb",
-          "taille": 7827652,
-          "sha256": "1ad224f5cf53e92cf6196cdb8cad97979eff00aefd456944c6192da94fd4b047"
+          "fichier": "paris-q1-39998a44.glb",
+          "taille": 7831856,
+          "sha256": "39998a444aba7a38ca35d7ed4b5bd127f914a5a82584f547ed719a0b4c98f87b"
         },
         "modeles/paris-q2-allege.glb": {
           "fichier": "paris-q2-allege-27e52b87.glb",
@@ -793,29 +793,29 @@
           "sha256": "27e52b8732781c77af867b584614541c2d60ecf9ac52003500bdd1dba955e441"
         },
         "modeles/paris-q2.glb": {
-          "fichier": "paris-q2-b8211955.glb",
-          "taille": 4099724,
-          "sha256": "b8211955d4b4dd471bb9866c0a424937f71c7ea0ec690cde22f3efcb15a60460"
+          "fichier": "paris-q2-a5345330.glb",
+          "taille": 4103404,
+          "sha256": "a53453308b0e52e9a7b3b12a354c2bccd6af20dded97c1c21cdb28b9d5163019"
         },
         "modeles/paris-q3-allege.glb": {
-          "fichier": "paris-q3-allege-cfaecb61.glb",
+          "fichier": "paris-q3-allege-5bea0a05.glb",
           "taille": 2661044,
-          "sha256": "cfaecb61487c308747424b96331b316e36646198cf9e42cccf5eb9da69c3242d"
+          "sha256": "5bea0a055bb75bedbb4c1cccb052179025bc304df845a53d40f6238b50a3b69e"
         },
         "modeles/paris-q3.glb": {
-          "fichier": "paris-q3-39e682e1.glb",
+          "fichier": "paris-q3-3273c333.glb",
           "taille": 7754560,
-          "sha256": "39e682e152b373c3ddea08d9a41d88f243b8dbc5ac9e04d6843396c8ac1d907b"
+          "sha256": "3273c333ae22a1ca649095a8fabd730cb33d757e62e190724056cbe9ae22f522"
         },
         "modeles/paris-q4-allege.glb": {
-          "fichier": "paris-q4-allege-533fde43.glb",
-          "taille": 1714512,
-          "sha256": "533fde43316d1eae0f8647ea63a2d785c4f0ca8bcf48ce8c9378ec3df2a7b7e9"
+          "fichier": "paris-q4-allege-f0ddce99.glb",
+          "taille": 3033040,
+          "sha256": "f0ddce990ee3bd902aaa4705497bee840e2e14bddaf4d0b58e3e514404f95e0b"
         },
         "modeles/paris-q4.glb": {
-          "fichier": "paris-q4-404baffc.glb",
-          "taille": 2783948,
-          "sha256": "404baffc98e182dd770df6da0a0ab071cf3a94ca17a6b4ea6730f489fe0b98e7"
+          "fichier": "paris-q4-7ba72713.glb",
+          "taille": 5110028,
+          "sha256": "7ba727139617462b6864b6134404e2e070aa7978f23099709dfba75e5fd9bc8d"
         },
         "modeles/personnage.glb": {
           "fichier": "personnage-309d2058.glb",
@@ -913,9 +913,9 @@
           "sha256": "e24eb0c0973f0c9a4acb3e70529648ca2d12642e620ec23e39b64d75a07b373d"
         },
         "terrains/paris-q4.bin": {
-          "fichier": "paris-q4-8735b8fb.bin",
-          "taille": 74760,
-          "sha256": "8735b8fb34e89572dd40d9df3c55efec5a06297f7c672604ccad751bd81580e1"
+          "fichier": "paris-q4-33e14533.bin",
+          "taille": 91860,
+          "sha256": "33e145335b6dfc568e7f64f101f5348aff1af4ffb9cd9e6a7c3698476a4844f5"
         }
       }
     },

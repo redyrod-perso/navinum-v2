@@ -79,6 +79,10 @@ Ruines et jardin des Tuileries, pavillons de Flore et de Marsan, arc du Carrouse
 Carrousel », « Palais d'Orsay » et « Pont des Arts » de Wikipédia. Images regardées, aucune copiée : plan du jardin et du palais en 1878 par Hoffbauer (Brown University
 Library), photographies de Godefroy (Carnavalet, PH83415), de Wulff (BnF), d'Alphonse Liébert (1871) et de Neurdein (pont des Arts, 1885-1890), peintures de Jane de Montchenu
 (1882) et du pavillon de Flore (Carnavalet, P2597), toutes dans le domaine public ou CC0.
+Palais du Trocadéro, École militaire et jardin du Champ-de-Mars (#758, `monuments/palais_du_trocadero.py`, `ecole_militaire.py`, `jardin_du_champ_de_mars.py`) : dessin du
+projet. Dimensions et dates : article « Palais du Trocadéro » de Wikipédia ; emprises : IGN. Images regardées, aucune copiée : vue stéréoscopique d'E. Neurdein (1878, Wikimedia
+Commons, CC BY 2.0), panorama pris de la tour Eiffel (PH2792, musée Carnavalet, CC0), plan de Charles Smith (1880), photographies d'aujourd'hui de l'École militaire
+(Wikimedia Commons). Jardin : texte d'Ernest Maindron, *Le Champ de Mars, 1751-1889* (1889, archive.org, domaine public).
 Veille de la fête (#757, `fete.py`, `paris.py`, `src/scene/attelage.js`) : drapeaux, lanternes, caisses de livres, fontaines Wallace, bateaux-lavoirs et omnibus : dessin du projet,
 formes et places plausibles, aucune image copiée.
 Bateau à vapeur (#756, `src/scene/bateau.js`) : dessin du projet, forme plausible. Carte de Paris (`images/paris-carte.webp`) : IGN, BD TOPO, Licence Ouverte Etalab 2.0, retouchée pour

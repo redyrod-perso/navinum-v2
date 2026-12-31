@@ -4464,7 +4464,7 @@ Essai sur un vrai téléphone à faire.
 - **Ponts** : pont Notre-Dame à cinq arches de pierre, pont au Double à une arche de pierre, pont d'Arcole en fer, pont des Arts à huit arches de fonte (#755 : neuf en 1804, les deux de la rive gauche réunies en 1852), pont du
   Carrousel à trois. Six autres ponts sont en décor. Le **nombre d'arches** des ponts de Solférino, de la Concorde, des Invalides, de l'Alma, Louis-Philippe et de
   la Tournelle, et la matière du pont Saint-Louis, sont **à confirmer** (dit dans `1880.json`).
-- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde, les Champs-Élysées, les Invalides et la colline du Trocadéro (#758).
+- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde, les Champs-Élysées et les Invalides ; la colline du Trocadéro est un monument (#758).
 - **Poids mesuré avant les monuments**, cran « basse », pire de 12 directions par lieu : **104 appels et 165 k triangles** en 812 × 375, 77 et 156 k en
   375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
   pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
@@ -4630,6 +4630,33 @@ Tests : `tests/ligne.test.js`, `tests/terrain.test.js`, `tests/vehicule-scene.te
 **Trajet en bateau** : de l'Hôtel de Ville aux Tuileries, 141 appels et 251 k triangles avant #757, 146 et 230 k après ; des Tuileries au Champ-de-Mars, 96 et 151 k. Poids : `q1` 7,83 Mo détaillé et 2,44 Mo allégé, `q2` 4,10 et 1,34, `q3` 7,75 et 2,66, `q4` 2,78 et 1,71.
 Tests : `tests/paris.test.js`, `tests/attelage.test.js`, `tests/qualite.test.js`, `tests/vie.test.js`, et la foule de `tests/foule-villes.test.js`. Manifeste **0.155.0**. Socle et
 librairie : rien.
+
+### Le Champ-de-Mars et le Trocadéro (#758)
+
+La place est **vide et sablée**, comme en 1880 : l'école militaire au fond, un jardin fermé côté Seine, le palais du Trocadéro sur l'autre rive. Léon attend à quelques pas du ponton.
+
+- **Palais du Trocadéro** (`palais_du_trocadero.py`) : rotonde à deux rangs de baies sous son grand toit, deux tours de 82,50 m à dôme doré, ailes en arc à colonnade, pavillons de tête, cascade,
+  bassin, jardins en pente et maisons de la crête. C'est un **décor** : aucun obstacle, on n'y va pas. Un seul objet (`q4-trocadero-loin`), le même dans les deux versions du modèle, sans texture. La colline
+  est construite avec lui ; en amont, son pied recule de 14 m pour suivre la rive (test).
+- **École militaire** (`ecole_militaire.py`) : pavillon central à huit colonnes et dôme carré, deux corps, galeries basses, ailes. Les bâtiments de l'IGN qu'elle remplace sont dans `retirer`.
+- **Jardin** (`jardin_du_champ_de_mars.py`) : deux massifs fermés par une balustrade de pierre et une grille, chacun avec son lac de 1878. Entre eux, **100 m de sable** mènent du ponton à l'École.
+  **La date d'ouverture est inconnue** (« après 1878 » pour Maindron) et le plan de Charles Smith (1880) montre la place **sans** jardin : décor seulement, `provisoire`, aucune mission ne doit en parler.
+- **Arbres** : rangs des avenues de La Bourdonnaye et de Suffren, d'après le plan de 1880.
+- **Arrivée du bateau** : le point d'arrivée n'a pas bougé ; à la descente, la caméra est dégagée derrière le joueur.
+- **Plausible, sans source** : cotes de détail, essences et nombre des arbres, cascade en eau, poses des animaux dorés, maisons de la crête, dessin des massifs et de la grille.
+
+**Pire vue** en « basse », 12 directions par lieu, foule comprise :
+
+| Lieu | 812 × 375 | 375 × 812 |
+|---|---|---|
+| Léon | 88 appels, 148 k triangles | 72 et 125 k |
+| Face au Trocadéro | 90 et 153 k | 73 et 122 k |
+| Ponton | 94 et 151 k | 67 et 117 k |
+| Milieu de la place | 84 et 126 k | - |
+| École militaire | 76 et 131 k | - |
+
+28 à 30 images par seconde (plafond de 30) ; « haute » en 1280 × 720 : 60, 161 appels et 244 k triangles au plus. Bateau des Tuileries au Champ-de-Mars : 99 appels, 149 k triangles, 27 images par seconde au
+minimum. Poids : `q4` 5,11 Mo détaillé et 3,03 Mo allégé (2,78 et 1,71 avant). Tests : `tests/paris.test.js`. Manifeste **0.156.0**. Socle et librairie : rien.
 
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 
