@@ -3,7 +3,7 @@
  * sa bulle au-dessus de lui (HTML projeté comme les noms des joueurs, collée au bord de l'écran quand il est hors champ). Ce
  * que son bouton ouvre : bulle-lou.js (#709). Décisions : src/logique/compagnon.js.
  */
-import { el } from '../affichage/dom.js';
+import { el, insecable } from '../affichage/dom.js';
 import { autourDuPoint, ecarterBulle, placerBulle } from '../logique/compagnon.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -54,7 +54,7 @@ export function bulleCompagnon({ obstacles = () => [] } = {}) {
         get visible() { return !noeud.hidden; },
         montrer(phrase, duree) {
             clearTimeout(minuterie);
-            texte.textContent = phrase;
+            texte.textContent = insecable(phrase);
             noeud.hidden = false;
             // L'animation d'entrée repart à chaque bulle (aucune avec les mouvements réduits : styles.css)
             noeud.classList.remove('wt-bulle--entree');

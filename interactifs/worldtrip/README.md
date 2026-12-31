@@ -4605,7 +4605,6 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
   qu'aucun emplacement, lieu ni départ de Paris n'y est.
 - **Poids pour les autres villes** : 1,6 Ko de plus au chargement du jeu (compressé). Aucun modèle de Paris n'est téléchargé tant qu'on n'ouvre pas la scène.
 - **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
-- **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), sauf les Tuileries et le Champ-de-Mars, qui
-  attendent le bateau (#756) : vérifiés depuis leur ponton. Manifeste **0.147.0** (tests et doc seulement).
-- **Reste, avant de retirer `enPreparation`** : missions, `carte` (sans elle, le jeu ne propose pas les monuments), foule, relevé des trajets témoins
-  (`tests/temoins-paris.test.js`), trois niveaux (#753 à #760).
+- **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
+  et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
+- **Reste, avant de retirer `enPreparation`** : foule (#757), missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), trois niveaux (#757 à #760).
