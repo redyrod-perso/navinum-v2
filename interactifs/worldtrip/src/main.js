@@ -69,6 +69,7 @@ import { ecouterCommandes } from './interface/commandes.js';
 import { lieuLePlusProche, positionIci, veillePosition } from './logique/position.js';
 import { cameraDepart } from './logique/camera.js';
 import { tourAFaire } from './logique/drone.js';
+import { suiviOuverture } from './logique/repli.js';
 import { ecranDuTour } from './logique/tour-ecran.js';
 import {
     cleLieu, cleObjet, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
@@ -1249,6 +1250,7 @@ function entrer(exploration, monde, place) {
     jeu.tourVu = tour ? null : cleLieu(destination); // vu une fois qu'on reste ici : l'équipe peut repartir aussitôt (plus bas)
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: tour ? { libre: () => !panneauOuvert() } : null });
     jeu.ecranDuTour = ecranDuTour();
+    jeu.ouverture = suiviOuverture();
     majTour(tour && !mouvementsReduits(jeu.options, etatLocal.reduit)); // avant la première image : les blocs n'apparaissent pas pour repartir
     api.bandeau.ecran({ enPartie: true, retour: revenirAuChoix });
     // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
@@ -1635,7 +1637,7 @@ function annoncerObjectif(libre, conseil) {
         // L'étape réussie est déjà annoncée par l'équipe (src/groupe.js)
         const apport = nouvelle ? apportDeLaNouvelle(nouvelle, o) : null;
         const fait = apport?.quoi ? `${nouvelle.joueur} a ${nouvelle.type === 'lieu' ? 'vu' : 'trouvé'} ${apport.quoi}. ` : '';
-        jeu.ecran.nouvelObjectif(`${fait}À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`);
+        jeu.ecran.nouvelObjectif(`${fait}À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`, { ouvrir: jeu.ouverture.pas(o) });
         if (jeu.compagnon.guide && jeu.compagnon.guideSur !== o.cle) arreterLeGuide(); // Lou menait à l'objectif d'avant
     }
     // Pas pendant le tour de drone : « à gauche » ne vaudrait pas pour ce qu'on voit (#713)

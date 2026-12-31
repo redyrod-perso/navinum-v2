@@ -39,7 +39,7 @@ const DUREE_FONDU = 700;
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
  * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), tour(etat), compteurs(c), action(a), reperes(liste),
- * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), aFaireOuvert, aFaireCouvre(point), marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte, { ouvrir }), aFaireOuvert, aFaireCouvre(point), marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
