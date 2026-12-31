@@ -2468,6 +2468,11 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 - **Version** : le moteur a sa version (CHANGELOG court dans son README) ; chaque jeu garde la sienne (manifeste
   et `package.json`).
 
+**Exemple livré : `interactifs/mini-jeux`** (#746), cœurs de jeux d'une minute montés dans n'importe quel élément de la page
+(`monter(element, jeu, options)`), avec cadence fixe, entrées, sons, pause et cartes communs. À reprendre pour un petit jeu d'arcade en
+canvas 2D : ses règles se testent sans écran. Le moteur ne parle pas à Navinum ; la page du jeu (`interactifs/lever-de-rideau/src/main.js`)
+montre l'essentiel d'un jeu solo sans partie : joueur, écran du musée, borne, en-tête, XP.
+
 ## Règles à respecter (vérifiées par la CI)
 
 - **On tutoie le joueur** (#610) : écrans, annonces aux lecteurs d'écran, erreurs, textes par défaut du manifeste, descriptions

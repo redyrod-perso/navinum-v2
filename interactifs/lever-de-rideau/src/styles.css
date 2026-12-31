@@ -1,0 +1,10 @@
+/* La page sous l'en-tête commun ; le jeu lui-même est mis en forme par @navinum/mini-jeux/cadre.css. */
+#app { padding: calc(var(--nv-entete-place) + var(--nv-esp-4)) var(--nv-esp-4) var(--nv-esp-4); }
+#app.en-jeu {
+    position: fixed;
+    inset: var(--nv-entete-place) 0 0;
+    padding: 0;
+}
+/* Sans l'en-tête commun (réglage « Bandeau Navinum ») */
+.sans-entete { --nv-entete-place: env(safe-area-inset-top); }
+.pseudo { max-width: 26rem; margin-inline: auto; }

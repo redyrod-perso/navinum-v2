@@ -960,6 +960,15 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
   à la souris, au doigt ou au clavier, contrôle, aperçu jouable sans partie ni score. Détails : README du jeu et kit.
 
+### Mini-jeux (#746)
+
+- **Principe** : des jeux d'environ une minute, chacun un interactif à part entière, jouable depuis le portail. Leur cœur (règles, dessin,
+  cartes) est dans le paquet partagé `interactifs/mini-jeux`, importable sans copie par un autre jeu ; options de `monter()` et
+  morceaux communs : `interactifs/mini-jeux/README.md`.
+- **Lever de rideau** (`interactifs/lever-de-rideau`) : attraper ce qui tombe, éviter les pièges. Seul, sans partie ni épreuve. Décor, objets,
+  pièges, artistes, durée et vitesse sont réglables. 50 XP à la réussite, une fois par lancement (découverte `spectacle.reussi`).
+- **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
+
 ### Dévoilement (#177)
 
 **Emplacement :** `public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/` (**build**, ne pas modifier à la main) ;

@@ -1,0 +1,239 @@
+/*
+ * Cadre commun des mini-jeux : la toile, la ligne d'état, le son, la pause, les cartes de début et de fin. Il occupe tout
+ * l'élément qu'on lui donne (une page, ou le panneau d'un autre jeu), et ne connaît ni Navinum ni ce jeu : il rend compte
+ * par des rappels. Exemple et options : README.md.
+ */
+import { demarrerBoucle, creerCadence, PAS } from './boucle.js';
+import { creerEclats } from './dessin.js';
+import { el, icone } from './elements.js';
+import { ecouterEntrees } from './entrees.js';
+import { compterEssais } from './essais.js';
+import { creerSons } from './sons.js';
+
+/** Plus petite scène lisible, en pixels du jeu : fixe la taille d'un gros pixel. */
+const SCENE = { largeur: 188, hauteur: 180 };
+
+/** Pixels de l'écran par pixel du jeu : un nombre entier de points réels, pour des pixels tous de la même taille. */
+export function echelleDe(largeur, hauteur, densite = 1) {
+    const d = Math.max(1, densite);
+    const plancher = d >= 2 ? 1.5 : 2;
+    return Math.max(plancher, Math.floor(Math.min(largeur / SCENE.largeur, hauteur / SCENE.hauteur) * d) / d);
+}
+
+/**
+ * @param {HTMLElement} racine élément à remplir (position et taille fixées par la page)
+ * @param {object} jeu un mini-jeu du paquet, ex. `leverDeRideau`
+ * @param {object} [options]
+ * @param {object} [options.reglages] configuration du mini-jeu
+ * @param {boolean} [options.douce] vitesse douce cochée au départ
+ * @param {boolean} [options.reduit] mouvements réduits (défaut : réglage de l'appareil)
+ * @param {number} [options.passerApres] essais perdus avant de proposer « Passer et continuer » (0 : jamais)
+ * @param {{ texte: string, toujours?: boolean }} [options.suite] bouton de la carte de fin (`toujours` : aussi après un échec)
+ * @param {() => void} [options.surSuite] bouton `suite` touché
+ * @param {() => void} [options.surPasser] « Passer et continuer » touché
+ * @param {(fin: { gagne: boolean, perdus: number }) => void} [options.surFin] une partie vient de finir
+ * @param {(etat: 'debut'|'jeu'|'pause'|'fin') => void} [options.surEtat]
+ * @returns {Promise<{ pause: Function, accueil: Function, detruire: Function, etat: string }>}
+ */
+export async function monter(racine, jeu, options = {}) {
+    const { passerApres = 0, suite = null, surSuite = () => {}, surPasser = () => {}, surFin = () => {}, surEtat = () => {} } = options;
+    const reglages = jeu.normaliser(options.reglages);
+    const textes = jeu.textes(reglages);
+    const reduit = options.reduit ?? window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const charge = await jeu.charger?.(reglages);
+
+    let etat = null;
+    let scene = null;
+    let k = 2;
+    /** Place libre en haut, entre le bloc d'état et les boutons (pixels du jeu). */
+    const libre = { debut: 0, fin: 0 };
+    let douce = Boolean(options.douce);
+    let cleMessage;
+    const taille = { largeur: 0, hauteur: 0 };
+    const sons = creerSons();
+    const eclats = creerEclats(reduit);
+    const essais = compterEssais(passerApres);
+    const cadence = creerCadence();
+
+    const toile = el('canvas', { class: 'mj-toile', role: 'img', 'aria-label': textes.scene });
+    const ctx = toile.getContext('2d', { alpha: false });
+    const texteInfo = el('b');
+    const barre = el('i');
+    const blocInfo = el('div', { class: 'mj-info' }, texteInfo, el('div', { class: 'mj-barre' }, barre));
+    const boutonSon = el('button', { type: 'button', class: 'mj-rond', 'aria-label': 'Son', onclick: () => { basculerSon(); boutonSon.blur(); } });
+    const boutonPause = el('button', { type: 'button', class: 'mj-rond', 'aria-label': 'Pause', onclick: () => mettreEnPause() }, icone('pause'));
+    const haut = el('div', { class: 'mj-haut' }, blocInfo, boutonSon, boutonPause);
+    const message = el('p', { class: 'mj-message', role: 'status' });
+    const carte = el('div', { class: 'mj-carte', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `mj-titre-${jeu.id}` });
+    const voile = el('div', { class: 'mj-voile', hidden: true }, carte);
+    const cadre = el('div', { class: `mj mj--${jeu.id}` }, toile, haut, message, voile);
+    racine.replaceChildren(cadre);
+
+    const entrees = ecouterEntrees(cadre, { actif: () => etat === 'jeu', echelle: () => k, surPause: () => mettreEnPause() });
+
+    function dire(texte, duree = 1800) {
+        message.textContent = texte;
+        message.classList.add('mj-message--visible');
+        clearTimeout(cleMessage);
+        cleMessage = setTimeout(() => message.classList.remove('mj-message--visible'), duree);
+    }
+
+    function dessinerSon() {
+        boutonSon.setAttribute('aria-pressed', String(sons.actif));
+        boutonSon.replaceChildren(icone(sons.actif ? 'son' : 'muet'));
+    }
+
+    function basculerSon() {
+        sons.activer(!sons.actif);
+        dessinerSon();
+    }
+
+    // --- Cartes -------------------------------------------------------------------------------------------------------
+    const bouton = (texte, action, principal = false) => el('button', { type: 'button', class: principal ? 'nv-bouton nv-bouton--principal' : 'nv-bouton', onclick: action }, texte);
+    const bascule = (texte, valeur, changer) => {
+        const b = el('button', { type: 'button', class: 'mj-option', 'aria-pressed': String(valeur()) }, texte);
+        b.addEventListener('click', () => { changer(); b.setAttribute('aria-pressed', String(valeur())); });
+        return b;
+    };
+    const preferences = () => el('div', { class: 'mj-options' },
+        bascule('Vitesse douce', () => douce, () => { douce = !douce; scene.adoucir(douce); }),
+        bascule('Son', () => sons.actif, basculerSon));
+
+    function montrer(titre, ...contenu) {
+        carte.replaceChildren(el('h2', { id: `mj-titre-${jeu.id}` }, titre), ...contenu.flat().filter(Boolean));
+        voile.hidden = false;
+        voile.classList.toggle('mj-voile--opaque', etat === 'pause');
+        haut.inert = true;
+        carte.scrollTop = 0;
+        carte.querySelector('.nv-bouton--principal')?.focus({ preventScroll: true });
+    }
+
+    function changerEtat(nouveau) {
+        etat = nouveau;
+        entrees.relacher();
+        surEtat(nouveau);
+    }
+
+    function preparer() {
+        eclats.vider();
+        mesurer();
+        scene = jeu.creer({ ctx, taille, reglages, charge, douce, reduit, sons, eclats, dire, finir });
+        message.classList.remove('mj-message--visible');
+    }
+
+    function accueil() {
+        changerEtat('debut');
+        preparer();
+        montrer(textes.titre,
+            el('p', {}, textes.consigne),
+            el('p', { class: 'mj-geste' }, icone('doigt'), el('span', {}, textes.geste)),
+            preferences(),
+            el('div', { class: 'mj-actions' }, bouton('Jouer', lancer, true)));
+    }
+
+    function commencer() {
+        voile.hidden = true;
+        haut.inert = false;
+        document.activeElement?.blur?.();
+        changerEtat('jeu');
+    }
+
+    function lancer() {
+        preparer();
+        commencer();
+    }
+
+    function mettreEnPause() {
+        if (etat !== 'jeu') return;
+        changerEtat('pause');
+        montrer('Pause', preferences(), el('div', { class: 'mj-actions' }, bouton('Reprendre', commencer, true), bouton('Recommencer', lancer)));
+    }
+
+    function finir({ gagne, titre, texte }) {
+        if (etat !== 'jeu') return;
+        changerEtat('fin');
+        essais.noter(gagne);
+        const continuer = (principal) => suite && bouton(suite.texte, () => surSuite(), principal);
+        const actions = gagne
+            ? [continuer(true), bouton('Rejouer', lancer, !suite)]
+            : [
+                bouton('Réessayer', lancer, true),
+                douce ? null : bouton('Réessayer en douceur', () => { douce = true; lancer(); }),
+                essais.peutPasser() ? bouton('Passer et continuer', () => surPasser()) : null,
+                suite?.toujours ? continuer(false) : null,
+            ];
+        montrer(titre, el('p', {}, texte),
+            gagne ? el('p', { class: 'mj-anecdote' }, el('b', {}, 'Le savais-tu ?'), ' ', textes.anecdote) : null,
+            el('div', { class: 'mj-actions' }, actions));
+        surFin({ gagne, perdus: essais.perdus });
+    }
+
+    // Échap reprend, si l'on est bien dans la carte de pause (pas dans un panneau ouvert par la page autour)
+    carte.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || etat !== 'pause') return;
+        e.stopPropagation();
+        commencer();
+    });
+
+    // --- Taille et boucle -----------------------------------------------------------------------------------------------
+    /** Rend vrai si la scène a changé de taille. */
+    function mesurer() {
+        const { width, height } = cadre.getBoundingClientRect();
+        if (!width || !height) return false;
+        k = echelleDe(width, height, window.devicePixelRatio);
+        const { left } = cadre.getBoundingClientRect();
+        libre.debut = Math.ceil((blocInfo.getBoundingClientRect().right - left) / k) + 2;
+        libre.fin = Math.floor((boutonSon.getBoundingClientRect().left - left) / k) - 2;
+        const largeur = Math.ceil(width / k);
+        const hauteur = Math.ceil(height / k);
+        if (largeur === taille.largeur && hauteur === taille.hauteur) return false;
+        Object.assign(taille, { largeur, hauteur });
+        toile.width = largeur;
+        toile.height = hauteur;
+        toile.style.width = `${largeur * k}px`;
+        toile.style.height = `${hauteur * k}px`;
+        ctx.imageSmoothingEnabled = false;
+        return true;
+    }
+    const observateur = new ResizeObserver(() => { if (scene && mesurer()) { scene.redimensionner(taille); scene.dessiner(libre); } });
+    observateur.observe(cadre);
+
+    function informer({ texte, part }) {
+        if (texteInfo.textContent !== texte) texteInfo.textContent = texte;
+        barre.style.transform = `scaleX(${Math.max(0, Math.min(1, part)).toFixed(3)})`;
+    }
+
+    const boucle = demarrerBoucle((secondes) => {
+        if (!scene || !taille.largeur) return;
+        if (etat === 'jeu') {
+            const faits = cadence(secondes, () => {
+                const pas = PAS * scene.allure();
+                scene.avancer(pas, entrees.etat);
+                eclats.avancer(pas);
+                return etat === 'jeu';
+            });
+            if (faits) entrees.etat.glisse = 0;
+        } else if (etat === 'debut' && !reduit) scene.attendre?.(secondes);
+        scene.dessiner(libre);
+        informer(scene.info());
+    });
+
+    dessinerSon();
+    accueil();
+
+    return {
+        get etat() { return etat; },
+        /** La partie montée (essais automatiques). */
+        get scene() { return scene; },
+        pause: mettreEnPause,
+        accueil,
+        detruire() {
+            boucle.arreter();
+            observateur.disconnect();
+            entrees.arreter();
+            sons.arreter();
+            clearTimeout(cleMessage);
+            cadre.remove();
+        },
+    };
+}
