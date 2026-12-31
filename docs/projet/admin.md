@@ -420,7 +420,7 @@ non compté.
   ailleurs demande `portee=exposition` (le retirer d'ici) ou `portee=partout` avec `confirme=1`. Les expositions et les écrans d'un
   autre organisateur sont comptés (`expositions_masquees`, `ecrans_masques`), jamais nommés. Scores et journal des visites gardés.
 - **En préparation (#818)** : `en_preparation` de chaque exposition, modifiable (`modifier`, `1` ou `0`) ; `successif` de chaque parcours, réglé sur sa
-  page (#819) ou sa fiche (« Ouverture des jeux »). Effets : `portail.md`.
+  page (#819) ou sa fiche (« Ordre de jeu »). Effets : `portail.md`.
 - **Dans le portail ou non (#775)** : `dans_le_portail` de chaque exposition ; faux si elle est `terminee`, en préparation ou n'a aucun jeu. La liste et
   la fiche des expositions disent alors « Pas encore dans le portail : ajoute un jeu », et « Voir dans le portail » (fiche) est
   désactivé. Un parcours sans jeu porte la même mention sur sa page.
