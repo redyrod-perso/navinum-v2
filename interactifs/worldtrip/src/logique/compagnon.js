@@ -417,8 +417,11 @@ function suivre(c, joueur, contexte, evenements) {
     return vitesse;
 }
 
-/** Prochain endroit du chemin que montre le compagnon : la première étape à plus de 1 m de `depuis`, sinon la cible. */
-const suiteDuChemin = (c, depuis) => c.guide.chemin?.etapes.find((e) => distance(depuis, e) > 1) ?? c.guide.cible;
+/**
+ * Prochain endroit du chemin que montre le compagnon : la première étape à plus de 1 m de `depuis`, sinon la cible. Au joueur, jamais un point
+ * de retour (trajet.js) : il est souvent derrière.
+ */
+const suiteDuChemin = (c, depuis) => c.guide.chemin?.etapes.find((e) => (depuis === c || !e.retour) && distance(depuis, e) > 1) ?? c.guide.cible;
 
 /** Le chemin de la flèche (`contexte.fleche`), s'il mène à la cible du guide ; sinon null : la flèche vise autre chose, ou n'a pas de chemin. */
 const flecheVers = (fleche, cible) => (fleche?.etat === 'chemin' && fleche.but.x === cible.x && fleche.but.z === cible.z ? fleche : null);

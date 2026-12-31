@@ -12,7 +12,12 @@
       "auteur": "Bibliothèque nationale de France, Gallica",
       "lien": "https://gallica.bnf.fr",
       "licence": "domaine public"
-    }
+    },
+    "trinitaires-wp": {"titre": "Tour des Trinitaires", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#833)", "lien": "https://fr.wikipedia.org/wiki/Tour_des_Trinitaires", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "trinitaires-photo": {"titre": "Tour des trinitaires (vue du sud-ouest)", "auteur": "Robert Valette, Wikimedia Commons", "date": "20 novembre 2009", "lien": "https://commons.wikimedia.org/wiki/File:Tour_des_trinitaires.jpg", "licence": "CC BY-SA 4.0 (référence seulement, aucune image copiée)"},
+    "saint-nicolas-wp": {"titre": "Fort Saint-Nicolas (Marseille)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#833)", "lien": "https://fr.wikipedia.org/wiki/Fort_Saint-Nicolas_(Marseille)", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "saint-nicolas-photo": {"titre": "Marseille Fort Saint Nicolas demi lune Villeroy", "auteur": "Rvalette, Wikimedia Commons", "date": "consulté en décembre 2026 (#833)", "lien": "https://commons.wikimedia.org/wiki/File:Marseille_Fort_Saint_Nicolas_demi_lune_Villeroy.JPG", "licence": "CC BY-SA 3.0 (référence seulement, aucune image copiée)"},
+    "lidar-hd": {"titre": "LiDAR HD : modèles numériques de surface et de terrain", "auteur": "IGN", "date": "consulté en décembre 2026 (#833)", "lien": "https://geoservices.ign.fr/lidarhd", "licence": "Licence Ouverte Etalab 2.0"}
   },
   "retirer": [
     {
@@ -261,6 +266,31 @@
       "raison": "Basilique Notre-Dame-de-la-Garde (1853-1864), sur la colline de la Garde au sud du Vieux-Port, hors de la zone : silhouette au loin (colline, fort, basilique, clocher) et Vierge dorée (1870) qui brille au soleil. Dessinée dans son propre modèle, toujours visible au-delà de la distance d'affichage (src/scene/monde.js, « lointain » du plan).",
       "sources": ["remonter-le-temps"],
       "lointain": {"x": -247, "z": 1239, "sol": 150}
+    },
+    {
+      "id": "tour-des-trinitaires",
+      "nom": "Tour des Trinitaires",
+      "script": "tour_des_trinitaires",
+      "raison": "Rue de la Vieille-Tour, base du clocher du couvent des Trinitaires, reconstruite vers 1700 (#833). Tour carrée sans toit, en blocage de moellons à chaînes d'angle de calcaire rose. Emprise de l'IGN, hauteur du relevé LiDAR HD, baies et cordons d'une photographie de 2009. Aucune image du XIXe siècle trouvée : dessinée telle qu'aujourd'hui. Dessin plausible : faces nord et est, aveugles, et état du sommet.",
+      "sources": ["trinitaires-wp", "trinitaires-photo", "lidar-hd"],
+      "provisoire": true,
+      "retirer": {"zone": [[-479, -613], [-479, -597], [-462, -597], [-462, -613]]},
+      "pieces": [
+        {"id": "tour", "emprise": [[-474.7, -609.8], [-476.0, -600.4], [-466.2, -599.4], [-464.5, -608.8]], "hauteur": 17.4}
+      ]
+    },
+    {
+      "id": "ouvrage-du-fort-saint-nicolas",
+      "nom": "Ouvrage avancé du fort Saint-Nicolas",
+      "script": "ouvrage_du_fort_saint_nicolas",
+      "raison": "« Tour, donjon » de l'IGN, au bord de la falaise au-dessus du bassin du carénage (#833) : pas une tour, mais un ouvrage avancé du fort, une plate-forme et une terrasse plus basse, en pierre et sans fenêtre. Emprise de l'IGN, partage et altitudes du relevé LiDAR HD, pierre rose et talus des remparts du fort. Il est sur la photographie aérienne de 1950-1965 ; date non trouvée, présence en 1880 plausible.",
+      "sources": ["saint-nicolas-wp", "saint-nicolas-photo", "lidar-hd", "remonter-le-temps"],
+      "provisoire": true,
+      "retirer": {"zone": [[-866, 341], [-855, 353], [-879, 370], [-885, 362]]},
+      "pieces": [
+        {"id": "plate-forme", "emprise": [[-869.5, 351.5], [-865.3, 357.4], [-872.8, 362.2], [-879.2, 367.3], [-882.3, 362.8], [-876.9, 358.3]], "hauteur": 14.8},
+        {"id": "terrasse", "emprise": [[-864.8, 343.8], [-857.7, 352.5], [-865.3, 357.4], [-869.5, 351.5], [-876.9, 358.3], [-879.7, 354.6]], "hauteur": 16.2}
+      ]
     }
   ],
   "rues": {

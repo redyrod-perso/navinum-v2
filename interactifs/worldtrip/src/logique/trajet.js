@@ -251,6 +251,28 @@ export const TRAJET_BLOQUE = 1500;
 /** Contourner un passant ou un attelage éloigne un moment de l'étape : on patiente jusqu'à TRAJET_GENE ms sans s'en rapprocher (#784). */
 export const TRAJET_GENE = 8000;
 
+/** Coincé après s'être écarté de son chemin, on y revient avant d'abandonner (#837), tant de fois par étape au plus. */
+const RETOURS_MAX = 3;
+const RETOUR_RECUL = 6;
+
+/**
+ * Un passant l'a écarté du chemin, qui seul est sûr : de là, un coin de mur peut couper la ligne droite vers l'étape. Le point du chemin
+ * (de `depuis` à `etape`) à rejoindre tout droit, le plus proche ou jusqu'à RETOUR_RECUL m en arrière ; null : il y est déjà, ou n'y arrive pas.
+ */
+function retourAuChemin(depuis, etape, position, { obstacles, limites }) {
+    const [dx, dz] = [etape.x - depuis.x, etape.z - depuis.z];
+    const l = Math.hypot(dx, dz);
+    if (!l) return null;
+    const s = Math.max(0, Math.min(l, ((position.x - depuis.x) * dx + (position.z - depuis.z) * dz) / l));
+    const sur = (m) => ({ x: depuis.x + (dx * m) / l, z: depuis.z + (dz * m) / l });
+    if (distance(position, sur(s)) <= ATTEINT) return null;
+    for (let recul = 0; recul <= RETOUR_RECUL; recul += 1) {
+        const point = sur(Math.max(0, s - recul));
+        if (ligneLibre(position, point, obstacles, limites, 0)) return point;
+    }
+    return null;
+}
+
 /** Nouveau trajet : `etapes` de chemin(), parcourues dans l'ordre. */
 export function nouveauTrajet(etapes, maintenant) {
     return { etapes: [...etapes], progres: { distance: Infinity, depuis: maintenant } };
@@ -261,16 +283,18 @@ export function nouveauTrajet(etapes, maintenant) {
  * ou { fin: false } (coincé : on ne s'est pas rapproché de l'étape depuis TRAJET_BLOQUE ms). Le suivi de la
  * progression repart à chaque étape atteinte (#387 : sans cela, tout trajet de plusieurs étapes était abandonné
  * 1,5 s après la première). `parmi` (#784) : { mobiles, obstacles, limites, rayon, gene } ; une étape sous un passant ou un attelage est
- * remplacée par une place à côté de lui, et l'on patiente plus longtemps quand l'un d'eux gêne le passage (`gene`).
+ * remplacée par une place à côté de lui, et l'on patiente plus longtemps quand l'un d'eux gêne le passage (`gene`). Écarté du chemin par l'un
+ * d'eux, puis arrêté par un mur, on revient d'abord sur le chemin, au lieu d'abandonner (#837).
  */
 export function suivreTrajet(trajet, position, maintenant, parmi = null) {
     let atteinte = false;
+    trajet.depuis ??= { x: position.x, z: position.z };
     const viser = () => (parmi?.mobiles.length ? etapeDegagee(trajet.etapes[0], trajet.etapes[1] ?? null, position, parmi) : trajet.etapes[0]);
     let etape = null;
     while (trajet.etapes.length) {
         etape = viser();
         if (distance(position, etape) >= ATTEINT && distance(position, trajet.etapes[0]) >= ATTEINT) break;
-        trajet.etapes.shift();
+        trajet.depuis = trajet.etapes.shift();
         atteinte = true;
     }
     if (!trajet.etapes.length) return { fin: true };
@@ -280,7 +304,18 @@ export function suivreTrajet(trajet, position, maintenant, parmi = null) {
     if (atteinte || d < progres.distance - 0.05) trajet.progres = { distance: d, depuis: maintenant, debut: maintenant, cote };
     else if (parmi && (parmi.gene || cote || progres.cote) && maintenant - (progres.debut ?? maintenant) < TRAJET_GENE) {
         Object.assign(progres, { depuis: maintenant, cote, distance: cote === Boolean(progres.cote) ? progres.distance : d });
-    } else if (maintenant - progres.depuis > TRAJET_BLOQUE) return { fin: false };
+    } else if (maintenant - progres.depuis > TRAJET_BLOQUE) {
+        // L'étape du chemin, jamais un point de retour déjà visé : sinon le compte repart à chaque retour, et l'on n'abandonne plus
+        const rang = trajet.etapes.findIndex((e) => !e.retour);
+        const but = trajet.etapes[rang];
+        const n = trajet.retours?.but === but ? trajet.retours.n + 1 : 1;
+        const point = parmi && n <= RETOURS_MAX ? retourAuChemin(trajet.depuis, but, position, parmi) : null;
+        if (!point) return { fin: false };
+        trajet.retours = { but, n };
+        trajet.etapes.splice(0, rang, { ...point, retour: true });
+        trajet.progres = { distance: distance(position, point), depuis: maintenant, debut: maintenant };
+        return { etape: point };
+    }
     return { etape };
 }
 

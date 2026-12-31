@@ -62,17 +62,56 @@ function traverserLaFoule(de, etapes, f, { obstacles, limites, debut, reduit }) 
     return { fini: null, dedans, p: etat };
 }
 
+/** Villes `choisie(id)` qui ont une vie : [id, plan, foule, ses parcours joués seul, skip]. */
+const villesAnimees = (choisie) => Object.entries(SCENES).filter(([id]) => choisie(id)).map(([id, plan]) => [id, plan, fouleDe(plan), parcours.filter((p) => p.d.scene.id === id),
+    Boolean(plan.quartiers) && !terrainsDe(plan) && 'terrains non générés']).filter(([, , f]) => f.trajets.length + f.circuits.length);
+
+/** Marches à pied des missions d'une ville : [{ quoi, i (rang), depart, etapes, obstacles, limites }]. */
+function marchesDe({ d, niveau }) {
+    const fixes = obstaclesFixes(d.plan, terrainsDe(d.plan), d.points);
+    const { limites } = d.plan;
+    // Trajets jusqu'à un arrêt conseillé comptés à part (#830), comme les témoins : l'instant de la foule des autres ne change pas
+    const rangs = { pied: 0, vehicule: 0 };
+    return trajetsDe({ d, niveau }).map(({ de, objectif: { cle, cible }, fermes, vehicule }) => {
+        const i = vehicule ? rangs.vehicule++ : rangs.pied++;
+        const obstacles = indexer([...fixes.filter((o) => !o.objet), ...obstaclesFermes(lireQuartiers(d.plan), fermes)]);
+        const depart = degager(de, obstacles, limites);
+        return { quoi: `${cle} depuis ${de.x.toFixed(0)}, ${de.z.toFixed(0)}`, i, depart, etapes: chemin(depart, cible, { obstacles, limites, portee: 2 }), obstacles, limites };
+    }).filter((m) => m.etapes); // sans chemin : là où l'on n'arrive qu'en véhicule
+}
+
+/** Instants de la foule joués pour chaque marche, et écart (s) entre deux. */
+const INSTANTS = { nombre: 30, ecart: 5.3 };
+
+/**
+ * Pour chaque ville `choisie(id)` : chaque marche des missions, à INSTANTS.nombre instants de la foule (#837) ; un seul ne montrait pas les
+ * blocages. Environ 10 ms par marche. Une calèche qui fait demi-tour sur lui peut le traverser un instant (#784) : 2 s au plus.
+ */
+export function fouleAPlusieursInstants(choisie) {
+    for (const [, , f, siens, skip] of villesAnimees(choisie)) {
+        for (const p of siens.filter((q) => !q.equipe)) {
+            test(`${p.nom} : jamais bloqué dans la foule, à ${INSTANTS.nombre} instants`, { skip }, () => {
+                const rates = [];
+                for (const { quoi, i, depart, etapes, obstacles, limites } of marchesDe(p)) {
+                    for (let k = 0; k < INSTANTS.nombre; k++) {
+                        const debut = 1000 * i + k * INSTANTS.ecart;
+                        const r = traverserLaFoule(depart, etapes, f, { obstacles, limites, debut, reduit: false });
+                        if (r.fini !== true || r.dedans > 60) rates.push(`${quoi}, foule à ${debut} s : ${JSON.stringify(r)}`);
+                    }
+                }
+                assert.deepEqual(rates, []);
+            });
+        }
+    }
+}
+
 /**
  * Pour chaque ville `choisie(id)` qui a une vie : les trajets laissent toujours une place à côté d'eux et n'encombrent aucun endroit utile ;
  * les missions se font à pied à travers la foule, qui bouge ou non. Une ville nouvelle est prise sans rien régler.
  */
 export function fouleDesVilles(choisie) {
-    for (const [id, plan] of Object.entries(SCENES)) {
-        const f = fouleDe(plan);
-        if (!choisie(id) || !(f.trajets.length + f.circuits.length)) continue;
+    for (const [id, plan, f, siens, skip] of villesAnimees(choisie)) {
         const terrains = terrainsDe(plan);
-        const skip = Boolean(plan.quartiers) && !terrains && 'terrains non générés';
-        const siens = parcours.filter((p) => p.d.scene.id === id);
 
         test(`${id} : passants et attelages laissent partout une place à côté d’eux, et n’encombrent ni départ, ni personnage, ni objet, ni arrêt`, { skip }, () => {
             const obstacles = obstaclesFixes(plan, terrains);
@@ -95,23 +134,14 @@ export function fouleDesVilles(choisie) {
             }
         });
 
-        for (const { nom, d, niveau } of siens.filter((p) => !p.equipe)) {
-            test(`${nom} : toutes les missions, à pied à travers la foule, en mouvement ou immobile`, { skip }, () => {
-                const fixes = obstaclesFixes(d.plan, terrainsDe(d.plan), d.points);
-                // Trajets jusqu'à un arrêt conseillé comptés à part (#830), comme les témoins : l'instant de la foule des autres ne change pas
-                const rangs = { pied: 0, vehicule: 0 };
-                for (const { de, objectif: { cle, cible }, fermes, vehicule } of trajetsDe({ d, niveau })) {
-                    const i = vehicule ? rangs.vehicule++ : rangs.pied++;
-                    const obstacles = indexer([...fixes.filter((o) => !o.objet), ...obstaclesFermes(lireQuartiers(d.plan), fermes)]);
-                    const limites = d.plan.limites;
-                    const depart = degager(de, obstacles, limites);
-                    const etapes = chemin(depart, cible, { obstacles, limites, portee: 2 });
-                    if (!etapes) continue; // là où l'on n'arrive qu'en véhicule
+        for (const p of siens.filter((q) => !q.equipe)) {
+            test(`${p.nom} : toutes les missions, à pied à travers la foule, en mouvement ou immobile`, { skip }, () => {
+                for (const { quoi, i, depart, etapes, obstacles, limites } of marchesDe(p)) {
                     for (const reduit of [false, true]) {
                         const r = traverserLaFoule(depart, etapes, f, { obstacles, limites, debut: 1000 * i, reduit });
-                        const quoi = `${cle} depuis ${de.x.toFixed(0)}, ${de.z.toFixed(0)}${reduit ? ', foule immobile' : ''} : ${JSON.stringify(r)}`;
-                        assert.equal(r.fini, true, quoi);
-                        assert.ok(r.dedans <= 10, `à travers quelqu’un, ${quoi}`);
+                        const ou = `${quoi}${reduit ? ', foule immobile' : ''} : ${JSON.stringify(r)}`;
+                        assert.equal(r.fini, true, ou);
+                        assert.ok(r.dedans <= 10, `à travers quelqu’un, ${ou}`);
                     }
                 }
             });

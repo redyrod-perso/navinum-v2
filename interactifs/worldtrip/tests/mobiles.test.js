@@ -159,6 +159,67 @@ test('un vrai mur arrête toujours la marche automatique au bout de 1,5 s, et un
     assert.ok(t > 8000 && t < 10000, `${t} ms`);
 });
 
+test('un passant qui va de travers n’emmène pas avec lui celui qui veut passer, au joystick ou en marche automatique (#837)', () => {
+    // Relevé à Nantes, près de la cathédrale : le passant va vers le nord-ouest, le joueur vers le sud-ouest
+    const vers = { x: -42.4, z: 44.5 };
+    const mobiles = [passant(0.1, 0.8, -2.5, 1.1)];
+    const r = marcheSeule([vers], mobiles, [], 12);
+    assert.equal(r.fini, null, 'abandon');
+    assert.ok(Math.hypot(r.etat.x - vers.x, r.etat.z - vers.z) < 61.5 - 18, `resté en ${JSON.stringify(r.etat)}`);
+    // Joystick tenu dans une direction, trois passants autour : il avance toujours là où il veut
+    const trois = [passant(1.475, 0.418, 1.537, 1.144), passant(0.917, -1.352, 2.31, 1.264), passant(-0.299, 0.57, 1.914, 1.033)];
+    let etat = { x: 0, z: 0, angle: 0 };
+    for (let t = 0; t < 12; t += DT) {
+        etat = { ...etat, ...pasParmi(etat, { x: 0, y: -1, intensite: 1 }, { lacet: 0, course: false, dt: DT, obstacles: [], limites: LIMITES, mobiles: trois.map((m) => m(t)) }) };
+    }
+    assert.ok(etat.z > 16, `avancé de ${etat.z} m`);
+});
+
+test('écarté du chemin derrière un coin de mur, on revient sur le chemin au lieu d’abandonner (#837)', () => {
+    const limites = { minX: -300, maxX: 300, minZ: -300, maxZ: 300 };
+    const biais = { min: [-11, -1000, 133.3], max: [-7, 9.3, 140.7], polygone: [[-11, 140.6], [-7.2, 133.3], [-7, 133.4], [-10.8, 140.7]] };
+    // Un passant a poussé le joueur en `ou`, d'où la ligne droite vers l'étape bute sur le mur
+    for (const [nom, de, ou, etape, obstacles] of [
+        ['mur de face', { x: 0, z: 0 }, { x: 4, z: 1.4 }, { x: 20, z: 0 }, [mur(6, 0.8, 7, 1.9)]],
+        ['bout d’un mur de biais, relevé à La Rochelle', { x: 74.25, z: 7.75 }, { x: -6.751, z: 133.153 }, { x: -49.75, z: 196.75 }, [biais]],
+    ]) {
+        const trajet = nouveauTrajet([etape], 0);
+        const parmi = { mobiles: [], obstacles, limites, rayon: RAYON, gene: false };
+        suivreTrajet(trajet, de, 0, parmi);
+        let etat = { ...ou, angle: 0 };
+        let suite = null;
+        for (let t = DT; t < 60; t += DT) {
+            suite = suivreTrajet(trajet, etat, t * 1000, parmi);
+            if (!suite.etape) break;
+            etat = { ...etat, ...pasParmi(etat, commandeVers(etat, suite.etape), { lacet: 0, course: false, dt: DT, obstacles, limites }) };
+        }
+        assert.equal(suite.fin, true, `${nom} : ${JSON.stringify(etat)}`);
+    }
+});
+
+test('après avoir traversé un passant qui le retenait, on contourne de nouveau les suivants, sans lâcher le joystick (#837)', () => {
+    let etat = { x: 0, z: 0, angle: 0, tour: { sens: 1, x: 0, z: 0, ici: { x: 0, z: 0 }, gene: 5, avance: 0, repos: 0, traverse: true } };
+    const mobiles = [passant(0, 5, 0, 0)(0)];
+    for (let t = 0; t < 6; t += DT) {
+        etat = { ...etat, ...pasParmi(etat, { x: 0, y: -1, intensite: 1 }, { lacet: 0, course: false, dt: DT, obstacles: [], limites: LIMITES, mobiles: mobilesPres(mobiles, etat) }) };
+        assert.ok(!toucheMobile(mobiles[0], etat.x, etat.z, RAYON - 0.05), `traversé en ${etat.x}, ${etat.z}`);
+    }
+    assert.ok(etat.z > 7, `resté en ${etat.z}`);
+});
+
+test('retenu hors de son chemin, on abandonne après trois retours au plus : jamais de marche sans fin (#837)', () => {
+    // Rien ne barre la ligne droite vers le chemin, mais le personnage n'avance pas
+    const trajet = nouveauTrajet([{ x: 20, z: 0 }], 0);
+    const parmi = { mobiles: [], obstacles: [], limites: LIMITES, rayon: RAYON, gene: false };
+    suivreTrajet(trajet, { x: 0, z: 0 }, 0, parmi);
+    let t = 0;
+    let suite = { etape: true };
+    while (suite.etape && t < 60000) suite = suivreTrajet(trajet, { x: 5, z: 2 }, t += 100, parmi);
+    assert.equal(suite.fin, false, 'marche sans fin');
+    assert.ok(t < 10000, `${t} ms`);
+    assert.ok(trajet.etapes.length <= 2, `${trajet.etapes.length} étapes empilées`);
+});
+
 /** Lou avec le joueur `pas(t, joueur)`, `duree` s ; rend l'image la plus proche du joueur et la fin. */
 function avecLou({ joueur: depart, lou, bouge = () => ({}), mobiles = [], obstacles = [], duree, lacet = 0 }) {
     let joueur = { angle: 0, vitesse: 0, allure: 'repos', ...depart };

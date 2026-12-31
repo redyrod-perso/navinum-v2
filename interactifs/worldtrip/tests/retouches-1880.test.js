@@ -45,11 +45,12 @@ test('1880.json : chaque règle a un id unique, une raison et des sources décla
     }
 });
 
-test('1880.json : chaque source est du domaine public ou sous licence ouverte, et citée dans LICENCE-GRAPHISMES.md', () => {
+test('1880.json : chaque source est du domaine public, sous licence ouverte ou seulement regardée, et citée dans LICENCE-GRAPHISMES.md', () => {
     const sources = Object.values(retouches.sources);
     assert.ok(sources.length > 0);
     for (const s of sources) {
-        assert.match(s.licence, /domaine public|Licence Ouverte/i, s.titre);
+        // CC BY-SA : seulement regardée ou lue pour un fait, jamais copiée (#833)
+        assert.match(s.licence, /domaine public|Licence Ouverte|^CC BY-SA [\d.]+ \((faits seulement|référence seulement, aucune image copiée)\)$/i, s.titre);
         assert.ok(licence.includes(s.lien), `${s.lien} absent de LICENCE-GRAPHISMES.md`);
         assert.ok(licence.includes(s.titre), `« ${s.titre} » absent de LICENCE-GRAPHISMES.md`);
     }
@@ -225,7 +226,8 @@ print(json.dumps({
     const r = JSON.parse(execFileSync(python, ['-c', script], { encoding: 'utf8' }));
     assert.deepEqual(r.extrait, [['fort-saint-jean', 'fort_saint_jean', 3], ['hotel-de-ville', 'hotel_de_ville', 1],
         ['consigne-sanitaire', 'consigne_sanitaire', 2], ['chantier-de-la-major', 'chantier_de_la_major', 6],
-        ['notre-dame-de-la-garde', 'notre_dame_de_la_garde', 0]]);
+        ['notre-dame-de-la-garde', 'notre_dame_de_la_garde', 0], ['tour-des-trinitaires', 'tour_des_trinitaires', 1],
+        ['ouvrage-du-fort-saint-nicolas', 'ouvrage_du_fort_saint_nicolas', 2]]);
     assert.deepEqual(r.pieces, r.attendu, 'une pièce par emprise, un rectangle par segment de mur');
     // Le rocher du fort : tours, passerelle et bâtiments d'aujourd'hui retirés, seule la commanderie reste
     assert.ok(r.bilan['fort-saint-jean'] <= -10, `fort : ${r.bilan['fort-saint-jean']}`);
@@ -242,4 +244,49 @@ print(json.dumps({
     assert.deepEqual(r.chevauchements, [], 'une pièce de monument chevauche un bâtiment gardé');
     assert.ok(r.murs_couverts, 'chaque segment de rempart est un obstacle');
     assert.ok(r.orientees, 'rectangles des murs orientés comme les emprises');
+});
+
+test('#833 : tour des Trinitaires et ouvrage du fort Saint-Nicolas faits à la main, palais de la Bourse dessiné une seule fois', { skip: !python && 'python3 absent' }, () => {
+    const script = `
+import importlib, json, sys
+sys.path[:0] = [${JSON.stringify(new URL('.', ign).pathname)}, ${JSON.stringify(new URL('../blender/monuments/', ign).pathname)}]
+import villes
+villes.choisir('marseille')
+import retouches as r, terrain
+d, _ = terrain.charger()
+
+class Atelier:
+    def __init__(s, m, detail):
+        s.monument, s.detail, s.triangles, s.y, s.matieres = m, detail, 0, [], set()
+    def rgb(s, h, f=1.0):
+        return tuple(int(h[i:i + 2], 16) / 255 * f for i in (1, 3, 5)) + (1.0,)
+    def sol(s, x, z):
+        return max(terrain.altitude(d['relief'], x, z), terrain.SOL_MIN)
+    def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
+        s.triangles += sum(len(x) - 2 for x in faces)
+        s.y += [p[1] for p in sommets]
+        s.matieres.add(matiere)
+
+res = {}
+for m in d['monuments']:
+    if m['id'] in ('tour-des-trinitaires', 'ouvrage-du-fort-saint-nicolas'):
+        script = importlib.import_module(m['script'])
+        for detail in (True, False):
+            a = Atelier(m, detail)
+            script.construire(a)
+            res[m['id'] + ('' if detail else '-allege')] = dict(triangles=a.triangles, haut=max(a.y), textures=set(script.TEXTURES) >= a.matieres - {'couleurs'})
+def la(x, z):
+    return [b.get('piece') or b.get('nature') for b in d['batiments'] if len(b['emprise']) > 2 and r.dans(x, z, b['emprise'])]
+print(json.dumps(dict(res=res, tour=la(-470, -605), haute=la(-875, 361), basse=la(-864, 351), bourse=la(93, -108))))
+`;
+    const { res, ...lieux } = JSON.parse(execFileSync(python, ['-c', script], { encoding: 'utf8' }));
+    // Un seul volume à chaque endroit : le bâtiment ordinaire de l'IGN a laissé la place
+    assert.deepEqual(lieux, { tour: ['tour'], haute: ['plate-forme'], basse: ['terrasse'], bourse: ['Monument'] });
+    // Altitudes des sommets : relevé LiDAR HD de l'IGN
+    for (const [id, haut] of [['tour-des-trinitaires', 40.7], ['ouvrage-du-fort-saint-nicolas', 30.6]]) {
+        const [detaille, allege] = [res[id], res[`${id}-allege`]];
+        assert.ok(Math.abs(detaille.haut - haut) < 0.3 && Math.abs(allege.haut - detaille.haut) < 0.1, `${id} : ${detaille.haut} et ${allege.haut} m`);
+        assert.ok(detaille.triangles < 2000 && allege.triangles < 80, `${id} : ${detaille.triangles} et ${allege.triangles} triangles`);
+        assert.ok(detaille.textures, `${id} : matière sans texture`);
+    }
 });
