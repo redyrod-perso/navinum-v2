@@ -656,3 +656,118 @@ test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille la
     expect(pages.adresses, 'une page à l’aller, une au retour').toHaveLength(2);
     await fermer(a, b);
 });
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Objets par partie (#840), à Bordeaux, sur téléphone : Alice a déjà trouvé seule le billet de la mission et un fagot, et vu les Quinconces ;
+ * Bruno découvre la ville.
+ * ---------------------------------------------------------------------------------------------------------- */
+
+const BORDEAUX = { parcours: 'Bordeaux vers 1880', query: 'debug&tutoriel=non' };
+const [BILLET, FAGOT, PLAN] = ['arret-de-la-bourse', 'quai-du-merrain', 'devant-la-douane'];
+
+/** Ce que le jeu sait des objets : dans la scène, au compteur, carnet personnel, objets écrits pour l'équipe. */
+const objetsDe = ({ page }) => page.evaluate(async () => {
+    const { jeu } = window.worldtrip;
+    const court = (cles) => (cles ?? []).map((c) => c.split('/').at(-1)).sort();
+    return {
+        compteur: document.querySelector('.wt-score__compteur--objets').textContent.trim(),
+        carnet: court(jeu.carnet.objets), recus: court(jeu.carnet.recus),
+        partie: court(jeu.carnetPartie?.objets), partieRecus: court(jeu.carnetPartie?.recus),
+        vus: court(jeu.carnetPartie?.decouverts),
+    };
+});
+
+test('#840 : à deux, les objets et les monuments trouvés seul sont à retrouver ; rechargement, puis retour au jeu seul', async ({ browser }) => {
+    const a = await creerJoueur(browser, 'Alice', { largeur: 375, hauteur: 812 });
+    const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
+    const etat = {
+        version: 7, options: {}, villes: { bordeaux: {
+            destination: 0, missions: { reussies: [], enCours: null }, niveau: 'decouverte',
+            carnet: { lieux: ['0/bordeaux'], objets: [BILLET, FAGOT].map((o) => `0/bordeaux/${o}`), decouverts: [2 ** 30 - 1] },
+        } },
+    };
+    const ecrite = await a.context.request.put(`${NAVINUM_URL}/api/visiteur/moi/memoire/${WORLDTRIP}`, { headers: { Authorization: `Bearer ${a.token}` }, data: { etat } });
+    expect(ecrite.ok()).toBeTruthy();
+    // Mouvements réduits : pas de tour de drone à l'arrivée, qui cache les commandes (long en rendu logiciel)
+    for (const j of [a, b]) await j.page.emulateMedia({ reducedMotion: 'reduce' });
+    await Promise.all([a, b].map((j) => lancerEtape(j, ETAPE, BORDEAUX)));
+    await rejoindreParCode(b, await creerPartie(a), a);
+    await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
+    for (const j of [a, b]) await entrer(j);
+    await vusDansLaScene(a, b);
+
+    await a.page.waitForTimeout(3_000); // première image de la scène, pour la capture
+
+    // Départ : rien au compteur, rien pour l'équipe ; le carnet personnel est entier
+    const depart = await objetsDe(a);
+    expect(depart).toMatchObject({ carnet: [BILLET, FAGOT], partie: [], partieRecus: [] });
+    expect(depart.compteur).toMatch(/^0/);
+    expect((await objetsDe(b)).recus).toEqual([]);
+    await capture(a.page, '1-depart-alice');
+
+    // La mission demande le billet, qu'Alice avait déjà trouvé seule
+    await (await allerVoir(a, 'quinconces')).getByRole('button', { name: /^(Accepter|Lancer)/ }).click();
+    for (const j of [a, b]) await expect.poll(() => j.page.evaluate(() => window.worldtrip.jeu.marques.recherche?.lieu?.id), { message: `billet à chercher chez ${j.pseudo}` }).toBe(BILLET);
+    await lire(a.page);
+    await capture(a.page, '2-billet-a-chercher');
+
+    // En se promenant, puis pour la mission : l'un reste à Alice, l'autre va à l'équipe
+    await (await allerVoir(a, PLAN)).getByRole('button', { name: 'Mettre dans le carnet' }).click();
+    const fiche = await allerVoir(a, BILLET);
+    await expect(fiche.getByRole('button', { name: 'Mettre dans le carnet' })).toBeVisible();
+    await expect(fiche.getByText(/déjà dans ton carnet/)).toHaveCount(0);
+    await lire(a.page);
+    await capture(a.page, '3-fiche-du-billet');
+    await fiche.getByRole('button', { name: 'Mettre dans le carnet' }).click();
+    await expect.poll(async () => (await objetsDe(b)).partieRecus, { message: 'billet reçu par Bruno' }).toEqual([BILLET]);
+    expect(await objetsDe(b)).toMatchObject({ carnet: [], recus: [BILLET] });
+    expect((await objetsDe(a)).partie).toEqual([BILLET, PLAN]);
+    await expect(a.page.getByText(/tu l’as trouvé avant les autres/).first()).toBeAttached();
+    await capture(a.page, '4-billet-ramasse');
+    const fermee = await allerVoir(b, BILLET);
+    await expect(fermee.getByText('C’est déjà dans ton carnet : Alice l’a trouvé.')).toBeVisible();
+    await lire(b.page);
+    await capture(b.page, '5-fiche-chez-bruno');
+    await fermee.getByRole('button', { name: 'Fermer' }).click();
+
+    // Page rechargée : la partie est retrouvée, l'objet de la promenade aussi ; le fagot reste à trouver
+    await a.page.reload();
+    await entrer(a);
+    expect(await objetsDe(a)).toMatchObject({ partie: [BILLET, PLAN], carnet: [BILLET, PLAN, FAGOT] });
+    expect((await objetsDe(a)).compteur).toMatch(/^2/);
+    await a.page.locator('.wt-score__compteur--objets').click();
+    await expect(a.page.getByText('Trouvé par toi')).toBeVisible();
+    await lire(a.page);
+    await capture(a.page, '6-carnet-apres-rechargement');
+    await a.page.getByRole('dialog').getByRole('button', { name: 'Fermer' }).click();
+
+    // Billet rapporté : les colonnes, qu'Alice connaît déjà, sont à voir pendant la partie
+    const jules = await allerVoir(a, 'quinconces');
+    await jules.getByRole('button', { name: /billet de tramway/ }).click();
+    await expect.poll(() => a.page.evaluate(() => window.worldtrip.jeu.missions.enCours?.etape), { message: 'billet accepté' }).toBe(1);
+    await lire(a.page);
+    await jules.getByRole('button', { name: 'Fermer' }).click();
+    const aVoir = (j) => j.page.evaluate(() => window.worldtrip.jeu.marques.voir?.id ?? null);
+    for (const j of [a, b]) expect(await aVoir(j), `à voir pour ${j.pseudo}`).toBe('quinconces');
+    expect((await objetsDe(a)).vus).not.toContain('quinconces');
+    await capture(a.page, '7-colonnes-a-voir');
+    await a.page.evaluate(() => {
+        const { jeu } = window.worldtrip;
+        const { x, z } = jeu.carte.lieux.find((l) => l.id === 'quinconces');
+        jeu.monde.teleporterPres({ x, z, angle: 0 });
+    });
+    for (const j of [a, b]) await expect.poll(() => aVoir(j), { message: `colonnes vues, pour ${j.pseudo}` }).toBeNull();
+
+    // Le fagot, trouvé seule, est dans la scène de la partie
+    await (await allerVoir(a, FAGOT)).getByRole('button', { name: 'Fermer' }).click();
+
+    // Seule de nouveau : tout son carnet, et le fagot a quitté la scène
+    await a.page.getByRole('button', { name: 'Menu' }).click();
+    await a.page.getByRole('button', { name: 'Quitter le groupe' }).click();
+    await a.page.getByRole('dialog', { name: 'Voyage à plusieurs' }).getByRole('button', { name: 'Fermer' }).click();
+    expect((await objetsDe(a)).compteur).toMatch(/^3/);
+    await expect(a.page.locator('.wt-action')).toBeHidden();
+    await capture(a.page, '8-retour-au-jeu-seul');
+    for (const j of [a, b]) expect(j.erreurs, `console de ${j.pseudo}`).toEqual([]);
+    await fermer(a, b);
+});

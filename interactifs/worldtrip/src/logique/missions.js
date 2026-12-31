@@ -500,7 +500,7 @@ export function suiviAEcrire({ reussies, enCours, bonus }) {
 }
 
 /**
- * Garde la mémoire sous `max` octets : les explications des missions réussies les plus anciennes sont retirées d'abord (la
+ * Garde la mémoire sous `max` octets : après le carnet de partie des autres villes, les explications des missions réussies les plus anciennes sont retirées (la
  * réussite reste, toujours), dans les `villes` non ouvertes avant la ville ouverte, la dernière ; en dernier recours, celles
  * de la mission en cours, dans le même ordre. Rend un nouvel état.
  */
@@ -509,6 +509,8 @@ export function borner(etat, max) {
     const copie = JSON.parse(JSON.stringify(etat));
     const suivis = Object.values(objet(copie.villes)).map((v) => objet(objet(v).missions));
     const etapes = [
+        // D'abord le carnet de partie (#840) des villes non ouvertes : il ne sert plus qu'à qui y retrouverait sa partie
+        ...Object.values(objet(copie.villes)).slice(0, -1).filter((v) => objet(v).partie).map((v) => () => { delete v.partie; }),
         ...suivis.flatMap((s) => liste(s.reussies)).filter((r) => objet(r).e?.length).map((r) => () => { r.e = []; }),
         ...suivis.filter((s) => s.enCours).map((s) => () => { Object.assign(s.enCours, { e: [], indices: [] }); }),
         // En dernier, la position (#687) des villes non ouvertes : on y repartirait du départ

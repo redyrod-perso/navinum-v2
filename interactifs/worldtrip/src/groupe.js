@@ -58,6 +58,8 @@ const groupe = {
     brut: null,
     /** Photo de l'équipe à l'écran (#656) : prévenue quand un joueur a bougé, ou null. */
     suiviPhoto: null,
+    /** Identifiant de la partie (idDuGroupe()). */
+    id: null,
     /** Trouvaille en cours d'écriture (partagerTrouvailles()), ou null. */
     trouvaille: null,
     /** Mes niveaux finis sont en cours d'écriture (annoncerFinis()). */
@@ -86,6 +88,9 @@ const groupe = {
 
 /** Une partie de voyage à plusieurs est-elle en cours ? */
 export const enGroupe = () => groupe.actif;
+
+/** Identifiant de la partie de voyage en cours, ou null en jouant seul (#840). */
+export const idDuGroupe = () => (groupe.actif ? groupe.id : null);
 
 const ecrireCommun = (fn) => groupe.partie.etatPartage.modifier(fn).then((r) => {
     surCommun(r?.etat);
@@ -560,6 +565,7 @@ function etrePret() {
 async function entrerEnGroupe() {
     if (groupe.actif) return;
     groupe.actif = true;
+    groupe.id = groupe.partie.etat().groupe;
     groupe.jeu.niveau();
     retirerEntree();
     groupe.statuts = suivreStatuts(new Map(), groupe.partie.etat()).statuts;

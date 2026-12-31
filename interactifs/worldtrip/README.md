@@ -42,6 +42,8 @@ Et pour toutes :
 - **Missions écrites** : `tests/guidage-villes.test.js` les marche toutes ; [trajets témoins](#trajets-témoins--changer-lou-ou-le-guidage-sans-régression-792) à écrire pour la ville.
 - **À plusieurs** : l'essai [« Suivre un lead »](#suivre-un-lead-à-plusieurs--essai-781-étape-1) (#781, `?suivre`, éteint par défaut) marche dans toute ville, sans réglage.
   L'essayer une fois, véhicule compris.
+- **Objets et lieux, avec un joueur qui connaît déjà la ville** : [objets par partie](#objets-par-partie-à-plusieurs-840) (#840) ne demande aucun réglage. L'essayer une fois avec un joueur qui a
+  déjà trouvé seul l'objet de la première collecte et vu le monument d'une étape `aVoir` : l'objet est dans la scène, l'étape demande d'aller au monument.
 
 ## Lot 1, partie 1/2
 
@@ -4059,6 +4061,8 @@ villes ; textes validés par le porteur le 28/12.
 
 Vaut pour toutes les villes, à plusieurs seulement ; seul, rien ne change.
 
+> Depuis #840 (fin de ce fichier), les objets repartent de zéro à chaque partie : « le carnet » veut dire ici celui de la partie, recopié dans le carnet personnel.
+
 - **Objet de mission** : celui que l'étape en cours fait chercher (`ouChercher`). Trouvé par un joueur, il entre dans le carnet de toute l'équipe avec
   « Trouvé par Léa », sa pastille et sa couleur (« Trouvé par toi » pour elle). Un objet ramassé en se promenant reste personnel ; si une mission le
   demande plus tard, il est partagé à ce moment-là, sans bonus.
@@ -4675,3 +4679,23 @@ Essai du porteur, à Nantes : fin du niveau 1, l'objectif suivant est à 1 447 m
 - **Plans** : `court` et `jusqua` des arrêts de Nantes, `jusqua` de ceux de Marseille.
 
 Tests : `tests/tramway-propose.test.js`. Manifeste **0.154.1**. Jeu de données, ressources, socle et librairie : rien.
+
+## Objets par partie, à plusieurs (#840)
+
+Recette à deux, à Bordeaux : les objets trouvés en jouant seul étaient encore dans le carnet en équipe, alors que les missions y repartent de zéro (#503). On refaisait une mission l'objet en
+poche, et il pouvait entrer d'office dans le carnet de l'équipe. Toutes les villes, sans réglage ; seul, rien ne change.
+
+- **En équipe, les objets repartent de zéro** : dans la scène, à ramasser. Compteurs, onglet « Objets », « déjà trouvé », « À faire », Lou, guidage et état partagé ne connaissent que ceux de la partie.
+- **Une seule source** : `carnetDuJeu()` (`src/main.js`), qui rend le carnet personnel, ou celui de la partie (`carnetQuiCompte()`, `src/logique/carnet-partie.js`). Tout ce qui parle d'objets ou
+  d'étapes lit celui-là, jamais `jeu.carnet` (test). Les pages de monuments, la carte et le voyage rapide lisent `jeu.carnet`.
+- **Carnet personnel** : jamais vidé. Ce que la partie apporte, ramassé ou reçu, s'y ajoute sans doublon. De retour seul, les objets qu'il contient quittent la scène.
+- **Rechargement, absence** : le carnet de la partie est dans la mémoire du joueur, dans sa ville : `partie: { groupe, objets, decouverts, recus?, dejaRecus? }`, promenade comprise. `groupe` est
+  l'identifiant de la partie : une autre repart de zéro et prend la place. Une seule partie gardée par ville ; si la mémoire déborde, celles des autres villes partent d'abord.
+  « Recommencer cette ville » l'efface.
+- **Monuments** : avant, une étape « Va voir… » (`aVoir`) était réglée d'office, pour toute l'équipe, si un joueur avait déjà la page. Maintenant, un joueur doit y passer pendant la partie (même
+  avant que l'étape commence). La page reste au carnet : y repasser ne la redonne pas et n'annonce rien, l'objectif avance.
+- **Objet refusé** par le personnage : il ressort des deux carnets, sauf du carnet personnel s'il y était avant la partie (`dejaRecus`).
+- **Bonus du premier** (#770) : il vaut aussi pour un objet que le joueur avait déjà trouvé seul.
+- **État partagé** : rien de plus.
+
+Tests : `tests/objets-par-partie.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #840 »). Manifeste **0.154.2**. Jeu de données, ressources, socle et librairie : rien.
