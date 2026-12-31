@@ -184,7 +184,7 @@ export function objectifCourant({
     }
     const sortie = destination.points.find((p) => p.type === 'sortie');
     if (sortie) return rendre({ type: 'sortie', cle: 'sortie', repere: 'monument', action: `Continue le voyage · ${sortie.libelle}`, cible: sortie });
-    const action = objets ? `Il te reste ${objets} objet${objets > 1 ? 's' : ''} à trouver` : 'Tout est fait ici : promène-toi !';
+    const action = objets ? `Il te reste ${objets} objet${objets > 1 ? 's' : ''} à trouver` : 'Tout est fait ici\u00a0: promène-toi\u00a0!';
     return rendre({ type: 'libre', cle: `libre|${objets}`, repere: null, action, cible: null });
 }
 
