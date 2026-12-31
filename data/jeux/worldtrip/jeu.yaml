@@ -15,7 +15,7 @@
 # Contrôles (tests JeuWorldTripMissionsTest, JeuWorldTripMarseilleMissionsTest, JeuWorldTripBordeauxMissionsTest, JeuWorldTripNantesMissionsTest, JeuWorldTripLaRochelleMissionsTest) : les missions se jouent de bout en bout, jugées par le serveur ; aucun
 # secret dans la configuration publique ; XP et médailles attribués par les règles.
 titre: WorldTrip
-description: Voyage éducatif en 3D, Marseille, Bordeaux, Nantes et La Rochelle vers 1880, leurs missions et leur carnet des monuments ; une exposition et quatre parcours.
+description: Voyage éducatif en 3D, Marseille, Bordeaux, Nantes, La Rochelle et Paris vers 1880, leurs missions et leur carnet des monuments ; une exposition et cinq parcours.
 environnements: [dev, prod, test]
 
 # Images du portail : œuvres du domaine public (Wikimedia Commons), recadrées au carré en 800 px
@@ -95,7 +95,7 @@ exposition:
     slug: villes-de-1880
     ordre: 1
     synopsis: Pars en voyage en 1880, parle aux habitants et remplis ton carnet.
-    description: Un voyage éducatif en 3D pour les 12-18 ans, sur ordinateur et sur téléphone. Explore Marseille, Bordeaux, Nantes et La Rochelle vers 1880, aide leurs habitants et remplis ton carnet des monuments.
+    description: Un voyage éducatif en 3D pour les 12-18 ans, sur ordinateur et sur téléphone. Explore Marseille, Bordeaux, Nantes, La Rochelle et Paris vers 1880, aide leurs habitants et remplis ton carnet des monuments.
     publics: De 12 à 18 ans
     langues: fr
     debut: '2026-12-01'
