@@ -1816,6 +1816,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   dans le dos du joueur. Seize secteurs ont rendu 17 000 triangles à la pire vue.
 - **Deux surfaces presque collées se mélangent de loin** (même ville, #755) : une vitre à 2 cm de son cadre est nette à 10 m et en lambeaux à 50 m. Laissez 10 cm entre deux
   plans parallèles, et regardez chaque façade de près **et** de loin.
+- **Un véhicule qui passe sous un pont : pensez à la caméra** (même ville, #756) : elle suit à 13 m derrière et 5 m plus haut. Si le pont est un bloc plein pour elle, elle saute sur le
+  joueur à chaque arche. Décrivez l'ouverture, puis calculez la caméra tout le long du trajet, sans navigateur : une gêne se voit en une seconde.
 - **Calculer les trajets avant de modeler** (même ville) : longueur, durée et retours sur ses pas se mesurent dès que le terrain existe
   (`outils/ign/trajets.mjs`), quand déplacer un personnage ne coûte encore rien.
 - **Un monument beau de près sans image de plus** (La Rochelle, #719) : modelez ce qui porte une ombre (baies creusées, corbeaux, cordon), laissez les

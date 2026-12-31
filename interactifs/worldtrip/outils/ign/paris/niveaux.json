@@ -1,5 +1,5 @@
 {
- "description": "Les trois niveaux prévus de « Paris, juillet 1880 » (#749, « Trois niveaux, un seul sens de marche ») : départ, puis ce que l'on fait, dans l'ordre conseillé. `vers` : un emplacement de src/scenes/paris/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `bateau` : trajet en bateau, en secondes (hypothèse, #756) ; `mots` : mots à lire dans les textes. Le jeu ne lit pas ce fichier : un départ par niveau et un troisième niveau viennent avec #760. Lu par outils/ign/trajets.mjs et tests/paris.test.js.",
+ "description": "Les trois niveaux prévus de « Paris, juillet 1880 » (#749, « Trois niveaux, un seul sens de marche ») : départ, puis ce que l'on fait, dans l'ordre conseillé. `vers` : un emplacement de src/scenes/paris/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `bateau` : trajet en bateau, en secondes (celles de `vehicule` du plan, #756) ; `mots` : mots à lire dans les textes. Le jeu ne lit pas ce fichier : un départ par niveau et un troisième niveau viennent avec #760. Lu par outils/ign/trajets.mjs et tests/paris.test.js.",
  "niveaux": [
   {"id": "decouverte", "titre": "L'île de la Cité", "depart": {"x": -560, "z": -418, "angle": 1.15}, "mots": 860, "etapes": [
     {"vers": "pont-neuf", "fait": "rencontre"},
@@ -32,7 +32,7 @@
     {"vers": "place-du-chatelet", "fait": "etape"}
   ]},
   {"id": "troisieme", "titre": "Au fil de la Seine", "depart": {"x": 54.1, "z": -328.5, "angle": -1.1}, "mots": 810, "etapes": [
-    {"vers": "ponton-tuileries", "fait": "trajet", "bateau": 70},
+    {"vers": "ponton-tuileries", "fait": "trajet", "bateau": 90},
     {"vers": "jardin-des-tuileries", "fait": "rencontre"},
     {"vers": "jardin-des-tuileries", "fait": "etape"},
     {"vers": "ruines-des-tuileries", "fait": "etape"},

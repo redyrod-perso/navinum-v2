@@ -21,12 +21,7 @@ import { lireVie, obstaclesDesPostes } from '../src/logique/vie.js';
  * Ce qui ne s'atteint pas encore : { <scène> : [{ ticket, arret, vers }] }. `ticket` : celui qui le reliera ; `arret` : l'emplacement où le
  * véhicule à venir déposera ; `vers` : lieux et emplacements à atteindre à pied depuis lui. À retirer dès que l'arrêt existe (le test le demande).
  */
-const EN_ATTENTE = {
-    paris: [
-        { ticket: '#756', arret: 'ponton-tuileries', vers: ['ponton-tuileries', 'jardin-des-tuileries', 'ruines-des-tuileries'] },
-        { ticket: '#756', arret: 'ponton-champ-de-mars', vers: ['ponton-champ-de-mars', 'champ-de-mars', 'champ-de-mars-trocadero'] },
-    ],
-};
+const EN_ATTENTE = {};
 
 const scenes = new URL('../src/scenes/', import.meta.url);
 const ign = new URL('../outils/ign/', import.meta.url).pathname;

@@ -143,6 +143,10 @@ const SORTE_POLYGONE = 1;
 const SORTE_BOITE = 2;
 const SORTE_CERCLE = 3;
 const SORTE_VOUTE = 4;
+// Ponts sous lesquels passe un bateau (#756), altitudes absolues : dessous du tablier (caméra seulement), parapet (plein pour un piéton, ouvert dessous pour la caméra)
+const SORTE_SUSPENDU = 5;
+const SORTE_PARAPET = 6;
+const NOMS_POLYGONES = { [SORTE_POLYGONE]: 'polygone', [SORTE_VOUTE]: 'voute', [SORTE_SUSPENDU]: 'suspendu', [SORTE_PARAPET]: 'parapet' };
 
 /** Coordonnée au décimètre `dm` comptée depuis `origine` (m), sans l'erreur d'arrondi d'une somme. */
 const decale = (origine, dm) => (origine * 10 + dm) / 10;
@@ -188,10 +192,10 @@ export function lireTerrain(octets) {
     const nombre = u32();
     for (let n = 0; n < nombre; n++) {
         const sorte = u8();
-        if (sorte === SORTE_POLYGONE || sorte === SORTE_VOUTE) {
+        if (Object.hasOwn(NOMS_POLYGONES, sorte)) {
             const points = u16();
             // Voûte (#720) : volume suspendu, hauteurs comptées depuis le sol ; il arrête la caméra, pas le personnage qui passe dessous
-            const bas = sorte === SORTE_VOUTE ? i16() / 10 : -1000;
+            const bas = sorte === SORTE_POLYGONE ? -1000 : i16() / 10;
             const haut = i16() / 10;
             const polygone = [];
             let minX = Infinity;
@@ -208,7 +212,10 @@ export function lireTerrain(octets) {
                 maxZ = Math.max(maxZ, z);
             }
             if (points < 3) throw new Error('Terrain illisible : polygone de moins de trois points.');
-            obstacles.push({ nom: `${sorte === SORTE_VOUTE ? 'voute' : 'polygone'}-${n}`, min: [minX, bas, minZ], max: [maxX, haut, maxZ], polygone });
+            obstacles.push({
+                nom: `${NOMS_POLYGONES[sorte]}-${n}`, min: [minX, sorte === SORTE_PARAPET ? -1000 : bas, minZ], max: [maxX, haut, maxZ], polygone,
+                ...(sorte === SORTE_SUSPENDU ? { suspendu: true } : sorte === SORTE_PARAPET ? { bas } : {}),
+            });
         } else if (sorte === SORTE_BOITE) {
             const min = [f64(), f64(), f64()];
             obstacles.push({ nom: `boite-${n}`, min, max: [f64(), f64(), f64()] });

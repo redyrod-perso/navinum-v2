@@ -2076,7 +2076,7 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
   le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
   `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
   facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin` (et `voitureReservoir`, #662).
-  `traction` (#662) : `chevaux` par défaut, ou `automotrice`. Une scène avec un `ferry`
+  `traction` (#662) : `chevaux` par défaut, `automotrice`, ou `vapeur` (un bateau, #756, avec `dureeMax` et `lou`). Une scène avec un `ferry`
   garde son ferry.
 - **Bordeaux** : Quinconces, Place de la Bourse, Pont de pierre, Saint-Michel, sur les rails de `1880.json` (un test compare
   les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
@@ -4573,6 +4573,26 @@ monument donne plus de détail autour, pas un total plus bas. La foule (#757) s'
 
 **Pire vue** aux Tuileries, « basse », 812 × 375, 12 directions, quatre lieux : **125 appels et 231 k triangles**, 30 images par seconde (plafond de 30). `q3` : 7,74 Mo
 détaillé, 2,69 Mo allégé. Manifeste **0.150.0**.
+
+### Le bateau à quatre arrêts, la carte, les plaques et le voyage rapide (#756)
+
+**Un bateau est une ligne comme une autre** : `vehicule.traction: "vapeur"`, avec le tracé, les arrêts, le panneau, la ronde et le trajet en équipe du tramway (#555), et la coque du
+ferry-boat (#729) en plus long. Options nouvelles, sans nom de ville dans le moteur :
+
+- **`dureeMax`** (30 à 180 s) : un trajet qui serait plus long va plus vite, avec un démarrage plus progressif (3 m/s² au plus). La ronde sans joueur garde la `vitesse` de la ligne.
+  Descendre plus tôt garde l'allure du trajet : un arrêt trop près du départ pour freiner n'est pas proposé.
+- **`lou`** : ce que le compagnon dit à bord, `"texte"` ou `{ texte, metres }` (`metres` : trajet le plus court où la phrase est vraie). La première à la première montée, puis une autre,
+  jamais deux fois la même de suite. Il se tait pendant une mission `sobre`, ou si le joueur l'a fait taire.
+- **Véhicule au départ** : il attend à l'arrêt situé à moins de 12 m du départ du niveau (`premierArret()`), sinon au premier arrêt du plan.
+- **`dessous: true`** d'un pont (`1880.json`) : la caméra passe sous ses arches avec le bateau (outils/README.md).
+
+**À Paris** : Île de la Cité, Hôtel de Ville, Tuileries, Champ-de-Mars. 34 s entre les deux premiers, 90 s pour les autres (35 m/s des Tuileries au Champ-de-Mars, 67 m/s d'un bout à l'autre : le temps du jeu, pas une vitesse
+d'époque). La coque reste dans l'eau et à plus de 1,5 m des piles sous dix ponts, vérifié tous les 5 centièmes de seconde. Le bateau n'est pas en Découverte.
+**Plausible, jamais présenté comme un fait** : la forme du bateau (20 m, plus petit qu'un vrai bateau-mouche) et la place des pontons.
+
+**Carte et plaques** : `images/paris-carte.webp` (163 Ko), 93 carrefours à plaques. Chaque voie d'aujourd'hui est classée dans `rues` de `1880.json` : 95 noms avec leur source, ou absente de
+1880. Cinq noms n'ont pas été trouvés : ces voies n'ont ni nom ni plaque. Huit lieux de voyage rapide, au moins un par quartier.
+Tests : `tests/ligne.test.js`, `tests/terrain.test.js`, `tests/vehicule-scene.test.js`, `tests/paris.test.js`. Manifeste **0.151.0**. Socle et librairie : rien.
 
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 

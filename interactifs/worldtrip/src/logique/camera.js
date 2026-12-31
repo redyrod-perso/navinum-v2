@@ -305,17 +305,19 @@ function dansPetitObjet(p, obstacles) {
  * le sol, comme pour le personnage (deplacement.js obstaclesAuSol()) : elles sont relevées de l'altitude `sol(x, z)`
  * au centre de l'obstacle. Sans cela, sur le relief d'une grande scène, un étal haut de 2,3 m posé à 18 m d'altitude
  * restait « sous terre » pour la caméra, qui le traversait. Un obstacle dont le bas est négatif (polygone d'un terrain :
- * bâtiment, bord de quai, de -1000 m à son haut absolu) et la mer restent à leur hauteur. Copie : la liste d'origine sert
+ * bâtiment, bord de quai, de -1000 m à son haut absolu), le dessous d'un pont (`suspendu`, #756) et la mer restent à leur hauteur ;
+ * un parapet de pont ouvert dessous (`bas`, altitude absolue) ne commence que là : un bateau passe avec sa caméra. Copie : la liste d'origine sert
  * au personnage. À faire une fois par liste (pas à chaque image).
  */
 export function obstaclesPourCamera(obstacles, sol, toits = []) {
     return obstacles.map((o) => {
-        if (!o.min || !o.max || o.mer) return o;
+        if (!o.min || !o.max || o.mer || o.suspendu) return o;
         const toit = o.polygone?.length === 4 && toits.find((t) => t.x > o.min[0] && t.x < o.max[0] && t.z > o.min[2] && t.z < o.max[2]
             && Math.hypot(t.x - (o.min[0] + o.max[0]) / 2, t.z - (o.min[2] + o.max[2]) / 2) < 1);
         if (toit) return { ...o, faces: facesDuToit(o.polygone, sol(toit.x, toit.z), toit) };
         const y = sol((o.min[0] + o.max[0]) / 2, (o.min[2] + o.max[2]) / 2);
         const petit = estPetit(o, y);
+        if (o.bas !== undefined) return { ...o, ...(petit ? { petit } : {}), min: [o.min[0], o.bas, o.min[2]] };
         if (o.min[1] < 0) return petit ? { ...o, petit } : o;
         if (!y && !petit) return o;
         return { ...o, ...(petit ? { petit } : {}), min: [o.min[0], o.min[1] + y, o.min[2]], max: [o.max[0], o.max[1] + y, o.max[2]] };

@@ -385,6 +385,8 @@ Avec les Tuileries (#755) :
 - **`net`** d'un sol (`sols`) : les cases du relief sont coupées le long de la zone. Sans lui, le bord est en dents de scie, visibles du drone.
 - **`portees`** d'un pont à `style` : largeurs relatives des arches, quand elles ne sont pas égales.
 - **Hors du relief** (décor de l'autre rive), donnez `sol` dans le `repere` du monument : la hauteur de sa `terre`. Sans `pieces`, il n'arrête personne.
+- **`dessous: true`** d'un pont à arches (#756) : un bateau passe dessous, et la caméra avec lui. La chaîne écrit chaque arche en marches, et les parapets
+  ne descendent plus jusqu'à l'eau pour la caméra (sortes 5 et 6 du terrain). Un piéton ne voit aucune différence. Une ville sans `dessous` garde ses fichiers à l'octet près.
 - **Vitres et cadres à 2 cm l'un de l'autre se mélangent** dès 50 m : 12 cm d'écart suffisent (`croisee` de `pavillons_du_louvre.py`).
 - **Une rue bordée par le décor léger n'est pas fermée** : il n'arrête personne. On contournait les ruines par la Grande Galerie ; un `murs` du monument voisin la ferme.
 

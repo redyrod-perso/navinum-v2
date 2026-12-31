@@ -6,14 +6,13 @@
  * Repère du bateau : l'avant vers +z, l'eau à y = 0 ; la coque reste dans 13,4 × 4 m (route dégagée, #516), les places des
  * joueurs (src/logique/ferry.js PLACES) restent libres : bancs, chaufferie et cheminée sont tous sous le tendelet.
  */
-import { GABARITS, TENDELET } from '../logique/ferry.js';
+import { GABARITS } from '../logique/ferry.js';
 import { PAS_FIL, mul, nouveauMaillage, piece, rond, suite } from './tracer.js';
 
 /** Côté (pixels) de la carte du bois, qui couvre une planche en largeur et PAS_FIL m dans le sens du fil. */
 export const TAILLE_BOIS = 64;
 
 const PONT = GABARITS.bateau.plancher;
-const DEMI = 6.5;
 /** Tranches de la coque de l'arrière (-1) à l'avant (1), plus serrées aux bouts, où elle s'arrondit. */
 const TRANCHES = Array.from({ length: 19 }, (_, i) => Math.sin(((i / 9 - 1) * Math.PI) / 2));
 /** Demi-largeur de la coque au plat-bord et hauteur de celui-ci (les bouts relevés), à la tranche `u`. */
@@ -21,7 +20,7 @@ const demiLargeur = (u) => 1 + 0.92 * (1 - Math.abs(u) ** 5);
 const platBord = (u) => 0.86 + 0.24 * u * u;
 
 /** Coque bordée de virures, bourrelets, pavois et pont en planches. */
-function coque(m, teintes) {
+function coque(m, teintes, { coque: { demi: DEMI } }) {
     const hasard = suite(1880);
     // Virures de la quille au plat-bord : [part de la hauteur, part de la largeur, part de la longueur]
     const lignes = [[-0.5, 0.62, 0.9], [-0.18, 0.82, 0.94], [0.1, 0.91, 0.965], [0.34, 0.955, 0.98], [0.56, 0.985, 0.99], [0.78, 1, 1], [1, 1, 1]];
@@ -86,8 +85,9 @@ function coque(m, teintes) {
 }
 
 /** Garde-corps : balustres tournés et main courante, ouverts aux deux bouts. */
-function gardeCorps(m, teintes) {
-    const u = Array.from({ length: 13 }, (_, i) => -0.93 + (1.86 * i) / 12);
+function gardeCorps(m, teintes, { coque: { demi: DEMI } }) {
+    const n = Math.round((12 * DEMI) / 6.5);
+    const u = Array.from({ length: n + 1 }, (_, i) => -0.93 + (1.86 * i) / n);
     for (const s of [-1, 1]) {
         const x = (v) => s * (demiLargeur(v) - 0.04);
         for (const v of u) {
@@ -99,9 +99,9 @@ function gardeCorps(m, teintes) {
 }
 
 /** Tendelet : toile à deux pans tendue sur des arceaux, creusée entre eux, et sa partie arrière roulée. */
-function tendelet(m, teintes) {
-    const { demiLargeur: dl, arriere, avant } = TENDELET;
-    const arceaux = 5;
+function tendelet(m, teintes, { coque: { demi: DEMI }, toit }) {
+    const { demiLargeur: dl, arriere, avant } = toit;
+    const arceaux = 1 + Math.round((avant - arriere) / 1.15);
     const pas = (avant - arriere) / (arceaux - 1);
     const profil = [[-dl, 2.42], [-dl * 0.55, 2.56], [0, 2.66], [dl * 0.55, 2.56], [dl, 2.42]];
     const divisions = 4 * (arceaux - 1);
@@ -126,16 +126,17 @@ function tendelet(m, teintes) {
 }
 
 /** Bancs : un double, dos à dos au milieu du pont, et un de chaque côté, sous le tendelet. */
-function bancs(m, teintes) {
+function bancs(m, teintes, { coque: { demi: DEMI }, toit }) {
     const banc = (x, l, z0, z1) => {
         const [milieu, long] = [(z0 + z1) / 2, z1 - z0];
         for (const k of [0, 1, 2]) piece(m, [l / 3 - 0.02, 0.04, long], [x + ((k - 1) * l) / 3, PONT + 0.44, milieu], mul(teintes.verni, 1 + 0.12 * k));
         for (const z of [z0 + 0.15, milieu, z1 - 0.15]) piece(m, [l - 0.06, 0.42, 0.06], [x, PONT + 0.21, z], teintes.sombre);
     };
-    const [z0, z1] = [2.75, 5.05];
+    const [z0, z1] = [2.75, toit.avant - 0.25];
     for (const s of [-1, 1]) {
         banc(s * 0.27, 0.42, z0, z1);
-        banc(s * 1.6, 0.36, 1.1, 4.1);
+        banc(s * 1.6, 0.36, 1.1, toit.avant - 1.2);
+        if (DEMI > 8) banc(s * 1.22, 0.36, 4 - DEMI - 2.6, 4 - DEMI); // pont arrière, derrière les places des joueurs
     }
     for (const y of [0.62, 0.8, 0.98]) piece(m, [0.05, 0.15, z1 - z0], [0, PONT + y, (z0 + z1) / 2], teintes.sombre);
     // Chaufferie : une caisse en bois autour du pied de la cheminée
@@ -144,7 +145,7 @@ function bancs(m, teintes) {
 }
 
 /** Pièces en fer : cheminée, roue de barre, bittes d'amarrage. */
-function ferrures(m, teintes) {
+function ferrures(m, teintes, { coque: { demi: DEMI }, toit }) {
     const z = 2.1;
     const tuyau = (y0, y1, r, teinte) => rond(m, [[0, y0, z, r], [0, y1, z, r]], teinte, 14);
     tuyau(PONT + 0.97, 3.85, 0.19, teintes.fer);
@@ -152,7 +153,7 @@ function ferrures(m, teintes) {
     tuyau(3.55, 3.62, 0.205, teintes.cuivre);
     tuyau(3.8, 3.88, 0.22, teintes.fer);
     // Barre, à l'avant
-    const [y, zb, r] = [PONT + 0.85, 5.55, 0.4];
+    const [y, zb, r] = [PONT + 0.85, toit.avant + 0.25, 0.4];
     const cercle = Array.from({ length: 17 }, (_, i) => [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)]);
     rond(m, cercle.map(([c, s]) => [r * c, y + r * s, zb, 0.025]), teintes.cuivre, 5, false);
     for (let k = 0; k < 4; k++) {
@@ -160,14 +161,15 @@ function ferrures(m, teintes) {
         rond(m, [[-(r + 0.1) * c, y - (r + 0.1) * s, zb, 0.016], [(r + 0.1) * c, y + (r + 0.1) * s, zb, 0.016]], teintes.cuivre, 4);
     }
     rond(m, [[0, PONT, zb + 0.1, 0.06], [0, y, zb + 0.1, 0.045]], teintes.fer, 6);
-    for (const s of [-1, 1]) for (const zc of [-5.9, 5.9]) rond(m, [[s * 0.85, PONT, zc, 0.06], [s * 0.85, PONT + 0.25, zc, 0.06], [s * 0.85, PONT + 0.3, zc, 0.09]], teintes.fer, 6);
+    for (const s of [-1, 1]) for (const zc of [0.6 - DEMI, DEMI - 0.6]) rond(m, [[s * 0.85, PONT, zc, 0.06], [s * 0.85, PONT + 0.25, zc, 0.06], [s * 0.85, PONT + 0.3, zc, 0.09]], teintes.fer, 6);
 }
 
 /**
  * Les deux maillages du bateau : { bois, fer }, chacun { positions, normales, uvs, couleurs, indices } (couleurs par sommet).
+ * `gabarit` : demi-longueur de la coque et tendelet (GABARITS de src/logique/ferry.js ; le vapeur d'une ligne est plus long, #756).
  * `teintes` : [r, v, b] linéaires de la coque, de la toile, du bois et du fer ; les autres s'en déduisent.
  */
-export function formesBateau({ coque: noir, toile, bois, fer }) {
+export function formesBateau({ coque: noir, toile, bois, fer }, gabarit = GABARITS.bateau) {
     const melange = (a, b, k) => a.map((t, i) => t * (1 - k) + b[i] * k);
     const gris = (a) => a.map(() => (a[0] + a[1] + a[2]) / 3);
     const teintes = {
@@ -176,9 +178,9 @@ export function formesBateau({ coque: noir, toile, bois, fer }) {
         clair: melange(toile, bois, 0.25), sombre: melange(noir, bois, 0.3), cordage: mul(melange(toile, bois, 0.7), 0.6), cuivre: melange(bois, fer, 0.35),
     };
     const m = nouveauMaillage();
-    for (const partie of [coque, gardeCorps, tendelet, bancs]) partie(m, teintes);
+    for (const partie of [coque, gardeCorps, tendelet, bancs]) partie(m, teintes, gabarit);
     const f = nouveauMaillage();
-    ferrures(f, teintes);
+    ferrures(f, teintes, gabarit);
     return { bois: m, fer: f };
 }
 

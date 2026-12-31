@@ -34,6 +34,8 @@ Format (petit-boutiste), lu par `lireTerrain()` de src/logique/terrain.js :
       3 cercle   : f64 × 3 (x, z, r), f64 × 6 (min, max)
       4 voûte    : u16 n  i16 bas (dm)  i16 haut (dm)  n × (i16 x, i16 z) en dm → polygone suspendu, hauteurs comptées
                    depuis le sol (#720, `voutes` d'un monument) : il arrête la caméra, pas les personnages
+      5 suspendu : comme 4, altitudes absolues : dessous d'un pont où passe un bateau (`dessous`, #756), pour la caméra seule
+      6 parapet  : comme 4, altitudes absolues : parapet de ce pont, plein pour un piéton, ouvert sous `bas` pour la caméra
 
 La version JSON de l'essai ({ relief, obstacles }, `--fixture`) donne exactement les mêmes valeurs.
 """
@@ -57,6 +59,10 @@ HAUTEUR_DEFAUT = 6.0
 MARGE_QUAI = 0.15   # m : le bord du quai bloque un peu avant le mur (#514)
 LARGEUR_QUAI = 1.0  # m : largeur de la bande du bord du quai sur l'eau
 PARAPET = 0.4       # m : épaisseur du parapet d'un pont
+OUVERTURES_ARCHE = (0.6, 0.35)  # parts de la demi-arche où s'arrête chaque marche, de la pile vers la clé (dessous_des_ponts())
+SOUS_PILE = 2.0          # m : bas d'une partie pleine, au-dessus d'une tête : elle n'arrête que la caméra
+EPAISSEUR_TABLIER = 0.3  # m : sous le niveau où l'on marche, la caméra d'un piéton ne touche ni le tablier ni le bas d'un parapet
+EPAISSEUR_ARCHE = 1.2    # m : du tablier à la clé de l'arche (CHAUSSEE de blender/ville.py)
 HAUT_PARAPET = 1.0  # m : hauteur du parapet au-dessus du tablier
 HAUT_BARRIERE = 1.2  # m : barrière d'un pont fermé (`ferme`, #660)
 PAS_BORD = 20.0     # m : longueur des morceaux du bord du contour et des parapets
@@ -360,6 +366,7 @@ def obstacles_ponts(donnees):
     res = []
     rampes = donnees.get('rampes', [])
     for pont in donnees.get('ponts', []) + rampes:
+        du_pont = len(res)
         lg = repere_pont(pont)[4]
         n = math.ceil(lg / (PAS_RAMPE if pont in rampes else PAS_BORD))
         for cote in (-1, 1):
@@ -377,6 +384,9 @@ def obstacles_ponts(donnees):
             x0, z0, x1, z1 = boite(e)
             res.append((centre(e), {'nom': f"{pont['id']}-barriere", 'min': [x0, -1000, z0],
                                     'max': [x1, round(niveau_tablier(pont, t) + HAUT_BARRIERE, 1), z1], 'polygone': e}))
+        if pont.get('dessous'):  # un bateau passe dessous (#756) : la caméra aussi
+            for _, o in res[du_pont:]:
+                o['bas'] = round(min(niveau_tablier(pont, min(max(sur_pont(pont, x, z)[0], 0), lg)) for x, z in o['polygone']) - EPAISSEUR_TABLIER, 1)
     return res
 
 
@@ -567,6 +577,43 @@ def obstacles_quais(donnees):
     return res
 
 
+def dessous_des_ponts(donnees):
+    """(centre, obstacle) du dessous des ponts où passe un bateau (`dessous: true` d'un pont, #756) : comme une voûte, il arrête la
+    caméra, pas les personnages. Chaque arche est ouverte par marches jusqu'à l'intrados (même arc que pont_soigne() de
+    blender/ville.py) ; entre deux arches, la pile et le bas des arcs sont pleins."""
+    res = []
+    for pont in donnees.get('ponts', []) + donnees.get('ponts_decor', []):
+        if not pont.get('dessous'):
+            continue
+        lg, demi = repere_pont(pont)[4], pont['largeur'] / 2
+        eau = [k / 2 for k in range(int(lg * 2) + 1) if any(dans(*point_pont(pont, k / 2, 0), b) for b in donnees['bassin'])]
+        if not eau:
+            continue
+        debut, fin, n = eau[0], eau[-1], pont['arches']
+        parts = pont.get('portees') or [1] * n
+        bords = [debut + (fin - debut) * sum(parts[:a]) / sum(parts) for a in range(n + 1)]
+        naissance = pont.get('naissance', 1.0)
+        plein = debut
+        morceaux = []
+        for a in range(n):
+            milieu = (bords[a] + bords[a + 1]) / 2
+            demi_arche = (bords[a + 1] - bords[a] - pont.get('pile', 3.0)) / 2
+            cle = niveau_tablier(pont, milieu) - EPAISSEUR_ARCHE
+            marches = [(u, max(SOUS_PILE, naissance + (cle - naissance) * math.sqrt(1 - u ** 2))) for u in OUVERTURES_ARCHE]
+            t = [milieu - u * demi_arche for u, _ in marches] + [milieu + u * demi_arche for u, _ in reversed(marches)]
+            bas = [b for _, b in marches] + [b for _, b in reversed(marches[:-1])]
+            morceaux += [(plein, t[0], SOUS_PILE), *zip(t, t[1:], bas)]
+            plein = t[-1]
+        morceaux.append((plein, fin, SOUS_PILE))
+        for k, (t0, t1, bas) in enumerate(morceaux):
+            e = [[round(c, 1) for c in point_pont(pont, t, v)] for t, v in ((t0, -demi), (t1, -demi), (t1, demi), (t0, demi))]
+            x0, z0, x1, z1 = boite(e)
+            haut = min(niveau_tablier(pont, t0), niveau_tablier(pont, t1)) - EPAISSEUR_TABLIER
+            res.append((point_pont(pont, (t0 + t1) / 2, 0),
+                        {'nom': f"dessous-{pont['id']}-{k}", 'min': [x0, round(bas, 1), z0], 'max': [x1, round(haut, 1), z1], 'polygone': e, 'suspendu': True}))
+    return res
+
+
 def obstacles_voutes(donnees):
     """(centre, obstacle) des voûtes des monuments où l'on passe dessous (`voutes` de 1880.json, #720), hauteurs depuis le sol."""
     res = []
@@ -618,7 +665,11 @@ def encoder(relief, obstacles):
                 struct.pack(f'<{len(relief["altitudes"])}h', *(dm(a) for a in relief['altitudes'])),
                 struct.pack('<I', len(obstacles))]
     for o in obstacles:
-        if 'polygone' in o and o['min'][1] > 0:
+        if 'polygone' in o and ('bas' in o or o.get('suspendu')):
+            p = o['polygone']
+            morceaux.append(struct.pack(f'<BHhh{2 * len(p)}h', 5 if o.get('suspendu') else 6, len(p), dm(o['min'][1] if o.get('suspendu') else o['bas']),
+                                        dm(o['max'][1]), *(dm(c) for x, z in p for c in (x - ox, z - oz))))
+        elif 'polygone' in o and o['min'][1] > 0:
             p = o['polygone']
             morceaux.append(struct.pack(f'<BHhh{2 * len(p)}h', 4, len(p), dm(o['min'][1]), dm(o['max'][1]),
                                         *(dm(c) for x, z in p for c in (x - ox, z - oz))))
@@ -638,7 +689,8 @@ def terrains(donnees, quartiers):
     """{ id du quartier : (relief, obstacles) }."""
     relief = donnees['relief']
     tous = (obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
-            + obstacles_ponts(donnees) + obstacles_ports(donnees) + obstacles_contour(donnees) + obstacles_voutes(donnees))
+            + obstacles_ponts(donnees) + obstacles_ports(donnees) + obstacles_contour(donnees) + obstacles_voutes(donnees)
+            + dessous_des_ponts(donnees))
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]

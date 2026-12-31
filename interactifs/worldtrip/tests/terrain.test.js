@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { obstaclesPourCamera } from '../src/logique/camera.js';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
@@ -92,6 +93,24 @@ test('terrain binaire : une voûte est un polygone suspendu, hauteurs depuis le 
     const { obstacles } = lireTerrain(terrainBinaire({ obstacles: [new Uint8Array(v.buffer)] }));
     assert.deepEqual(obstacles, [{ nom: 'voute-0', min: [0, 5.2, 0], max: [4, 22, 4], polygone: [[0, 0], [4, 0], [0, 4]] }]);
     assert.deepEqual(obstaclesAuSol(obstacles), []);
+});
+
+test('terrain binaire : pont où passe un bateau (#756), dessous pour la caméra seule, parapet plein pour un piéton et ouvert dessous', () => {
+    const [dessous, parapet] = [5, 6].map((sorte) => {
+        const v = new DataView(new ArrayBuffer(1 + 2 + 4 + 12));
+        v.setUint8(0, sorte);
+        [3, 52, 90, 0, 0, 40, 0, 0, 40].forEach((n, i) => v.setInt16(1 + 2 * i, n, true));
+        return new Uint8Array(v.buffer);
+    });
+    const { obstacles } = lireTerrain(terrainBinaire({ obstacles: [dessous, parapet] }));
+    const polygone = [[0, 0], [4, 0], [0, 4]];
+    assert.deepEqual(obstacles, [
+        { nom: 'suspendu-0', min: [0, 5.2, 0], max: [4, 9, 4], polygone, suspendu: true },
+        { nom: 'parapet-1', min: [0, -1000, 0], max: [4, 9, 4], polygone, bas: 5.2 },
+    ]);
+    assert.deepEqual(obstaclesAuSol(obstacles).map((o) => o.nom), ['parapet-1']);
+    // Altitudes absolues : le sol (ici à 3 m) ne les relève pas
+    assert.deepEqual(obstaclesPourCamera(obstacles, () => 3).map((o) => [o.min[1], o.max[1]]), [[5.2, 9], [5.2, 9]]);
 });
 
 test('terrain binaire : relief à la main, ArrayBuffer ou Uint8Array, sans obstacle', () => {

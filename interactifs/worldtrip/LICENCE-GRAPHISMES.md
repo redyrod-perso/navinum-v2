@@ -79,6 +79,8 @@ Ruines et jardin des Tuileries, pavillons de Flore et de Marsan, arc du Carrouse
 Carrousel », « Palais d'Orsay » et « Pont des Arts » de Wikipédia. Images regardées, aucune copiée : plan du jardin et du palais en 1878 par Hoffbauer (Brown University
 Library), photographies de Godefroy (Carnavalet, PH83415), de Wulff (BnF), d'Alphonse Liébert (1871) et de Neurdein (pont des Arts, 1885-1890), peintures de Jane de Montchenu
 (1882) et du pavillon de Flore (Carnavalet, P2597), toutes dans le domaine public ou CC0.
+Bateau à vapeur (#756, `src/scene/bateau.js`) : dessin du projet, forme plausible. Carte de Paris (`images/paris-carte.webp`) : IGN, BD TOPO, Licence Ouverte Etalab 2.0, retouchée pour
+1880. Noms des rues : guide Baedeker de 1881 (domaine public) et articles des rues de Paris de Wikipédia (faits seulement).
 
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour

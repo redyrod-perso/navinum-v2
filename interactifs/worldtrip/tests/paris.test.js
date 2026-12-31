@@ -14,9 +14,13 @@ import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/l
 import { RAYON, VITESSE_COURSE, libre } from '../src/logique/deplacement.js';
 import { suiviDirection } from '../src/logique/direction.js';
 import { cercleDuTour } from '../src/logique/drone.js';
+import { GABARITS, aBord, lireVehicule, positionBateau, traversee, traverseePermise } from '../src/logique/ferry.js';
 import { indexer } from '../src/logique/grille.js';
+import { lireCarte, lireLieux, lieuxDeLaCarte } from '../src/logique/carte.js';
+import { planDuNiveau } from '../src/logique/niveaux.js';
 import { angleVers, distance } from '../src/logique/proximite.js';
 import { dansPolygone, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { quartierDe } from '../src/logique/quartiers.js';
 import { ligneLibre } from '../src/logique/trajet.js';
 import { promenade as suivreLaFleche } from './aide-guidage.js';
 
@@ -616,4 +620,131 @@ b = max(terrain.charger()[0]['bassin'], key=len)
 xs = [random.uniform(-4500, 500) for _ in range(120)]
 zs = [random.uniform(-1300, 400) for _ in range(25)] + [b[k][1] for k in range(0, len(b), max(1, len(b) // 10))]
 print(json.dumps(all(terrain.rangee(xs, z, b) == [terrain.dans(x, z, b) for x in xs] for z in zs)))`), true);
+});
+
+/* ---------- bateau, carte, plaques et voyage rapide (#756) ---------- */
+
+const ligne = lireVehicule(plan);
+
+test('bateau : quatre arrêts dans l\'ordre du fleuve, un par quai bas ; absent du premier niveau ; durées de niveaux.json', { skip: absent }, () => {
+    assert.deepEqual(ligne.embarcaderes.map((e) => e.id), ['cite', 'hotel-de-ville', 'tuileries', 'champ-de-mars']);
+    assert.equal(ligne.forme, 'vapeur');
+    assert.equal(lireVehicule(planDuNiveau(plan, 'decouverte'), { niveau: 'decouverte' }), null);
+    for (const e of ligne.embarcaderes) {
+        assert.ok(libre(e.passeur.x, e.passeur.z, RAYON, terrain.obstacles) && libre(e.arrivee.x, e.arrivee.z, 0.7, terrain.obstacles), `${e.id} : à l'étroit`);
+        assert.ok(Math.abs(hauteurSol(terrain.relief, e.passeur.x, e.passeur.z) - 1.8) < 0.05, `${e.id} : sur le quai bas`);
+        const pas = distance(e.passeur, e.bateau);
+        assert.ok(pas > GABARITS.vapeur.emprise.demiLargeur + 1 && pas < 6, `${e.id} : bateau à ${pas.toFixed(1)} m`);
+        assert.ok(plan.emplacements.every((p) => distance(p, e.passeur) > 2), `${e.id} : sur un emplacement`);
+    }
+    const troisieme = niveaux.niveaux.at(-1);
+    let de = 'hotel-de-ville';
+    assert.ok(distance(troisieme.depart, ligne.embarcaderes[1].passeur) < 12, 'le bateau attend au départ du niveau (premierArret())');
+    for (const { vers, bateau } of troisieme.etapes.filter((e) => e.bateau)) {
+        const a = vers.replace('ponton-', '');
+        assert.ok(Math.abs(traversee(ligne, de, a).duree - bateau) < 1, `${de} → ${a}`);
+        assert.ok(traverseePermise(ligne, de, { quartiers: plan.quartiers, fermes: [], vers: a }).permis);
+        de = a;
+    }
+});
+
+test('bateau : sa coque reste dans l\'eau, loin des quais bas et des piles, d\'un bout à l\'autre', { skip: absent }, () => {
+    const { emprise } = GABARITS.vapeur;
+    const repere = (p, [x, z]) => {
+        const lg = Math.hypot(p.a[0] - p.de[0], p.a[1] - p.de[1]);
+        const [ux, uz] = [(p.a[0] - p.de[0]) / lg, (p.a[1] - p.de[1]) / lg];
+        return { t: (x - p.de[0]) * ux + (z - p.de[1]) * uz, v: -(x - p.de[0]) * uz + (z - p.de[1]) * ux, lg, point: (t, v) => [p.de[0] + ux * t - uz * v, p.de[1] + uz * t + ux * v] };
+    };
+    // Piles : entre deux arches égales, ou de `portees` (les mêmes que celles du modèle)
+    const piles = [...ville.ponts, ...ville.loin].filter((p) => p.arches).map((p) => {
+        const { lg, point } = repere(p, p.de);
+        const eau = Array.from({ length: Math.floor(lg * 2) + 1 }, (_, k) => k / 2).filter((t) => dansPolygone(...point(t, 0), ville.bassin));
+        const parts = p.portees ?? Array(p.arches).fill(1);
+        const total = parts.reduce((a, b) => a + b);
+        const bords = parts.map((_, k) => eau[0] + ((eau.at(-1) - eau[0]) * parts.slice(0, k).reduce((a, b) => a + b, 0)) / total).slice(1);
+        return { p, bords, demi: (p.pile ?? 3) / 2 };
+    });
+    const passes = new Set();
+    for (const [de, a] of [['cite', 'champ-de-mars']]) {
+        const tr = traversee(ligne, de, a);
+        for (let t = 0; t <= tr.duree; t += 0.05) {
+            const b = positionBateau(tr, t);
+            for (const avant of [emprise.arriere, -5, 0, 5, emprise.avant]) for (const s of [-1, 1]) {
+                const q = aBord(b, { cote: s * emprise.demiLargeur * (Math.abs(avant) === 10 ? 0.55 : 1), avant });
+                const c = [q.x, q.z];
+                assert.ok(dansPolygone(...c, ville.bassin), `à terre en ${c}`);
+                for (const port of retouches.ports) {
+                    const r = repere(port, c);
+                    assert.ok(r.t < 0 || r.t > r.lg || Math.abs(r.v) > port.largeur / 2, `sur ${port.id} en ${c}`);
+                }
+                for (const { p, bords, demi } of piles) {
+                    const r = repere(p, c);
+                    if (r.t < 0 || r.t > r.lg || Math.abs(r.v) > p.largeur / 2 + 3) continue;
+                    passes.add(p.id);
+                    assert.ok(bords.every((x) => Math.abs(r.t - x) > demi + 1.5), `pile de ${p.id} en ${c}`);
+                }
+            }
+        }
+    }
+    assert.deepEqual([...passes].sort(), retouches.ponts.filter((p) => p.dessous).map((p) => p.id).sort(), 'les ponts où il passe ont leur dessous (caméra)');
+});
+
+test('ponts où passe le bateau : ouverts dessous pour la caméra, toujours fermés par leurs parapets pour un piéton', { skip: absent }, () => {
+    const lus = octets.flatMap((o) => lireTerrain(o).obstacles);
+    const [suspendus, parapets] = [lus.filter((o) => o.suspendu), lus.filter((o) => o.bas !== undefined)];
+    assert.ok(suspendus.length > 50 && parapets.length > 20);
+    assert.ok(suspendus.every((o) => o.min[1] >= 2), 'au-dessus des têtes : jamais un mur');
+    assert.ok(parapets.every((o) => o.min[1] === -1000 && o.bas > 6));
+    const camera = obstaclesPourCamera([...suspendus, ...parapets], () => 9);
+    suspendus.forEach((o, k) => assert.deepEqual(camera[k], o, 'altitude absolue : pas relevée du sol'));
+    parapets.forEach((o, k) => assert.equal(camera[suspendus.length + k].min[1], o.bas));
+});
+
+test('carte : aux limites de la scène, publiée, source citée ; voyage rapide : un lieu par quartier au moins, tous libres et à terre', { skip: absent }, () => {
+    const carte = lireCarte(plan);
+    for (const k of ['minX', 'maxX', 'minZ', 'maxZ']) assert.equal(carte[k], limites[k]);
+    assert.match(carte.source, /IGN.*Etalab/);
+    assert.ok(ressources[carte.image], 'image déclarée dans le manifeste');
+    const lieux = lireLieux(plan);
+    assert.equal(lieux.length, plan.lieux.length);
+    assert.equal(lieuxDeLaCarte(plan, ligne).length, plan.lieux.length + 4, 'aucun identifiant en double');
+    assert.deepEqual([...new Set(lieux.map((l) => quartierDe(plan.quartiers, l)))].sort(), ['q1', 'q2', 'q3', 'q4']);
+    for (const l of lieux) assert.ok(libre(l.x, l.z, 1, terrain.obstacles) && !surLEau(l.x, l.z), l.nom);
+});
+
+test('rues de 1880 : chaque voie d\'aujourd\'hui classée, une source par nom, une raison par nom changé ou laissé vide', () => {
+    const { noms, absentes, provisoire } = retouches.rues;
+    assert.equal(provisoire, true, 'à valider par le porteur');
+    const liste = (r) => [r.aujourdhui].flat();
+    const simple = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
+    for (const r of noms) {
+        for (const s of r.sources ?? []) assert.ok(retouches.sources[s], `${r.nom} : ${s}`);
+        if (r.nom) assert.ok(r.sources?.length, `${r.nom} : sans source`);
+        const abrege = liste(r)[0].replace(/^QU /, 'Quai ').replace(/^R /, 'Rue ');
+        if (!r.nom || simple(r.nom) !== simple(abrege)) assert.ok(r.raison, `${liste(r)[0]} : sans raison`);
+    }
+    for (const a of absentes) assert.ok(a.raison, a.aujourdhui);
+    // Une voie coupée en deux noms (`zone`) est citée deux fois
+    const entieres = [...noms.filter((r) => !r.zone), ...absentes].flatMap(liste);
+    const coupees = new Set(noms.filter((r) => r.zone).flatMap(liste));
+    assert.equal(new Set(entieres).size, entieres.length, 'voie classée deux fois');
+    assert.deepEqual([...entieres, ...coupees].sort(), lire('../outils/ign/paris/voies.json').voies.map((v) => v.nom).sort());
+});
+
+test('plaques : les noms de 1880, écrites par carte.py ; aucun poteau dans l\'eau, un mur ou sur un lieu du plan', { skip: absent }, () => {
+    const { plaques } = lire('../src/scenes/paris/plaques.json');
+    const poses = new Set(plaques.flatMap((p) => p.noms));
+    for (const nom of ['Avenue de Constantine', 'Quai de la Cité', 'Quai aux Fleurs', 'Boulevard du Palais']) assert.ok(poses.has(nom), nom);
+    for (const nom of poses) assert.doesNotMatch(nom, /Lutèce|Corse|Mitterrand|Césaire|Chirac|Branly|Joffre|Lemonnier|Colonne|Jean-Paul|Libération|Grimaud|Christo/, nom);
+    for (const p of plaques) {
+        assert.ok(!surLEau(p.x, p.z), `${p.noms} dans l'eau`);
+        assert.ok(!ville.batiments.some((b) => dansPolygone(p.x, p.z, b.emprise)), `${p.noms} dans un mur`);
+        for (const l of [...niveaux.niveaux.map((n) => n.depart), plan.sortie, ...plan.lieux, ...plan.emplacements, ...ligne.embarcaderes.map((e) => e.passeur)]) assert.ok(distance(l, p) > 1, `${p.noms} sur ${l.id ?? 'un départ'}`);
+    }
+    const refaites = python(`import villes
+villes.choisir('paris')
+import carte, terrain
+d, _ = terrain.charger()
+print(json.dumps(carte.visibles(carte.carrefours(d['rues']), d)))`);
+    assert.deepEqual(plaques.map(({ x, z, noms }) => ({ x, z, noms })), refaites.map(({ x, z, noms }) => ({ x, z, noms })));
 });
