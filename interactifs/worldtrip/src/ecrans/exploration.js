@@ -260,6 +260,15 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
     }
 
+    /** Le doigt qui a passé le tour est encore posé : les boutons revenus dessous ne le prennent pas, le temps qu'il se lève. */
+    function ignorerCeDoigt() {
+        const rendre = () => racine.classList.remove('wt-jeu--geste');
+        const leve = () => setTimeout(rendre, 400); // le clic du navigateur suit le doigt levé
+        racine.classList.add('wt-jeu--geste');
+        for (const fin of ['pointerup', 'pointercancel']) racine.addEventListener(fin, leve, { once: true });
+        setTimeout(rendre, 1500); // au clavier, aucun doigt
+    }
+
     /** Bouton des sons du jeu (#676) : son icône et son nom disent l'état (« Sons du jeu : coupés »). */
     function afficherSons(actifs) {
         boutonSons.classList.toggle('wt-sons--coupes', !actifs);
@@ -329,9 +338,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             carteTitre.classList.remove('wt-titre--cache');
             minuterieTitre = setTimeout(() => carteTitre.classList.add('wt-titre--cache'), DUREE_TITRE);
         },
-        /** Tour d'arrivée (#828), à chaque image : { cache, fondu } (src/logique/tour-ecran.js). Le titre et la scène restent. */
-        tour({ cache, fondu }) {
+        /** Tour d'arrivée (#828), à chaque image : { cache, fondu, geste } (src/logique/tour-ecran.js). Le titre et la scène restent. */
+        tour({ cache, fondu, geste }) {
             racine.classList.toggle('wt-jeu--tour', cache);
+            if (geste) ignorerCeDoigt();
             if (!fondu) return;
             clearTimeout(minuterieFondu);
             racine.classList.add('wt-jeu--fondu');

@@ -29,7 +29,7 @@ test('à deux portées du but, « juste ici », où qu’il soit ; un pas plus l
 /** Ce que montrent les chevrons quand on court 1 s (à pied, rien : #828) à `degres` du chemin ; `metres` : ce qui reste à marcher. */
 function chevrons(degres, { metres = 50, etat = 'chemin' } = {}) {
     const suivi = suiviDirection();
-    const guide = { etat, prochain: vers(0), metres, etapes: [vers(0)], virages: [], passe: null };
+    const guide = { etat, but: vers(0), prochain: vers(0), metres, etapes: [vers(0)], virages: [], passe: null };
     let vu = null;
     for (let t = 0; t < 1000; t += IMAGE) vu = suivi.pas({ maintenant: t, libre: true, position: ICI, vitesse: VITESSE_COURSE, angle: (degres * Math.PI) / 180, lacet: (degres * Math.PI) / 180, guide });
     return vu;

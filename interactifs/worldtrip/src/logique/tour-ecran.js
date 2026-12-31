@@ -5,7 +5,7 @@
 
 /**
  * `pas({ tour, geste, panneau })`, à chaque image : `tour` (drone.js) pas encore fini, `geste` du joueur, `panneau` ouvert devant la ville. Rend
- * { cache, fondu } : `fondu` vrai une seule fois, à l'image où ils reviennent d'eux-mêmes.
+ * { cache, fondu, geste }, ces deux-là vrais une seule fois, à l'image où ils reviennent : `fondu`, d'eux-mêmes ; `geste`, le joueur a passé le tour.
  */
 export function ecranDuTour() {
     let commence = false;
@@ -17,7 +17,8 @@ export function ecranDuTour() {
             if (tour && commence && (geste || panneau)) passe = true;
             const avant = cache;
             cache = tour && !passe;
-            return { cache, fondu: avant && !cache && !passe };
+            const revient = avant && !cache;
+            return { cache, fondu: revient && !passe, geste: revient && passe };
         },
     };
 }

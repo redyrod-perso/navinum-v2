@@ -33,7 +33,7 @@ test('cachés pendant tout le tour, puis en fondu', () => {
 test('un geste passe le tour : là aussitôt, sans fondu, avant même que la caméra soit revenue', () => {
     const [, fin, ...reste] = arrivee((t) => ({ geste: t >= 3 && t < 3.05 }));
     assert.ok(Math.abs(fin.t - 3) < 0.05, `${fin.t} s`);
-    assert.deepEqual([fin.fondu, reste.length], [false, 0]);
+    assert.deepEqual([fin.fondu, fin.geste, reste.length], [false, true, 0]);
     const [, panneau] = arrivee((t) => ({ panneau: t >= 5 }));
     assert.ok(Math.abs(panneau.t - 5) < 0.05, 'un panneau ouvert aussi');
 });
@@ -45,7 +45,7 @@ test('un panneau ouvert à l’arrivée : le tour attend, puis les cache quand m
 
 test('ni tour (reprise), ni mouvements : là tout de suite, sans fondu', () => {
     const ecran = ecranDuTour();
-    for (let i = 0; i < 5; i++) assert.deepEqual(ecran.pas({ tour: false }), { cache: false, fondu: false });
+    for (let i = 0; i < 5; i++) assert.deepEqual(ecran.pas({ tour: false }), { cache: false, fondu: false, geste: false });
     assert.deepEqual(arrivee(() => ({ reduit: true })).map((m) => [m.cache, m.fondu]), [[false, false]]);
 });
 
@@ -60,7 +60,11 @@ test('à l’écran : cachés, ils ne prennent ni le doigt ni le focus ; le titr
     assert.doesNotMatch(racine.className, /wt-jeu--tour/);
     tour({ cache: false, fondu: false });
     assert.match(racine.className, /wt-jeu--fondu/, 'le fondu va au bout');
+    // Le toucher qui passe le tour n'appuie pas sur le bouton revenu dessous
+    tour({ cache: false, fondu: false, geste: true });
+    assert.match(racine.className, /wt-jeu--geste/);
     const css = lire('../src/styles.css');
+    assert.match(css, /\.wt-jeu--geste [^{]*\{ pointer-events: none !important; \}/);
     const regle = /\n(\.wt-jeu--tour [^{]*)\{([^}]*)\}/.exec(css);
     assert.match(regle[1], /:not\(\.wt-scene, \.wt-hud, \.sr-only\)/, 'les annonces des lecteurs d’écran restent lues');
     assert.match(regle[1], /:not\(\.wt-titre\)/);

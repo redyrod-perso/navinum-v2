@@ -46,7 +46,7 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
 export function ouvrirDialogue(point, { surFermer }) {
     const { nom, replique, dialogue, saviez } = point.donnees;
     const idReplique = 'wt-replique';
-    const bulle = el('p', { id: idReplique, class: 'wt-dialogue__replique' }, replique);
+    const bulle = el('p', { id: idReplique, class: 'wt-dialogue__replique' }, insecable(replique));
     const choix = el('div', { class: 'wt-dialogue__choix' });
     // La zone `#annonce` de la page est inerte tant que le panneau modal est ouvert : la réponse est lue ici
     const suite = el('div', { class: 'wt-dialogue__suite', 'aria-live': 'polite' });
@@ -67,12 +67,12 @@ export function ouvrirDialogue(point, { surFermer }) {
     const repondre = ({ choix: texte, reponse }) => {
         const bouton = auRevoir();
         suite.replaceChildren(
-            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Toi : '), texte),
-            el('p', { id: 'wt-reponse', class: 'wt-dialogue__replique' }, el('strong', {}, `${nom} : `), reponse));
+            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Toi : '), insecable(texte)),
+            el('p', { id: 'wt-reponse', class: 'wt-dialogue__replique' }, el('strong', {}, `${nom} : `), insecable(reponse)));
         bouton.focus();
     };
     // Sans choix configuré (textes vides), seulement « Au revoir »
-    if (dialogue.length) choix.append(...dialogue.map((d) => el('button', { type: 'button', class: 'nv-bouton', onclick: () => repondre(d) }, d.choix)));
+    if (dialogue.length) choix.append(...dialogue.map((d) => el('button', { type: 'button', class: 'nv-bouton', onclick: () => repondre(d) }, insecable(d.choix))));
     else auRevoir();
     choix.querySelector('button').focus();
     return panneau;

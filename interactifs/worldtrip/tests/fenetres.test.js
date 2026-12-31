@@ -77,11 +77,12 @@ test('sans autre commande, la croix prend le focus', () => {
 });
 
 test('« Le savais-tu ? » sous un dialogue (#828) : facultatif, là dès l’ouverture et après la réponse, hors de la bouche du personnage', () => {
-    const lu = (plus) => lireVoyage({ destinations: [{ scene: 'marche', titre: 'M', pnj: [{ emplacement: 'marche/etal-poissons', nom: 'Ada', apparence: 'marchande', replique: 'Bonjour.', choix: ['Salut', 'Non'], reponses: ['Oui.', 'Ah.'], ...plus }], objets: [] }] }, SCENES)[0].points.find((p) => p.type === 'pnj');
+    const lu = (plus) => lireVoyage({ destinations: [{ scene: 'marche', titre: 'M', pnj: [{ emplacement: 'marche/etal-poissons', nom: 'Ada', apparence: 'marchande', replique: 'Bonjour !', choix: ['Salut', 'Non'], reponses: ['Oui.', 'Ah.'], ...plus }], objets: [] }] }, SCENES)[0].points.find((p) => p.type === 'pnj');
     ouvrirDialogue(lu({}), { surFermer() {} });
     assert.doesNotMatch(app.textContent, /savais-tu/);
     fermerPanneau();
     ouvrirDialogue(lu({ saviez: 'Un fait daté : 1881 !' }), { surFermer() {} });
+    assert.ok(app.textContent.includes('Bonjour\u00a0!'), 'jamais de « ! » seul à la ligne');
     const encart = () => app.tous.find((n) => n.getAttribute('class') === 'wt-etape__savais');
     assert.equal(encart().textContent, 'Le savais-tu ?Un fait daté\u00a0: 1881\u00a0!');
     const salut = app.tous.find((n) => n.nom === 'button' && n.textContent === 'Salut');
