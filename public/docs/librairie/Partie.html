@@ -643,6 +643,63 @@ await partie.quitter();</code></pre>
 
         
             
+<h4 class="name" id="delaiEquipe"><span class="type-signature"></span>delaiEquipe<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Délai (s) de la place gardée tant qu'un coéquipier est là (#842), donné par le serveur ; null sinon. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="delaiRetour"><span class="type-signature"></span>delaiRetour<span class="type-signature"></span></h4>
 
 
@@ -992,6 +1049,63 @@ await partie.quitter();</code></pre>
 
 <div class="description">
     <p>Entrée refusée sur cette page (#790) : plus de retour en silence dans la partie gardée. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="equipierPrevenu"><span class="type-signature"></span>equipierPrevenu<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Coéquipier encore en jeu dans la partie que le joueur veut quitter (#842), tant qu'il n'a pas choisi. @private</p>
 </div>
 
 
@@ -2663,7 +2777,7 @@ les tests (<code>partie.constructor.VERIFICATION_RETOUR</code>).</p>
     
 
     
-    <h4 class="name" id="abandonnerReprise"><span class="type-signature">(async) </span>abandonnerReprise<span class="signature">()</span><span class="type-signature"> &rarr; {Promise.&lt;void>}</span></h4>
+    <h4 class="name" id="abandonnerReprise"><span class="type-signature">(async) </span>abandonnerReprise<span class="signature">(options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;(string|null)>}</span></h4>
     
 
     
@@ -2675,6 +2789,9 @@ les tests (<code>partie.constructor.VERIFICATION_RETOUR</code>).</p>
 écouteur prévenu) : le serveur rend la place puis enregistre le départ, comme <a href="Partie.html#quitter"><code>Partie#quitter</code></a>. Jamais
 bloquant : partie déjà finie ou délai passé, la reprise est simplement oubliée. Partie jouée dans un autre onglet
 de ce navigateur : elle n'est pas quittée, <code>JEU_OUVERT_AILLEURS</code> (#540).</p>
+<p>Avec <code>prevenir: true</code> (#842), une partie où un coéquipier joue encore n'est pas quittée : la promesse rend son nom, et
+<a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a> le donne (<code>coequipier</code>). Le jeu prévient le joueur, puis rappelle sans l'option (il
+quitte l'équipe) ou <code>reprendre({ forcer: true })</code>. Les écrans communs le font.</p>
 </div>
 
 
@@ -2683,6 +2800,136 @@ de ce navigateur : elle n'est pas quittée, <code>JEU_OUVERT_AILLEURS</code> (#5
 
 
 
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>prevenir</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    false
+                
+                </td>
+            
+
+            <td class="description last"><p>Ne pas quitter une partie où un coéquipier joue encore</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
+        </tr>
+
+    
+    </tbody>
+</table>
 
 
 
@@ -2770,6 +3017,10 @@ de ce navigateur : elle n'est pas quittée, <code>JEU_OUVERT_AILLEURS</code> (#5
 <h5>Returns:</h5>
 
         
+<div class="param-desc">
+    <p>Nom du coéquipier encore en jeu (partie pas quittée), sinon null</p>
+</div>
+
 
 
 <dl>
@@ -2778,7 +3029,7 @@ de ce navigateur : elle n'est pas quittée, <code>JEU_OUVERT_AILLEURS</code> (#5
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;void></span>
+<span class="param-type">Promise.&lt;(string|null)></span>
 
 
     </dd>
@@ -6693,6 +6944,89 @@ qui vaut, et <code>etat.score</code> peut redescendre.</p>
     
 
     
+    <h4 class="name" id="memeInteractif"><span class="type-signature"></span>memeInteractif<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Partie gardée de cet interactif : celui de l'option <code>interactif</code>, sinon celui du lancement. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="mettreEnReserve"><span class="type-signature"></span>mettreEnReserve<span class="signature">(oui<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {boolean}</span></h4>
     
 
@@ -8965,6 +9299,90 @@ const { revele } = await partie.passer(restants);</code></pre>
     
 
     
+    <h4 class="name" id="perdueEnEquipe"><span class="type-signature"></span>perdueEnEquipe<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Cette reprise, qui ne vaut plus rien, était-elle celle d'une partie de ce jeu à plusieurs, en cours et gardée par l'équipe
+(#842) ? Le joueur apprend alors qu'elle s'est arrêtée (<code>etat.fermee</code>). @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id="positions"><span class="type-signature"></span>positions<span class="signature">(options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Positions}</span></h4>
     
 
@@ -10811,7 +11229,10 @@ accueil comme sans partie, et les écrans communs y montrent « Le jeu est ouver
 <code>x-navinum.retour.inactivite</code> secondes (15 par défaut, option <code>inactivite</code>), le retour n'est plus silencieux :
 null, et la partie reste gardée (<a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a>) ; les écrans communs proposent alors
 « Reprendre » (<code>reprendre({ forcer: true })</code>) ou « Nouvelle partie » (<a href="Partie.html#abandonnerReprise"><code>Partie#abandonnerReprise</code></a>). Page ouverte
-avec <code>?nvnouvelle=1</code> (« Nouvelle partie » du portail) : la partie gardée est quittée, null.</p>
+avec <code>?nvnouvelle=1</code> (« Nouvelle partie » du portail) : la partie gardée est quittée, null ; si un coéquipier y joue
+encore (#842), elle ne l'est pas, et les écrans communs préviennent d'abord (<a href="Partie.html#repriseEnAttente"><code>Partie#repriseEnAttente</code></a>, <code>coequipier</code>).</p>
+<p>Place gardée par l'équipe (#842, <code>x-navinum.retour.equipe</code>) : la partie reste reprenable plus longtemps que le délai de
+retour, tant qu'un coéquipier est là. Fermée entre-temps : null, et l'état porte <code>fermee: true</code> (hors de toute partie).</p>
 <p>Étape de la partie (#591) : la page conduite ici pour entrer dans une partie (invitation, code, lien…) termine cette
 entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et <a href="Partie.html#refusEntree"><code>Partie#refusEntree</code></a> dit pourquoi
 (les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite, sauf après un tel refus
@@ -11090,7 +11511,9 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 <div class="description">
     <p>Partie gardée sur l'appareil que <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> n'a pas reprise en silence (délai d'inactivité passé,
 #540) : les écrans communs proposent « Reprendre » ou « Nouvelle partie ». Sans appel au serveur.
-<code>seul</code> (#809) : partie lancée par ce seul joueur et gardée plus longtemps (<code>x-navinum.retour.seul</code>).</p>
+<code>seul</code> (#809) : partie lancée par ce seul joueur et gardée plus longtemps (<code>x-navinum.retour.seul</code>).
+<code>coequipier</code> (#842) : « Nouvelle partie » a été demandée (<a href="Partie.html#abandonnerReprise"><code>Partie#abandonnerReprise</code></a> avec <code>prevenir</code>, ou
+<code>?nvnouvelle=1</code>) alors que ce joueur joue encore dans la partie ; elle n'est pas quittée, null sinon.</p>
 </div>
 
 
@@ -12450,6 +12873,172 @@ la librairie le commence, puis renvoie la réponse.</p></td>
 
 <div class="description">
     <p>Identifiant du visiteur connecté (lien de la reprise, #532), ou null. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".coequipierEnJeu"><span class="type-signature">(static) </span>coequipierEnJeu<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Premier autre joueur encore dans la partie lue (#842) : son nom, ou null. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".delaiDe"><span class="type-signature">(static) </span>delaiDe<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Délai de retour (s) d'une partie gardée sur l'appareil. @private</p>
 </div>
 
 

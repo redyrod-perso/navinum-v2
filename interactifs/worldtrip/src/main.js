@@ -133,7 +133,7 @@ import {
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
 import {
-    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, idDuGroupe, indiceDeLEquipe, indicesDeLEquipe, joueurDeLEquipe, leadSuivi, lectureDeLEquipe,
+    afficherEntree, apresImage, attendusSurPhoto, autresJoueurs, bougerSurPhoto, brancherGroupe, codeDuGroupe, coequipiersVus, brancherVoix, dejaFaitesEnGroupe, direMaLecture, enGroupe, ferryDuGroupe, faitesEnGroupe, horlogeCommune, idDuGroupe, indiceDeLEquipe, indicesDeLEquipe, joueurDeLEquipe, leadSuivi, lectureDeLEquipe,
     finisDuGroupe, maCouleur, membres, missionDeLEquipe, missionSuivie, modelesDeLaPhoto, monNom, monRang, nomDuLeader, monterAuFerry, niveauDuGroupe, niveauPropose, oublierPositions, partagerTrouvailles, partirAuFerry, passerAuFerry, passerAuNiveauEnGroupe,
     photoDuGroupe, presentsDeLEquipe, pretAPartir, pretPourPhoto, proposerMission, quitterGroupe, reglerNiveau, relireMission, reprendreGroupe, sansAutreIndice, suisLeader, suivrePhoto, trouvaillesDeLEquipe, trouvesDeLEquipe, veillerAuDepart, voteEnCours,
 } from './groupe.js';
@@ -210,6 +210,8 @@ const jeu = {
     objetsAvant: null,
     /** Mission en cours perdue au rechargement (délai de retour passé) : son titre, annoncé à l'entrée. */
     interrompue: null,
+    /** La partie à plusieurs s'est arrêtée pendant un chargement (#842) : le message, à montrer à l'arrivée ; null sinon. */
+    groupeFini: null,
     /**
      * Voyage à plusieurs (#406) : destination où reprendre le voyage seul (la mémoire garde celle-ci, pas celle du
      * groupe), et destination du groupe reçue pendant un chargement (on y va dès l'entrée).
@@ -698,7 +700,10 @@ const branchements = {
         annoncer(message);
         majNiveau(); // sur l'écran de chargement : ce joueur choisit maintenant son niveau
         majLectures();
-        if (!jeu.monde) return;
+        if (!jeu.monde) {
+            jeu.groupeFini = message; // en chargement : montré à l'arrivée dans la ville (#842)
+            return;
+        }
         jeu.ecran.equipe([]);
         jeu.ecran.noms([]);
         jeu.debrancherVoix?.();
@@ -706,8 +711,14 @@ const branchements = {
         jeu.monde.teindre(maTenue());
         jeu.monde.retirerObjets(ramassesDe(carnetDuJeu(), ici())); // seul de nouveau : ceux de mon carnet quittent la scène (#840)
         sauver();
-        if (jeu.offreOuverte?.attend) reproposer(message); // plus de leader pour répondre
-        if (panneauOuvert()) return;
+        if (jeu.offreOuverte?.attend) { // plus de leader pour répondre : dit dans le panneau de la mission
+            reproposer(message);
+            return;
+        }
+        if (panneauOuvert()) {
+            montrerAvis({ titre: 'Voyage à plusieurs', detail: message }); // dès le panneau fermé (#842)
+            return;
+        }
         avantPanneau();
         ouvrirMessage('Voyage à plusieurs', message, { surFermer: apresPanneau });
     },
@@ -1315,6 +1326,8 @@ function entrer(exploration, monde, place) {
         'Tab : lieux proches.',
     ].filter(Boolean).join(' '));
     jeu.interrompue = null;
+    if (jeu.groupeFini && !enGroupe()) montrerAvis({ titre: 'Voyage à plusieurs', detail: jeu.groupeFini });
+    jeu.groupeFini = null;
     // Le groupe est parti pendant le chargement : on le suit
     if (enGroupe() && jeu.attendue !== null && jeu.attendue !== jeu.destination) {
         const rang = jeu.attendue;
@@ -3695,6 +3708,7 @@ function menu({ retour = null } = {}) {
         couleurLibre: !enGroupe(), // à plusieurs, la couleur est celle du rang dans la partie
         compagnon: Boolean(jeu.monde?.compagnon),
         suivant: menuNiveauSuivant(), // #684 : niveau terminé, le suivant reste à portée
+        codePartie: plusieursPossible() ? codeDuGroupe() : null, // #842 : pas sur un écran du musée, on n'y revient pas
         surRejouer: finAProposer() ? finDuVoyage : null, // #503 : voyage fini seul, le panneau de fin y revient
         surQuitterGroupe: enGroupe() ? quitterGroupe : null, // #532 : sortie du groupe pendant le voyage
         surRevoir: ecransIci(ici())[monAppareil()].length ? revoirTutoriel : null,

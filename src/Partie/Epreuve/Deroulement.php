@@ -139,7 +139,7 @@ final class Deroulement
     /**
      * Épreuve en cours, sans partage, dont plus personne n'est attendu (#609) : au moins un joueur a fini sa part, et les
      * autres sont partis sans pouvoir revenir (`$maintenant` en secondes, délai de {@see Retour}). Un joueur qui recharge sa
-     * page reste attendu. Si personne n'a fini, l'épreuve continue pour ceux qui restent.
+     * page reste attendu ; une place gardée plus longtemps par l'équipe (#842) ne fait attendre personne. Si personne n'a fini, l'épreuve continue pour ceux qui restent.
      */
     public static function plusPersonneAttendu(array $session, int $maintenant): bool
     {
@@ -150,7 +150,7 @@ final class Deroulement
         foreach ($session['players'] as $joueur) {
             if (self::aFiniSaPart($session, $joueur)) {
                 $finie = true;
-            } elseif (Retour::peutRevenir($session, $joueur, $maintenant)) {
+            } elseif (Retour::attendu($session, $joueur, $maintenant)) {
                 return false;
             }
         }

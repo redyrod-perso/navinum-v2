@@ -7,13 +7,28 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
-## [0.123.0] - 2026-12-31
+## [0.124.0] - 2026-12-31
 
 ### Added
 - **Niveau optionnel** (#760) : un niveau déclaré avec `optionnel: true` n'est proposé que si le réglage `niveauxProposes` de l'étape le nomme.
   `api.difficultes.proposes()` ne le rend donc pas sans réglage, ni pour une étape réglée avant son ajout. Il ne peut pas être le niveau par défaut.
 - **Nom et durée d'un niveau propres au contenu joué** (#760) : `nom` et `duree` de `x-navinum.fiche.niveaux`, rendus par
   `api.difficultes.declaration()` et `proposes()` à la place de ceux de la déclaration.
+
+## [0.123.0] - 2026-12-31
+
+### Added
+- **Place gardée plus longtemps à plusieurs** (#842) : avec `x-navinum.retour.equipe` dans le manifeste (secondes, 4 h au plus), un joueur parti
+  peut revenir pendant ce délai tant qu'un coéquipier est là. Au-delà du délai de retour, `partie.reprendre()` vérifie d'abord, sans y entrer,
+  que la partie existe encore. Sans cette déclaration, la place n'est pas gardée plus longtemps.
+- **« Nouvelle partie » prévient** : si un coéquipier joue encore dans la partie gardée, l'écran `reprise` le dit avant de la quitter (dans le jeu
+  et avec `?nvnouvelle=1`), avec « Reprendre » ou « Nouvelle partie ». Vaut pour tous les jeux qui utilisent les écrans communs.
+- `partie.abandonnerReprise({ prevenir: true })` rend le nom de ce coéquipier au lieu de quitter la partie (null : quittée) ;
+  `partie.repriseEnAttente().coequipier` et `entree.modele().coequipier` le donnent.
+
+### Fixed
+- Partie gardée par l'équipe, fermée pendant que la page l'était aussi : l'état porte `fermee: true` et l'écran du choix dit « Ta partie s'est
+  arrêtée pendant ton absence » (rien ne l'expliquait).
 
 ## [0.122.0] - 2026-12-31
 

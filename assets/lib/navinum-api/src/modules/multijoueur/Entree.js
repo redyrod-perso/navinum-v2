@@ -11,7 +11,8 @@
  *   y prend la main, l'autre onglet affiche à son tour cet écran ;
  * - `reprise` (#540) : une partie gardée sur l'appareil n'a pas été reprise en silence (page quittée depuis plus que le
  *   délai d'inactivité, {@link Partie#repriseEnAttente}) : « Reprendre » y revient, « Nouvelle partie » la quitte
- *   proprement et mène au choix ;
+ *   proprement et mène au choix. Un coéquipier y joue encore (#842) : l'écran le dit d'abord (`coequipier`, son nom), avec les
+ *   deux mêmes choix ;
  * - `choix` : « Créer une partie », « Rejoindre une partie » et, si le jeu le déclare (`x-navinum.joueurs.seul`),
  *   « Jouer seul » ; après une entrée refusée dans une autre étape (#790), « Revenir à ta partie » ramène, à côté du message,
  *   dans la partie gardée d'où venait le joueur ({@link Partie#partieGardee}) ;
@@ -364,7 +365,7 @@ export class Entree {
             // Un seul onglet actif par joueur et par partie (#540) : le message de l'écran remplace l'erreur
             if (etat.ailleurs) return { ...base, ecran: 'ailleurs', erreur: this.erreur === MESSAGE_AILLEURS ? null : this.erreur };
             const reprise = this.ecranLocal === 'choix' ? this.partie.repriseEnAttente?.() : null;
-            if (reprise) return { ...base, ecran: 'reprise', code: reprise.code, depuis: depuisQuand(reprise.depuis) };
+            if (reprise) return { ...base, ecran: 'reprise', code: reprise.code, depuis: depuisQuand(reprise.depuis), coequipier: reprise.coequipier ?? null };
             if (this.ecranLocal === 'rejoindre') {
                 return { ...base, ecran: 'rejoindre', ...modeleCode(this.code, Boolean(this.occupe)) };
             }
@@ -786,11 +787,13 @@ export class Entree {
 
     /**
      * « Nouvelle partie » (écran `reprise`, #540) : quitte proprement la partie gardée ({@link Partie#abandonnerReprise})
-     * et mène au choix « Jouer à plusieurs ».
+     * et mène au choix « Jouer à plusieurs ». Si un coéquipier y joue encore (#842), le premier appel ne fait que prévenir
+     * (`modele().coequipier`) ; le second la quitte.
      * @returns {Promise<void>}
      */
     nouvellePartie() {
-        return this.agir(() => this.partie.abandonnerReprise());
+        const prevenu = Boolean(this.partie.repriseEnAttente?.()?.coequipier);
+        return this.agir(async () => { await this.partie.abandonnerReprise({ prevenir: !prevenu }); });
     }
 
     /** « Rejoindre une partie » : écran de saisie du code, vide. */

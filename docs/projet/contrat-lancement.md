@@ -215,7 +215,8 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
 - « Nouvelle partie » (#540) : le portail ajoute `nvnouvelle=1` à l'adresse de lancement d'une étape en cours ; la
   librairie (`partie.reprendre()`) quitte alors la partie gardée sur l'appareil au lieu d'y revenir, et retire le
   paramètre de l'adresse (`api.multijoueur.nouvellePartieDemandee()` le donne au jeu). Délai d'inactivité :
-  `x-navinum.retour.inactivite` (s, 15 par défaut, lu par la librairie seulement).
+  `x-navinum.retour.inactivite` (s, 15 par défaut, lu par la librairie seulement). Si un coéquipier joue encore dans la
+  partie gardée, elle n'est pas quittée tout de suite : l'entrée commune prévient d'abord (#842).
 - Places (#426) : `x-navinum.joueurs` `{ min, max, seul }` à la racine du `configSchema` ; l'état publié porte
   `maxPlayers` (`max` réduit par `joueursMax` du lancement), `minPlayers` et `seul`. `POST /api/session/{id}/start` sous
   le minimum : 409 `JOUEURS_INSUFFISANTS` (une partie d'un seul joueur se lance si `seul`).

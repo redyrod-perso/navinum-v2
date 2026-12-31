@@ -3974,6 +3974,159 @@ test('multijoueur (#540) : « Nouvelle partie » quitte proprement l’ancienne 
     entree2.detruire();
 });
 
+/** Partie à plusieurs dont la place est gardée 2 h tant qu'un coéquipier est là (#842), quittée il y a `il` ms. */
+function partieEnEquipe(il, { bobParti = false, delai = 900 } = {}) {
+    const serveur = serveurRetour();
+    const { etat, routes, code, id } = serveur;
+    const stockage = memoryStorage();
+    const lus = [];
+    routes[`GET /api/session/${id}`] = () => {
+        lus.push(id);
+        return etat.session ? { status: 200, body: { session: etat.session } } : { status: 404, body: { error: 'Groupe introuvable', code: 'SESSION_INTROUVABLE' } };
+    };
+    etat.session = {
+        id, code, interactif: 'i-7', status: 'playing', retour: { delai, equipe: 7200 },
+        players: [{ name: 'Léa', score: 3, parti: true }, { name: 'Bob', score: 2, ...(bobParti ? { parti: true } : {}) }],
+    };
+    partieGardee(stockage, code, il, { groupe: id, delai, equipe: 7200 });
+    const page = () => connecter(makeApi(routes, { storage: stockage }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+    return { ...serveur, stockage, lus, page, garde: () => JSON.parse(stockage.getItem('navinum.partie')) };
+}
+
+test('multijoueur (#842) : place gardée par l’équipe, notée au lancement ; proposée une heure après, puis oubliée après 2 h', async () => {
+    const fenetre = fenetreSimulee();
+    global.window = fenetre;
+    try {
+        const { etat, routes, id } = serveurRetour();
+        const stockage = memoryStorage();
+        const garde = () => JSON.parse(stockage.getItem('navinum.partie'));
+        const partie = connecter(makeApi(routes, { storage: stockage }), 'Léa').multijoueur.partie({ interactif: 'i-7' });
+        routes[`POST /api/session/${id}/start`] = () => {
+            Object.assign(etat.session, { status: 'playing', debut: Date.now() });
+            return { status: 200, body: { session: etat.session } };
+        };
+        const creer = routes['POST /api/session/create'];
+        routes['POST /api/session/create'] = (call) => {
+            const r = creer(call);
+            etat.session.retour = { delai: 90, equipe: 7200 };
+            return r;
+        };
+        await partie.creer('Léa');
+        assert.deepEqual([garde().delai, 'equipe' in garde(), garde().groupe], [90, false, id], 'salle d’attente : le délai habituel');
+        await partie.demarrer('m-1');
+        assert.deepEqual([garde().delai, garde().equipe], [90, 7200]);
+        await partie.quitter();
+    } finally {
+        delete global.window;
+    }
+
+    const apres = partieEnEquipe(3600_000);
+    const revenue = apres.page();
+    assert.equal(await revenue.reprendre(), null, 'une heure après : pas en silence');
+    assert.equal(revenue.repriseEnAttente().code, apres.code);
+    assert.equal(revenue.repriseEnAttente().coequipier, null);
+    assert.equal(apres.etat.retours.length, 0, 'vérifiée sans y entrer');
+    assert.equal((await revenue.reprendre({ forcer: true })).etape, 'en_cours');
+    assert.equal(apres.garde().equipe, 7200);
+    await revenue.quitter();
+
+    const tard = partieEnEquipe(7201_000);
+    const oubliee = tard.page();
+    assert.equal(await oubliee.reprendre(), null);
+    assert.equal(oubliee.repriseEnAttente(), null);
+    assert.equal(tard.stockage.getItem('navinum.partie'), null);
+    assert.equal(oubliee.etat().fermee, true, 'le joueur sait que sa partie est perdue');
+});
+
+test('multijoueur (#842) : partie fermée pendant l’absence, dite sur l’écran du choix ; hors ligne, elle reste proposée', async () => {
+    const { etat, stockage, page, routes, id } = partieEnEquipe(3600_000);
+    etat.session = null;
+    const partie = page();
+    const entree = partie.api.multijoueur.entree(partie);
+    assert.equal(await entree.demarrer(), false);
+    assert.equal(entree.modele().ecran, 'choix');
+    assert.match(entree.modele().erreur, /s'est arrêtée pendant ton absence/);
+    assert.equal(stockage.getItem('navinum.partie'), null);
+    entree.detruire();
+
+    // Moins que le délai de retour, donc en silence : le serveur la refuse, c'est dit aussi
+    const refusee = partieEnEquipe(3_000);
+    refusee.etat.refus = 'SESSION_INTROUVABLE';
+    const p2 = refusee.page();
+    assert.equal(await p2.reprendre(), null);
+    assert.equal(p2.etat().fermee, true);
+
+    // Serveur injoignable : on ne sait pas, la partie n'est pas oubliée
+    const coupee = partieEnEquipe(3600_000);
+    coupee.routes[`GET /api/session/${id}`] = () => ({ status: 503, body: { error: 'Indisponible' } });
+    const p3 = coupee.page();
+    assert.equal(await p3.reprendre(), null);
+    assert.ok(p3.repriseEnAttente());
+    assert.ok(routes);
+});
+
+test('entrée en partie (#842) : « Nouvelle partie » prévient d’abord si un coéquipier joue encore ; sinon rien de plus', async () => {
+    const { etat, code, page, garde } = partieEnEquipe(60_000);
+    const partie = page();
+    await partie.reprendre();
+    const entree = partie.api.multijoueur.entree(partie);
+    assert.deepEqual([entree.modele().ecran, entree.modele().coequipier], ['reprise', null]);
+    await entree.nouvellePartie();
+    assert.deepEqual([entree.modele().ecran, entree.modele().coequipier, entree.modele().code], ['reprise', 'Bob', code]);
+    assert.deepEqual([etat.retours.length, etat.departs.length], [0, 0], 'rien n’est quitté');
+    assert.ok(garde());
+    // « Reprendre » ramène dans la partie
+    await entree.reprendre();
+    assert.equal(partie.etat().etape, 'en_cours');
+    entree.detruire();
+    await partie.quitter();
+
+    // Confirmé : l'équipe est quittée
+    const b = partieEnEquipe(60_000);
+    const partieB = b.page();
+    await partieB.reprendre();
+    const entreeB = partieB.api.multijoueur.entree(partieB);
+    await entreeB.nouvellePartie();
+    await entreeB.nouvellePartie();
+    assert.equal(entreeB.modele().ecran, 'choix');
+    assert.equal(b.etat.departs.length, 1);
+    assert.equal(b.stockage.getItem('navinum.partie'), null);
+    entreeB.detruire();
+
+    // Plus de coéquipier : quittée tout de suite
+    const c = partieEnEquipe(60_000, { bobParti: true });
+    const partieC = c.page();
+    await partieC.reprendre();
+    const entreeC = partieC.api.multijoueur.entree(partieC);
+    await entreeC.nouvellePartie();
+    assert.deepEqual([entreeC.modele().ecran, c.etat.departs.length], ['choix', 1]);
+    entreeC.detruire();
+});
+
+test('multijoueur (#842) : ?nvnouvelle=1 (portail) avec un coéquipier en jeu : prévenu, pas quittée ni reprise en silence', async () => {
+    const fenetre = fenetreSimulee();
+    fenetre.location.href = 'https://jeux.test/i/?nvnouvelle=1';
+    global.window = fenetre;
+    global.history = { state: null, replaceState: (_e, _t, url) => { fenetre.location.href = url; } };
+    try {
+        const { etat, page } = partieEnEquipe(2_000);
+        const partie = page();
+        assert.equal(await partie.reprendre(), null);
+        assert.equal(etat.departs.length, 0);
+        // Le jeu a appelé reprendre(), puis affiche l'entrée commune, qui l'appelle aussi
+        const entree = partie.api.multijoueur.entree(partie);
+        assert.equal(await entree.demarrer(), false);
+        assert.equal(entree.modele().coequipier, 'Bob');
+        assert.equal(etat.retours.length, 0);
+        await entree.nouvellePartie();
+        assert.deepEqual([entree.modele().ecran, etat.departs.length], ['choix', 1]);
+        entree.detruire();
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
 test('multijoueur (#540) : délai d’inactivité réglable (manifeste, option) ; reprise d’un autre interactif jamais proposée', async () => {
     const { etat, routes, code, id } = serveurRetour();
     const stockage = memoryStorage();

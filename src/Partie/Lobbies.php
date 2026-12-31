@@ -62,7 +62,8 @@ final class Lobbies
             'signaux' => ['intervalle' => $this->signaux->intervalle($this->configurations->intervalleSignaux($source))],
             // Retour d'un joueur parti en pleine partie (#276) : délai en secondes, connu des joueurs
             'retour' => ['delai' => Retour::delai($this->configurations->delaiRetour($source))]
-                + (null === ($seul = $this->configurations->delaiRetourSeul($source)) ? [] : ['delaiSeul' => $seul]), // #809
+                + (null === ($seul = $this->configurations->delaiRetourSeul($source)) ? [] : ['delaiSeul' => $seul]) // #809
+                + (null === ($equipe = $this->configurations->delaiRetourEquipe($source)) ? [] : ['equipe' => $equipe]), // #842
             // Messages vocaux (#265) : permis ou non, durée maximale (s), connus des joueurs (recalculés à chaque envoi)
             'vocal' => $this->configurations->vocal($source),
             // Épreuves enchaînées dans la même partie (#467, `x-navinum.partie.enchainement`), connu des joueurs

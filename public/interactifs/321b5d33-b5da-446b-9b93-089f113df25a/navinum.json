@@ -286,6 +286,7 @@
       },
       "retour": {
         "delai": 900,
+        "equipe": 7200,
         "inactivite": 900,
         "seul": 169200
       },
