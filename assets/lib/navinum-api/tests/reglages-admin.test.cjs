@@ -231,6 +231,36 @@ test('dupliquer : juste en dessous, identifiant libre ; ajouter ouvre l’élém
     assert.deepEqual(salles[2].objets, []);
 });
 
+test('ajouter depuis la page d’un élément : plusieurs de suite, même seul dans sa liste, jusqu’au maximum', async () => {
+    const d = DONNEES();
+    d.schema = structuredClone(SCHEMA);
+    d.schema.properties.salles.items.properties.objets.maxItems = 3;
+    const objets = 'salles.1.objets';
+    const p = await ouvrir({ donnees: d, hash: '#salles.1' });
+    p.cle(`ajouter:${objets}`).click();
+    assert.equal(document.querySelector('.adm-voisins'), null, 'seul dans sa liste : ni avant, ni après');
+    p.saisir(`${objets}.0.phrase`, 'Un');
+    p.cle(`ajouter:${objets}`).click();
+    assert.equal(window.location.hash, `#${objets}.1`, 'sa page s’ouvre');
+    assert.ok(document.querySelector('.adm-voisins'));
+    p.saisir(`${objets}.1.phrase`, 'Deux');
+    p.cle(`ajouter:${objets}`).click();
+    assert.equal(window.location.hash, `#${objets}.2`);
+    assert.ok(p.cle(`ajouter:${objets}`).disabled, 'maximum atteint');
+    p.annuler();
+    assert.equal(window.location.hash, `#${objets}.1`, '« Annuler » revient à la page d’avant');
+    assert.equal(p.cle(`ajouter:${objets}`).disabled, false);
+});
+
+test('nombre imposé : pas d’ajout sur la page d’un élément', async () => {
+    const d = DONNEES();
+    d.schema = structuredClone(SCHEMA);
+    Object.assign(d.schema.properties.salles, { minItems: 2, maxItems: 2 });
+    const p = await ouvrir({ donnees: d, hash: '#salles.0' });
+    assert.ok(document.querySelector('.adm-voisins'));
+    assert.equal(p.cle('ajouter:salles'), undefined);
+});
+
 test('nombres au moins et au plus : boutons coupés ; nombre imposé : ni ajout, ni retrait', async () => {
     const d = DONNEES();
     d.schema = structuredClone(SCHEMA);

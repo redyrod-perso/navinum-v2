@@ -517,6 +517,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
             essentiel ? essentiel.map(champ) : liste(cible, null, h('p', { class: 'form-text' }, m.schemaDe(cible).description ?? ''), null),
             autres.length > 0 && h('details', { class: 'adm-autres', open: change.length > 0 }, h('summary', {}, 'Autres réglages', h('small', {}, autres.map((p) => m.titre(p)).join(', '))), autres.map(champ)),
             total > 1 && h('nav', { class: 'adm-voisins', 'aria-label': 'Éléments voisins' }, voisin(rang - 1, 'Avant', 'chevron-left'), voisin(rang + 1, 'Après', 'chevron-right')),
+            el && pied(parent(page)), // un autre élément de la même liste, sans revenir à elle
         ];
     }
 

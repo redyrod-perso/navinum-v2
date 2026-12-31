@@ -584,6 +584,9 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-autres > summary { padding: .75rem 0; font-weight: 640; }
 .adm-autres > summary small { margin-inline-start: .5rem; color: var(--adm-doux); font-weight: 400; }
 .adm-voisins { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.9rem; }
+/* « Ajouter » de la liste, en bas de la page d'un élément : détaché de ce que contient l'élément */
+.adm-regler > .adm-pied-liste { margin-top: 1.9rem; padding-top: .9rem; border-top: 1px solid var(--adm-trait); }
+.adm-regler > .adm-voisins + .adm-pied-liste { margin-top: .9rem; }
 .adm-trouve { outline: 3px solid var(--adm-action); outline-offset: 6px; border-radius: 3px; }
 /* Outils de la page, liste des changements, erreurs, pages livrées par le jeu (#824) */
 .adm-tete-reglages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }

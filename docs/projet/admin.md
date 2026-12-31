@@ -455,8 +455,8 @@ ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, 
 - **Fabriquée depuis le JSON Schema**, sans rien de propre à un jeu : `assets/admin/reglages-modele.js` (chemins, pages, noms, recherche,
   changements ; n'affiche rien) et `assets/admin/reglages.js` (affichage, saisie). Ce que la page ne sait pas dessiner (types multiples, listes
   de listes, objet sans `properties`) se règle en JSON sur place. Indications facultatives des jeux : `x-navinum.ui`, kit du développeur.
-- **Listes (#823)** : glisser la poignée (SortableJS), ou ses flèches du clavier ; « Ajouter », dupliquer (`id` libre calculé), supprimer, dans la
-  liste ou depuis la page de l'élément ; `minItems` et `maxItems` coupent les boutons. « Annuler » (8 s) défait le dernier geste ; rien n'est
+- **Listes (#823)** : glisser la poignée (SortableJS), ou ses flèches du clavier ; « Ajouter » (qui ouvre la page du nouvel élément),
+  dupliquer (`id` libre calculé), supprimer, dans la liste ou depuis la page de l'élément ; `minItems` et `maxItems` coupent les boutons. « Annuler » (8 s) défait le dernier geste ; rien n'est
   enregistré avant « Enregistrer ». Chaque élément porte une identité, jamais envoyée : déplacé, il garde ses changements et se compare à lui-même.
 - **Bonne réponse** (`designe`) cochée à côté du texte, une ou plusieurs selon le type. Elle suit son élément quand la liste change d'ordre ;
   s'il est supprimé, elle reste à choisir : jamais une autre à sa place.
