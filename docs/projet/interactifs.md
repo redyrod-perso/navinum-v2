@@ -2102,7 +2102,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   personnage), véhicule proposé pour tout objectif sans chemin à pied, `lieu` d'un fond de photo (légende). Tests : `tests/en-chemin.test.js`, `temoins-paris`, `guidage-villes-3`,
   `JeuWorldTripParisMissionsTest`. Manifeste 0.159.0 (mis en ligne avec les parties 8 et 9 en 0.163.0), puis jeu de données à recharger. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
-  villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`). Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
+  villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
+- **Photo souvenir prête à l'ouverture (#848)**, toutes les villes : le tirage se fait pendant la séquence du photographe, par petits morceaux ; « Continuer » n'arrive qu'avec la photo, ou après 4 s.
+  Tests : `tests/photo-ecran.test.js`, `tests/photo.test.js`. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**

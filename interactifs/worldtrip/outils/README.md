@@ -185,6 +185,9 @@ niveau dans l'étape. Voir « Trois niveaux, un départ par niveau » dans le RE
 **Recette d'une ville : sans revenir sur ses pas** (#759). Suivre la flèche d'une mission à l'autre et noter les monuments découverts en route (à 30 m). Un monument manqué fait revenir de plus de
 100 m : l'écrire dans `enChemin` de la mission suivante. Descendre du véhicule à chaque arrêt : la ligne « À faire » mène au but, pas à l'arrêt qu'on vient de quitter.
 
+**Recette d'une ville : le premier personnage se voit** (#848). À la prise en main, le personnage de la première mission est à l'écran, en portrait (390 × 844) et en paysage (844 × 390) : régler
+l'`angle` du départ dans `plan.json`, et regarder. La boussole ne suffit pas.
+
 **Recette d'une ville : « tout près » est vrai** (#848). Quand un indice dit qu'un objet est près d'un personnage, l'objet est à moins de 15 m de lui et rien ne se met entre les deux :
 ni grille, ni étal, ni mur. Sinon, déplacer le personnage plutôt que l'objet, souvent posé sur un meuble du modèle 3D, et le tourner vers le joueur qui arrive. La consigne nomme un repère qu'on voit
 sur place (« près de sa caisse de livres »), pas le quartier où l'on est déjà. `tests/indices-pres.test.js` lit les indices de toutes les villes, sans rien à ajouter.
