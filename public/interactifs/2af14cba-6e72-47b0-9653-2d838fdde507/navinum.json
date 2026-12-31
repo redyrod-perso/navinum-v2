@@ -1,0 +1,210 @@
+{
+  "id": "2af14cba-6e72-47b0-9653-2d838fdde507",
+  "libelle": "Rayon de soleil",
+  "logo": {
+    "fichier": "logo.webp",
+    "texteAlternatif": "Une chapelle en gros pixels : un voyageur renvoie un rayon de soleil vers des vitraux.",
+    "auteur": "Navinum",
+    "licence": "Création Navinum"
+  },
+  "version": "1.0.0",
+  "editeur": "Navinum",
+  "description": "La chapelle est dans le noir. Renvoie un rayon de soleil avec ton miroir : chaque vitre touchée s'allume et colore le sol. Une minute environ, seul.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "vitraux.allumes",
+      "description": "Assez de vitres allumées dans une partie. Payload : { lieu (identifiant du lieu, champ `lieu` de la configuration) }"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "consigne": {
+        "title": "Consigne",
+        "description": "Lue sur la carte de départ.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 220,
+        "default": "La Sainte-Chapelle est dans le noir. Renvoie le rayon de soleil avec ton miroir : chaque vitre touchée s’allume !"
+      },
+      "anecdote": {
+        "title": "Le savais-tu ?",
+        "description": "Montré à la fin d'une partie réussie.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 260,
+        "default": "La Sainte-Chapelle a quinze grandes verrières, avec 1 113 scènes en verre coloré. Elle a longtemps servi à ranger des archives ! On a commencé à réparer ses vitraux en 1845."
+      },
+      "bravo": {
+        "title": "Titre de la fin réussie",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "default": "La chapelle s’illumine !"
+      },
+      "image": {
+        "title": "Image à révéler (facultative)",
+        "description": "Un vitrail, un tableau, une mosaïque : elle s'étend sur toutes les fenêtres, en gros pixels. Sans image : les vitraux du jeu. Simple et colorée de préférence.",
+        "type": "string",
+        "format": "navinum-media",
+        "default": ""
+      },
+      "forme": {
+        "title": "Forme des fenêtres",
+        "description": "ogive : pointue, comme dans une église gothique ; plein-cintre : arrondie ; rectangle : pour un tableau ou une affiche.",
+        "type": "string",
+        "enum": [
+          "ogive",
+          "plein-cintre",
+          "rectangle"
+        ],
+        "default": "ogive"
+      },
+      "rayons": {
+        "title": "Nombre de rayons",
+        "description": "La partie est perdue quand le dernier s'échappe. La « Vitesse douce » en ajoute deux.",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 6,
+        "default": 3
+      },
+      "vitesse": {
+        "title": "Vitesse",
+        "description": "1 : normale ; 0,5 : deux fois plus lente ; 1,5 : très rapide. Le joueur peut toujours choisir « Vitesse douce ».",
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1.5,
+        "default": 1
+      },
+      "part": {
+        "title": "Vitres à allumer (%)",
+        "description": "Dès cette part, les dernières vitres s'allument seules et la partie est gagnée. Moins il y en a, plus la partie est courte.",
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 100,
+        "default": 92
+      },
+      "lieu": {
+        "title": "Identifiant du lieu",
+        "description": "Les points d'un lieu sont donnés une fois par lancement du jeu. Lettres minuscules, chiffres et tirets.",
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$",
+        "default": "sainte-chapelle"
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son nom sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu l'en-tête commun (retour, nom, XP, profil).",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "x-navinum": {
+      "joueurs": {
+        "min": 1,
+        "max": 1,
+        "seul": true
+      },
+      "decouvertes": {
+        "vitraux.allumes": {
+          "champ": "lieu",
+          "parmi": "/lieu"
+        }
+      },
+      "fiche": {
+        "duree": "Environ 1 min",
+        "texte": "La chapelle est toute sombre. Un seul rayon de soleil suffit, si tu sais le renvoyer !",
+        "etapes": [
+          {
+            "titre": "Renvoie le rayon",
+            "texte": "Glisse le doigt, ou utilise les flèches : ton miroir suit. Chaque vitre touchée s’allume.",
+            "image": {
+              "fichier": "fiche/miroir.webp",
+              "texteAlternatif": "Un voyageur tient un miroir au-dessus de sa tête ; un rayon de soleil repart vers les vitraux."
+            }
+          },
+          {
+            "titre": "Attrape les prismes",
+            "texte": "Un prisme partage le rayon en trois."
+          }
+        ],
+        "arrivee": {
+          "titre": "Tout s’illumine",
+          "texte": "Les dernières vitres s’allument seules et la couleur coule sur le sol. De l’XP si tu y arrives."
+        },
+        "image": {
+          "fichier": "fiche/affiche.webp",
+          "texteAlternatif": "L’intérieur d’une chapelle en gros pixels : cinq grands vitraux allumés colorent le sol."
+        }
+      },
+      "scene": {
+        "sol": {
+          "image": "scene/sol.webp"
+        },
+        "couleur": "#5a8aff",
+        "objets": [
+          {
+            "image": "scene/roi.webp",
+            "taille": 0.8,
+            "animation": "aucune"
+          },
+          {
+            "image": "scene/oiseau.webp",
+            "taille": 0.8,
+            "animation": "flotte"
+          },
+          {
+            "image": "scene/soleil.webp",
+            "taille": 1,
+            "animation": "flotte"
+          }
+        ]
+      },
+      "ui": {
+        "onglets": [
+          {
+            "id": "partie",
+            "titre": "Partie",
+            "champs": [
+              "rayons",
+              "vitesse",
+              "part",
+              "lieu"
+            ]
+          },
+          {
+            "id": "contenu",
+            "titre": "Vitraux",
+            "champs": [
+              "consigne",
+              "anecdote",
+              "bravo",
+              "image",
+              "forme"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "vitraux.allumes",
+          "points": "50",
+          "typologie": "Joueur"
+        }
+      ],
+      "medailles": []
+    },
+    "medailles": []
+  }
+}

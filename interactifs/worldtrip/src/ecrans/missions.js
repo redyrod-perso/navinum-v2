@@ -187,13 +187,14 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     const montrerStatut = () => statut.scrollIntoView?.({ block: 'nearest' });
 
     /** Étape réussie (par moi, ou par un coéquipier) : l'explication et le bouton de la suite. */
-    function reussir(bravo, explication) {
+    function reussir(bravo, explication, jeuReussi = false) {
         fini = true;
         continuer = el('button', {
             type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { if (continuer.getAttribute('aria-disabled') !== 'true') surSuite(); },
         }, texteSuite());
         statut.replaceChildren(...[
             el('p', { class: 'wt-etape__bravo' }, bravo),
+            jeuReussi && etape.miniJeu.apres ? parole(point, nomCourt(point), etape.miniJeu.apres) : null, // le personnage voit le résultat (#851)
             explication ? savaisTu(explication) : null,
         ].filter(Boolean));
         choix.replaceChildren();
@@ -242,7 +243,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         try {
             const { juste, explication } = await envoyer();
             if (fini) return;
-            reussir(juste ? 'Bravo, c’est réussi !' : 'On continue !', explication);
+            reussir(juste ? 'Bravo, c’est réussi !' : 'On continue !', explication, juste);
             louDit(juste ? compagnon?.reagir(true) : 'Pas grave, tu pourras réessayer plus tard.', juste ? 1500 : 0);
         } catch (e) {
             console.warn(e);
@@ -352,7 +353,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         resolue({ par, texte: reponse, explication, passee = false, moi = false }) {
             if (fini) return;
             if (miniJeu && moi) { // mon envoi, revenu par l'état de la partie
-                reussir(passee ? 'On continue !' : 'Bravo, c’est réussi !', explication);
+                reussir(passee ? 'On continue !' : 'Bravo, c’est réussi !', explication, !passee);
                 return;
             }
             if (passee) {
@@ -360,7 +361,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                 return;
             }
             const quoi = collecte ? 'a donné' : 'a répondu';
-            reussir(reponse ? `${par} ${quoi} : ${reponse}` : `${par} a réussi l’étape.`, explication);
+            reussir(reponse ? `${par} ${quoi} : ${reponse}` : `${par} a réussi l’étape.`, explication, Boolean(miniJeu));
         },
         /** Indices révélés à l'équipe : textes, ou { texte, joueur } (#530 : joueur = coéquipier qui l'a demandé, ou ''). */
         indices(liste) {

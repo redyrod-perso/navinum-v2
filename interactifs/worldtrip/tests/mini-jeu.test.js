@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { leverDeRideau } from '@navinum/mini-jeux/lever-de-rideau';
+import { rayonDeSoleil } from '@navinum/mini-jeux/rayon-de-soleil';
 import { MINI_JEUX, PASSER_APRES, essaiPerdu, lireMiniJeu } from '../src/logique/mini-jeux.js';
 import { etapeDeLaPartie, missionsDuVoyage } from '../src/logique/missions.js';
 import { notificationDe } from '../src/logique/annonces.js';
@@ -65,7 +66,8 @@ test('étape lue : le jeu et ses seuls réglages connus ; sans choix ; jeu incon
     assert.deepEqual(lire([quiz, atelier({ jeu: 'toString' })], (t) => messages.push(t)), []);
     assert.match(messages.join(' '), /mini-jeu « toString » inconnu/);
     for (const v of [undefined, null, 3, {}, { jeu: 4 }]) assert.equal(lireMiniJeu(v), null);
-    assert.deepEqual(lireMiniJeu({ jeu: 'lever-de-rideau' }).reglages, {}, 'sans réglage : ceux du jeu');
+    assert.deepEqual(lireMiniJeu({ jeu: 'lever-de-rideau', apres: ' ' }), { jeu: 'lever-de-rideau', reglages: {} }, 'sans réglage : ceux du jeu');
+    assert.deepEqual(lireMiniJeu({ jeu: 'rayon-de-soleil', apres: ' Regarde ! ', rayonDeSoleil: { part: 60, image: 'x' }, leverDeRideau: { duree: 20 } }), { jeu: 'rayon-de-soleil', apres: 'Regarde !', reglages: { part: 60 } });
 });
 
 test('étape en cours : réussies et passées ; mission commencée avant la mise à jour (sans `passes`) : inchangée', () => {
@@ -79,13 +81,13 @@ test('schéma : réglages repris du manifeste du mini-jeu, mêmes bornes et mêm
     const etape = manifeste('../public/navinum.json').configSchema.properties.destinations.items.properties.missions.items.properties.etapes.items;
     const { miniJeu } = etape.properties;
     assert.deepEqual(miniJeu.properties.jeu.enum, Object.keys(MINI_JEUX));
-    for (const { champ, manifeste: nom, reglages } of Object.values(MINI_JEUX)) {
+    const coeurs = { 'lever-de-rideau': leverDeRideau, 'rayon-de-soleil': rayonDeSoleil };
+    for (const [id, { champ, manifeste: nom, reglages }] of Object.entries(MINI_JEUX)) {
         const source = manifeste(`../../${nom}/public/navinum.json`).configSchema.properties;
         for (const r of reglages) {
-            const { minimum, maximum, default: defaut } = miniJeu.properties[champ].properties[r];
-            assert.deepEqual([minimum, maximum, defaut], [source[r].minimum, source[r].maximum, source[r].default], r);
+            assert.deepEqual(miniJeu.properties[champ].properties[r], source[r], r);
+            assert.equal(coeurs[id].normaliser({})[r], source[r].default, r);
         }
-        assert.deepEqual(leverDeRideau.normaliser({}).duree, source.duree.default);
     }
 });
 
@@ -106,10 +108,10 @@ test('textes : « Continuer » vers un mini-jeu ; coéquipier qui passe l’éta
 });
 
 /** Panneau de l'étape avec un faux mini-jeu : `issues`, ce que rend chaque partie (une erreur est levée). */
-function ouvrir(issues, { perdus = 0, reussir, passer } = {}) {
+function ouvrir(issues, { perdus = 0, reussir, passer, apres } = {}) {
     const appels = [];
     const etat = { perdus };
-    const vue = ouvrirEtape({ type: 'pnj', donnees: { nom: 'Rosa', metier: '' } }, { titre: 'L’atelier', etapes: [{ ...atelier(), choix: [] }] }, 0, {
+    const vue = ouvrirEtape({ type: 'pnj', donnees: { nom: 'Rosa', metier: '' } }, { titre: 'L’atelier', etapes: [{ ...atelier({ jeu: 'lever-de-rideau', ...(apres ? { apres } : {}) }), choix: [] }] }, 0, {
         pnj: { type: 'pnj', donnees: { nom: 'Rosa' } }, reponses: [], essais: [], indices: [], texteSuite: () => 'Terminer la mission', surSuite() {}, surFermer() {},
         miniJeu: {
             geste: Promise.resolve('Glisse le chariot.'),
@@ -155,6 +157,22 @@ test('quitté : on peut rejouer ; « Passer » seulement après deux essais perd
     assert.match(p.racine.textContent, /On continue !/);
     assert.doesNotMatch(p.racine.textContent, /Bravo/);
     assert.ok(ouvrir([], { perdus: 2 }).visible('Passer et continuer'), 'rechargé : toujours proposé');
+});
+
+test('ce que dit le personnage une fois réussi (#851) : par moi ou par un coéquipier, jamais après un passage', async () => {
+    const o = { apres: 'Quelle lumière !' };
+    const dit = /Bravo, c’est réussi !.*Quelle lumière !.*Les cintres\./;
+    const moi = ouvrir(['gagne'], o);
+    await moi.bouton('Jouer').click();
+    assert.match(moi.racine.textContent, dit);
+    const passe = ouvrir(['passe'], o);
+    await passe.bouton('Jouer').click();
+    assert.doesNotMatch(passe.racine.textContent, /Quelle lumière/);
+    for (const [r, attendu] of [[{ par: 'Léa' }, true], [{ par: 'Léa', passee: true }, false], [{ par: 'Tom', moi: true }, true], [{ par: 'Tom', moi: true, passee: true }, false]]) {
+        const p = ouvrir([], o);
+        p.vue.resolue({ texte: '', explication: 'Les cintres.', ...r });
+        assert.equal(/Quelle lumière/.test(p.racine.textContent), attendu, JSON.stringify(r));
+    }
 });
 
 test('jamais bloquant : jeu qui ne s’ouvre pas → réessayer ou passer ; envoi perdu → renvoyer sans rejouer', async (t) => {

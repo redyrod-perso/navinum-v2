@@ -24,7 +24,7 @@ for (const { nom, d, equipe, niveau } of parcours) {
             const o = p.objectif();
             types.add(o.type);
             assert.ok(o.texte && o.texte.length <= LIGNE_MAX, `« ${o.texte} » : ${o.texte.length} caractères`);
-            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Continue|Relis|Compare|Sépare|Tout est fait)/, 'un verbe d’abord');
+            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Continue|Relis|Compare|Sépare|Rallume|Tout est fait)/, 'un verbe d’abord');
             assert.notEqual(o.cle, avant, `bloqué sur « ${o.texte} »`);
             avant = o.cle;
             const detail = detailDeLObjectif(o, d, p.suivi, null);

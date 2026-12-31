@@ -6,13 +6,13 @@
  * est annoncé par `annoncer(type, details)` : lacher, pris, complet, piege, rate, piege-au-sol, trois-coups, salle, fini.
  */
 
+import { borner } from '../commun/valeurs.js';
+
 /** Distance (px) à laquelle un objet, ou un piège, touche le panier. */
 const PORTEE = { objet: 16, objetDouce: 21, piege: 10 };
 /** Durée du final : le rideau s'ouvre, la salle réagit, puis la partie est finie. */
 export const FINAL = { ferme: 0.9, attente: 1.6, ouverture: 1.1, salle: 2.7, fin: 6 };
 const VITESSE_DOUCE = 0.75;
-
-const borner = (v, min, max) => Math.max(min, Math.min(max, v));
 
 /**
  * @param {object} o

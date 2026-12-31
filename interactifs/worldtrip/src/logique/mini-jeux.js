@@ -14,15 +14,22 @@ export const MINI_JEUX = {
         manifeste: 'lever-de-rideau',
         reglages: ['duree', 'vitesse', 'objetsParArtiste', 'reussite', 'frequencePieges'],
     },
+    'rayon-de-soleil': {
+        libelle: 'Rayon de soleil : allumer des vitraux avec un miroir',
+        champ: 'rayonDeSoleil',
+        manifeste: 'rayon-de-soleil',
+        reglages: ['rayons', 'vitesse', 'part', 'forme'],
+    },
 };
 
-/** Mini-jeu d'une étape de la configuration → { jeu, reglages } (bornés par le mini-jeu lui-même), ou null s'il est inconnu. */
+/** Mini-jeu d'une étape de la configuration → { jeu, reglages (bornés par le mini-jeu lui-même), apres (ce que dit le personnage une fois réussi, absent si vide) }, ou null s'il est inconnu. */
 export function lireMiniJeu(valeur) {
     const v = valeur && typeof valeur === 'object' ? valeur : {};
     if (typeof v.jeu !== 'string' || !Object.hasOwn(MINI_JEUX, v.jeu)) return null;
     const { champ, reglages } = MINI_JEUX[v.jeu];
     const donnes = v[champ] && typeof v[champ] === 'object' ? v[champ] : {};
-    return { jeu: v.jeu, reglages: Object.fromEntries(reglages.filter((r) => Object.hasOwn(donnes, r)).map((r) => [r, donnes[r]])) };
+    const apres = typeof v.apres === 'string' ? v.apres.trim().slice(0, 300) : '';
+    return { jeu: v.jeu, ...(apres ? { apres } : {}), reglages: Object.fromEntries(reglages.filter((r) => Object.hasOwn(donnes, r)).map((r) => [r, donnes[r]])) };
 }
 
 /** Essais perdus à cette étape, d'après ceux gardés en mémoire (`essais` : 1, 2…), après un de plus : le numéro à garder. */

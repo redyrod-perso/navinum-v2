@@ -432,6 +432,7 @@ const miniJeu = () => ({
     required: ['jeu'],
     properties: {
         jeu: choixParmi('Jeu', Object.keys(MINI_JEUX), Object.values(MINI_JEUX).map((m) => m.libelle)),
+        apres: chaine('Ce que dit le personnage une fois le mini-jeu réussi (facultatif)', 0, 300, { description: 'Jamais dit si l\'étape est passée.' }),
         ...Object.fromEntries(Object.values(MINI_JEUX).map((m) => {
             const { properties } = JSON.parse(readFileSync(new URL(`../${m.manifeste}/public/navinum.json`, racine), 'utf8')).configSchema;
             return [m.champ, {

@@ -44,10 +44,22 @@ class JeuWorldTripParisMissionsTest extends WebTestCase
     {
         $this->jouer(1, 'vrai-ou-faux-moyen-age', [
             ['2', '1', 'Le Pont Neuf est fini en 1607'],
+            [false, true, 'quinze grandes verrières'],
             ['1', '3', 'Celle-ci date de 1859'],
             ['paris/pont-neuf-caisse', 'paris/notre-dame-tour', 'Viollet-le-Duc, ajoute aussi'],
             ['3', '1', 'les rois de Juda'],
         ]);
+    }
+
+    /** Mini-jeu (#851) : dans la mission d'Augustine, devant elle, entre deux questions qui se jouent au même endroit : aucun pas de plus. */
+    public function testRayonDeSoleilSansDetour(): void
+    {
+        $mission = $this->voyage['destinations'][0]['missions'][1];
+        $this->assertSame(['quiz', 'mini-jeu', 'quiz', 'collecte', 'dialogue'], array_column($mission['etapes'], 'type'));
+        $this->assertArrayNotHasKey('emplacement', $mission['etapes'][1]);
+        $this->assertArrayNotHasKey('aVoir', $mission['etapes'][1]);
+        $this->assertSame('Regarde le sol : on marche sur les couleurs !', $mission['etapes'][1]['miniJeu']['apres']);
+        $this->assertContains('paris/palais-de-justice', $mission['enChemin'], 'le joueur vient de longer la chapelle');
     }
 
     public function testLesVieillesRues(): void
@@ -122,6 +134,10 @@ class JeuWorldTripParisMissionsTest extends WebTestCase
                     $this->assertArrayNotHasKey('reactions', $etape, $ici);
                     continue;
                 }
+                if ('mini-jeu' === $etape['type']) {
+                    $this->assertSame(['rayon-de-soleil', ['mini-jeu']], [$etape['miniJeu']['jeu'], $etape['solution']], $ici);
+                    continue;
+                }
                 $this->assertCount(3, $etape['choix'], $ici);
                 $this->assertNotContains('', array_map(static fn (array $c): string => $c['reaction'] ?? '', $etape['choix']), "$ici : chaque choix a sa réaction");
             }
@@ -148,7 +164,7 @@ class JeuWorldTripParisMissionsTest extends WebTestCase
                     $ici = "$niveau, {$mission['id']}, étape ".($k + 1);
                     $devant = $etape['emplacement'] ?? $mission['pnj'];
                     $this->assertContains($devant, 'quiz' === $etape['type'] ? [...$pnj, ...$objets] : $pnj, $ici);
-                    $this->assertCount(3, $etape['indices'], $ici);
+                    $this->assertCount('mini-jeu' === $etape['type'] ? 0 : 3, $etape['indices'] ?? [], $ici);
                     $aRapporter = 'collecte' === $etape['type'] ? $etape['solution'] : [];
                     $this->assertSame([], array_diff($aRapporter, $objets), "$ici : un objet du niveau");
                     foreach ([$mission['pnj'], $devant, ...$aRapporter] as $emplacement) {

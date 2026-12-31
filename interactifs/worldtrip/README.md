@@ -4953,3 +4953,16 @@ Quatrième type d'étape, à côté de `quiz`, `dialogue` et `collecte` : un per
 - **XP** : 50 réussi au lieu de 15, 0 passé ; mission de Madeleine : 85 XP (15 + 50 + 20 sans indice), 35 si le mini-jeu est passé.
 - **Tests** : `tests/mini-jeu.test.js` ; côté Symfony, `PartieActiviteTest`, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste **0.164.0**, puis jeu de données à
   recharger. Une mission commencée avant garde sa deuxième question (#821).
+
+## « Rayon de soleil » dans la mission d'Augustine (#851)
+
+Paris, niveau 1, « Vrai ou faux Moyen Âge ? » : deuxième étape sur cinq, entre la question sur le Pont Neuf et celle sur Notre-Dame.
+
+- **Pourquoi là** : la Sainte-Chapelle est à 240 m du marché aux fleurs, vers l'ouest ; y jouer l'étape ferait revenir sur ses pas. Le joueur vient de la longer (`enChemin`),
+  et les étapes suivent sa route : Pont Neuf, chapelle, Notre-Dame. Il est déjà devant Augustine : aucun pas de plus. Le jeu montre l'intérieur.
+- **`miniJeu.apres`** (facultatif, public) : ce que dit le personnage quand le mini-jeu est réussi, par le joueur ou un coéquipier ; jamais après un passage. L'`explication`, elle,
+  se lit toujours.
+- **Réglages** repris de son manifeste : `rayons`, `vitesse`, `part`, `forme`. Aux plus faciles, une partie peut finir avant `dureeMin` (15 s) : la librairie attend le reste.
+- **XP** : mission à 130 (4 × 15 + 50 + 20 sans indice), 80 si le mini-jeu est passé.
+- **Mission commencée avant** la mise à jour : elle garde ses quatre étapes (vérifié, #821).
+- **Tests** : `tests/mini-jeu.test.js`, trajets témoins de Paris réécrits, `JeuWorldTripParisMissionsTest`. Manifeste **0.165.0**, puis jeu de données à recharger. Socle et librairie : rien.

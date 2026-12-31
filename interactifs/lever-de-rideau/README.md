@@ -3,8 +3,8 @@
 Mini-jeu solo d'environ une minute : rattraper les costumes qui tombent des cintres, éviter les sacs de sable. Au final, le rideau
 s'ouvre sur ce qui a été sauvé ; un artiste à qui il manque des objets entre avec un accessoire ridicule.
 
-Le jeu lui-même est dans [`interactifs/mini-jeux`](../mini-jeux/README.md). Ici, seulement la page Navinum : `src/main.js`
-(configuration, joueur, en-tête, écran du musée, borne, XP), `src/reglages.js` (adresses des images), le manifeste.
+Le jeu et sa page Navinum (joueur, en-tête, écran du musée, borne, XP) sont dans [`interactifs/mini-jeux`](../mini-jeux/README.md). Ici :
+`src/main.js`, `src/reglages.js` (adresses des images), le manifeste.
 
 ```bash
 npm ci && npm test && npm run build   # build commité ; à refaire aussi quand interactifs/mini-jeux change

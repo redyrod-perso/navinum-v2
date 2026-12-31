@@ -2,6 +2,8 @@
  * Réglages de « Lever de rideau » : valeurs par défaut (celles de la maquette validée) et mise en forme de ceux reçus.
  * Une valeur absente ou hors bornes ne bloque jamais le jeu.
  */
+import { adresse, nombre, texte } from '../commun/valeurs.js';
+
 export const PERSONNAGES = {
     roi: { objet: 'couronne', pret: 'Le roi est prêt !' },
     arlequin: { objet: 'masque', pret: 'Arlequin est prêt !' },
@@ -26,13 +28,6 @@ export const DEFAUTS = {
 
 /** Il tombe à peu près un objet par seconde, pas toujours le bon : au-delà d'un objet attendu toutes les 2,5 s, la partie serait trop dure. */
 const SECONDES_PAR_OBJET = 2.5;
-
-const nombre = (valeur, defaut, min, max) => {
-    const n = valeur === null || valeur === '' ? NaN : Number(valeur);
-    return Math.min(max, Math.max(min, Number.isFinite(n) ? n : defaut));
-};
-const texte = (valeur, defaut) => (typeof valeur === 'string' && valeur.trim() !== '' ? valeur.trim() : defaut);
-const adresse = (valeur) => (typeof valeur === 'string' ? valeur : '');
 
 export function normaliser(recus = {}) {
     const r = recus && typeof recus === 'object' ? recus : {};

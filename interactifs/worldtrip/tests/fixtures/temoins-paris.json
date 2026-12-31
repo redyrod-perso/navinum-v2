@@ -107,76 +107,81 @@
     "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Suis-moi, parvis-marche t’attend pour la suite."
    ]
   },
-  "10 vrai-ou-faux-moyen-age|1|voir (par le travers)": {
-   "empreinte": "3b7f0532b72cbf63",
+  "10 vrai-ou-faux-moyen-age|1 (par le travers)": {
+   "empreinte": "4abba078fd7ad276",
    "lisibles": [
-    "0|-78|-26|-40|-12|40.5|0|devant nous||suivre|-77.88|-24.89|repos",
-    "0.43|-78|-26|-41.25|-12.75|40.5|0|devant nous||guider|-77.88|-24.89|repos|objectifVoir : Et si on regardait Notre-Dame de plus près ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre voir.",
-    "3.83|-63.29|-20.7|-41.25|-12.75|24.9|0|devant nous||guider|-61.59|-19.35|course|presque : C’est tout près, regarde autour de toi.",
-    "5|-60.66|-24.77|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.58|-20.54|course",
-    "5.43|-59.54|-26.42|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.4|-22.72|course|tourne : Le chemin est à droite !",
-    "10|-41.49|-35.65|-41.25|-12.75|24.4|-90|à droite||guider à côté|-40.83|-34.7|course",
-    "15|-40.45|-17.04|-41.25|-12.75|5.8|0|juste ici||guider|-40.88|-14.56|course",
-    "15.37|-40.76|-15.39|-41.25|-12.75|4.1|0|juste ici||guider|-41.22|-12.9|signe|arrive : Voilà voir !",
-    "15.5|-40.87|-14.78|-41.25|-12.75|3.5|0|juste ici||suivre|-41.05|-12.87|signe|fin",
-    "15.63|-40.98|-14.18|-40|-12|2.4|35|juste ici||suivre|-41.22|-12.78|marche"
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche."
    ]
   },
-  "11 vrai-ou-faux-moyen-age|1 (arret)": {
-   "empreinte": "9e1a1e14da35a982",
+  "11 vrai-ou-faux-moyen-age|2|voir (arret)": {
+   "empreinte": "96449b4f1d0a41c2",
    "lisibles": [
-    "0|-40|-12|-76.75|-25.25|40.5|0|devant nous||guider|-40.12|-13.11|repos|objectifEtape : Augustine attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !",
-    "3.4|-54.71|-17.3|-76.75|-25.25|24.9|0|devant nous||guider|-56.41|-18.65|course|presque : C’est tout près, regarde autour de toi.",
-    "5|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider|-61.71|-20.46|marche",
-    "5.4|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|signe|attente : Hé, c’est de ce côté !",
-    "10|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|repos",
-    "14.23|-71.3|-23.29|-76.75|-25.25|7.3|0|devant nous||guider|-76.04|-25.33|signe|arrive : C’est ici : parvis-marche !",
-    "15|-74.62|-24.48|-76.75|-25.25|3.7|0|juste ici||guider|-75.93|-25.62|signe",
-    "15.17|-75.34|-24.74|-78|-26|2.9|-5|juste ici||suivre|-75.93|-25.62|signe|fin|devant : C’est ici !",
-    "15.27|-75.76|-24.94|-78|-26|2.5|0|juste ici||suivre|-76.21|-25.96|course"
+    "0|-78|-26|-41.25|-12.75|40.5|0|devant nous||guider|-77.88|-24.89|repos|objectifVoir : Allons voir Notre-Dame, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "3.4|-63.29|-20.7|-41.25|-12.75|24.9|0|devant nous||guider|-61.59|-19.35|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-60.83|-19.81|-41.25|-12.75|22.3|0|devant nous||guider|-56.29|-17.54|marche",
+    "5.4|-60.83|-19.81|-41.25|-12.75|22.3|0|devant nous||guider attend|-55.38|-17.23|signe|attente : Hé, c’est de ce côté !",
+    "10|-60.83|-19.81|-41.25|-12.75|22.3|0|devant nous||guider attend|-55.38|-17.23|repos",
+    "14.23|-46.7|-14.71|-41.25|-12.75|7.3|0|devant nous||guider|-41.96|-12.67|signe|arrive : C’est ici : voir !",
+    "15|-43.38|-13.52|-41.25|-12.75|3.7|0|juste ici||guider|-42.07|-12.38|signe",
+    "15.17|-42.66|-13.26|-40|-12|2.9|-5|juste ici||suivre|-42.07|-12.38|signe|fin",
+    "15.27|-42.24|-13.06|-40|-12|2.5|0|juste ici||suivre|-41.79|-12.04|course"
    ]
   },
-  "12 vrai-ou-faux-moyen-age|2|recherche (camera tournee)": {
-   "empreinte": "7e1dc7328ddafbfc",
+  "12 vrai-ou-faux-moyen-age|2 (camera tournee)": {
+   "empreinte": "e7e4cb3d12c935f5",
+   "lisibles": [
+    "0|-40|-12|-78|-26|40.5|0|devant nous||suivre|-40.12|-13.11|repos",
+    "0.43|-40|-12|-76.75|-25.25|40.5|0|devant nous||guider|-40.12|-13.11|repos|objectifEtape : Allons répondre : Augustine, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
+    "3.83|-54.71|-17.3|-76.75|-25.25|24.9|0|devant nous||guider|-56.41|-18.65|course|presque : On y est presque !",
+    "5|-59.76|-19.12|-76.75|-25.25|19.5|-120|à droite||guider à côté|-60.89|-19.29|course",
+    "5.43|-61.64|-19.8|-76.75|-25.25|17.5|-120|à droite||guider à côté|-62.7|-19.38|course|tourne : C’est à droite !",
+    "8.6|-75.34|-24.74|-78|-26|2.9|-126|juste ici||suivre|-76.23|-24.07|repos|fin|devant : C’est ici !",
+    "8.7|-75.76|-24.94|-78|-26|2.5|-120|juste ici||suivre|-76.68|-24.3|course"
+   ]
+  },
+  "13 vrai-ou-faux-moyen-age|3|recherche (demi-tour)": {
+   "empreinte": "da383b9837b84a2d",
    "lisibles": [
     "0|-78|-26|8|24|99.5|0|devant nous||suivre|-78.07|-24.88|repos",
     "1.5|-78|-26|8|24|99.5|0|devant nous||guider|-78.07|-24.88|repos|objectifRecherche : Trouvons le carnet du tailleur de pierre : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
-    "5|-64.08|-17.91|6.75|23.25|83.4|-120|à droite||guider à côté|-63.23|-17.58|course",
-    "6.5|-58.11|-14.44|6.75|23.25|76.5|-120|à droite||guider à côté|-56.99|-14.86|course|tourne : C’est à droite !",
-    "10|-44.19|-6.35|6.75|23.25|60.4|-120|à droite||guider à côté|-43.06|-6.78|course",
-    "10.1|-43.8|-6.12|6.75|23.25|59.9|-120|à droite||guider à côté|-42.66|-6.55|course|approche : On approche !",
-    "15|-24.31|5.2|6.75|23.25|37.4|0|devant nous||guider|-22.06|6.3|course",
-    "17.7|-13.57|11.44|6.75|23.25|25|0|devant nous||guider|-10.29|13.23|course|presque : On y est presque !",
-    "20|-4.42|16.76|6.75|23.25|14.4|0|devant nous||guider|-0.26|19.13|course",
-    "21.6|1.94|20.46|6.75|23.25|7|0|devant nous||guider|6.58|23.15|signe|arrive : C’est ici : recherche !",
-    "22.5|5.52|22.54|8|24|2.9|0|juste ici||suivre|6.88|22.62|signe|fin",
-    "22.6|5.92|22.77|8|24|2.4|0|juste ici||suivre|6.91|22.99|course"
-   ]
-  },
-  "13 vrai-ou-faux-moyen-age|2 (demi-tour)": {
-   "empreinte": "1a3aeaa4198b3fd6",
-   "lisibles": [
-    "0|8|24|-78|-26|99.5|0|devant nous||suivre|8.07|22.88|repos",
-    "1.5|8|24|-78|-26|99.5|0|devant nous||guider|8.07|22.88|repos|objectifRapport : Retournons voir Augustine, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
-    "5|2.3|20.69|-76.75|-25.25|92.9|0|devant nous|demi-tour gauche|guider attend|-4.69|15.64|signe",
-    "6.4|7.87|23.92|-76.75|-25.25|99.3|0|devant nous|demi-tour gauche|guider attend|5.71|22.67|repos|reapparu",
-    "6.8|9.46|24.85|-76.75|-25.25|101.2|0|devant nous|demi-tour gauche|guider attend|4.1|21.73|signe|attente : Je t’attends !",
-    "10|15.98|26.29|-76.75|-25.25|107.5|-34|devant nous||guider attend|4.1|21.73|repos",
-    "15|0.61|18.37|-76.75|-25.25|90.3|0|devant nous||guider|-4.06|16.99|course",
-    "20|-19.42|7.08|-76.75|-25.25|67.3|0|devant nous||guider|-23.89|5.46|course",
-    "21.6|-25.83|3.46|-76.75|-25.25|59.9|0|devant nous||guider|-30.89|1.39|course|approche : On approche !",
-    "25|-39.46|-4.22|-76.75|-25.25|44.3|0|devant nous||guider|-43.72|-6.07|course",
-    "29.2|-56.29|-13.71|-76.75|-25.25|25|0|devant nous||guider|-60.06|-15.57|course|presque : On y est presque !",
-    "30|-59.49|-15.52|-76.75|-25.25|21.3|0|devant nous||guider|-63.56|-17.6|course",
-    "32.93|-71.25|-22.15|-76.75|-25.25|7.8|0|devant nous||guider|-76.24|-24.98|signe|arrive : Nous y sommes : parvis-marche.",
-    "34|-75.52|-24.56|-78|-26|2.9|-1|juste ici||suivre|-75.94|-25.51|signe|fin|devant : C’est ici !",
-    "34.1|-75.92|-24.79|-78|-26|2.4|0|juste ici||suivre|-76.24|-25.81|course"
+    "5|-72.3|-22.69|6.75|23.25|92.9|0|devant nous|demi-tour droite|guider attend|-65.31|-17.64|signe",
+    "6.4|-77.87|-25.92|6.75|23.25|99.3|0|devant nous|demi-tour droite|guider attend|-75.71|-24.67|repos|reapparu",
+    "6.8|-79.46|-26.85|6.75|23.25|101.2|0|devant nous|demi-tour droite|guider attend|-74.1|-23.73|signe|attente : Je t’attends !",
+    "8.73|-87.15|-31.32|6.75|23.25|110.1|0|devant nous|demi-tour droite|guider attend|-87.15|-31.32|repos|reapparu",
+    "10|-90.55|-34.77|6.75|23.25|114.7|0|devant nous|demi-tour droite|guider attend|-84.38|-30.29|signe",
+    "15|-78.43|-27.6|6.75|23.25|100.7|0|devant nous||guider|-74.49|-24.48|course",
+    "20|-58.94|-15.97|6.75|23.25|78|0|devant nous||guider|-54.72|-12.86|course",
+    "23.93|-43.41|-6.69|6.75|23.25|59.9|0|devant nous||guider|-39.59|-3.97|course|approche : On approche !",
+    "25|-39.19|-4.18|6.75|23.25|55|0|devant nous||guider|-34.94|-1.24|course",
+    "30|-19.45|7.61|6.75|23.25|32|0|devant nous||guider|-15.17|10.39|course",
+    "31.53|-13.39|11.23|6.75|23.25|24.9|0|devant nous||guider|-8.48|14.32|course|presque : On y est presque !",
+    "35|0.3|19.4|6.75|23.25|9|0|devant nous||guider|4.61|22.01|course",
+    "35.4|1.88|20.34|6.75|23.25|7.1|0|devant nous||guider|6.21|22.95|signe|arrive : Nous y sommes : recherche.",
+    "36.3|5.44|22.47|6.75|23.25|3|0|juste ici||suivre|5.9|23.47|signe|fin",
+    "36.43|5.96|22.78|8|24|2.4|0|juste ici||suivre|6.29|23.86|course"
    ]
   },
   "14 vrai-ou-faux-moyen-age|3 (change de but)": {
-   "empreinte": "ba8cd8fe8367714f",
+   "empreinte": "de42e6a772c15ca4",
    "lisibles": [
-    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Augustine attend notre réponse, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche."
+    "0|8|24|-76.75|-25.25|99.5|0|devant nous||guider|8.07|22.88|repos|objectifRapport : Allons montrer notre trouvaille : Augustine, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
+    "4|-7.91|14.76|-76.75|-25.25|81.1|0|devant nous||guider|-9.34|12.96|marche|objectifEtape : Allons répondre : Augustine, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !",
+    "5|-11.89|12.44|-76.75|-25.25|76.5|0|devant nous||guider|-13.74|10.46|course",
+    "8.6|-26.2|4.12|-76.75|-25.25|59.9|0|devant nous||guider|-29.59|1.47|course|approche : On approche !",
+    "10|-31.77|0.89|-76.75|-25.25|53.5|0|devant nous||guider|-35.75|-2.03|course",
+    "12.73|-42.64|-5.43|-76.75|-25.25|40.9|0|devant nous||guider attend|-47.63|-8.77|signe|attente : Je t’attends !",
+    "15|-51.66|-10.67|-76.75|-25.25|30.5|0|devant nous||guider|-55.7|-13.35|course",
+    "16.2|-56.43|-13.44|-76.75|-25.25|25|0|devant nous||guider|-60.98|-16.34|course|presque : C’est tout près, regarde autour de toi.",
+    "20|-71.54|-22.22|-76.75|-25.25|7.5|0|devant nous||guider|-75.65|-24.67|course",
+    "20.17|-72.21|-22.61|-76.75|-25.25|6.7|0|devant nous||guider|-76.24|-25|signe|arrive : C’est ici : parvis-marche !",
+    "21|-75.52|-24.54|-78|-26|2.9|0|juste ici||suivre|-75.95|-25.5|signe|fin|devant : C’est ici !",
+    "21.1|-75.92|-24.77|-78|-26|2.4|0|juste ici||suivre|-76.24|-25.8|course"
+   ]
+  },
+  "15 vrai-ou-faux-moyen-age|4 (marche)": {
+   "empreinte": "adc417df6dea30c8",
+   "lisibles": [
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !"
    ]
   }
  },
@@ -288,76 +293,81 @@
     "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Suis-moi, parvis-marche t’attend pour la suite."
    ]
   },
-  "10 vrai-ou-faux-moyen-age|1|voir (par le travers)": {
-   "empreinte": "3b7f0532b72cbf63",
+  "10 vrai-ou-faux-moyen-age|1 (par le travers)": {
+   "empreinte": "4abba078fd7ad276",
    "lisibles": [
-    "0|-78|-26|-40|-12|40.5|0|devant nous||suivre|-77.88|-24.89|repos",
-    "0.43|-78|-26|-41.25|-12.75|40.5|0|devant nous||guider|-77.88|-24.89|repos|objectifVoir : Et si on regardait Notre-Dame de plus près ? C’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre voir.",
-    "3.83|-63.29|-20.7|-41.25|-12.75|24.9|0|devant nous||guider|-61.59|-19.35|course|presque : C’est tout près, regarde autour de toi.",
-    "5|-60.66|-24.77|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.58|-20.54|course",
-    "5.43|-59.54|-26.42|-41.25|-12.75|24.3|-90|à droite||guider à côté|-58.4|-22.72|course|tourne : Le chemin est à droite !",
-    "10|-41.49|-35.65|-41.25|-12.75|24.4|-90|à droite||guider à côté|-40.83|-34.7|course",
-    "15|-40.45|-17.04|-41.25|-12.75|5.8|0|juste ici||guider|-40.88|-14.56|course",
-    "15.37|-40.76|-15.39|-41.25|-12.75|4.1|0|juste ici||guider|-41.22|-12.9|signe|arrive : Voilà voir !",
-    "15.5|-40.87|-14.78|-41.25|-12.75|3.5|0|juste ici||suivre|-41.05|-12.87|signe|fin",
-    "15.63|-40.98|-14.18|-40|-12|2.4|35|juste ici||suivre|-41.22|-12.78|marche"
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche."
    ]
   },
-  "11 vrai-ou-faux-moyen-age|1 (arret)": {
-   "empreinte": "9e1a1e14da35a982",
+  "11 vrai-ou-faux-moyen-age|2|voir (arret)": {
+   "empreinte": "96449b4f1d0a41c2",
    "lisibles": [
-    "0|-40|-12|-76.75|-25.25|40.5|0|devant nous||guider|-40.12|-13.11|repos|objectifEtape : Augustine attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !",
-    "3.4|-54.71|-17.3|-76.75|-25.25|24.9|0|devant nous||guider|-56.41|-18.65|course|presque : C’est tout près, regarde autour de toi.",
-    "5|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider|-61.71|-20.46|marche",
-    "5.4|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|signe|attente : Hé, c’est de ce côté !",
-    "10|-57.17|-18.19|-76.75|-25.25|22.3|0|devant nous||guider attend|-62.62|-20.77|repos",
-    "14.23|-71.3|-23.29|-76.75|-25.25|7.3|0|devant nous||guider|-76.04|-25.33|signe|arrive : C’est ici : parvis-marche !",
-    "15|-74.62|-24.48|-76.75|-25.25|3.7|0|juste ici||guider|-75.93|-25.62|signe",
-    "15.17|-75.34|-24.74|-78|-26|2.9|-5|juste ici||suivre|-75.93|-25.62|signe|fin|devant : C’est ici !",
-    "15.27|-75.76|-24.94|-78|-26|2.5|0|juste ici||suivre|-76.21|-25.96|course"
+    "0|-78|-26|-41.25|-12.75|40.5|0|devant nous||guider|-77.88|-24.89|repos|objectifVoir : Allons voir Notre-Dame, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à voir !",
+    "3.4|-63.29|-20.7|-41.25|-12.75|24.9|0|devant nous||guider|-61.59|-19.35|course|presque : C’est tout près, regarde autour de toi.",
+    "5|-60.83|-19.81|-41.25|-12.75|22.3|0|devant nous||guider|-56.29|-17.54|marche",
+    "5.4|-60.83|-19.81|-41.25|-12.75|22.3|0|devant nous||guider attend|-55.38|-17.23|signe|attente : Hé, c’est de ce côté !",
+    "10|-60.83|-19.81|-41.25|-12.75|22.3|0|devant nous||guider attend|-55.38|-17.23|repos",
+    "14.23|-46.7|-14.71|-41.25|-12.75|7.3|0|devant nous||guider|-41.96|-12.67|signe|arrive : C’est ici : voir !",
+    "15|-43.38|-13.52|-41.25|-12.75|3.7|0|juste ici||guider|-42.07|-12.38|signe",
+    "15.17|-42.66|-13.26|-40|-12|2.9|-5|juste ici||suivre|-42.07|-12.38|signe|fin",
+    "15.27|-42.24|-13.06|-40|-12|2.5|0|juste ici||suivre|-41.79|-12.04|course"
    ]
   },
-  "12 vrai-ou-faux-moyen-age|2|recherche (camera tournee)": {
-   "empreinte": "7e1dc7328ddafbfc",
+  "12 vrai-ou-faux-moyen-age|2 (camera tournee)": {
+   "empreinte": "e7e4cb3d12c935f5",
+   "lisibles": [
+    "0|-40|-12|-78|-26|40.5|0|devant nous||suivre|-40.12|-13.11|repos",
+    "0.43|-40|-12|-76.75|-25.25|40.5|0|devant nous||guider|-40.12|-13.11|repos|objectifEtape : Allons répondre : Augustine, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
+    "3.83|-54.71|-17.3|-76.75|-25.25|24.9|0|devant nous||guider|-56.41|-18.65|course|presque : On y est presque !",
+    "5|-59.76|-19.12|-76.75|-25.25|19.5|-120|à droite||guider à côté|-60.89|-19.29|course",
+    "5.43|-61.64|-19.8|-76.75|-25.25|17.5|-120|à droite||guider à côté|-62.7|-19.38|course|tourne : C’est à droite !",
+    "8.6|-75.34|-24.74|-78|-26|2.9|-126|juste ici||suivre|-76.23|-24.07|repos|fin|devant : C’est ici !",
+    "8.7|-75.76|-24.94|-78|-26|2.5|-120|juste ici||suivre|-76.68|-24.3|course"
+   ]
+  },
+  "13 vrai-ou-faux-moyen-age|3|recherche (demi-tour)": {
+   "empreinte": "da383b9837b84a2d",
    "lisibles": [
     "0|-78|-26|8|24|99.5|0|devant nous||suivre|-78.07|-24.88|repos",
     "1.5|-78|-26|8|24|99.5|0|devant nous||guider|-78.07|-24.88|repos|objectifRecherche : Trouvons le carnet du tailleur de pierre : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
-    "5|-64.08|-17.91|6.75|23.25|83.4|-120|à droite||guider à côté|-63.23|-17.58|course",
-    "6.5|-58.11|-14.44|6.75|23.25|76.5|-120|à droite||guider à côté|-56.99|-14.86|course|tourne : C’est à droite !",
-    "10|-44.19|-6.35|6.75|23.25|60.4|-120|à droite||guider à côté|-43.06|-6.78|course",
-    "10.1|-43.8|-6.12|6.75|23.25|59.9|-120|à droite||guider à côté|-42.66|-6.55|course|approche : On approche !",
-    "15|-24.31|5.2|6.75|23.25|37.4|0|devant nous||guider|-22.06|6.3|course",
-    "17.7|-13.57|11.44|6.75|23.25|25|0|devant nous||guider|-10.29|13.23|course|presque : On y est presque !",
-    "20|-4.42|16.76|6.75|23.25|14.4|0|devant nous||guider|-0.26|19.13|course",
-    "21.6|1.94|20.46|6.75|23.25|7|0|devant nous||guider|6.58|23.15|signe|arrive : C’est ici : recherche !",
-    "22.5|5.52|22.54|8|24|2.9|0|juste ici||suivre|6.88|22.62|signe|fin",
-    "22.6|5.92|22.77|8|24|2.4|0|juste ici||suivre|6.91|22.99|course"
-   ]
-  },
-  "13 vrai-ou-faux-moyen-age|2 (demi-tour)": {
-   "empreinte": "1a3aeaa4198b3fd6",
-   "lisibles": [
-    "0|8|24|-78|-26|99.5|0|devant nous||suivre|8.07|22.88|repos",
-    "1.5|8|24|-78|-26|99.5|0|devant nous||guider|8.07|22.88|repos|objectifRapport : Retournons voir Augustine, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
-    "5|2.3|20.69|-76.75|-25.25|92.9|0|devant nous|demi-tour gauche|guider attend|-4.69|15.64|signe",
-    "6.4|7.87|23.92|-76.75|-25.25|99.3|0|devant nous|demi-tour gauche|guider attend|5.71|22.67|repos|reapparu",
-    "6.8|9.46|24.85|-76.75|-25.25|101.2|0|devant nous|demi-tour gauche|guider attend|4.1|21.73|signe|attente : Je t’attends !",
-    "10|15.98|26.29|-76.75|-25.25|107.5|-34|devant nous||guider attend|4.1|21.73|repos",
-    "15|0.61|18.37|-76.75|-25.25|90.3|0|devant nous||guider|-4.06|16.99|course",
-    "20|-19.42|7.08|-76.75|-25.25|67.3|0|devant nous||guider|-23.89|5.46|course",
-    "21.6|-25.83|3.46|-76.75|-25.25|59.9|0|devant nous||guider|-30.89|1.39|course|approche : On approche !",
-    "25|-39.46|-4.22|-76.75|-25.25|44.3|0|devant nous||guider|-43.72|-6.07|course",
-    "29.2|-56.29|-13.71|-76.75|-25.25|25|0|devant nous||guider|-60.06|-15.57|course|presque : On y est presque !",
-    "30|-59.49|-15.52|-76.75|-25.25|21.3|0|devant nous||guider|-63.56|-17.6|course",
-    "32.93|-71.25|-22.15|-76.75|-25.25|7.8|0|devant nous||guider|-76.24|-24.98|signe|arrive : Nous y sommes : parvis-marche.",
-    "34|-75.52|-24.56|-78|-26|2.9|-1|juste ici||suivre|-75.94|-25.51|signe|fin|devant : C’est ici !",
-    "34.1|-75.92|-24.79|-78|-26|2.4|0|juste ici||suivre|-76.24|-25.81|course"
+    "5|-72.3|-22.69|6.75|23.25|92.9|0|devant nous|demi-tour droite|guider attend|-65.31|-17.64|signe",
+    "6.4|-77.87|-25.92|6.75|23.25|99.3|0|devant nous|demi-tour droite|guider attend|-75.71|-24.67|repos|reapparu",
+    "6.8|-79.46|-26.85|6.75|23.25|101.2|0|devant nous|demi-tour droite|guider attend|-74.1|-23.73|signe|attente : Je t’attends !",
+    "8.73|-87.15|-31.32|6.75|23.25|110.1|0|devant nous|demi-tour droite|guider attend|-87.15|-31.32|repos|reapparu",
+    "10|-90.55|-34.77|6.75|23.25|114.7|0|devant nous|demi-tour droite|guider attend|-84.38|-30.29|signe",
+    "15|-78.43|-27.6|6.75|23.25|100.7|0|devant nous||guider|-74.49|-24.48|course",
+    "20|-58.94|-15.97|6.75|23.25|78|0|devant nous||guider|-54.72|-12.86|course",
+    "23.93|-43.41|-6.69|6.75|23.25|59.9|0|devant nous||guider|-39.59|-3.97|course|approche : On approche !",
+    "25|-39.19|-4.18|6.75|23.25|55|0|devant nous||guider|-34.94|-1.24|course",
+    "30|-19.45|7.61|6.75|23.25|32|0|devant nous||guider|-15.17|10.39|course",
+    "31.53|-13.39|11.23|6.75|23.25|24.9|0|devant nous||guider|-8.48|14.32|course|presque : On y est presque !",
+    "35|0.3|19.4|6.75|23.25|9|0|devant nous||guider|4.61|22.01|course",
+    "35.4|1.88|20.34|6.75|23.25|7.1|0|devant nous||guider|6.21|22.95|signe|arrive : Nous y sommes : recherche.",
+    "36.3|5.44|22.47|6.75|23.25|3|0|juste ici||suivre|5.9|23.47|signe|fin",
+    "36.43|5.96|22.78|8|24|2.4|0|juste ici||suivre|6.29|23.86|course"
    ]
   },
   "14 vrai-ou-faux-moyen-age|3 (change de but)": {
-   "empreinte": "ba8cd8fe8367714f",
+   "empreinte": "de42e6a772c15ca4",
    "lisibles": [
-    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Augustine attend notre réponse, c’est juste ici.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche."
+    "0|8|24|-76.75|-25.25|99.5|0|devant nous||guider|8.07|22.88|repos|objectifRapport : Allons montrer notre trouvaille : Augustine, c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre parvis-marche.",
+    "4|-7.91|14.76|-76.75|-25.25|81.1|0|devant nous||guider|-9.34|12.96|marche|objectifEtape : Allons répondre : Augustine, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !",
+    "5|-11.89|12.44|-76.75|-25.25|76.5|0|devant nous||guider|-13.74|10.46|course",
+    "8.6|-26.2|4.12|-76.75|-25.25|59.9|0|devant nous||guider|-29.59|1.47|course|approche : On approche !",
+    "10|-31.77|0.89|-76.75|-25.25|53.5|0|devant nous||guider|-35.75|-2.03|course",
+    "12.73|-42.64|-5.43|-76.75|-25.25|40.9|0|devant nous||guider attend|-47.63|-8.77|signe|attente : Je t’attends !",
+    "15|-51.66|-10.67|-76.75|-25.25|30.5|0|devant nous||guider|-55.7|-13.35|course",
+    "16.2|-56.43|-13.44|-76.75|-25.25|25|0|devant nous||guider|-60.98|-16.34|course|presque : C’est tout près, regarde autour de toi.",
+    "20|-71.54|-22.22|-76.75|-25.25|7.5|0|devant nous||guider|-75.65|-24.67|course",
+    "20.17|-72.21|-22.61|-76.75|-25.25|6.7|0|devant nous||guider|-76.24|-25|signe|arrive : C’est ici : parvis-marche !",
+    "21|-75.52|-24.54|-78|-26|2.9|0|juste ici||suivre|-75.95|-25.5|signe|fin|devant : C’est ici !",
+    "21.1|-75.92|-24.77|-78|-26|2.4|0|juste ici||suivre|-76.24|-25.8|course"
+   ]
+  },
+  "15 vrai-ou-faux-moyen-age|4 (marche)": {
+   "empreinte": "adc417df6dea30c8",
+   "lisibles": [
+    "0|-78|-26|-78|-26|0|0|juste ici||guider|-79|-25.5|repos|objectifEtape : Allons répondre : Augustine, c’est juste ici.|guideEtape : Ta mission continue par là : suis-moi jusqu’à parvis-marche !"
    ]
   }
  },

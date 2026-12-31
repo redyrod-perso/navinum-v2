@@ -971,6 +971,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   morceaux communs : `interactifs/mini-jeux/README.md`.
 - **Lever de rideau** (`interactifs/lever-de-rideau`) : attraper ce qui tombe, éviter les pièges. Seul, sans partie ni épreuve. Décor, objets,
   pièges, artistes, durée et vitesse sont réglables. 50 XP à la réussite, une fois par lancement (découverte `spectacle.reussi`).
+- **Rayon de soleil** (`interactifs/rayon-de-soleil`, #851) : renvoyer un rayon avec un miroir pour allumer des vitraux. Image à révéler, forme des fenêtres, rayons,
+  vitesse et part à éclairer réglables. 50 XP à la réussite (découverte `vitraux.allumes`).
 - **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
 - **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
 
@@ -2122,6 +2124,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   chacun joue sur son écran, une réussite suffit. XP : 50 réussi (provisoire), 0 passé. Premier usage : « Lever de rideau » à Bordeaux, niveau 1. Une mission commencée avant la
   mise à jour garde sa question (#821). Socle : activité dans une épreuve, librairie 0.125.0. Tests : `tests/mini-jeu.test.js`, `PartieActiviteTest`,
   `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste 0.164.0, puis jeu de données à recharger.
+- **« Rayon de soleil » à Paris (#851)** : deuxième étape de la mission d'Augustine (niveau 1), jouée devant elle, sans un pas de plus. Nouveau réglage d'une étape mini-jeu,
+  `miniJeu.apres` : ce que dit le personnage une fois le jeu réussi, jamais après un passage. Manifeste 0.165.0, puis jeux de données `worldtrip` et `mini-jeux` à recharger. **Socle : rien.**
 - **Photo souvenir prête à l'ouverture (#848)**, toutes les villes : le tirage se fait pendant la séquence du photographe, par petits morceaux ; « Continuer » n'arrive qu'avec la photo, ou après 4 s.
   Tests : `tests/photo-ecran.test.js`, `tests/photo.test.js`. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non

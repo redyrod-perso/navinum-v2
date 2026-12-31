@@ -9,6 +9,7 @@ import { PASSER_APRES } from '../logique/mini-jeux.js';
 /** Un import() par jeu : chacun son fichier, le cadre commun est partagé. */
 const COEURS = {
     'lever-de-rideau': () => import('@navinum/mini-jeux/lever-de-rideau').then((m) => m.leverDeRideau),
+    'rayon-de-soleil': () => import('@navinum/mini-jeux/rayon-de-soleil').then((m) => m.rayonDeSoleil),
 };
 
 /** Charge le cadre et le jeu `id` → { monter, jeu }. Un échec (connexion) est levé ; l'appel suivant réessaie. */

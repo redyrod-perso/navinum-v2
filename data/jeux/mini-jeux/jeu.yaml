@@ -1,11 +1,11 @@
 # Mini-jeux d'une minute (#746) : une exposition et un parcours, une étape par mini-jeu. Chacun est un interactif à part
 # entière, dont le cœur (interactifs/mini-jeux) peut aussi servir d'étape à un autre jeu. Format : data/jeux/README.md.
 #
-# Images : dessinées par les jeux eux-mêmes (interactifs/lever-de-rideau/outils/images.mjs), aucune ressource tierce.
+# Images : dessinées par les jeux eux-mêmes (interactifs/<mini-jeu>/outils/images.mjs), aucune ressource tierce.
 #
 # TEXTES À VALIDER PAR LE PORTEUR : noms et présentation de l'exposition et du parcours.
 titre: Mini-jeux
-description: Les mini-jeux d'une minute, une exposition et un parcours ; pour l'instant « Lever de rideau ».
+description: "Les mini-jeux d'une minute, une exposition et un parcours : « Lever de rideau » et « Rayon de soleil »."
 environnements: [dev, prod, test]
 
 image:
@@ -34,6 +34,13 @@ image:
     auteur: Navinum
     licence: Création Navinum
 
+  rayon-de-soleil:
+    fichier: images/rayon-de-soleil.webp
+    titre: Rayon de soleil, les vitraux allumés
+    texteAlternatif: "L'intérieur d'une chapelle en gros pixels : cinq grands vitraux allumés colorent le sol."
+    auteur: Navinum
+    licence: Création Navinum
+
 organisateur:
   navinum:
     libelle: Navinum (mini-jeux)
@@ -41,6 +48,8 @@ organisateur:
 interactif:
   lever-de-rideau:
     manifeste: public/interactifs/7a63da07-d8ff-4606-aec3-c19ce57dc792/navinum.json
+  rayon-de-soleil:
+    manifeste: public/interactifs/2af14cba-6e72-47b0-9653-2d838fdde507/navinum.json
 
 exposition:
   petits-jeux:
@@ -74,3 +83,6 @@ parcours:
       - interactif: '@interactif:lever-de-rideau'
         ordre: 1
         titre: Lever de rideau
+      - interactif: '@interactif:rayon-de-soleil'
+        ordre: 2
+        titre: Rayon de soleil

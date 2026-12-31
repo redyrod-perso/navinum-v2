@@ -1762,6 +1762,14 @@ parcours:
                         - "Les autres ponts de l'île ont été refaits."
                         - "Un nom peut tromper !"
                       explication: "Le Pont Neuf est fini en 1607. Il était neuf… à cette époque ! Son nom est resté. Les autres ponts ont été refaits, et lui est devenu le plus vieux de tous."
+                    # Mini-jeu (#851) : ici, entre le palais, longé en venant, et Notre-Dame ; le joueur est déjà devant Augustine et n'a pas à bouger
+                    - type: mini-jeu
+                      consigne: Rallume les vitraux
+                      replique: "De la lumière qui rebondit ? J'adore !"
+                      texte: "La chapelle est toute sombre ce matin. Prends ce miroir : un seul rayon de soleil suffit, si tu sais le renvoyer !"
+                      miniJeu: { jeu: rayon-de-soleil, apres: "Regarde le sol : on marche sur les couleurs !" }
+                      solution: [mini-jeu]
+                      explication: "La Sainte-Chapelle a quinze grandes verrières, avec 1 113 scènes en verre coloré."
                     - type: quiz
                       consigne: "Approche-toi de Notre-Dame, puis réponds à Augustine"
                       aVoir: paris/notre-dame
