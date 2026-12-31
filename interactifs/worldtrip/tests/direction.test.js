@@ -50,7 +50,7 @@ test('le côté est celui de l’écran, comme au joystick ; droit devant ou dan
     assert.equal(coteDeLEcran(0, -1, 0), 'gauche');
 });
 
-for (const [allure, vitesse] of [['en marche', VITESSE_MARCHE], ['en course', VITESSE_COURSE], ['en super course', VITESSE_ELAN]]) {
+for (const [allure, vitesse] of [['en course', VITESSE_COURSE], ['en super course', VITESSE_ELAN]]) {
     test(`${allure} : 2 secondes avant le virage, du bon côté, partis dès que le joueur a tourné`, () => {
         const { periodes } = marcher({ ...TRAJET, vitesse });
         assert.deepEqual(periodes.map((x) => x.quoi), ['virage droite']);
@@ -62,6 +62,37 @@ for (const [allure, vitesse] of [['en marche', VITESSE_MARCHE], ['en course', VI
         assert.ok(affiches > 1 && affiches < 2.6, `affichés ${affiches} s`);
     });
 }
+
+test('à pied, aucun chevron (#828) : ni virage, ni demi-tour ; un pas plus lent d’un instant ne les coupe pas, s’arrêter de courir si', () => {
+    assert.deepEqual(marcher({ ...TRAJET, vitesse: VITESSE_MARCHE }).periodes, []);
+    assert.deepEqual(marcher({ ...TRAJET, vitesse: VITESSE_MARCHE, diriger: () => Math.PI, duree: 8000 }).periodes, []);
+    const [normal] = marcher({ ...TRAJET, vitesse: VITESSE_COURSE }).periodes;
+    const lent = (duree) => marcher({ ...TRAJET, vitesse: VITESSE_COURSE, plus: (t) => (t >= normal.de + 300 && t < normal.de + 300 + duree ? { vitesse: 1 } : {}) }).periodes;
+    assert.deepEqual(lent(200).map((x) => [x.quoi, x.de]), [['virage droite', normal.de]]);
+    assert.ok(lent(1000)[0].a <= normal.de + 300 + CHEVRONS.ralenti);
+});
+
+test('la boussole montre l’autre côté (#828) : le virage d’après attend que l’étape d’avant soit passée', () => {
+    const suivi = suiviDirection();
+    const etape = { x: 10, z: 20 };
+    // L'étape est devant à gauche ; après elle, le chemin part à droite
+    const guide = { etat: 'chemin', but: { x: -60, z: 40 }, prochain: etape, metres: 95, etapes: [etape, { x: -60, z: 40 }], virages: [{ etape, vers: -1.3 }], passe: null, toutDroit: () => false };
+    const base = { libre: true, position: { x: 0, z: 0 }, vitesse: VITESSE_ELAN, lacet: 0, guide };
+    for (let t = 0; t < 1000; t += IMAGE) assert.equal(suivi.pas({ ...base, maintenant: t, angle: 0 }), null);
+    const face = { angle: angleVers(base.position, etape), lacet: angleVers(base.position, etape) };
+    for (let t = 1000; t < 1100; t += IMAGE) suivi.pas({ ...base, ...face, maintenant: t });
+    assert.deepEqual(suivi.pas({ ...base, ...face, maintenant: 1100 }), { type: 'virage', cote: 'droite' });
+    // La caméra tourne : la boussole repasse à gauche, ils partent aussitôt
+    assert.equal(suivi.pas({ ...base, maintenant: 1140, angle: angleVers(base.position, etape), lacet: 0 }), null);
+});
+
+test('le but se rejoint tout droit (#828) : aucun virage annoncé, même si le chemin en fait un', () => {
+    const etape = { x: 0, z: 10 };
+    const guide = { etat: 'chemin', but: { x: 5, z: 40 }, prochain: etape, metres: 42, etapes: [etape, { x: 5, z: 40 }], virages: [{ etape, vers: 0.9 }], passe: null };
+    const vu = (toutDroit) => [0, 50, 100].reduce((suivi, t) => (suivi.vu = suivi.pas({ maintenant: t, libre: true, position: { x: 0, z: 0 }, vitesse: VITESSE_ELAN, angle: 0, lacet: 0, guide: { ...guide, toutDroit: () => toutDroit } }), suivi), suiviDirection()).vu;
+    assert.equal(vu(true), null);
+    assert.equal(vu(false).type, 'virage');
+});
 
 test('il va tout droit au virage : ils partent, puis le font se retourner', () => {
     const { periodes } = marcher({ ...TRAJET, vitesse: VITESSE_COURSE, diriger: () => 0, duree: 40000 });
@@ -85,7 +116,7 @@ test('deux virages rapprochés : l’un après l’autre ; une courbe douce ou u
 });
 
 test('mauvais sens : du côté le plus court pour se retourner, jusqu’à ce qu’il soit revenu ; pas pour un écart bref', () => {
-    const base = { murs: [], depart: { x: 0, z: 0 }, cible: { id: 'b', x: 0, z: 150 }, vitesse: VITESSE_MARCHE };
+    const base = { murs: [], depart: { x: 0, z: 0 }, cible: { id: 'b', x: 0, z: 150 }, vitesse: VITESSE_COURSE };
     const tourne = (sens) => marcher({ ...base, duree: 12000, diriger: (t, angle) => (t > 2000 && t < 6000 ? sens * 2.6 : angle) }).periodes;
     // Tourné vers sa gauche (angle positif), il revient par sa droite
     assert.deepEqual(tourne(1).map((x) => x.quoi), ['demi-tour droite']);
@@ -100,16 +131,16 @@ test('mauvais sens : du côté le plus court pour se retourner, jusqu’à ce qu
 test('rien avec un panneau, sans chemin, ou devant le but', () => {
     assert.deepEqual(marcher({ ...TRAJET, vitesse: VITESSE_COURSE, plus: () => ({ libre: false }) }).periodes, []);
     const suivi = suiviDirection();
-    const base = { libre: true, position: { x: 0, z: 0 }, vitesse: 2, angle: Math.PI, lacet: Math.PI };
-    const guide = (g) => ({ etat: 'chemin', prochain: { x: 0, z: 30 }, metres: 30, etapes: [], virages: [], passe: null, ...g });
+    const base = { libre: true, position: { x: 0, z: 0 }, vitesse: VITESSE_COURSE, angle: Math.PI, lacet: Math.PI };
+    const guide = (g) => ({ etat: 'chemin', but: { x: 0, z: 30 }, prochain: { x: 0, z: 30 }, metres: 30, etapes: [], virages: [], passe: null, ...g });
     for (const g of [null, guide({ etat: 'sans' }), guide({ etat: 'attente' }), guide({ prochain: { x: 0, z: 6 }, metres: 6 })]) {
         for (let t = 0; t < 2000; t += IMAGE) assert.equal(suivi.pas({ ...base, maintenant: t, guide: g }), null);
     }
     let vu = null;
     for (let t = 2000; t < 4000; t += IMAGE) vu = suivi.pas({ ...base, maintenant: t, guide: guide() });
     assert.equal(vu.type, 'demi-tour');
-    for (let t = 4000; t < 4100 + CHEVRONS.arret; t += IMAGE) vu = suivi.pas({ ...base, vitesse: 0, maintenant: t, guide: guide() });
-    assert.equal(vu, null, 'arrêté depuis un moment');
+    for (let t = 4000; t < 4100 + CHEVRONS.ralenti; t += IMAGE) vu = suivi.pas({ ...base, vitesse: 0, maintenant: t, guide: guide() });
+    assert.equal(vu, null, 'il ne court plus');
 });
 
 test('place : au bord, jamais sur un bouton', () => {

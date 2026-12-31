@@ -11,14 +11,14 @@
    ]
   },
   "1 tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "c7dc671a21566be3",
+   "empreinte": "38ff0c2b71d8913e",
    "lisibles": [
     "0|-22|-30|2|-23|25|0|devant nous||suivre|-21.8|-28.9|repos",
     "0.13|-22|-30|0.75|-23.75|25.1|1|devant nous||guider|-21.8|-28.9|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "0.17|-21.85|-29.96|0.75|-23.75|24.9|0|devant nous||guider|-21.64|-28.86|course|presque : On y est presque !",
     "5|-9.58|-26.59|0.75|-23.75|12.2|-178|derrière nous|demi-tour droite|guider à côté|-1.32|-23.88|course",
     "5.13|-10.17|-26.75|0.75|-23.75|12.8|-180|derrière nous|demi-tour droite|guider à côté|-1.94|-24.14|course|tourne : Le chemin est derrière nous !",
-    "10|-28.21|-31.44|0.75|-23.75|31.4|180|derrière nous|demi-tour droite|guider à côté|-25.52|-30.48|course",
+    "10|-28.21|-31.44|0.75|-23.75|31.4|180|derrière nous||guider à côté|-25.52|-30.48|course",
     "15|-11.48|-26|0.75|-23.75|13.9|0|devant nous||guider|-11.1|-25.33|course",
     "17.27|-1.22|-24.11|0.75|-23.75|3.5|0|juste ici||guider|0.03|-23.38|signe|arrive : Voilà recherche !",
     "17.37|-0.77|-24.03|0.75|-23.75|3|0|juste ici||suivre|0.01|-23.26|marche|fin",
@@ -77,7 +77,7 @@
    ]
   },
   "5 offre|ile-au-milieu-de-la-ville (demi-tour)": {
-   "empreinte": "104ad549632456f5",
+   "empreinte": "8fd6e1f10e46d39e",
    "lisibles": [
     "0|-22|-30|3.75|29.75|148.2|13|devant nous||guider|-22.89|-29.33|repos|objectifOffre : Jeanne cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à petite-hollande !",
     "5|-16.66|-17.61|3.75|29.75|134.7|0|devant nous|demi-tour gauche|guider attend|-13.68|-9.24|signe|attente : Je t’attends !",
@@ -99,7 +99,7 @@
    ]
   },
   "7 ile-au-milieu-de-la-ville|1|recherche (marche)": {
-   "empreinte": "8920ae0c7d01c5f2",
+   "empreinte": "d7bed1825c3b8c97",
    "lisibles": [
     "0|4|110|-25|185|80.4|0|devant nous||suivre|2.89|110.11|repos",
     "1.5|4|110|-25|185|80.4|0|devant nous||guider|2.89|110.11|repos|objectifRecherche : Il nous faut le plan des bras de la Loire. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -109,7 +109,7 @@
     "10|3.39|126.9|14.25|144.75|78.4|0|devant nous||guider|1.02|123.01|repos",
     "14.77|8.84|135.85|14.25|144.75|67.9|0|devant nous||guider attend|7.54|133.72|repos|reapparu",
     "15|9.11|136.29|14.25|144.75|67.4|0|devant nous||guider|7.86|134.25|marche",
-    "18.37|12.96|142.62|14.25|144.75|60|0|devant nous|virage droite|guider|12.48|141.84|marche|approche : On approche !",
+    "18.37|12.96|142.62|14.25|144.75|60|0|devant nous||guider|12.48|141.84|marche|approche : On approche !",
     "20|13.43|145.38|-8.75|176.25|56.5|0|devant nous||guider|14.02|145.27|marche",
     "25|7.01|154.31|-8.75|176.25|45.5|0|devant nous||guider|6.42|155.9|marche",
     "30|0.59|163.25|-8.75|176.25|34.5|0|devant nous||guider|-1.46|166.48|marche",
@@ -118,7 +118,7 @@
    ]
   },
   "8 ile-au-milieu-de-la-ville|1 (suit)": {
-   "empreinte": "20f111ac3a1fe614",
+   "empreinte": "c948410ffc561cae",
    "lisibles": [
     "0|-25|185|-6.75|174.25|93.8|-38|devant nous||guider|-23.89|184.89|repos|objectifRapport : Allons montrer notre trouvaille : Jeanne, c’est devant nous.|guideEtape : Suis-moi, petite-hollande t’attend pour la suite.",
     "5|-6.03|172.38|14.25|145.25|70.7|0|devant nous||guider|-3.81|170.04|course",
@@ -188,14 +188,14 @@
    ]
   },
   "1 tramway-decouverte|0|recherche (mauvais sens)": {
-   "empreinte": "c7dc671a21566be3",
+   "empreinte": "38ff0c2b71d8913e",
    "lisibles": [
     "0|-22|-30|2|-23|25|0|devant nous||suivre|-21.8|-28.9|repos",
     "0.13|-22|-30|0.75|-23.75|25.1|1|devant nous||guider|-21.8|-28.9|repos|objectifRecherche : À nous de trouver le billet de tramway ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "0.17|-21.85|-29.96|0.75|-23.75|24.9|0|devant nous||guider|-21.64|-28.86|course|presque : On y est presque !",
     "5|-9.58|-26.59|0.75|-23.75|12.2|-178|derrière nous|demi-tour droite|guider à côté|-1.32|-23.88|course",
     "5.13|-10.17|-26.75|0.75|-23.75|12.8|-180|derrière nous|demi-tour droite|guider à côté|-1.94|-24.14|course|tourne : Le chemin est derrière nous !",
-    "10|-28.21|-31.44|0.75|-23.75|31.4|180|derrière nous|demi-tour droite|guider à côté|-25.52|-30.48|course",
+    "10|-28.21|-31.44|0.75|-23.75|31.4|180|derrière nous||guider à côté|-25.52|-30.48|course",
     "15|-11.48|-26|0.75|-23.75|13.9|0|devant nous||guider|-11.1|-25.33|course",
     "17.27|-1.22|-24.11|0.75|-23.75|3.5|0|juste ici||guider|0.03|-23.38|signe|arrive : Voilà recherche !",
     "17.37|-0.77|-24.03|0.75|-23.75|3|0|juste ici||suivre|0.01|-23.26|marche|fin",
@@ -252,7 +252,7 @@
    ]
   },
   "5 offre|ile-au-milieu-de-la-ville (demi-tour)": {
-   "empreinte": "104ad549632456f5",
+   "empreinte": "8fd6e1f10e46d39e",
    "lisibles": [
     "0|-22|-30|3.75|29.75|148.2|13|devant nous||guider|-22.89|-29.33|repos|objectifOffre : Jeanne cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à petite-hollande !",
     "5|-16.66|-17.61|3.75|29.75|134.7|0|devant nous|demi-tour gauche|guider attend|-13.68|-9.24|signe|attente : Je t’attends !",
@@ -274,7 +274,7 @@
    ]
   },
   "7 ile-au-milieu-de-la-ville|1|recherche (marche)": {
-   "empreinte": "8920ae0c7d01c5f2",
+   "empreinte": "d7bed1825c3b8c97",
    "lisibles": [
     "0|4|110|-25|185|80.4|0|devant nous||suivre|2.89|110.11|repos",
     "1.5|4|110|-25|185|80.4|0|devant nous||guider|2.89|110.11|repos|objectifRecherche : Il nous faut le plan des bras de la Loire. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -284,7 +284,7 @@
     "10|3.39|126.9|14.25|144.75|78.4|0|devant nous||guider|1.02|123.01|repos",
     "14.77|8.84|135.85|14.25|144.75|67.9|0|devant nous||guider attend|7.54|133.72|repos|reapparu",
     "15|9.11|136.29|14.25|144.75|67.4|0|devant nous||guider|7.86|134.25|marche",
-    "18.37|12.96|142.62|14.25|144.75|60|0|devant nous|virage droite|guider|12.48|141.84|marche|approche : On approche !",
+    "18.37|12.96|142.62|14.25|144.75|60|0|devant nous||guider|12.48|141.84|marche|approche : On approche !",
     "20|13.43|145.38|-8.75|176.25|56.5|0|devant nous||guider|14.02|145.27|marche",
     "25|7.01|154.31|-8.75|176.25|45.5|0|devant nous||guider|6.42|155.9|marche",
     "30|0.59|163.25|-8.75|176.25|34.5|0|devant nous||guider|-1.46|166.48|marche",
@@ -293,7 +293,7 @@
    ]
   },
   "8 ile-au-milieu-de-la-ville|1 (suit)": {
-   "empreinte": "0a16f07edd97cd9c",
+   "empreinte": "f0fb25aa40858ac7",
    "lisibles": [
     "0|-25|185|-6.75|174.25|93.8|-38|devant nous||guider|-25.75|184.17|repos|objectifRapport : Allons montrer notre trouvaille : Jeanne, c’est devant nous.|guideEtape : Suis-moi, petite-hollande t’attend pour la suite.",
     "5|-6.03|172.38|14.25|145.25|70.7|0|devant nous||guider|-4.54|171.07|course",
@@ -377,7 +377,7 @@
    ]
   },
   "2 boite-de-sardines|1|recherche (par le travers)": {
-   "empreinte": "7c1b0655f7ec8ed4",
+   "empreinte": "f910499a5fb42b99",
    "lisibles": [
     "0|-1185|802|-1245.25|889.75|107.9|0|devant nous||guider|-1186.11|801.85|repos|objectifRecherche : À nous de trouver les feuilles de fer-blanc ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "5|-1191.48|819.83|-1245.25|889.75|89.7|-90|à droite||guider à côté|-1196.45|820.91|course|tourne : Le chemin est à droite !",
@@ -426,7 +426,7 @@
    ]
   },
   "5 boite-de-sardines|2 (demi-tour)": {
-   "empreinte": "5a8683f03955c2cb",
+   "empreinte": "a8ed47975ea4b3cb",
    "lisibles": [
     "0|-1134|784|-1137.75|783.75|54.5|-23|devant nous||guider|-1134.8|783.22|repos|objectifRapport : Retournons voir Perrine, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à salorges !",
     "5|-1146.86|787.25|-1183.75|801.25|40.9|0|devant nous|demi-tour gauche|guider attend|-1155.48|790.18|signe|attente : Je t’attends !",
@@ -496,7 +496,7 @@
    ]
   },
   "10 visages-de-pierre|1|recherche (par le travers)": {
-   "empreinte": "7b061124ecf5ad7b",
+   "empreinte": "1de32caccd2b7cda",
    "lisibles": [
     "0|180|31|211|72|51.4|0|devant nous||suivre|179.5|32|repos",
     "1.5|180|31|211|72|51.4|0|devant nous||guider|179.5|32|repos|objectifRecherche : Trouvons le vieux registre d'armateur : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -522,16 +522,16 @@
    ]
   },
   "11 visages-de-pierre|1 (arret)": {
-   "empreinte": "d0779e13a78e7224",
+   "empreinte": "bbf3fd92b0dcb1de",
    "lisibles": [
     "0|211|72|243.25|39.25|133.7|-82|à droite||guider|211.5|71|repos|objectifRapport : Allons montrer notre trouvaille : Anselme, c’est à droite.|guideEtape : Ta mission continue par là : suis-moi jusqu’à rue-kervegan !",
     "5|223.8|59|243.25|39.25|115.4|0|devant nous||guider|227.62|54.88|marche",
     "5.2|223.8|59|243.25|39.25|115.4|0|devant nous||guider attend|227.93|54.57|signe|attente : Je t’attends !",
     "10|223.8|59|243.25|39.25|115.4|0|devant nous||guider attend|227.93|54.57|repos",
-    "15|236.82|45.78|243.25|39.25|96.9|0|devant nous|virage gauche|guider|240.81|41.69|course",
+    "15|236.82|45.78|243.25|39.25|96.9|0|devant nous||guider|240.81|41.69|course",
     "20|239.34|41.2|243.25|39.25|92.1|-133|à droite|virage droite|guider attend|239.97|33.9|repos",
     "25|241.84|39.7|227.25|11.25|87.4|0|devant nous||guider attend|239.97|33.9|repos",
-    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite||guider|242.03|37.12|repos",
+    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite|virage droite|guider|242.03|37.12|repos",
     "35|239.67|41.02|227.25|11.25|87.7|-18|devant nous||guider attend|240.76|34.9|repos"
    ]
   },
@@ -570,7 +570,7 @@
    ]
   },
   "15 chantier-de-la-cathedrale|1|recherche (marche)": {
-   "empreinte": "a14f3ca84ffcfd6c",
+   "empreinte": "f2bd3d766d581505",
    "lisibles": [
     "0|505|-561|584|-558|79.1|0|devant nous||suivre|505.46|-559.98|repos",
     "1.5|505|-561|584|-558|79.1|0|devant nous||guider|505.46|-559.98|repos|objectifRecherche : Trouvons le maillet de Mathurin : je crois que c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
@@ -592,11 +592,11 @@
    ]
   },
   "16 chantier-de-la-cathedrale|1 (suit)": {
-   "empreinte": "0e98799cd87698ea",
+   "empreinte": "465853905ca64e55",
    "lisibles": [
     "0|584|-558|505|-561|79.1|0|devant nous||suivre|583.46|-557.02|repos",
     "1.5|584|-558|505|-561|79.1|0|devant nous||guider|583.46|-557.02|repos|objectifRapport : On a de quoi aider, je crois ! Mathurin, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",
-    "5|583.05|-556.15|539.75|-544.25|88.3|0|devant nous|virage droite|guider|583.46|-557.02|repos",
+    "5|583.05|-556.15|539.75|-544.25|88.3|0|devant nous||guider|583.46|-557.02|repos",
     "6.83|577.47|-552.67|525.75|-541.75|82.1|0|devant nous||guider attend|583.07|-554.98|signe|attente : Je t’attends !",
     "8.8|568.62|-550.8|525.75|-541.75|73|0|devant nous||guider attend|571.08|-550.35|repos|reapparu",
     "10|563.22|-549.66|525.75|-541.75|67.5|0|devant nous||guider|568.43|-549.82|signe",
@@ -624,7 +624,7 @@
    ]
   },
   "18 chantier-de-la-cathedrale|2 (par le travers)": {
-   "empreinte": "d9f7252aa187c824",
+   "empreinte": "a153262d5759733a",
    "lisibles": [
     "0|546|-369|505|-561|196.3|0|devant nous||suivre|546.87|-369.7|repos",
     "1.5|546|-369|505|-561|196.3|0|devant nous||guider|546.87|-369.7|repos|objectifEtape : Mathurin attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",
@@ -811,7 +811,7 @@
    ]
   },
   "2 boite-de-sardines|1|recherche (par le travers)": {
-   "empreinte": "7c1b0655f7ec8ed4",
+   "empreinte": "f910499a5fb42b99",
    "lisibles": [
     "0|-1185|802|-1245.25|889.75|107.9|0|devant nous||guider|-1186.11|801.85|repos|objectifRecherche : À nous de trouver les feuilles de fer-blanc ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "5|-1191.48|819.83|-1245.25|889.75|89.7|-90|à droite||guider à côté|-1196.45|820.91|course|tourne : Le chemin est à droite !",
@@ -860,7 +860,7 @@
    ]
   },
   "5 boite-de-sardines|2 (demi-tour)": {
-   "empreinte": "5a8683f03955c2cb",
+   "empreinte": "a8ed47975ea4b3cb",
    "lisibles": [
     "0|-1134|784|-1137.75|783.75|54.5|-23|devant nous||guider|-1134.8|783.22|repos|objectifRapport : Retournons voir Perrine, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à salorges !",
     "5|-1146.86|787.25|-1183.75|801.25|40.9|0|devant nous|demi-tour gauche|guider attend|-1155.48|790.18|signe|attente : Je t’attends !",
@@ -930,7 +930,7 @@
    ]
   },
   "10 visages-de-pierre|1|recherche (par le travers)": {
-   "empreinte": "7b061124ecf5ad7b",
+   "empreinte": "1de32caccd2b7cda",
    "lisibles": [
     "0|180|31|211|72|51.4|0|devant nous||suivre|179.5|32|repos",
     "1.5|180|31|211|72|51.4|0|devant nous||guider|179.5|32|repos|objectifRecherche : Trouvons le vieux registre d'armateur : je crois que c’est devant nous.|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -956,16 +956,16 @@
    ]
   },
   "11 visages-de-pierre|1 (arret)": {
-   "empreinte": "d0779e13a78e7224",
+   "empreinte": "bbf3fd92b0dcb1de",
    "lisibles": [
     "0|211|72|243.25|39.25|133.7|-82|à droite||guider|211.5|71|repos|objectifRapport : Allons montrer notre trouvaille : Anselme, c’est à droite.|guideEtape : Ta mission continue par là : suis-moi jusqu’à rue-kervegan !",
     "5|223.8|59|243.25|39.25|115.4|0|devant nous||guider|227.62|54.88|marche",
     "5.2|223.8|59|243.25|39.25|115.4|0|devant nous||guider attend|227.93|54.57|signe|attente : Je t’attends !",
     "10|223.8|59|243.25|39.25|115.4|0|devant nous||guider attend|227.93|54.57|repos",
-    "15|236.82|45.78|243.25|39.25|96.9|0|devant nous|virage gauche|guider|240.81|41.69|course",
+    "15|236.82|45.78|243.25|39.25|96.9|0|devant nous||guider|240.81|41.69|course",
     "20|239.34|41.2|243.25|39.25|92.1|-133|à droite|virage droite|guider attend|239.97|33.9|repos",
     "25|241.84|39.7|227.25|11.25|87.4|0|devant nous||guider attend|239.97|33.9|repos",
-    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite||guider|242.03|37.12|repos",
+    "30|240.08|40.75|227.25|11.25|87.6|-80|à droite|virage droite|guider|242.03|37.12|repos",
     "35|239.67|41.02|227.25|11.25|87.7|-18|devant nous||guider attend|240.76|34.9|repos"
    ]
   },
@@ -1005,7 +1005,7 @@
    ]
   },
   "15 chantier-de-la-cathedrale|1|recherche (marche)": {
-   "empreinte": "a14f3ca84ffcfd6c",
+   "empreinte": "f2bd3d766d581505",
    "lisibles": [
     "0|505|-561|584|-558|79.1|0|devant nous||suivre|505.46|-559.98|repos",
     "1.5|505|-561|584|-558|79.1|0|devant nous||guider|505.46|-559.98|repos|objectifRecherche : Trouvons le maillet de Mathurin : je crois que c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
@@ -1027,11 +1027,11 @@
    ]
   },
   "16 chantier-de-la-cathedrale|1 (suit)": {
-   "empreinte": "0e98799cd87698ea",
+   "empreinte": "465853905ca64e55",
    "lisibles": [
     "0|584|-558|505|-561|79.1|0|devant nous||suivre|583.46|-557.02|repos",
     "1.5|584|-558|505|-561|79.1|0|devant nous||guider|583.46|-557.02|repos|objectifRapport : On a de quoi aider, je crois ! Mathurin, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",
-    "5|583.05|-556.15|539.75|-544.25|88.3|0|devant nous|virage droite|guider|583.46|-557.02|repos",
+    "5|583.05|-556.15|539.75|-544.25|88.3|0|devant nous||guider|583.46|-557.02|repos",
     "6.83|577.47|-552.67|525.75|-541.75|82.1|0|devant nous||guider attend|583.07|-554.98|signe|attente : Je t’attends !",
     "8.8|568.62|-550.8|525.75|-541.75|73|0|devant nous||guider attend|571.08|-550.35|repos|reapparu",
     "10|563.22|-549.66|525.75|-541.75|67.5|0|devant nous||guider|568.43|-549.82|signe",
@@ -1059,7 +1059,7 @@
    ]
   },
   "18 chantier-de-la-cathedrale|2 (par le travers)": {
-   "empreinte": "d9f7252aa187c824",
+   "empreinte": "a153262d5759733a",
    "lisibles": [
     "0|546|-369|505|-561|196.3|0|devant nous||suivre|546.87|-369.7|repos",
     "1.5|546|-369|505|-561|196.3|0|devant nous||guider|546.87|-369.7|repos|objectifEtape : Mathurin attend notre réponse, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à cathedrale !",

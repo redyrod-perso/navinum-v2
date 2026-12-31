@@ -119,7 +119,7 @@
    ]
   },
   "9 nouveau-port|1|recherche (mauvais sens)": {
-   "empreinte": "0e9308c3deaf4900",
+   "empreinte": "8e8e242e413ed1b5",
    "lisibles": [
     "0|-45|170|10|14|165.4|0|devant nous||suivre|-43.89|169.86|repos",
     "1.5|-45|170|10|14|165.4|0|devant nous||guider|-43.89|169.86|repos|objectifRecherche : Trouvons la carte des fonds : je crois que c’est devant nous.|guideEtape : Suis-moi, recherche t’attend pour la suite.",
@@ -307,7 +307,7 @@
    ]
   },
   "9 nouveau-port|1|recherche (mauvais sens)": {
-   "empreinte": "df2b6024f9ca29e2",
+   "empreinte": "4e61503b41e3a387",
    "lisibles": [
     "0|-45|170|10|14|165.4|0|devant nous||suivre|-45.78|169.2|repos",
     "1.5|-45|170|10|14|165.4|0|devant nous||guider|-45.78|169.2|repos|objectifRecherche : Trouvons la carte des fonds : je crois que c’est devant nous.|guideEtape : Suis-moi, recherche t’attend pour la suite.",
@@ -403,7 +403,7 @@
    ]
   },
   "2 derriere-la-facade|1|recherche (par le travers)": {
-   "empreinte": "13931f8829d09da9",
+   "empreinte": "1dbf83f484b173f3",
    "lisibles": [
     "0|198|-368|69.75|-385.25|346.1|-52|à droite||guider|196.95|-368.37|repos|objectifRecherche : À nous de trouver la liste de navires ! C’est à droite.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "5|179.19|-365.74|69.75|-385.25|327.9|-90|à droite||guider à côté|175.48|-369.41|course|tourne : Le chemin est à droite !",
@@ -466,7 +466,7 @@
    ]
   },
   "7 ville-assiegee|1|recherche (marche)": {
-   "empreinte": "da07b1dabc92f2c2",
+   "empreinte": "4d48984b3f7f2fd1",
    "lisibles": [
     "0|152|-178|262|-150|113.5|0|devant nous||suivre|152.24|-176.91|repos",
     "1.5|152|-178|262|-150|113.5|0|devant nous||guider|152.24|-176.91|repos|objectifRecherche : Il nous faut le récit du siège. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -474,8 +474,8 @@
     "6.5|161.72|-179.21|178.25|-193.75|117.1|0|devant nous||guider attend|152.24|-176.91|repos|attente : Par ici !",
     "9.1|166.01|-182.99|178.25|-193.75|111.3|0|devant nous||guider attend|164.13|-181.34|repos|reapparu",
     "10|167.5|-184.3|178.25|-193.75|109.4|0|devant nous||guider|165.17|-182.29|signe",
-    "15|175.76|-191.56|178.25|-193.75|98.4|0|devant nous|virage droite|guider attend|165.17|-182.29|signe",
-    "15.43|176.47|-192.19|178.25|-193.75|97.4|0|devant nous|virage droite|guider attend|174.6|-190.54|signe|reapparu",
+    "15|175.76|-191.56|178.25|-193.75|98.4|0|devant nous||guider attend|165.17|-182.29|signe",
+    "15.43|176.47|-192.19|178.25|-193.75|97.4|0|devant nous||guider attend|174.6|-190.54|signe|reapparu",
     "20|182.97|-191.7|222.75|-176.25|89.9|0|devant nous||guider|183.12|-192.3|marche",
     "25|193.22|-187.72|222.75|-176.25|78.9|0|devant nous||guider|195.36|-187.36|marche",
     "30|203.48|-183.74|222.75|-176.25|67.9|0|devant nous||guider|207.59|-182.4|marche",
@@ -513,7 +513,7 @@
    ]
   },
   "11 monument|5 (arret)": {
-   "empreinte": "260bf0ca2c04af29",
+   "empreinte": "619acfaa44110eab",
    "lisibles": [
     "0|152|-178|158.25|-165.75|285.4|67|à gauche||guider|150.91|-178.25|repos|objectifMonument : Il manque la Grosse Horloge dans notre carnet. C’est à gauche !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
     "5|156.54|-161.59|139.75|-101.75|267.2|0|devant nous||guider|156.51|-159.15|marche",
@@ -638,7 +638,7 @@
    ]
   },
   "2 derriere-la-facade|1|recherche (par le travers)": {
-   "empreinte": "13931f8829d09da9",
+   "empreinte": "1dbf83f484b173f3",
    "lisibles": [
     "0|198|-368|69.75|-385.25|346.1|-52|à droite||guider|196.95|-368.37|repos|objectifRecherche : À nous de trouver la liste de navires ! C’est à droite.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
     "5|179.19|-365.74|69.75|-385.25|327.9|-90|à droite||guider à côté|175.48|-369.41|course|tourne : Le chemin est à droite !",
@@ -701,7 +701,7 @@
    ]
   },
   "7 ville-assiegee|1|recherche (marche)": {
-   "empreinte": "da07b1dabc92f2c2",
+   "empreinte": "4d48984b3f7f2fd1",
    "lisibles": [
     "0|152|-178|262|-150|113.5|0|devant nous||suivre|152.24|-176.91|repos",
     "1.5|152|-178|262|-150|113.5|0|devant nous||guider|152.24|-176.91|repos|objectifRecherche : Il nous faut le récit du siège. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -709,8 +709,8 @@
     "6.5|161.72|-179.21|178.25|-193.75|117.1|0|devant nous||guider attend|152.24|-176.91|repos|attente : Par ici !",
     "9.1|166.01|-182.99|178.25|-193.75|111.3|0|devant nous||guider attend|164.13|-181.34|repos|reapparu",
     "10|167.5|-184.3|178.25|-193.75|109.4|0|devant nous||guider|165.17|-182.29|signe",
-    "15|175.76|-191.56|178.25|-193.75|98.4|0|devant nous|virage droite|guider attend|165.17|-182.29|signe",
-    "15.43|176.47|-192.19|178.25|-193.75|97.4|0|devant nous|virage droite|guider attend|174.6|-190.54|signe|reapparu",
+    "15|175.76|-191.56|178.25|-193.75|98.4|0|devant nous||guider attend|165.17|-182.29|signe",
+    "15.43|176.47|-192.19|178.25|-193.75|97.4|0|devant nous||guider attend|174.6|-190.54|signe|reapparu",
     "20|182.97|-191.7|222.75|-176.25|89.9|0|devant nous||guider|183.12|-192.3|marche",
     "25|193.22|-187.72|222.75|-176.25|78.9|0|devant nous||guider|195.36|-187.36|marche",
     "30|203.48|-183.74|222.75|-176.25|67.9|0|devant nous||guider|207.59|-182.4|marche",
@@ -748,7 +748,7 @@
    ]
   },
   "11 monument|5 (arret)": {
-   "empreinte": "260bf0ca2c04af29",
+   "empreinte": "619acfaa44110eab",
    "lisibles": [
     "0|152|-178|158.25|-165.75|285.4|67|à gauche||guider|150.91|-178.25|repos|objectifMonument : Il manque la Grosse Horloge dans notre carnet. C’est à gauche !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
     "5|156.54|-161.59|139.75|-101.75|267.2|0|devant nous||guider|156.51|-159.15|marche",

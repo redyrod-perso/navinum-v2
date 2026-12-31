@@ -1,7 +1,7 @@
 {
  "configuration 1, marseille, decouverte, seul": {
   "0 offre|passeur-de-1880-decouverte (suit)": {
-   "empreinte": "8f3aeb271eb14b81",
+   "empreinte": "4c391c01cd2e0580",
    "lisibles": [
     "0|6|0|-228|-106|256.9|0|devant nous||suivre|5.96|-1.12|repos",
     "1.5|6|0|-228|-106|256.9|0|devant nous||guider|5.96|-1.12|repos|objectifOffre : Marco cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à embarcadere-hotel-de-ville !",
@@ -89,7 +89,7 @@
    ]
   },
   "5 courses-decouverte|0 (demi-tour)": {
-   "empreinte": "4a8183f8cd3c0373",
+   "empreinte": "d528824d35965c46",
    "lisibles": [
     "0|327.9|-100.6|323.25|-99.25|356.2|-3|devant nous||guider|327.1|-101.38|repos|objectifRapport : Retournons voir Honoré, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à devant-facades !",
     "5|315.39|-103.34|273.25|-124.25|340.9|0|devant nous|demi-tour gauche|guider attend|307.05|-102.33|signe|attente : Je t’attends !",
@@ -165,7 +165,7 @@
  },
  "configuration 1, marseille, decouverte, à plusieurs": {
   "0 offre|passeur-de-1880-decouverte (suit)": {
-   "empreinte": "8f3aeb271eb14b81",
+   "empreinte": "4c391c01cd2e0580",
    "lisibles": [
     "0|6|0|-228|-106|256.9|0|devant nous||suivre|5.96|-1.12|repos",
     "1.5|6|0|-228|-106|256.9|0|devant nous||guider|5.96|-1.12|repos|objectifOffre : Marco cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à embarcadere-hotel-de-ville !",
@@ -253,7 +253,7 @@
    ]
   },
   "5 courses-decouverte|0 (demi-tour)": {
-   "empreinte": "4a8183f8cd3c0373",
+   "empreinte": "d528824d35965c46",
    "lisibles": [
     "0|327.9|-100.6|323.25|-99.25|356.2|-3|devant nous||guider|327.1|-101.38|repos|objectifRapport : Retournons voir Honoré, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à devant-facades !",
     "5|315.39|-103.34|273.25|-124.25|340.9|0|devant nous|demi-tour gauche|guider attend|307.05|-102.33|signe|attente : Je t’attends !",
@@ -406,7 +406,7 @@
    ]
   },
   "7 adresse-dans-le-panier|1|recherche (marche)": {
-   "empreinte": "79c510b83c2b2b04",
+   "empreinte": "7c49b675f7cdf3b3",
    "lisibles": [
     "0|-564|-289|-491|-467|192.4|0|devant nous||suivre|-562.89|-289.08|repos",
     "1.5|-564|-289|-491|-467|192.4|0|devant nous||guider|-562.89|-289.08|repos|objectifRecherche : Il nous faut le cordage. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
@@ -666,7 +666,7 @@
    ]
   },
   "7 adresse-dans-le-panier|1|recherche (marche)": {
-   "empreinte": "be4a71b90408c3c2",
+   "empreinte": "4ca4ff48131df384",
    "lisibles": [
     "0|-564|-289|-491|-467|192.4|0|devant nous||suivre|-564.74|-289.84|repos",
     "1.5|-564|-289|-491|-467|192.4|0|devant nous||guider|-564.74|-289.84|repos|objectifRecherche : Il nous faut le cordage. Cherchons par là, c’est devant nous !|guideEtape : Pour ta mission, c’est par ici. Je te montre recherche.",
