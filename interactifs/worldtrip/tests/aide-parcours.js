@@ -45,8 +45,8 @@ export function partie(d, { equipe = false, niveau = NIVEAUX[0] } = {}) {
 export const parcours = configs.flatMap((config, c) => NIVEAUX.flatMap((niveau) => lireVoyage(config, SCENES, { niveau }).filter((d) => d.missions.length)
     .flatMap((d) => [false, true].map((equipe) => ({ nom: `configuration ${c + 1}, ${d.scene.id}, ${niveau}, ${equipe ? 'à plusieurs' : 'seul'}`, d, equipe, niveau })))));
 
-/** Trajets d'une partie qui suit l'objectif jusqu'au bout, véhicule conseillé compris (#811, `vehicule` : vrai, à pied jusqu'à l'arrêt) : [{ de, objectif, fermes, vehicule }], du départ de la ville au dernier monument. */
-export function trajetsDe({ d, niveau }) {
+/** Trajets d'une partie qui suit l'objectif jusqu'au bout, véhicule conseillé compris (#811, `vehicule` : vrai, à pied jusqu'à l'arrêt) : [{ de, objectif, fermes, vehicule }], du départ de la ville au dernier monument. `metres(de, cible, fermes)` : marche par le vrai chemin, comme le guide du jeu, ou null. */
+export function trajetsDe({ d, niveau, metres = () => null }) {
     const p = partie(d, { niveau });
     const trajets = [];
     const vehicule = lireVehicule(d.plan, { niveau });
@@ -55,7 +55,9 @@ export function trajetsDe({ d, niveau }) {
     for (let tour = 0; tour < 200; tour++) {
         const o = p.objectif();
         if (['libre', 'sortie', 'niveau'].includes(o.type)) break;
-        const trajet = conseil.pas({ objectif: o, position: p.position, vehicule, quartiers: lireQuartiers(d.plan), fermes: p.fermes() });
+        const reel = o.mission && o.cible && vehicule ? metres(p.position, o.cible, p.fermes()) : null;
+        const guide = reel === null ? null : { etat: 'chemin', but: o.cible, metres: reel };
+        const trajet = conseil.pas({ objectif: o, position: p.position, vehicule, guide, quartiers: lireQuartiers(d.plan), fermes: p.fermes() });
         if (trajet) {
             trajets.push({ de: { x: p.position.x, z: p.position.z }, objectif: avecVehicule(o, trajet, vehicule), fermes: p.fermes(), vehicule: true });
             aller(trajet.vers.arrivee);

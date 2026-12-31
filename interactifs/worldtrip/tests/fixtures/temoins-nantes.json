@@ -352,22 +352,28 @@
   }
  },
  "configuration 3, nantes, explorateur, seul": {
-  "0 offre|boite-de-sardines (suit)": {
-   "empreinte": "6b43e68853a7ab1b",
+  "v0 offre|boite-de-sardines|vehicule|place-du-commerce (suit)": {
+   "empreinte": "ed06f77b80d08cb5",
    "lisibles": [
-    "0|-8|-14|-1185|802|1432.2|0|devant nous||suivre|-8.98|-14.54|repos",
-    "1.5|-8|-14|-1185|802|1432.2|0|devant nous||guider|-8.98|-14.54|repos|objectifOffre : Perrine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à salorges !",
-    "4.87|-20.73|-5.18|-1185|802|1416.7|0|devant nous||guider attend|-19.37|-7.28|repos|reapparu",
-    "5|-21.23|-4.83|-1185|802|1416.1|0|devant nous||guider|-19.37|-7.28|repos",
-    "6.5|-26.9|-0.9|-1185|802|1409.2|0|devant nous||guider attend|-19.37|-7.28|signe|attente : Je t’attends !",
-    "7.63|-31.19|2.07|-1185|802|1404|0|devant nous||guider attend|-29.83|-0.03|repos|reapparu",
-    "10|-40.13|8.28|-1185|802|1393.1|0|devant nous||guider attend|-29.83|-0.03|repos",
-    "10.4|-41.65|9.33|-1185|802|1391.3|0|devant nous||guider attend|-40.29|7.22|repos|reapparu",
-    "15|-47.6|13.78|-1185|802|1383.8|0|devant nous||guider attend|-40.29|7.22|repos",
-    "20|-45.3|15.32|-1185|802|1384.8|-57|à droite||guider attend|-40.29|7.22|repos",
-    "25|-44.31|16.06|-1185|802|1385.2|0|devant nous||guider attend|-40.29|7.22|repos",
-    "30|-42.89|17.03|-1185|802|1385.8|0|devant nous||guider attend|-40.29|7.22|repos",
-    "35|-40.38|18.76|-1185|802|1386.9|-23|devant nous||guider attend|-40.29|7.22|repos"
+    "0|-8|-14|2.75|-2.25|17.3|0|devant nous||guider|-8.39|-12.95|repos|objectifVehicule : Les Salorges, c’est loin ! Si on prenait le tramway, direction Sainte-Anne ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-place-du-commerce !",
+    "2.97|1.21|-3.93|2.75|-2.25|3.7|0|juste ici||guider|2.34|-2.7|signe|arrive : Nous y sommes : ferry-place-du-commerce.",
+    "3.13|1.73|-3.37|2.75|-2.25|2.9|0|juste ici||suivre|2.15|-2.52|marche|fin",
+    "3.23|2.05|-3.04|3.8|-1.3|2.5|0|juste ici||suivre|2.27|-2.12|course"
+   ]
+  },
+  "0 offre|boite-de-sardines (suit)": {
+   "empreinte": "13fb414069c8a36f",
+   "lisibles": [
+    "0|-1301.7|1057|-1185|802|280.4|0|devant nous||suivre|-1300.58|1056.96|repos",
+    "1.5|-1301.7|1057|-1185|802|280.4|0|devant nous||guider|-1300.58|1056.96|repos|objectifOffre : Perrine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à salorges !",
+    "5|-1295|1042.36|-1185|802|264.3|0|devant nous||guider|-1293.27|1040.83|course",
+    "10|-1285.43|1021.45|-1185|802|241.3|0|devant nous||guider|-1282.82|1017.79|course",
+    "13.73|-1278.29|1005.83|-1185.75|803.25|224.2|0|devant nous||guider attend|-1275.09|1000.74|signe|attente : Je t’attends !",
+    "15|-1275.86|1000.53|-1185.75|803.25|218.3|0|devant nous||guider|-1273.35|996.9|course",
+    "20|-1266.31|979.61|-1185.75|803.25|195.3|0|devant nous||guider|-1263.88|976|course",
+    "25|-1256.75|958.69|-1185.75|803.25|172.3|0|devant nous||guider|-1254.41|955.11|course",
+    "30|-1247.2|937.77|-1185.75|803.25|149.3|0|devant nous||guider|-1244.94|934.22|course",
+    "35|-1237.64|916.85|-1185.75|803.25|126.3|0|devant nous||guider|-1235.47|913.33|course"
    ]
   },
   "1 boite-de-sardines|0 (mauvais sens)": {
@@ -475,18 +481,34 @@
     "37.03|-1429|1256.14|-1185|802|515.5|0|devant nous||guider attend|-1430.18|1258.34|repos|reapparu"
    ]
   },
-  "8 offre|visages-de-pierre (suit)": {
-   "empreinte": "8f4be1d013e5f605",
+  "v1 offre|visages-de-pierre|vehicule|sainte-anne (mauvais sens)": {
+   "empreinte": "89560560cd55a93f",
    "lisibles": [
-    "0|-1185|802|-852.75|511.25|1668.6|12|devant nous||guider|-1184.07|802.62|repos|objectifOffre : Allons voir Anselme, c’est devant nous !|guideEtape : Suis-moi, rue-kervegan t’attend pour la suite.",
-    "5|-1167.69|786.85|-852.75|511.25|1645.6|0|devant nous||guider|-1165.13|785.86|course",
-    "10|-1150.38|771.71|-852.75|511.25|1622.6|0|devant nous||guider|-1146.19|769.09|course",
-    "12.7|-1141.04|763.53|-852.75|511.25|1610.1|0|devant nous||guider attend|-1136.08|760.14|signe|attente : Par ici !",
-    "15|-1133.07|756.56|-852.75|511.25|1599.6|0|devant nous||guider|-1129.01|753.88|course",
-    "20|-1115.77|741.41|-852.75|511.25|1576.6|0|devant nous||guider|-1111.83|738.68|course",
-    "25|-1098.46|726.27|-852.75|511.25|1553.6|0|devant nous||guider|-1094.66|723.47|course",
-    "30|-1081.15|711.12|-852.75|511.25|1530.6|0|devant nous||guider|-1077.48|708.27|course",
-    "35|-1063.84|695.97|-852.75|511.25|1507.6|0|devant nous||guider|-1060.31|693.06|course"
+    "0|-1185|802|-1302.9|1061.9|285.4|0|devant nous||suivre|-1186.12|802.04|repos",
+    "1.5|-1185|802|-1302.9|1061.9|285.4|0|devant nous||guider|-1186.12|802.04|repos|objectifVehicule : Île Feydeau, c’est loin ! Et si on montait dans le tramway, direction Château ? L’arrêt est à 285 m, devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-sainte-anne !",
+    "5|-1187.72|808|-1302.9|1061.9|278.8|-178|derrière nous||guider attend|-1186.12|802.04|repos",
+    "7.63|-1182.72|796.97|-1302.9|1061.9|290.9|-180|derrière nous||guider attend|-1186.12|802.04|signe|attente : Par ici !",
+    "9.6|-1178.98|788.73|-1302.9|1061.9|300|180|derrière nous||guider attend|-1180.02|791.01|repos|reapparu",
+    "10|-1178.22|787.06|-1302.9|1061.9|301.8|180|derrière nous||guider à côté|-1179.04|789.63|course",
+    "15|-1184.05|799.91|-1302.25|1060.75|287.7|0|devant nous||guider|-1183.97|801.16|course",
+    "20|-1193.54|820.86|-1302.25|1060.75|264.7|0|devant nous||guider|-1194.47|824.18|course",
+    "25|-1203.03|841.81|-1302.25|1060.75|241.7|0|devant nous||guider|-1204.97|847.19|course",
+    "30|-1212.53|862.76|-1302.25|1060.75|218.7|0|devant nous||guider|-1214.49|868.06|course",
+    "35|-1222.02|883.7|-1302.25|1060.75|195.7|0|devant nous||guider|-1224.01|888.93|course"
+   ]
+  },
+  "8 offre|visages-de-pierre (suit)": {
+   "empreinte": "b792610f50ece550",
+   "lisibles": [
+    "0|7.3|-4.9|5.75|10.75|248.6|-84|à droite||guider|7.59|-3.82|repos|objectifOffre : Allons voir Anselme, c’est à droite !|guideEtape : Suis-moi, rue-kervegan t’attend pour la suite.",
+    "5|8.58|17.51|22.75|56.75|225.5|0|devant nous||guider|9.44|20.49|course",
+    "10|16.39|39.14|22.75|56.75|202.5|0|devant nous||guider|18.16|44.24|course",
+    "11.7|19.05|46.5|22.75|56.75|194.7|0|devant nous||guider attend|21.06|52.16|signe|attente : Par ici !",
+    "15|27.12|54.93|109.25|22.25|178.9|0|devant nous||guider|29.31|54.82|course",
+    "20|48.49|46.43|109.25|22.25|155.9|0|devant nous||guider|52.74|45.27|course",
+    "25|69.86|37.92|109.25|22.25|132.9|0|devant nous||guider|73.98|36.62|course",
+    "30|91.28|29.56|110.75|22.25|109.8|0|devant nous||guider|95.23|27.96|course",
+    "35|109.39|22.71|132.75|52.25|89.5|0|devant nous||guider|112.64|25.17|marche"
    ]
   },
   "9 visages-de-pierre|0 (mauvais sens)": {
@@ -786,22 +808,29 @@
   }
  },
  "configuration 3, nantes, explorateur, à plusieurs": {
-  "0 offre|boite-de-sardines (suit)": {
-   "empreinte": "6b43e68853a7ab1b",
+  "v0 offre|boite-de-sardines|vehicule|place-du-commerce (suit)": {
+   "empreinte": "ed06f77b80d08cb5",
    "lisibles": [
-    "0|-8|-14|-1185|802|1432.2|0|devant nous||suivre|-8.98|-14.54|repos",
-    "1.5|-8|-14|-1185|802|1432.2|0|devant nous||guider|-8.98|-14.54|repos|objectifOffre : Perrine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à salorges !",
-    "4.87|-20.73|-5.18|-1185|802|1416.7|0|devant nous||guider attend|-19.37|-7.28|repos|reapparu",
-    "5|-21.23|-4.83|-1185|802|1416.1|0|devant nous||guider|-19.37|-7.28|repos",
-    "6.5|-26.9|-0.9|-1185|802|1409.2|0|devant nous||guider attend|-19.37|-7.28|signe|attente : Je t’attends !",
-    "7.63|-31.19|2.07|-1185|802|1404|0|devant nous||guider attend|-29.83|-0.03|repos|reapparu",
-    "10|-40.13|8.28|-1185|802|1393.1|0|devant nous||guider attend|-29.83|-0.03|repos",
-    "10.4|-41.65|9.33|-1185|802|1391.3|0|devant nous||guider attend|-40.29|7.22|repos|reapparu",
-    "15|-47.6|13.78|-1185|802|1383.8|0|devant nous||guider attend|-40.29|7.22|repos",
-    "20|-45.3|15.32|-1185|802|1384.8|-57|à droite||guider attend|-40.29|7.22|repos",
-    "25|-44.31|16.06|-1185|802|1385.2|0|devant nous||guider attend|-40.29|7.22|repos",
-    "30|-42.89|17.03|-1185|802|1385.8|0|devant nous||guider attend|-40.29|7.22|repos",
-    "35|-40.38|18.76|-1185|802|1386.9|-23|devant nous||guider attend|-40.29|7.22|repos"
+    "0|-8|-14|2.75|-2.25|17.3|0|devant nous||guider|-8.39|-12.95|repos|objectifVehicule : Les Salorges, c’est loin ! Si on prenait le tramway, direction Sainte-Anne ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-place-du-commerce !",
+    "2.97|1.21|-3.93|2.75|-2.25|3.7|0|juste ici||guider|2.34|-2.7|signe|arrive : Nous y sommes : ferry-place-du-commerce.",
+    "3.13|1.73|-3.37|2.75|-2.25|2.9|0|juste ici||suivre|2.15|-2.52|marche|fin",
+    "3.23|2.05|-3.04|3.8|-1.3|2.5|0|juste ici||suivre|2.27|-2.12|course"
+   ]
+  },
+  "0 offre|boite-de-sardines (suit)": {
+   "empreinte": "b4bbc0c1c59c9eb2",
+   "lisibles": [
+    "0|-1301.7|1057|-1185|802|280.4|0|devant nous||suivre|-1302.4|1056.13|repos",
+    "1.5|-1301.7|1057|-1185|802|280.4|0|devant nous||guider|-1302.4|1056.13|repos|objectifOffre : Perrine cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à salorges !",
+    "4.87|-1295.26|1042.92|-1185|802|264.9|0|devant nous||guider attend|-1295.35|1045.42|repos|reapparu",
+    "5|-1295|1042.36|-1185|802|264.3|0|devant nous||guider|-1295.07|1044.8|course",
+    "10|-1285.43|1021.45|-1185|802|241.3|0|devant nous||guider|-1284.62|1021.76|course",
+    "15|-1275.86|1000.53|-1185.75|803.25|218.3|0|devant nous||guider|-1274.18|998.72|course",
+    "20|-1266.31|979.61|-1185.75|803.25|195.3|0|devant nous||guider|-1263.73|975.67|course",
+    "23.23|-1260.13|966.08|-1185.75|803.25|180.5|0|devant nous||guider attend|-1257.04|960.93|signe|attente : Je t’attends !",
+    "25|-1256.75|958.69|-1185.75|803.25|172.3|0|devant nous||guider|-1254.26|954.78|course",
+    "30|-1247.2|937.77|-1185.75|803.25|149.3|0|devant nous||guider|-1244.79|933.89|course",
+    "35|-1237.64|916.85|-1185.75|803.25|126.3|0|devant nous||guider|-1235.32|913|course"
    ]
   },
   "1 boite-de-sardines|0 (mauvais sens)": {
@@ -909,18 +938,34 @@
     "37.03|-1429|1256.14|-1185|802|515.5|0|devant nous||guider attend|-1430.18|1258.34|repos|reapparu"
    ]
   },
-  "8 offre|visages-de-pierre (suit)": {
-   "empreinte": "7d8bd073dfed7e33",
+  "v1 offre|visages-de-pierre|vehicule|sainte-anne (mauvais sens)": {
+   "empreinte": "89560560cd55a93f",
    "lisibles": [
-    "0|-1185|802|-852.75|511.25|1668.6|12|devant nous||guider|-1185.06|800.88|repos|objectifOffre : Allons voir Anselme, c’est devant nous !|guideEtape : Suis-moi, rue-kervegan t’attend pour la suite.",
-    "5|-1167.69|786.85|-852.75|511.25|1645.6|0|devant nous||guider|-1165.94|784.31|course",
-    "10|-1150.38|771.71|-852.75|511.25|1622.6|0|devant nous||guider|-1146.83|767.73|course",
-    "11.87|-1143.92|766.05|-852.75|511.25|1614|0|devant nous||guider attend|-1139.82|761.66|signe|attente : Par ici !",
-    "15|-1133.07|756.56|-852.75|511.25|1599.6|0|devant nous||guider|-1129.5|752.7|course",
-    "20|-1115.77|741.41|-852.75|511.25|1576.6|0|devant nous||guider|-1112.17|737.68|course",
-    "25|-1098.46|726.27|-852.75|511.25|1553.6|0|devant nous||guider|-1094.84|722.65|course",
-    "30|-1081.15|711.12|-852.75|511.25|1530.6|0|devant nous||guider|-1077.51|707.62|course",
-    "35|-1063.84|695.97|-852.75|511.25|1507.6|0|devant nous||guider|-1060.18|692.59|course"
+    "0|-1185|802|-1302.9|1061.9|285.4|0|devant nous||suivre|-1186.12|802.04|repos",
+    "1.5|-1185|802|-1302.9|1061.9|285.4|0|devant nous||guider|-1186.12|802.04|repos|objectifVehicule : Île Feydeau, c’est loin ! Et si on montait dans le tramway, direction Château ? L’arrêt est à 285 m, devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-sainte-anne !",
+    "5|-1187.72|808|-1302.9|1061.9|278.8|-178|derrière nous||guider attend|-1186.12|802.04|repos",
+    "7.63|-1182.72|796.97|-1302.9|1061.9|290.9|-180|derrière nous||guider attend|-1186.12|802.04|signe|attente : Par ici !",
+    "9.6|-1178.98|788.73|-1302.9|1061.9|300|180|derrière nous||guider attend|-1180.02|791.01|repos|reapparu",
+    "10|-1178.22|787.06|-1302.9|1061.9|301.8|180|derrière nous||guider à côté|-1179.04|789.63|course",
+    "15|-1184.05|799.91|-1302.25|1060.75|287.7|0|devant nous||guider|-1183.97|801.16|course",
+    "20|-1193.54|820.86|-1302.25|1060.75|264.7|0|devant nous||guider|-1194.47|824.18|course",
+    "25|-1203.03|841.81|-1302.25|1060.75|241.7|0|devant nous||guider|-1204.97|847.19|course",
+    "30|-1212.53|862.76|-1302.25|1060.75|218.7|0|devant nous||guider|-1214.49|868.06|course",
+    "35|-1222.02|883.7|-1302.25|1060.75|195.7|0|devant nous||guider|-1224.01|888.93|course"
+   ]
+  },
+  "8 offre|visages-de-pierre (suit)": {
+   "empreinte": "b792610f50ece550",
+   "lisibles": [
+    "0|7.3|-4.9|5.75|10.75|248.6|-84|à droite||guider|7.59|-3.82|repos|objectifOffre : Allons voir Anselme, c’est à droite !|guideEtape : Suis-moi, rue-kervegan t’attend pour la suite.",
+    "5|8.58|17.51|22.75|56.75|225.5|0|devant nous||guider|9.44|20.49|course",
+    "10|16.39|39.14|22.75|56.75|202.5|0|devant nous||guider|18.16|44.24|course",
+    "11.7|19.05|46.5|22.75|56.75|194.7|0|devant nous||guider attend|21.06|52.16|signe|attente : Par ici !",
+    "15|27.12|54.93|109.25|22.25|178.9|0|devant nous||guider|29.31|54.82|course",
+    "20|48.49|46.43|109.25|22.25|155.9|0|devant nous||guider|52.74|45.27|course",
+    "25|69.86|37.92|109.25|22.25|132.9|0|devant nous||guider|73.98|36.62|course",
+    "30|91.28|29.56|110.75|22.25|109.8|0|devant nous||guider|95.23|27.96|course",
+    "35|109.39|22.71|132.75|52.25|89.5|0|devant nous||guider|112.64|25.17|marche"
    ]
   },
   "9 visages-de-pierre|0 (mauvais sens)": {

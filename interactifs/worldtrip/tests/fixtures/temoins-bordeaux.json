@@ -1,10 +1,10 @@
 {
  "configuration 2, bordeaux, decouverte, seul": {
   "v0 offre|premier-tramway-decouverte|vehicule|bourse (suit)": {
-   "empreinte": "13896f9b03c2f27b",
+   "empreinte": "fc5c8113e0a65a2d",
    "lisibles": [
     "0|30|0|7|14|26.9|0|devant nous||suivre|29.05|-0.59|repos",
-    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Prenons le tramway jusqu’aux Quinconces, c’est devant nous. On peut aussi marcher !|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Si on prenait le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "0.57|28.3|1.04|8.25|13.25|24.9|0|devant nous||guider|27.22|0.62|course|presque : C’est tout près, regarde autour de toi.",
     "5|10.88|11.65|8.25|13.25|4.5|0|juste ici||guider|8.66|12.9|signe|arrive : Voilà ferry-bourse !",
     "5.37|9.44|12.52|7|14|2.9|0|juste ici||suivre|8.39|12.46|marche|fin",
@@ -22,10 +22,10 @@
    ]
   },
   "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
-   "empreinte": "fc30c210f4f05a58",
+   "empreinte": "72dd06dae24afef7",
    "lisibles": [
     "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
-    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Place de la Bourse, c’est loin ! Et si on montait dans le tramway jusqu’à la Bourse ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
     "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
     "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
     "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
@@ -49,9 +49,9 @@
    ]
   },
   "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
-   "empreinte": "11c983545f1ef57a",
+   "empreinte": "481584f28ae38b96",
    "lisibles": [
-    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Et si on montait dans le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
     "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
     "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"
@@ -216,10 +216,10 @@
  },
  "configuration 2, bordeaux, decouverte, à plusieurs": {
   "v0 offre|premier-tramway-decouverte|vehicule|bourse (suit)": {
-   "empreinte": "13896f9b03c2f27b",
+   "empreinte": "fc5c8113e0a65a2d",
    "lisibles": [
     "0|30|0|7|14|26.9|0|devant nous||suivre|29.05|-0.59|repos",
-    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Prenons le tramway jusqu’aux Quinconces, c’est devant nous. On peut aussi marcher !|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Si on prenait le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "0.57|28.3|1.04|8.25|13.25|24.9|0|devant nous||guider|27.22|0.62|course|presque : C’est tout près, regarde autour de toi.",
     "5|10.88|11.65|8.25|13.25|4.5|0|juste ici||guider|8.66|12.9|signe|arrive : Voilà ferry-bourse !",
     "5.37|9.44|12.52|7|14|2.9|0|juste ici||suivre|8.39|12.46|marche|fin",
@@ -237,10 +237,10 @@
    ]
   },
   "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
-   "empreinte": "31843a5acde4bed1",
+   "empreinte": "c53cd4d92cf60621",
    "lisibles": [
     "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
-    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Place de la Bourse, c’est loin ! Et si on montait dans le tramway jusqu’à la Bourse ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
     "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
     "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
     "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
@@ -264,9 +264,9 @@
    ]
   },
   "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
-   "empreinte": "11c983545f1ef57a",
+   "empreinte": "481584f28ae38b96",
    "lisibles": [
-    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Et si on montait dans le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
     "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
     "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"

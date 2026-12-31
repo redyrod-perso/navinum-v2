@@ -114,7 +114,7 @@ import {
     autreMonument, choisirMonument, dansLaPhrase, dejaFaitPour, detailDeLObjectif, lieuObtenu, monumentsRestants, nomDuRepere, objectifCourant, paroleDeLEtape, paroleDeLObjectif, paroleDuPartage,
     apportDeLaNouvelle, paroleDuFait, parleDeLObjectif, sujetDeLObjectif,
 } from './logique/objectif.js';
-import { avecVehicule, suiviVehicule } from './logique/vehicule-conseille.js';
+import { arretConseille, avecVehicule, mesureDuGain, paroleDeLaDescente, suiviVehicule, valeursDeLArret } from './logique/vehicule-conseille.js';
 import { objetSignale, signalesTrouves, suiviSignal } from './logique/objet-signale.js';
 import { avisDuMonument, suiviAvis } from './logique/avis.js';
 import { DUREE_BANDEAU, notificationDe, resumeDeLaMission, suiteDeLaMission, textesDeLaProposition } from './logique/annonces.js';
@@ -153,6 +153,8 @@ const jeu = {
     /** Chemin jusqu'à l'objectif (#779, src/logique/guidage.js) : son suivi, et ce qu'il dit à cette image (null : rien à montrer). Chevrons : src/logique/direction.js. */
     chemin: suiviChemin(),
     conseilVehicule: suiviVehicule(),
+    /** Marche épargnée par le trajet conseillé, mesurée sur les vrais chemins (#830), ou null. */
+    mesure: null,
     /** Objet que Lou fait remarquer avant de parler du véhicule (#811, src/logique/objet-signale.js). */
     signal: suiviSignal(),
     guidage: null,
@@ -1561,7 +1563,8 @@ function majObjectif(q) {
     }
     // Le véhicule de la ville, s'il épargne une longue marche (#811)
     const vehicule = vehiculeIci();
-    const trajet = jeu.conseilVehicule.pas({ objectif: jeu.aPied, position: etat, vehicule, quartiers: q.quartiers, fermes: q.barres, libre: !enTraversee() && !leadSuivi() });
+    const trajet = jeu.conseilVehicule.pas({ objectif: jeu.aPied, position: etat, vehicule, quartiers: q.quartiers, fermes: q.barres, libre: !enTraversee() && !leadSuivi(), guide: jeu.guidage, maintenant: performance.now() });
+    if (trajet !== jeu.trajetConseille) jeu.mesure = trajet && mesureDuGain(trajet, jeu.aPied.cible);
     if (refait || trajet !== jeu.trajetConseille) {
         jeu.trajetConseille = trajet;
         const o = jeu.objectif = avecVehicule(jeu.aPied, trajet, vehicule);
@@ -1583,6 +1586,7 @@ function majObjectif(q) {
     const { cible } = jeu.objectif;
     // En véhicule, on ne marche pas : la cible à vol d'oiseau, et le chemin est refait à la descente
     const g = jeu.guidage = jeu.chemin.pas({ position: etat, cible: enTraversee() ? null : cible, ...jeu.monde.passages, maintenant: performance.now() });
+    if (!g?.cherche) jeu.mesure?.pas(jeu.monde.passages); // jamais les deux calculs à la même image
     if (!cible) jeu.ecran.distance('');
     else if (distance(etat, cible) <= PORTEE) jeu.ecran.distance('ici');
     else if (!g?.patiente) { // sinon, ce qui est affiché reste, le temps du calcul
@@ -1633,7 +1637,8 @@ function annoncerObjectif(libre, conseil) {
         if (jeu.compagnon.spontanee === 'signal') jeu.ecran.bulle.cacher();
         jeu.aDire = true;
     }
-    if (!libre || guidage?.patiente) return; // le chemin d'abord : sa longueur et son côté sont dits (#779)
+    // Le chemin d'abord : sa longueur et son côté sont dits (#779), et il dit parfois si le véhicule vaut la peine (#830)
+    if (!libre || guidage?.patiente || jeu.conseilVehicule.attend) return;
     const metres = o.cible ? texteDistance(guidage?.metres ?? distance(monde.etat, o.cible)) : '';
     // Un coéquipier a fait avancer la mission (#691) ; si mon objectif n'en change pas, rien à en dire
     const { nouvelle } = jeu;
@@ -1647,6 +1652,7 @@ function annoncerObjectif(libre, conseil) {
         jeu.ecran.nouvelObjectif(`${fait}À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`, { ouvrir: jeu.ouverture.pas(o) });
         if (jeu.compagnon.guide && jeu.compagnon.guideSur !== o.cle) arreterLeGuide(); // Lou menait à l'objectif d'avant
     }
+    direLaDescente(conseil);
     // Pas pendant le tour de drone : « à gauche » ne vaudrait pas pour ce qu'on voit (#713)
     if (!jeu.aDire || monde.tour || !monde.compagnon || conseil || jeu.revoila || jeu.avisMontre || jeu.avis.premier?.joueur || jeu.ecran.bulle.visible || compagnonSeTait()) return;
     if (o.rang === undefined) jeu.compagnon.partage = null; // entre deux missions : la suivante, ou la même rejouée, aura sa proposition
@@ -1671,13 +1677,30 @@ function annoncerObjectif(libre, conseil) {
         return;
     }
     const { vers, ...cote } = o.cible ? coteVers(guidage?.prochain ?? o.cible, o.cible) : {};
-    const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant, montre: () => surLeChemin(o.cible) });
+    const vehicule = !partage && o.vehicule;
+    // Le véhicule (#830) : les mètres jusqu'à l'arrêt sont ceux de la flèche ; après « Tu as trouvé… », la phrase reste courte
+    const plus = vehicule ? { ...valeursDeLArret(guidage?.metres ?? distance(monde.etat, o.cible)), ...(avant.situation ? { loin: '' } : {}) } : {};
+    const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...plus, ...cote }, { spontanee: true, cadence: false, avant, montre: () => surLeChemin(o.cible) });
     if (dite && o.cible) monde.compagnon.montrer(vers);
     if (dite && partage) {
         jeu.compagnon.partage = o.mission.id;
         annoncer(dite); // la ligne « À faire » ne le dit pas
     }
     if (jeu.compagnon.spontanee) jeu.compagnon.spontanee = partage ? 'partage' : 'objectif';
+    jeu.compagnon.descente = dite && vehicule ? o.cle : null;
+}
+
+/** Seconde bulle du véhicule conseillé (#830), quand la première est lue et que rien d'autre n'est à lire : où descendre, et la marche en moins. */
+function direLaDescente(conseil) {
+    const { compagnon: c, objectif: o } = jeu;
+    if (!c.descente) return;
+    if (c.descente !== o.cle || !o.vehicule) c.descente = null; // monté à bord, ou parti à pied
+    else if (!jeu.aDire && !conseil && !jeu.revoila && !jeu.avisMontre && !jeu.ecran.bulle.visible && !compagnonSeTait()) {
+        const { situation, valeurs } = paroleDeLaDescente(o, jeu.mesure?.metres ?? null);
+        c.descente = null;
+        const dite = direCompagnon(situation, valeurs, { spontanee: true, cadence: false });
+        if (dite) annoncer(dite); // la ligne « À faire », repliée, ne le dit pas
+    }
 }
 
 /**
@@ -3259,7 +3282,8 @@ function parlerAuPasseur(point) {
     if (ferry.trace) {
         const arrets = destinationsDepuis(ferry, point.embarcadere, q);
         ferme = arrets.every((a) => a.ferme);
-        panneau = ouvrirLigne(point, { ligne: ferry, arrets, surMonter: monter, ...communs });
+        const conseil = arretConseille({ depuis: point.embarcadere, objectif: jeu.aPied, vehicule: ferry, ...q });
+        panneau = ouvrirLigne(point, { ligne: ferry, arrets, conseil, surMonter: monter, ...communs });
     } else {
         ferme = traverseePermise(ferry, point.embarcadere, q).ferme;
         panneau = ouvrirFerry(point, {

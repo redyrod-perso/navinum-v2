@@ -2072,6 +2072,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   quand le côté qu'elle dit n'est plus le bon ; blocs de l'écran cachés pendant le tour d'arrivée puis en fondu ; « À faire » ne s'ouvre seul qu'au début d'une mission ;
   compteurs dans l'ordre des onglets du carnet ; `saviez` facultatif d'un personnage. Tests : `tests/aide-imparfait.js` (joueur imparfait). Manifeste 0.153.0, puis jeu de
   données à recharger. **Socle : rien.**
+- **Lou propose le tramway pour un long trajet (#830)** : pour toute mission, dès 500 m de marche épargnés (200 m avec `proposerVehicule`), même si l'arrêt est à plus de 120 m. Lou dit la
+  direction, où descendre et les mètres en moins (vrais chemins) ; l'arrêt utile est signalé dans le choix du conducteur. Tests : `tests/tramway-propose.test.js`. Manifeste 0.154.1. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

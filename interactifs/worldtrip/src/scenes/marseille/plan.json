@@ -85,8 +85,8 @@
     "histoire": "Nouveauté de 1880 : le ferry-boat traverse le Vieux-Port entre l'hôtel de ville et la place aux Huiles. Plus besoin de faire le tour du bassin par le quai des Belges.",
     "duree": 30,
     "embarcaderes": [
-      {"id": "hotel-de-ville", "nom": "Quai du Port, côté hôtel de ville", "passeur": {"x": -240, "z": -99.5, "angle": 0}, "bateau": {"x": -240, "z": -86}, "arrivee": {"x": -236, "z": -100, "angle": 3.14159}},
-      {"id": "place-aux-huiles", "nom": "Place aux Huiles", "passeur": {"x": -212, "z": 167, "angle": 3.14159}, "bateau": {"x": -212, "z": 151}, "arrivee": {"x": -208, "z": 168, "angle": 0}}
+      {"id": "hotel-de-ville", "nom": "Quai du Port, côté hôtel de ville", "jusqua": "jusqu’à l’hôtel de ville", "passeur": {"x": -240, "z": -99.5, "angle": 0}, "bateau": {"x": -240, "z": -86}, "arrivee": {"x": -236, "z": -100, "angle": 3.14159}},
+      {"id": "place-aux-huiles", "nom": "Place aux Huiles", "jusqua": "jusqu’à la place aux Huiles", "passeur": {"x": -212, "z": 167, "angle": 3.14159}, "bateau": {"x": -212, "z": 151}, "arrivee": {"x": -208, "z": 168, "angle": 0}}
     ]
   },
   "vie": {

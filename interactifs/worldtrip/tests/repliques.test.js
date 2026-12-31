@@ -24,13 +24,13 @@ test('remplacements {nom}, {lieu}, {pnj}, et texte neutre sans valeur', () => {
     assert.match(t.dire('arrive', { pnj: 'Rosa' }), /Rosa/);
 });
 
-/** Une seule phrase : « On a tout vu ici ! », et la recherche à se partager (#767), dite une fois par mission. */
-const UNIQUES = ['objectifSignale', 'toutVu', 'partageMonuments', 'partageMonumentsSobre', 'partageObjet', 'partageObjetSobre', 'detour', 'contourner', 'approche', 'presque', 'devant'];
+/** Une seule phrase : « On a tout vu ici ! », où descendre du véhicule (#830), et la recherche à se partager (#767), dite une fois par mission. */
+const UNIQUES = ['objectifSignale', 'objectifDescente', 'objectifGain', 'toutVu', 'partageMonuments', 'partageMonumentsSobre', 'partageObjet', 'partageObjetSobre', 'detour', 'contourner', 'approche', 'presque', 'devant'];
 
 test('3 à 5 phrases par situation (sauf les uniques), sans accolade inconnue', () => {
     for (const [situation, liste] of Object.entries(REPLIQUES)) {
         if (!UNIQUES.includes(situation)) assert.ok(liste.length >= 3 && liste.length <= 5, situation);
-        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|vers\}|cote\}|joueur\}|a\}|avoir\})/.test(phrase), phrase);
+        for (const phrase of liste) assert.ok(!/\{(?!nom\}|lieu\}|pnj\}|quoi\}|loin\}|arret\}|descente\}|gain\}|cote\}|joueur\}|a\}|avoir\})/.test(phrase), phrase);
     }
 });
 
