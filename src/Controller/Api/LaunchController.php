@@ -96,7 +96,7 @@ final class LaunchController extends AbstractController
         // Lien d'un autre joueur vers un jeu que celui-ci n'a pas encore ouvert (#818) ; déjà le sien, rien ne change
         $etape = $launchToken->getParcoursInteractif();
         $joueur = $session['appareil']->getVisiteur();
-        if (null !== $etape && true !== $launchToken->getVisiteur()?->getId()->equals($joueur->getId())
+        if (null !== $etape && !$launchToken->estUnEssai() && true !== $launchToken->getVisiteur()?->getId()->equals($joueur->getId())
             && null !== $avant = $this->ouverture->aFinirAvant($etape, $joueur, $launchToken->getPoste())) {
             return $this->json((new JeuPasEncoreOuvert($avant))->reponse(), 409);
         }
@@ -206,6 +206,11 @@ final class LaunchController extends AbstractController
             return $this->json(['error' => 'Payload trop volumineux (64 Ko max)', 'code' => 'VALIDATION'], 400);
         }
 
+        // Essai de réglages pas encore enregistrés (#824) : ni journal, ni gain, ni découverte, ni webhook
+        if ($launchToken->estUnEssai()) {
+            return $this->json(['accepted' => true, 'logVisite' => null, 'gamification' => null, 'rattache' => true], 202);
+        }
+
         // Gains et journal de visite : jamais au profit (ni au nom) d'un autre joueur que celui qui joue
         $rattache = $this->joueurRattache($launchToken, $request);
 
@@ -263,6 +268,9 @@ final class LaunchController extends AbstractController
         }
         if (!$this->joueurRattache($launchToken, $request)) {
             return $this->json(['error' => 'Ce lancement est rattaché à un autre joueur : la médaille ne peut pas t\'être attribuée', 'code' => 'DEJA_RATTACHE'], 409);
+        }
+        if ($launchToken->estUnEssai()) {
+            return $this->json(['error' => 'Essai de réglages : aucune médaille n\'est donnée', 'code' => 'MEDAILLE_NON_ATTRIBUABLE'], 403);
         }
         $body = json_decode($request->getContent(), true);
         $libelle = \is_array($body) && \is_string($body['medaille'] ?? null) ? trim($body['medaille']) : '';

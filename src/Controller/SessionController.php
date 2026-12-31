@@ -129,7 +129,8 @@ class SessionController extends AbstractController
         $data = json_decode($request->getContent(), true);
         $data = \is_array($data) ? $data : [];
         $playerName = $data['playerName'] ?? null;
-        $prive = true === ($data['prive'] ?? false);
+        // Essai de réglages de l'admin (#824) : sa partie n'est jamais proposée aux visiteurs
+        $prive = true === ($data['prive'] ?? false) || $this->configurations->estUnEssai($data['launchToken'] ?? null);
 
         if (!\is_string($playerName) || '' === trim($playerName)) {
             return Refus::erreur('Nom du joueur manquant', 'VALIDATION', 400);

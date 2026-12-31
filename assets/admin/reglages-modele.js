@@ -84,7 +84,7 @@ export function sorte(s, resoudreEnfant = (x) => x) {
 }
 
 /** `donnees` : ce qu'envoie le serveur (`ParcoursAdminController::reglages`). */
-export function creerModele({ schema, sections, base, page }) {
+export function creerModele({ schema, sections, base, page, libre = false }) {
     const racine = { type: 'object', required: schema.required ?? [], properties: { ...schema.properties, [ETAPE]: PORTAIL } };
     // Les réglages du jeu d'abord, puis les réglages communs, puis l'étape dans le portail
     const propres = sections.filter((s) => 'general' !== s.id && s.champs.length);
@@ -338,6 +338,107 @@ export function creerModele({ schema, sections, base, page }) {
         return () => v.forEach(([q, x]) => ecrire(q, cloner(x)));
     }
 
+    // --- Repères, retour d'un seul changement, remplacement -------------------------------------------------------------------
+
+    /** De quoi retrouver un réglage après un changement d'ordre : une fonction qui rend son chemin du moment, null s'il n'est plus là. */
+    function repere(p) {
+        if (estSection(p)) return () => p;
+        let v = conf;
+        const pas = seg(p).map((cle) => {
+            const id = Array.isArray(v) ? v[cle]?.[ID] : undefined;
+            v = v?.[cle];
+            return { cle, id };
+        });
+        return () => {
+            let [ou, ici] = [conf, ''];
+            for (const { cle, id } of pas) {
+                const k = undefined === id ? cle : (Array.isArray(ou) ? ou : []).findIndex((x) => x?.[ID] === id);
+                if (-1 === k) return null;
+                ici = joindre(ici, k);
+                ou = ou?.[k];
+            }
+            return ici;
+        };
+    }
+    /** Chemin d'un réglage nommé par le serveur ou par une page du jeu : ses segments. */
+    const chemin = (segments) => segments.reduce((p, s) => joindre(p, s), '');
+    const connu = (p) => estSection(p) || undefined !== sectionDe(p);
+
+    /**
+     * Annule un seul changement (`ecarts()`) ; false si la liste ne le permet pas (`minItems`, `maxItems`). Un élément retiré revient
+     * après son voisin d'avant.
+     */
+    function annulerUn({ p, sorte: quoi, element }) {
+        if ('ajoute' === quoi) {
+            if (!peutRetirer(parent(p))) return false;
+            retirer(p);
+        } else if ('retire' === quoi) {
+            if (!peutAjouter(p)) return false;
+            const [l, avantLui] = [lire(p) ?? [], avant(p)];
+            const rang = avantLui.findIndex((x) => x[ID] === element[ID]);
+            const place = avantLui.slice(0, rang).map((x) => l.findIndex((y) => y?.[ID] === x[ID])).findLast((i) => i >= 0);
+            const ici = (place ?? -1) + 1;
+            inserer(p, ici, cloner(element));
+            const j = juste(p);
+            const jugeait = j?.rangs(avant(j.p)).includes(rang);
+            if (jugeait && (j.plusieurs || !j.rangs().length)) designer(p, [...j.rangs(), ici].sort((a, b) => a - b));
+        } else if ('ordre' === quoi) {
+            const l = lire(p);
+            const ancien = [...l];
+            const ordre = avant(p).map((x) => x[ID]);
+            const place = (x) => { const i = ordre.indexOf(x[ID]); return i < 0 ? ordre.length : i; };
+            l.sort((a, b) => place(a) - place(b));
+            connus = null;
+            suivreJuste(p, (i) => l.indexOf(ancien[i]));
+        } else {
+            const { designe, depart: premier = 0 } = ui(p);
+            const [va, vb] = 'string' === typeof designe && parent(p) ? [avant(parent(p))?.[designe], lire(parent(p))?.[designe]] : [];
+            if (Array.isArray(va) && Array.isArray(vb) && !egal(va, vb)) {
+                // Le rang d'avant dans la liste d'aujourd'hui : l'élément désigné, où qu'il soit
+                const cle = (x) => x?.[ID] ?? x;
+                const rangs = [avant(p) ?? []].flat().map((x) => vb.findIndex((y) => cle(y) === cle(va[Number(x) - premier]))).filter((i) => i >= 0);
+                designer(joindre(parent(p), designe), rangs);
+            } else photo(p, avant)();
+        }
+        return true;
+    }
+
+    /** Chemin du premier réglage dont la valeur n'a pas la forme que la page sait montrer, ou null. Le reste est l'affaire du serveur. */
+    function malForme(p, v) {
+        const g = p ? genre(schemaDe(p)) : 'objet';
+        if (undefined === v || null === v || 'json' === g) return null;
+        const vide = Array.isArray(v) && !v.length; // PHP écrit `[]` pour un objet vide
+        const forme = { objet: estObjet(v) || vide, liste: Array.isArray(v) && v.every(estObjet), textes: Array.isArray(v) && v.every((x) => 'object' !== typeof x), cases: Array.isArray(v) }[g] ?? 'object' !== typeof v;
+        if (!forme) return p || '';
+        if (!['objet', 'liste'].includes(g)) return null;
+        for (const [k, x] of Object.entries(v)) {
+            const q = joindre(p, k);
+            const faux = 'liste' === g || Object.hasOwn((p ? schemaDe(p) : racine).properties, k) ? malForme(q, x) : null;
+            if (null !== faux) return faux;
+        }
+        return null;
+    }
+    /**
+     * Remplace toute la configuration, pas l'étape : fichier importé, JSON, éditeur du jeu, valeurs du jeu. Rend { ignores, annuler } ;
+     * `ignores` : réglages que le jeu ne connaît pas, laissés de côté. Lève une erreur si une valeur n'a pas la bonne forme.
+     */
+    function remplacer(config) {
+        if (!estObjet(config)) throw new Error('Un objet est attendu : { … }.');
+        const inconnus = libre ? [] : Object.keys(config).filter((k) => !connu(coder(k)));
+        const neuve = Object.fromEntries(Object.entries(copie(config)).filter(([k]) => !inconnus.includes(k)));
+        const faux = malForme('', neuve);
+        if (null !== faux) throw new Error(`« ${titre(faux)} » n’a pas la bonne forme.`);
+        const annuler = tout();
+        conf = { ...marquer(neuve, garde), [ETAPE]: conf[ETAPE] };
+        connus = null;
+        return { ignores: inconnus, annuler };
+    }
+    /** De quoi tout remettre comme maintenant. */
+    function tout() {
+        const v = cloner(conf);
+        return () => { conf = cloner(v); connus = null; };
+    }
+
     // --- En clair ----------------------------------------------------------------------------------------------------------
 
     const choix = (s) => [...(s.enum ?? []).map((v, i) => ({ valeur: v, nom: String(s.options?.enum_titles?.[i] ?? ('' === v ? 'Aucun' : v)) })), ...(true === s['x-navinum']?.media ? medias : [])];
@@ -369,6 +470,21 @@ export function creerModele({ schema, sections, base, page }) {
             case 'nombre': return designes(p) ? nommer(v, designes(p)) : String(v);
             default: return 'object' === typeof v ? '' : String(v);
         }
+    }
+
+    /** Valeur enregistrée, en clair ; ce qu'elle désigne est cherché dans la liste d'avant. */
+    function direAvant(p) {
+        const { designe, depart: premier = 0 } = ui(p);
+        const v = avant(p);
+        const l = 'string' === typeof designe && parent(p) ? avant(joindre(parent(p), designe)) : null;
+        if (!Array.isArray(l)) return dire(p, v);
+        const c = champDuNom(joindre(parent(p), designe));
+        return [v ?? []].flat().map((x) => { const e = l[Number(x) - premier]; return String((estObjet(e) ? c && e[c] : e) ?? x); }).join(', ');
+    }
+    /** Nom d'un élément qui n'est plus dans la liste. */
+    function nomDe(l, element) {
+        const c = champDuNom(l);
+        return court((c && dire(joindre(joindre(l, 0), c), element[c])) || schemaDe(joindre(l, 0)).title || 'Élément', 120);
     }
 
     /** Champ qui nomme les éléments d'une liste. */
@@ -511,6 +627,7 @@ export function creerModele({ schema, sections, base, page }) {
         sorte: (p) => genre(schemaDe(p)), surPlace: (p) => surPlace(schemaDe(p)), estPage, pageDe, auDessus, fil, sousPages, choix, titre, designes, dire,
         nom, resume, image, vignette, repartir, ecarts, changements, dans, chercher,
         fixe, bornes, peutAjouter, peutRetirer, juste, jugee, designer, ajouter, dupliquer, deplacer, retirer, photo,
+        repere, chemin, connu, annulerUn, remplacer, tout, direAvant, nomDe,
         /** De quoi remettre la valeur enregistrée. */
         retour: (p) => photo(p, avant),
         ajouterMedia(valeur, nomDuMedia) { if (!medias.some((x) => x.valeur === valeur)) medias.push({ valeur, nom: nomDuMedia }); },
@@ -521,6 +638,8 @@ export function creerModele({ schema, sections, base, page }) {
             return undefined === b || egal(b, lire(p)) ? undefined : b;
         },
         annuler() { conf = cloner(garde); connus = null; },
+        /** Le jeu ou l'éditeur règle un champ : son chemin doit exister et la valeur avoir la bonne forme. */
+        permet: (p, v) => connu(p) && undefined !== lire(parent(p) || p) && Object.keys(schemaDe(p)).length > 0 && null === malForme(p, v),
         aEnvoyer() { const { [ETAPE]: etape, ...config } = conf; return { config, etape }; },
         enregistre(p) { garde = marquer(depuis(p)); conf = cloner(garde); connus = null; },
     };

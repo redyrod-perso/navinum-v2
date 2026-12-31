@@ -402,7 +402,7 @@ final class EnCeMoment
         }
 
         return self::uuid($this->em->getConnection()->fetchOne(
-            'SELECT parcours_interactif_id FROM launch_token WHERE token = ? AND interactif_id = ? AND expires_at > ?',
+            'SELECT parcours_interactif_id FROM launch_token WHERE token = ? AND interactif_id = ? AND expires_at > ? AND reglages_essayes IS NULL',
             [$lancement, $interactif, (new \DateTimeImmutable())->format('Y-m-d H:i:s')],
         ));
     }

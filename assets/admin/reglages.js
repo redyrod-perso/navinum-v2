@@ -8,11 +8,17 @@
  *
  * - Listes : glisser la poignée, ou ses flèches du clavier ; ajouter, dupliquer, supprimer ; « Annuler » défait le dernier geste.
  *
+ * - Barre du bas : le compte des changements, leur liste, chacun annulable ; un refus du serveur s'écrit à côté du réglage en cause (#824).
+ * - « Essayer le jeu » avec les changements non enregistrés, aperçu et éditeur livrés par le jeu, fichier ou JSON : tout passe par la
+ *   configuration de la page (`m.remplacer`), que le serveur contrôle ensuite.
+ *
  * SortableJS lui est donné. Textes posés par `textContent`. Testé dans assets/lib/navinum-api/tests/reglages-admin.test.cjs.
  */
+import { monterApercu, pourLeJeu } from './apercu.js';
+import { brancherEditeur, choisirDansMediatheque } from './editeur.js';
 import { compter, h, insecable, requete } from './musee.js';
-import { copie, court, creerModele, estSection, ETAPE, feuille, joindre, nu, parent } from './reglages-modele.js';
-import { MASQUE } from './schema.js';
+import { copie, court, creerModele, estSection, ETAPE, feuille, joindre, nu, parent, seg } from './reglages-modele.js';
+import { demasquer, MASQUE, masquer, toucheUnSecret } from './schema.js';
 
 /** Au-delà, un choix se fait dans une liste déroulante. */
 const BOUTONS_MAX = 4;
@@ -20,6 +26,8 @@ const BOUTONS_MAX = 4;
 const LISTE_MAX = 14;
 const RESULTATS_MAX = 25;
 const FRAPPE = 150;
+/** Taille d'un fichier importé, comme sur le serveur. */
+const IMPORT_MAX = 1024 * 1024;
 
 const LIVREE = 'Image livrée avec le jeu : '; // nom donné par le serveur (MediasConfiguration)
 const cite = (texte) => `« ${court(texte, 40)} »`;
@@ -41,7 +49,9 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
     let etat = donnees.page;
     let page = null; // null, sur un écran étroit : le sommaire
     let replies = null; // réglages repliés de la page ouverte : calculés à son ouverture, ils ne bougent pas pendant la saisie
-    let erreurs = [];
+    let fautes = []; // refus du serveur : [{ texte, section, ou }], `ou` : repère du réglage, null s'il n'en nomme pas
+    let refuse = ''; // ce qui a été refusé, en clair
+    let apercu = null; // aperçu livré par le jeu
     let envoi = false;
     let minuteur = 0;
     let frappe = 0;
@@ -88,6 +98,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
         return h('li', {},
             h('button', { type: 'button', class: `adm-plan-lien${niveau ? '' : ' adm-plan-section'}`, style: `--niveau: ${niveau}`, 'aria-current': actif ? 'page' : null, click: () => aller(p) },
                 h('span', {}, m.nom(p)),
+                fautives().some((f) => m.dans(p, f)) && h('i', { class: 'adm-pastille adm-pastille-faux', title: 'À corriger', role: 'img', 'aria-label': 'À corriger' }),
                 changes.some((c) => m.dans(p, c)) && h('i', { class: 'adm-pastille', title: 'Pas encore enregistré', role: 'img', 'aria-label': 'Pas encore enregistré' }),
                 nombre(p)),
             ouvert && sous.length > 0 && h('ul', {}, sous.map((s) => ligne(s, niveau + 1, changes))));
@@ -286,6 +297,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
         imagePour = null;
         if (!p || !e.target.value) return;
         m.ajouterMedia(e.target.value, e.target.dataset.titre || 'Image de la médiathèque');
+        if (donnees.apercu) donnees.apercu.medias.valeurs[e.target.value] ??= new URL(e.target.value, window.location.href).href;
         poser(p, e.target.value);
     });
 
@@ -367,8 +379,11 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
     }
     const viser = (cle) => ([...zone.querySelectorAll('[data-cle]')].find((e) => e.dataset.cle === cle && !e.disabled) ?? zone.querySelector('[data-titre]'))?.focus({ preventScroll: true });
 
+    /** Un geste sur la liste : ce qui lui était reproché ne vaut plus, ni ce qui visait un texte par son rang. */
+    const oublier = (l) => { fautes = fautes.filter((f) => { const p = f.ou?.(); return !p || (p !== l && !('textes' === m.sorte(l) && m.dans(l, p))); }); };
     function deplacer(l, de, a) {
         finirSaisies();
+        oublier(l);
         const nom = nommer(joindre(l, de));
         const surLui = page === joindre(l, de);
         const defaire = m.deplacer(l, de, a);
@@ -378,6 +393,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
     function supprimer(e) {
         finirSaisies();
         const [l, rang, nom] = [parent(e), Number(feuille(e)), nommer(e)];
+        oublier(l);
         const cible = page === e ? m.auDessus(e) : page;
         const defaire = m.retirer(e);
         const reste = m.lire(l)?.length ?? 0;
@@ -386,11 +402,13 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
     function dupliquer(e) {
         finirSaisies();
         const [l, rang, nom] = [parent(e), Number(feuille(e)), nommer(e)];
+        oublier(l);
         const copieDeE = joindre(l, rang + 1);
         agir(`${cite(nom)} dupliqué, juste en dessous`, m.dupliquer(e), page === e ? { cible: copieDeE, neuve: true } : { cle: `ouvrir:${copieDeE}` });
     }
     function ajouter(l) {
         finirSaisies();
+        oublier(l);
         const { p, annuler } = m.ajouter(l);
         const surSaPage = m.estPage(p);
         agir(`Ajouté : ${genreDe(l).toLowerCase()} ${Number(feuille(p)) + 1}`, annuler, surSaPage ? { cible: p, neuve: true } : {});
@@ -502,14 +520,78 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
         ];
     }
 
-    /** Refus du serveur, rangé par section. */
+    // --- Refus du serveur -------------------------------------------------------------------------------------------------------
+
+    function recevoir(erreurs, quoi) {
+        refuse = quoi;
+        fautes = erreurs.map(({ section, message: texte, chemin }) => {
+            const p = chemin ? m.chemin('etape' === section ? [ETAPE, ...chemin] : chemin) : null;
+            return { texte, section, ou: null !== p && m.connu(p) ? m.repere(p) : null };
+        });
+    }
+    /** Chemins des réglages refusés. */
+    const fautives = () => fautes.map((f) => f.ou?.()).filter(Boolean);
+    /** Ce réglage vient de changer : son refus ne vaut plus. */
+    function effacer(p) {
+        const avant = fautes.length;
+        fautes = fautes.filter((f) => { const q = f.ou?.(); return !q || !(m.dans(p, q) || m.dans(q, p)); });
+        if (fautes.length !== avant) montrerFautes();
+    }
+    /** Élément de la page qui montre ce réglage, ou le plus proche qui le contient. */
+    function montre(cherche) {
+        const p = m.jugee(cherche) ? joindre(parent(cherche), m.ui(cherche).designe) : cherche;
+        for (let ici = p; ici; ici = parent(ici)) {
+            const e = [...zone.querySelectorAll('[data-champ]')].find((x) => x.dataset.champ === ici);
+            if (e) return e;
+        }
+        return null;
+    }
+    /** Écrit chaque refus à côté de son réglage, et marque l'élément de liste qui en contient un. */
+    function montrerFautes() {
+        zone.querySelectorAll('[data-faute]').forEach((e) => e.remove());
+        zone.querySelectorAll('[aria-invalid]').forEach((e) => { e.removeAttribute('aria-invalid'); e.setAttribute('aria-describedby', `${e.id}-aide`); });
+        zone.querySelectorAll('.adm-faux').forEach((e) => e.classList.remove('adm-faux'));
+        fautes.forEach(({ texte, ou }, i) => {
+            const p = ou?.();
+            if (!p || null === page) return;
+            for (const e of zone.querySelectorAll('[data-element]')) if (m.dans(e.dataset.element, p)) e.classList.add('adm-faux');
+            const e = m.pageDe(p) === page && montre(p);
+            if (!e) return;
+            e.classList.add('adm-faux');
+            const replie = e.closest('details');
+            if (replie) replie.open = true;
+            // Le champ est sous les yeux : son nom n'est pas répété
+            const seul = e.dataset.champ === p ? texte.replace(/^« [^»]* »(?: \([^)]*\))? : /, '') : texte;
+            const id = `faute-${i}`;
+            const dit = h('p', { class: 'adm-erreur', id, 'data-faute': true }, seul.charAt(0).toUpperCase() + seul.slice(1));
+            const dessousDuChamp = [...e.children].find((x) => x.matches('[data-dessous]'));
+            if (dessousDuChamp) dessousDuChamp.before(dit); else e.append(dit);
+            const saisi = [...e.querySelectorAll('[data-c]')].find((x) => x.dataset.c === p);
+            saisi?.setAttribute('aria-invalid', 'true');
+            saisi?.setAttribute('aria-describedby', `${id} ${saisi.id}-aide`);
+        });
+    }
+    /** Refus qui ne nomme aucun réglage. */
     function refus() {
-        if (!erreurs.length) return null;
-        return h('div', { class: 'alert alert-danger', role: 'alert', tabindex: -1, 'data-refus': true }, h('p', { class: 'fw-semibold mb-1' }, 'Rien n’est enregistré : à corriger'),
-            h('ul', { class: 'mb-0' }, erreurs.flatMap(({ section, messages }) => {
-                const ou = { etape: '§portail', complet: null }[section] ?? (m.sections.includes(`§${section}`) ? `§${section}` : null);
-                return messages.map((texte) => h('li', {}, texte, ou && ou !== m.sectionDe(page ?? ou) && [' ', h('button', { type: 'button', class: 'btn btn-link p-0', click: () => aller(ou) }, `Aller à « ${m.nom(ou)} »`)]));
+        const generales = fautes.filter((f) => !f.ou);
+        if (!generales.length) return null;
+        return h('div', { class: 'alert alert-danger', role: 'alert', tabindex: -1, 'data-refus': true }, h('p', { class: 'fw-semibold mb-1' }, refuse),
+            h('ul', { class: 'mb-0' }, generales.map(({ texte, section }) => {
+                const ou = 'etape' === section ? '§portail' : m.sections.includes(`§${section}`) ? `§${section}` : null;
+                return h('li', {}, texte, ou && ou !== m.sectionDe(page ?? ou) && [' ', h('button', { type: 'button', class: 'btn btn-link p-0', click: () => aller(ou) }, `Aller à « ${m.nom(ou)} »`)]);
             })));
+    }
+    /** Refus reçu : la première erreur, avec le curseur dans son champ. */
+    function montrerRefus(reponse, quoi) {
+        recevoir(reponse.erreurs?.length ? reponse.erreurs : [{ section: 'complet', message: reponse.error ?? 'Réessaie.', chemin: null }], quoi);
+        if (null === page) page = m.sections[0];
+        preparer();
+        dessiner();
+        const [premier] = fautives();
+        if (premier) { atteindre(premier); return; }
+        const e = zone.querySelector('[data-refus]');
+        e?.scrollIntoView?.({ block: 'center' });
+        e?.focus({ preventScroll: true });
     }
 
     function finirSaisies() {
@@ -518,6 +600,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
 
     function dessiner() {
         finirSaisies();
+        fautes = fautes.filter((f) => !f.ou || null !== f.ou()); // l'élément n'est plus là
         const deplie = page === dessinee && zone.querySelector('.adm-autres')?.open;
         dessinee = page;
         riches.forEach((r) => r.detruire());
@@ -525,10 +608,12 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
         racine.classList.toggle('adm-sur-page', null !== page);
         zone.replaceChildren(...(null === page ? [] : h('div', {}, ...contenu()).childNodes));
         if (deplie) zone.querySelector('.adm-autres')?.setAttribute('open', '');
+        montrerFautes();
         dessinerPlan();
         dessinerBarre();
         brancherTextes();
         brancherGlisser();
+        apercu?.page();
     }
 
     function brancherTextes() {
@@ -565,23 +650,22 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
 
     /** Ouvre la page d'un réglage et le montre. */
     function atteindre(cherche) {
-        const p = m.jugee(cherche) ? joindre(parent(cherche), m.ui(cherche).designe) : cherche;
-        aller(m.pageDe(p), { focus: false });
-        let e = null;
-        for (let ici = p; ici && !e; ici = parent(ici)) e = [...zone.querySelectorAll('[data-champ]')].find((x) => x.dataset.champ === ici) ?? null;
+        aller(m.pageDe(cherche), { focus: false });
+        const e = montre(cherche);
         if (!e) { zone.querySelector('[data-titre]')?.focus(); return; }
         const autres = e.closest('details');
         if (autres) autres.open = true;
         e.classList.add('adm-trouve');
         setTimeout(() => e.classList.remove('adm-trouve'), 2500);
         e.scrollIntoView?.({ block: 'center' });
-        (e.querySelector('input:not([type="range"]), select, textarea:not(.d-none), [contenteditable], button') ?? e).focus({ preventScroll: true });
+        ([...e.querySelectorAll('[data-c]')].find((x) => x.dataset.c === cherche) ?? e.querySelector('input:not([type="range"]), select, textarea:not(.d-none), [contenteditable], button') ?? e).focus({ preventScroll: true });
     }
 
     // --- Saisie -----------------------------------------------------------------------------------------------------------------
 
     /** Après une saisie : ce qui l'entoure suit, le champ n'est pas redessiné. */
     function suivre(p) {
+        effacer(p);
         dessinerPlan();
         dessinerBarre();
         for (const e of zone.querySelectorAll('[data-champ]')) {
@@ -595,6 +679,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
         }
         const titre = zone.querySelector('[data-titre]');
         if (titre) titre.textContent = m.nom(page);
+        apercu?.actualiser();
     }
 
     /** Remet un réglage d'un clic ; « Annuler » rend ce qu'il y avait. */
@@ -602,6 +687,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
         finirSaisies();
         const defaire = m.photo(p);
         faire();
+        effacer(p);
         agir(texte, defaire);
         reprendre(p);
     }
@@ -609,6 +695,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
     function poser(p, valeur) {
         finirSaisies();
         m.ecrire(p, valeur);
+        effacer(p);
         dessiner();
         reprendre(p);
     }
@@ -667,35 +754,95 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
 
     const enregistrerBouton = h('button', { type: 'button', class: 'btn btn-primary', click: enregistrer }, 'Enregistrer');
     const compte = h('strong', { role: 'status' });
-    barre.replaceChildren(h('div', { class: 'adm-publier' }, h('p', {}, compte, h('small', {}, 'Les visiteurs jouent toujours avec les réglages d’avant.')),
-        h('button', { type: 'button', class: 'btn btn-outline-secondary', click: toutAnnuler }, 'Tout annuler'), enregistrerBouton));
+    const sousLeCompte = h('small', {}, 'Les visiteurs jouent toujours avec les réglages d’avant.');
+    const premiereErreur = h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => { const [p] = fautives(); if (p) atteindre(p); else zone.querySelector('[data-refus]')?.focus(); } }, 'Voir la première erreur');
+    const voir = h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => journal() }, 'Voir ou annuler');
+    const bande = h('div', { class: 'adm-publier' }, h('p', {}, compte, sousLeCompte), premiereErreur, voir, enregistrerBouton);
+    barre.replaceChildren(bande);
 
     function dessinerBarre() {
         const n = m.changements().length;
-        const texte = `${compter(n, 'changement')} pas encore ${n > 1 ? 'enregistrés' : 'enregistré'}`;
-        barre.hidden = !n;
+        const f = fautes.length;
+        const texte = f ? `${refuse} : ${f > 1 ? `${f} points` : 'un point'} à corriger` : `${compter(n, 'changement')} pas encore ${n > 1 ? 'enregistrés' : 'enregistré'}`;
+        barre.hidden = !n && !f;
+        bande.classList.toggle('adm-faux', f > 0);
+        premiereErreur.hidden = !f;
+        sousLeCompte.hidden = f > 0;
+        voir.hidden = !n;
         if (compte.textContent !== texte) compte.textContent = texte;
     }
 
-    function toutAnnuler() {
+    /** Fenêtre de la page : un titre, un contenu, des boutons. */
+    function dialogue(titre, corps, pied = [], large = false) {
+        fenetre.classList.toggle('adm-fenetre-large', large);
+        fenetre.replaceChildren(
+            h('div', { class: 'adm-fenetre-tete' }, h('h2', { class: 'h5', id: 'adm-fenetre-titre', tabindex: -1 }, titre), h('button', { type: 'button', class: 'btn-close', 'aria-label': 'Fermer', click: () => fenetre.close() })),
+            h('div', { class: 'adm-fenetre-corps' }, corps), pied.length ? h('div', { class: 'adm-fenetre-pied' }, pied) : '');
+        if (!fenetre.open) fenetre.showModal();
+    }
+    const action = (texte, click, forte = false) => h('button', { type: 'button', class: `btn ${forte ? 'btn-primary' : 'btn-outline-secondary'}`, click }, texte);
+
+    /** Un changement, en clair : { quoi, avant, apres, ou }. */
+    function direEcart({ p, sorte, element }) {
+        const surPage = m.connu(p) ? m.pageDe(p) : null;
+        const ou = surPage ? [...m.fil(surPage), surPage].map((x) => court(m.nom(x), 36)).join(' › ') : '';
+        if ('ajoute' === sorte) return { quoi: `${cite(nommer(p))} : ajouté`, ou };
+        if ('retire' === sorte) return { quoi: `${cite(m.nomDe(p, element))} : supprimé`, ou };
+        if ('ordre' === sorte) return { quoi: `${m.titre(p)} : ordre changé`, ou };
+        if (['json', 'objet', 'liste'].includes(m.sorte(p)) || m.secret(p) && 'object' === typeof m.lire(p)) return { quoi: `${m.titre(p)} : changé`, ou };
+        return { quoi: m.titre(p), avant: court(m.direAvant(p), 160) || 'vide', apres: court(m.dire(p), 160) || 'vide', ou };
+    }
+    /** Liste des changements, chacun annulable. */
+    function journal(avis = '') {
         finirSaisies();
-        if (!window.confirm(`Annuler ${compter(m.changements().length, 'changement')} ?`)) return;
+        const l = m.ecarts();
+        if (!l.length) { fenetre.close(); return; }
+        dialogue(compte.textContent && !fautes.length ? compte.textContent : compter(l.length, 'changement'), [
+            h('p', { class: 'adm-erreur', role: 'alert' }, avis),
+            h('ul', { class: 'adm-journal' }, l.map((e) => {
+                const { quoi, avant, apres, ou } = direEcart(e);
+                return h('li', {}, h('div', {}, h('strong', {}, insecable(quoi)), avant && h('del', {}, avant), apres && h('ins', {}, apres), h('small', { class: 'text-secondary' }, ou)),
+                    h('button', { type: 'button', class: 'btn btn-outline-secondary', 'aria-label': `Annuler : ${quoi}`, click: () => defaireUn(e) }, 'Annuler'));
+            })),
+        ], [action('Tout annuler', toutAnnuler), action('Enregistrer', () => { fenetre.close(); enregistrer(); }, true)]);
+    }
+    function defaireUn(e) {
+        const ici = null === page ? null : m.repere(page);
         taire();
+        if (!m.annulerUn(e)) { journal('Impossible : la liste n’aurait plus le bon nombre d’éléments. Annule d’abord un autre changement de cette liste.'); return; }
+        oublier('ordre' === e.sorte || 'retire' === e.sorte ? e.p : parent(e.p));
+        if ('valeur' === e.sorte) effacer(e.p);
+        page = ici && garder(ici());
+        preparer();
+        dessiner();
+        if (!m.changements().length) { fenetre.close(); dire('Tout est comme avant.'); return; }
+        journal();
+        fenetre.querySelector('h2').focus();
+    }
+    /** La page demandée si elle existe encore, sinon la première. */
+    const garder = (p) => (p && m.existe(p) ? p : m.sections[0]);
+
+    function toutAnnuler() {
+        fenetre.close();
+        const defaire = m.tout();
         m.annuler();
-        erreurs = [];
-        aller(page && m.existe(page) ? page : null, { historique: false });
-        dire('Tout est comme avant.');
+        fautes = [];
+        agir('Tous les changements sont annulés', defaire, { cible: null === page ? null : garder(page) });
     }
 
+    /** Vérifie ce que la page sait déjà faux ; le serveur vérifie tout. */
+    function pretAEnvoyer() {
+        finirSaisies();
+        const faux = [...zone.querySelectorAll('input[type="number"]')].find((e) => !e.checkValidity());
+        if (faux) { const replie = faux.closest('details'); if (replie) replie.open = true; faux.reportValidity(); return false; }
+        const illisible = [...zone.querySelectorAll('[data-erreur]')].find((e) => e.textContent);
+        illisible?.scrollIntoView?.({ block: 'center' });
+        return !illisible;
+    }
     async function enregistrer() {
         finirSaisies();
-        if (envoi || !m.changements().length) return;
-        // Un nombre hors de ses bornes, un JSON illisible : dit tout de suite. Le serveur vérifie tout.
-        const faux = [...zone.querySelectorAll('input[type="number"]')].find((e) => !e.checkValidity());
-        if (faux) { const replie = faux.closest('details'); if (replie) replie.open = true; faux.reportValidity(); return; }
+        if (envoi || !m.changements().length || !pretAEnvoyer()) return;
         taire(); // un geste annulé pendant l'envoi serait perdu
-        const illisible = [...zone.querySelectorAll('[data-erreur]')].find((e) => e.textContent);
-        if (illisible) { illisible.scrollIntoView?.({ block: 'center' }); return; }
         envoi = true;
         enregistrerBouton.disabled = true;
         zone.inert = true; // rien ne se saisit pendant l'envoi : ce serait perdu
@@ -703,23 +850,170 @@ export function monterReglages(racine, donnees, { envoyer = requete, Sortable = 
         envoi = false;
         enregistrerBouton.disabled = false;
         zone.inert = false;
-        if (reponse.ok) {
-            etat = reponse.page;
-            erreurs = [];
-            m.enregistre(etat);
-            if (page && !m.existe(page)) page = m.sections[0];
-            preparer();
-            dessiner();
-            dire('Enregistré. Les prochaines parties prennent ces réglages.');
-            return;
-        }
-        erreurs = reponse.erreurs?.length ? reponse.erreurs : [{ section: 'complet', messages: [reponse.error ?? 'Pas enregistré : réessaie.'] }];
-        if (null === page) page = m.sections[0];
+        if (!reponse.ok) { montrerRefus(reponse, 'Pas enregistré'); return; }
+        etat = reponse.page;
+        fautes = [];
+        m.enregistre(etat);
+        if (page && !m.existe(page)) page = m.sections[0];
         preparer();
         dessiner();
-        const e = zone.querySelector('[data-refus]');
-        e?.scrollIntoView?.({ block: 'center' });
-        e?.focus({ preventScroll: true });
+        dire('Enregistré. Les prochaines parties prennent ces réglages.');
+    }
+
+    // --- Essayer, fichier, JSON -------------------------------------------------------------------------------------------------
+
+    const outils = document.querySelector('[data-reglages-outils]');
+    const outil = (nom) => outils?.querySelector(`[data-${nom}]`) ?? null;
+    const essai = outil('essai'); // formulaire : ouvre le jeu enregistré, même sans ce module
+    const configuration = () => JSON.stringify({ config: m.aEnvoyer().config });
+
+    essai?.addEventListener('submit', (e) => {
+        finirSaisies();
+        if (!m.changements().length) return;
+        e.preventDefault();
+        dialogue('Essayer le jeu', h('p', { class: 'mb-0' }, 'Le jeu s’ouvre dans un nouvel onglet. Tes changements ne sont pas enregistrés : tu peux quand même les essayer, toi seul les verras. Rien n’y est compté ni gagné.'), [
+            action('Essayer la version enregistrée', () => { fenetre.close(); essai.submit(); }), action('Essayer avec mes changements', essayer, true)]);
+    });
+    async function essayer() {
+        fenetre.close();
+        if (envoi || !pretAEnvoyer()) return;
+        // Ouvert pendant le clic : après la réponse, le navigateur le bloquerait
+        const onglet = window.open('', '_blank');
+        envoi = true;
+        const reponse = await envoyer(donnees.essayer, { _token: donnees.jeton, donnees: configuration() });
+        envoi = false;
+        if (!reponse.ok) { onglet?.close(); montrerRefus(reponse, 'Pas lancé'); return; }
+        fautes = [];
+        dessiner();
+        if (onglet) { onglet.opener = null; onglet.location.replace(reponse.adresse); return; }
+        dialogue('Essayer le jeu', h('a', { class: 'btn btn-primary', href: reponse.adresse, target: '_blank', rel: 'noopener' }, 'Ouvrir le jeu'));
+    }
+
+    /** Remplace les réglages de la page ; rien n'est enregistré. Lève une erreur si la page ne peut pas les montrer. */
+    function remplacer(config) {
+        finirSaisies();
+        const { ignores, annuler } = m.remplacer(demasquer(donnees.schema, config, m.aEnvoyer().config));
+        fautes = [];
+        return { annuler, laisses: ignores.length ? ` Laissé de côté, inconnu du jeu : ${ignores.join(', ')}.` : '' };
+    }
+    function appliquer(config, texte) {
+        const { annuler, laisses } = remplacer(config);
+        agir(`${texte}${m.changements().length ? ' Rien n’est encore enregistré.' : ''}${laisses}`, annuler, { cible: null === page ? null : garder(page) });
+    }
+    const lireJson = (texte) => { try { return JSON.parse(texte); } catch (e) { throw new Error(`Ce JSON ne se lit pas : ${e.message}`); } };
+
+    const fichier = outil('fichier');
+    fichier?.addEventListener('change', async () => {
+        const [f] = fichier.files;
+        if (!f) return;
+        try {
+            if (f.size > IMPORT_MAX) throw new Error('Ce fichier dépasse 1 Mo.');
+            appliquer(lireJson(await f.text()), 'Fichier importé.');
+        } catch (e) {
+            dialogue('Fichier pas importé', h('p', { class: 'mb-0' }, e.message));
+        }
+        fichier.value = '';
+    });
+    function voirJson() {
+        finirSaisies();
+        const texte = h('textarea', { class: 'form-control font-monospace', rows: 18, spellcheck: 'false', 'aria-label': 'Réglages en JSON' });
+        texte.value = JSON.stringify(masquer(donnees.schema, m.aEnvoyer().config), null, 2);
+        const faux = h('p', { class: 'adm-erreur', role: 'alert' });
+        dialogue('Réglages en JSON', [h('p', { class: 'text-secondary' }, `Pour les développeurs. Un secret est masqué, « ${MASQUE} » : laissé tel quel, il ne change pas.`), texte, faux],
+            [action('Appliquer', () => { try { appliquer(lireJson(texte.value), 'JSON appliqué.'); fenetre.close(); } catch (e) { faux.textContent = e.message; } }, true)], true);
+        texte.focus();
+        texte.setSelectionRange(0, 0);
+    }
+    const menu = outil('plus');
+    const choixDuMenu = {
+        importer: () => fichier.click(),
+        json: voirJson,
+        remettre: () => dialogue('Tout remettre comme le jeu ?', h('p', { class: 'mb-0' }, 'Tous les réglages et tous les textes de cette étape reprennent ceux du jeu, sauf son titre, son image et son adresse. Rien n’est enregistré avant « Enregistrer ».'),
+            [action('Garder mes réglages', () => fenetre.close()), action('Tout remettre', () => { fenetre.close(); appliquer(donnees.base, 'Valeurs du jeu remises.'); }, true)]),
+    };
+    menu?.addEventListener('click', (e) => {
+        const quoi = e.target.closest('[data-choix], a');
+        if (!quoi) return;
+        menu.open = false;
+        choixDuMenu[quoi.dataset.choix]?.();
+    });
+    menu?.addEventListener('keydown', (e) => { if ('Escape' === e.key && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+    document.addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target)) menu.open = false; });
+
+    // --- Pages livrées par le jeu : aperçu, éditeur -----------------------------------------------------------------------------
+
+    /** Chemin d'une page du jeu, `ecrans.2.titre`. */
+    const pourLaPageDuJeu = (p) => (!p || p.startsWith('§') ? null : seg(p).join('.'));
+    if (donnees.apercu) {
+        const bascule = outil('apercu-bascule');
+        const { medias, onglets } = donnees.apercu;
+        const suivi = monterApercu({
+            form: zone, panneau: $('apercu-du-jeu').querySelector('[data-apercu]'), bascules: [bascule], ouvert: false,
+            donnees: { ...donnees.apercu, onglets: ['jeu'] },
+            champVise: (e) => pourLaPageDuJeu(e.closest('[data-c]')?.dataset.c ?? e.closest('[data-element]')?.dataset.element ?? e.closest('[data-champ]')?.dataset.champ),
+            lire: () => {
+                finirSaisies();
+                return { config: pourLeJeu(donnees.schema, m.aEnvoyer().config, { adresses: medias.valeurs, dossier: donnees.images }), medias: medias.textes, erreurs: fautes.map((f) => f.texte) };
+            },
+            changer: (nom, valeur) => {
+                const p = m.chemin(nom.split('.'));
+                if (!m.permet(p, valeur) || !onglets.includes(m.sectionDe(p).slice(1))) throw new Error(`« ${nom} » : réglage inconnu, ou hors des pages de l’aperçu.`);
+                if (toucheUnSecret(donnees.schema, nom)) throw new Error(`« ${nom} » : un réglage secret ne se change pas depuis l’aperçu.`);
+                finirSaisies();
+                m.ecrire(p, copie(valeur));
+                fautes = fautes.filter((f) => { const q = f.ou?.(); return !q || !m.dans(p, q); });
+                dessiner();
+                return { erreurs: [] };
+            },
+        });
+        apercu = {
+            ...suivi,
+            page() {
+                const montrable = null !== page && onglets.includes(m.sectionDe(page).slice(1));
+                bascule.hidden = !montrable;
+                suivi.viser(pourLaPageDuJeu(estSection(page ?? '') ? null : page));
+                suivi.onglet(montrable ? 'jeu' : null);
+            },
+        };
+    }
+
+    const editeurDuJeu = $('editeur-jeu');
+    if (donnees.editeur && editeurDuJeu) {
+        const iframe = editeurDuJeu.querySelector('iframe');
+        let demande = 0;
+        const lien = brancherEditeur({
+            iframe, origine: donnees.editeur.origine,
+            lire: () => {
+                finirSaisies();
+                const { config } = m.aEnvoyer();
+                return {
+                    config: true === donnees.editeur.secrets ? config : masquer(donnees.schema, config), // en clair si le jeu le demande (x-navinum.editeur.secrets)
+                    schema: donnees.editeur.schema, medias: Object.fromEntries(donnees.editeur.medias.map((x) => [x.valeur, x.adresse])), erreurs: fautes.map((f) => f.texte),
+                };
+            },
+            proposer: async (config) => {
+                remplacer(config);
+                taire();
+                if (null !== page) page = garder(page);
+                preparer();
+                dessiner();
+                const numero = ++demande;
+                const { ok, erreurs = [] } = await envoyer(donnees.verifier, { _token: donnees.jeton, donnees: configuration() });
+                if (numero === demande && ok) {
+                    recevoir(erreurs, 'À vérifier');
+                    dessiner();
+                    lien.annoncer(erreurs.map((e) => e.message));
+                }
+                return { erreurs: erreurs.map((e) => e.message) };
+            },
+            choisirMedia: (actuel) => choisirDansMediatheque($('mediatheque'), donnees.editeur.medias, actuel),
+        });
+        outil('ouvrir-editeur').addEventListener('click', () => {
+            finirSaisies();
+            if (!iframe.getAttribute('src')) iframe.setAttribute('src', iframe.dataset.src);
+            editeurDuJeu.showModal();
+        });
+        editeurDuJeu.querySelector('[data-clore]').addEventListener('click', () => editeurDuJeu.close());
     }
 
     // --- Page entière -----------------------------------------------------------------------------------------------------------

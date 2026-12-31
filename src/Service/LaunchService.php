@@ -108,6 +108,21 @@ final class LaunchService
     }
 
     /**
+     * Essai de réglages pas encore enregistrés (#824) : `$config`, déjà contrôlée, ne vaut que pour ce lancement, une heure.
+     *
+     * @param array<string, mixed> $config
+     */
+    public function creerEssai(ParcoursInteractif $placement, array $config): LaunchToken
+    {
+        $token = (new LaunchToken($placement->getInteractif(), $placement, '+1 hour'))->essayer($config);
+        $token->setExposition($placement->getParcours()->expositionPour(null));
+        $this->em->persist($token);
+        $this->em->flush();
+
+        return $token;
+    }
+
+    /**
      * URL d'ouverture de l'interactif avec son jeton (`?nv=`).
      * Null si l'interactif n'est pas lançable (externe sans adresse). Voir `Interactif::getAdresseLancement()`.
      */
@@ -182,7 +197,8 @@ final class LaunchService
             'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;
             // autorisation d'abonnement valable jusqu'à l'expiration du lancement
-            'mercure' => $token->getParcoursInteractif() ? $this->tempsReel->abonnement(
+            // Un essai garde ses réglages : ce qu'on enregistre ensuite ne lui est pas poussé (#824)
+            'mercure' => $token->getParcoursInteractif() && !$token->estUnEssai() ? $this->tempsReel->abonnement(
                 [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId(), $token->estSurPlace())],
                 expire: \DateTimeImmutable::createFromInterface($token->getExpiresAt()),
             ) + ['topics' => ['config' => $topic]] : null,

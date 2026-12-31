@@ -585,6 +585,34 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 .adm-autres > summary small { margin-inline-start: .5rem; color: var(--adm-doux); font-weight: 400; }
 .adm-voisins { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.9rem; }
 .adm-trouve { outline: 3px solid var(--adm-action); outline-offset: 6px; border-radius: 3px; }
+/* Outils de la page, liste des changements, erreurs, pages livrées par le jeu (#824) */
+.adm-tete-reglages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
+.adm-tete-reglages h1 { flex: 1 1 14rem; margin: 0; overflow-wrap: anywhere; }
+.adm-reglages-outils { display: flex; flex-wrap: wrap; gap: .5rem; }
+.adm-plus-menu { position: relative; }
+.adm-plus-menu > summary { list-style: none; }
+.adm-plus-menu > summary::-webkit-details-marker { display: none; }
+.adm-plus-menu > div { position: absolute; z-index: 9; right: 0; width: min(20rem, calc(100vw - 2rem)); margin-top: .25rem; padding: .3rem; border: 1px solid var(--adm-bord); border-radius: 4px; background: var(--adm-surface); box-shadow: 0 .6rem 1.6rem var(--adm-ombre); }
+.adm-plus-menu :is(a, button) { display: block; width: 100%; min-height: 2.75rem; padding: .6rem .75rem; border: 0; border-radius: 3px; background: none; color: var(--adm-encre); text-align: start; text-decoration: none; }
+.adm-plus-menu :is(a, button):hover { background: var(--adm-action-pale); }
+.adm-plus-menu small { display: block; color: var(--adm-doux); }
+.adm-pastille-faux { background: var(--adm-danger); box-shadow: 0 0 0 1px var(--adm-danger); }
+.adm-regler .adm-faux:is(.adm-reglage, .adm-groupe-reglages, .adm-sur-place) { padding-inline-start: .75rem; border-inline-start: 4px solid var(--adm-danger); }
+.adm-regler .adm-rangee-reglage.adm-faux { box-shadow: inset 4px 0 0 var(--adm-danger); }
+.adm-regler [aria-invalid="true"] { border-color: var(--adm-danger); }
+.adm-fenetre-editeur { width: min(80rem, calc(100vw - 1rem)); height: calc(100dvh - 1rem); max-height: none; }
+.adm-fenetre-editeur iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.adm-fenetre-editeur .form-text { margin: 0; padding: .4rem 1.1rem; }
+.adm-apercu-du-jeu { grid-column: 1 / -1; min-width: 0; padding-top: 1rem; }
+.adm-apercu-du-jeu:has(> [hidden]) { display: none; }
+.adm-apercu-du-jeu .btn { min-height: 2.75rem; }
+.adm-apercu-du-jeu aside:fullscreen { overflow: auto; background: var(--adm-fond); }
+.adm-reglages-pret:has(> .adm-apercu-du-jeu) { grid-template-rows: auto 1fr auto; }
+.adm-reglages-pret > .adm-apercu-du-jeu { grid-row: 1; }
+@media (min-width: 1300px) {
+    .adm-reglages-pret:has(> .adm-apercu-du-jeu > :not([hidden])) { grid-template-columns: 15rem minmax(0, 1fr) clamp(22rem, 34%, 42rem); }
+    .adm-reglages-pret > .adm-apercu-du-jeu { position: sticky; top: 3.6rem; align-self: start; grid-area: 2 / 3; }
+}
 .adm-reglages-bas { position: sticky; bottom: 0; z-index: 6; grid-column: 1 / -1; min-width: 0; }
 @media (max-width: 991.98px) { .adm-reglages-pret { grid-template-columns: 15rem minmax(0, 1fr); } }
 /* Écran étroit : le sommaire, ou une page */

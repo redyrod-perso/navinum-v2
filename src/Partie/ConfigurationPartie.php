@@ -57,7 +57,7 @@ final class ConfigurationPartie
     {
         if (\is_string($jetonLancement) && '' !== $jetonLancement && \strlen($jetonLancement) <= 128) {
             $token = $this->lancements->findOneByToken($jetonLancement);
-            if (null !== $token && !$token->isExpired()) {
+            if (null !== $token && !$token->isExpired() && !$token->estUnEssai()) { // essai de l'admin (#824) : jamais proposé aux visiteurs
                 return [
                     'etape' => $token->getParcoursInteractif()?->getId()?->toRfc4122(),
                     'exposition' => $token->getExposition()?->getId()?->toRfc4122(),
@@ -66,6 +66,13 @@ final class ConfigurationPartie
         }
 
         return ['etape' => null, 'exposition' => null];
+    }
+
+    /** Cette page est-elle un essai de réglages ouvert dans l'admin (#824) ? Ses parties ne sont montrées à personne. */
+    public function estUnEssai(mixed $jetonLancement): bool
+    {
+        return \is_string($jetonLancement) && '' !== $jetonLancement && \strlen($jetonLancement) <= 128
+            && true === $this->lancements->findOneByToken($jetonLancement)?->estUnEssai();
     }
 
     /**

@@ -163,7 +163,23 @@ final class MediasConfiguration
      */
     public function erreurs(array $schema, array $config, ?Interactif $interactif = null): array
     {
-        return [...$this->erreursValeurs($schema, $schema, $config, $this->dossier($interactif)), ...$this->erreursTextes(TextesConfiguration::medias($schema, $config))];
+        return array_column($this->erreursParChamp($schema, $config, $interactif), 'message');
+    }
+
+    /**
+     * Les mêmes, avec le chemin du réglage en cause (#824) ; null pour l'image d'un texte mis en forme.
+     *
+     * @return list<array{message: string, chemin: ?list<string>}>
+     */
+    public function erreursParChamp(array $schema, array $config, ?Interactif $interactif = null): array
+    {
+        $chemins = [];
+        $valeurs = $this->erreursValeurs($schema, $schema, $config, $this->dossier($interactif), $chemins);
+
+        return [
+            ...array_map(static fn (string $message, string $chemin): array => ['message' => $message, 'chemin' => preg_split('/[.\[\]]+/', $chemin, -1, \PREG_SPLIT_NO_EMPTY) ?: null], $valeurs, $chemins),
+            ...array_map(static fn (string $message): array => ['message' => $message, 'chemin' => null], $this->erreursTextes(TextesConfiguration::medias($schema, $config))),
+        ];
     }
 
     /**
@@ -207,20 +223,22 @@ final class MediasConfiguration
     /**
      * @param array $racine schéma complet
      * @param array $schema schéma de `$config`
+     * @param list<string> $chemins reçoit le chemin de chaque erreur
      *
      * @return list<string>
      */
-    private function erreursValeurs(array $racine, array $schema, mixed $config, ?string $dossier): array
+    private function erreursValeurs(array $racine, array $schema, mixed $config, ?string $dossier, array &$chemins = []): array
     {
         $erreurs = [];
         $connues = null;
-        self::parcourir($schema, $config, function ($v) use (&$erreurs, &$connues, $dossier) {
+        self::parcourir($schema, $config, function ($v, string $chemin) use (&$erreurs, &$connues, &$chemins, $dossier) {
             if (null === $v || '' === $v) {
                 return $v;
             }
             if (\is_string($v) && !self::estMediatheque($v) && !str_starts_with($v, '//')) {
                 if (null !== ($erreur = $this->erreurLivree($v, $dossier))) {
                     $erreurs[] = \sprintf('Image « %s » : %s.', $v, $erreur);
+                    $chemins[] = $chemin;
                 }
 
                 return $v;
@@ -228,6 +246,7 @@ final class MediasConfiguration
             $connues ??= array_flip($this->adressesConnues());
             if (!\is_string($v) || !isset($connues[$v])) {
                 $erreurs[] = \sprintf('Image « %s » introuvable dans la médiathèque.', \is_scalar($v) ? $v : json_encode($v));
+                $chemins[] = $chemin;
             }
 
             return $v;

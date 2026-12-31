@@ -1,5 +1,5 @@
 /**
- * Page « Réglages d'un jeu » de l'admin (#822, #823) : assets/admin/reglages.js et reglages-modele.js, dessinés d'après un schéma. Le serveur
+ * Page « Réglages d'un jeu » de l'admin (#822 à #824) : assets/admin/reglages.js et reglages-modele.js, dessinés d'après un schéma. Le serveur
  * est remplacé par une fonction ; ses règles : ReglagesDEtapeTest.
  */
 const { test } = require('node:test');
@@ -50,14 +50,17 @@ const CONFIG = () => ({
     ],
 });
 const DONNEES = () => ({
-    schema: SCHEMA, base: { ...CONFIG(), duree: 15 }, images: 'https://jeux.test/interactifs/x/', medias: [], jeton: 'J', enregistrer: '/enregistrer', jeu: 'Jeu',
+    schema: SCHEMA, base: { ...CONFIG(), duree: 15 }, images: 'https://jeux.test/interactifs/x/', medias: [], jeton: 'J', enregistrer: '/enregistrer', verifier: '/verifier', essayer: '/essayer', jeu: 'Jeu',
     sections: [{ id: 'general', titre: 'Général', champs: ['joueursMax', 'bandeau'] }, { id: 'partie', titre: 'Partie', champs: ['duree', 'delai', 'mot', 'libre', 'carte'] }, { id: 'contenu', titre: 'Contenu', champs: ['salles'] }],
     page: { config: CONFIG(), etape: { titre: '', image: '', slug: 'jeu' }, repli: 'Jeu', etat: 'E1', anciens: [] },
 });
 
-async function ouvrir({ repondre = (d) => ({ ok: true, page: { ...DONNEES().page, config: d.config, etape: d.etape, etat: 'E2' } }), etroit = false, hash = '', donnees = DONNEES(), Sortable = null, delai } = {}) {
-    const { window } = new JSDOM(`<!DOCTYPE html><body><div data-reglages><nav data-plan></nav><section class="adm-regler" data-regler></section><div data-barre hidden></div><div data-message></div>
-        <div data-choix-image><input type="hidden"><button data-choisir></button></div><div data-ajout-image><input type="hidden"><button data-choisir></button></div></div></body>`, { url: `https://exemple.test/admin/reglages${hash}`, pretendToBeVisual: true });
+const OUTILS = `<div data-reglages-outils><button data-apercu-bascule="jeu" hidden><span data-libelle></span></button><button data-ouvrir-editeur></button><form data-essai></form>
+    <details data-plus><summary>Plus</summary><button data-choix="importer"></button><button data-choix="json"></button><button data-choix="remettre"></button></details><input type="file" data-fichier></div>`;
+
+async function ouvrir({ repondre = (d) => ({ ok: true, page: { ...DONNEES().page, config: d.config, etape: d.etape, etat: 'E2' } }), etroit = false, hash = '', donnees = DONNEES(), Sortable = null, delai, pages = '' } = {}) {
+    const { window } = new JSDOM(`<!DOCTYPE html><body>${OUTILS}<div data-reglages><nav data-plan></nav><section class="adm-regler" data-regler></section><div data-barre hidden></div><div data-message></div>
+        <div data-choix-image><input type="hidden"><button data-choisir></button></div><div data-ajout-image><input type="hidden"><button data-choisir></button></div>${pages}</div></body>`, { url: `https://exemple.test/admin/reglages${hash}`, pretendToBeVisual: true });
     window.matchMedia = () => ({ matches: etroit, addEventListener() {} });
     window.confirm = () => true;
     Object.assign(window.HTMLDialogElement.prototype, { showModal() { this.open = true; }, close() { this.open = false; } });
@@ -327,15 +330,182 @@ test('enregistrer envoie tout d’un coup ; rien d’autre ne change', async () 
     assert.equal(p.envois[1].etat, 'E2');
 });
 
-test('refus : les messages, la saisie gardée ; tout annuler', async () => {
-    const p = await ouvrir({ repondre: () => ({ ok: false, error: 'Non', erreurs: [{ section: 'contenu', messages: ['« Titre » : obligatoire.'] }] }) });
+const REFUS = (erreurs) => () => ({ ok: false, error: 'Non', erreurs });
+const lignes = () => [...document.querySelectorAll('.adm-journal li')].map((e) => [...e.querySelectorAll('strong, del, ins')].map((x) => x.textContent.replaceAll('\u00a0', ' ')).join(' | '));
+const annulerLigne = (i) => document.querySelectorAll('.adm-journal li')[i].querySelector('button').click();
+
+test('refus : écrit à côté du réglage en cause, sur sa page ; il s’efface quand le réglage change', async () => {
+    const p = await ouvrir({ repondre: REFUS([
+        { section: 'contenu', message: '« Phrase » (Salle 1 › Objet 2) : valeur obligatoire.', chemin: ['salles', '0', 'objets', '1', 'phrase'] },
+        { section: 'partie', message: '« Durée » : trop long.', chemin: ['duree'] },
+        { section: 'etape', message: 'Adresse déjà prise.', chemin: ['slug'] },
+    ]) });
     p.saisir('duree', '20');
     p.bouton('Enregistrer').click(); await tour();
-    assert.match(p.$('[data-refus]').textContent, /« Titre » : obligatoire/);
+    assert.equal(p.titre(), 'Et le bœuf ?', 'la première erreur s’ouvre');
+    assert.equal(p.$('[data-faute]').textContent, 'Valeur obligatoire.');
+    assert.equal(document.activeElement, p.champ('salles.0.objets.1.phrase'));
+    assert.equal(p.champ('salles.0.objets.1.phrase').getAttribute('aria-invalid'), 'true');
+    assert.equal(p.$('[data-barre] strong').textContent, 'Pas enregistré : 3 points à corriger');
+    assert.equal(p.$('[data-refus]'), null);
+    // Il suit son élément, et s’efface à la saisie
+    p.cle('monter').click();
+    assert.equal(p.$('[data-faute]').textContent, 'Valeur obligatoire.');
+    p.saisir('salles.0.objets.0.phrase', 'Et lui ?');
+    assert.equal(p.$('[data-faute]'), null);
+    assert.equal(p.champ('salles.0.objets.0.phrase').getAttribute('aria-invalid'), null);
+    p.bouton('Voir la première erreur').click();
+    assert.equal(document.activeElement, p.champ('duree'));
     assert.equal(p.champ('duree').value, '20');
+    p.saisir('duree', '21');
+    p.bouton('Voir la première erreur').click();
+    assert.equal(p.$('[data-faute]').textContent, 'Adresse déjà prise.');
+});
+
+test('refus sans réglage nommé : dit en haut de la page ; élément supprimé : son refus avec lui', async () => {
+    const p = await ouvrir({ repondre: REFUS([{ section: 'contenu', message: 'Trop de salles.', chemin: null }, { section: 'contenu', message: 'x', chemin: ['salles', '1', 'titre'] }]) });
+    p.saisir('duree', '20');
+    p.bouton('Enregistrer').click(); await tour();
+    assert.match(p.$('[data-refus]').textContent, /Trop de salles/);
+    assert.equal(p.titre(), 'Salle bleue');
+    p.cle('retirer:salles.1').click();
+    assert.match(p.$('[data-barre] strong').textContent, /un point à corriger/);
+    const q = await ouvrir({ repondre: () => ({ ok: false, error: 'Recharge la page.' }) });
+    q.saisir('duree', '20');
+    q.bouton('Enregistrer').click(); await tour();
+    assert.match(q.$('[data-refus]').textContent, /Recharge la page/);
+});
+
+test('liste des changements : chacun se dit et s’annule, sans toucher aux autres', async () => {
+    const p = await ouvrir();
+    p.saisir('duree', '20');
+    p.bouton('Contenu').click();
+    p.touche(p.cle('poignee:salles.0'), 'ArrowDown');
+    p.cle('ouvrir:salles.1').click(); // la salle rouge, déplacée
+    p.cle('ouvrir:salles.1.objets.0').click();
+    p.saisir('salles.1.objets.0.phrase', 'Où dort l’âne ?');
+    p.cocher(0);
+    p.bouton('Voir ou annuler').click();
+    assert.deepEqual(lignes(), ['Durée | 10 | 20', 'Phrase | Où est l’âne ? | Où dort l’âne ?', 'Bon choix | Dedans | Dehors', 'Salles : ordre changé']);
+    annulerLigne(3);
+    assert.equal(p.titre(), 'Où dort l’âne ?', 'la page suit son élément');
+    annulerLigne(2);
+    assert.deepEqual(lignes(), ['Durée | 10 | 20', 'Phrase | Où est l’âne ? | Où dort l’âne ?']);
+    annulerLigne(0);
+    annulerLigne(0);
+    assert.equal(p.compte(), 0);
+    assert.equal(p.$('dialog').open, false);
+});
+
+test('liste des changements : un élément supprimé revient à sa place, avec la bonne réponse ; un ajouté s’en va', async () => {
+    const p = await ouvrir({ hash: '#salles.0' });
+    p.cle('retirer:salles.0.objets.0').click();
+    p.bouton('Voir ou annuler').click();
+    assert.deepEqual(lignes(), ['« Où est l’âne ? » : supprimé']);
+    annulerLigne(0);
+    assert.equal(p.compte(), 0);
+    assert.deepEqual(p.noms(), ['Où est l’âne ?', 'Et le bœuf ?']);
+    p.cle('ajouter:salles.0.objets').click();
+    assert.equal(p.compte(), 1);
+    p.bouton('Voir ou annuler').click();
+    annulerLigne(0);
+    assert.equal(p.compte(), 0);
+    // La bonne réponse et l'ordre des choix ont changé : chacun revient seul
+    const { creerModele } = await module_('reglages-modele.js');
+    const m = creerModele(DONNEES());
+    const o = 'salles.0.objets.0';
+    m.ecrire(`${o}.choix`, ['Dedans', 'Dehors']);
+    m.ecrire(`${o}.bon`, 1); // « Dehors »
+    assert.equal(m.direAvant(`${o}.bon`), 'Dedans');
+    assert.ok(m.annulerUn({ p: `${o}.bon`, sorte: 'valeur' }));
+    assert.equal(m.lire(`${o}.bon`), 0, 'toujours « Dedans », à sa nouvelle place');
+});
+
+test('tout annuler se rattrape', async () => {
+    const p = await ouvrir();
+    p.saisir('duree', '20');
+    p.bouton('Voir ou annuler').click();
     p.bouton('Tout annuler').click();
     assert.equal(p.champ('duree').value, '10');
-    assert.equal(p.$('[data-refus]'), null);
+    p.annuler();
+    assert.equal(p.champ('duree').value, '20');
+});
+
+test('essayer : sans changement, le jeu enregistré ; sinon au choix, et rien n’est enregistré', async () => {
+    const p = await ouvrir({ repondre: (d) => (99 === d.config.duree ? { ok: false, erreurs: [{ section: 'partie', message: '« Durée » : trop long.', chemin: ['duree'] }] } : { ok: true, adresse: 'https://jeux.test/?nv=x' }) });
+    const envoyer = () => { const e = new window.Event('submit', { cancelable: true }); p.$('[data-essai]').dispatchEvent(e); return e.defaultPrevented; };
+    assert.equal(envoyer(), false);
+    const onglets = [];
+    window.open = () => { const o = { ferme: false, close() { this.ferme = true; }, location: { replace(a) { o.adresse = a; } } }; onglets.push(o); return o; };
+    p.saisir('duree', '20');
+    assert.equal(envoyer(), true);
+    p.bouton('Essayer avec mes changements').click(); await tour();
+    assert.deepEqual([p.envois[0].adresse, p.envois[0].config.duree, p.envois[0].etape], ['/essayer', 20, undefined]);
+    assert.deepEqual([onglets[0].adresse, onglets[0].opener], ['https://jeux.test/?nv=x', null]);
+    assert.equal(p.compte(), 1, 'toujours pas enregistré');
+    p.champ('duree').max = '';
+    p.saisir('duree', '99');
+    envoyer();
+    p.bouton('Essayer avec mes changements').click(); await tour();
+    assert.ok(onglets[1].ferme);
+    assert.match(p.$('[data-barre] strong').textContent, /^Pas lancé : un point/);
+    assert.equal(p.$('[data-faute]').textContent, 'Trop long.');
+});
+
+test('fichier et JSON : dans la page, rien n’est enregistré ; secret masqué gardé, inconnu laissé de côté, mauvaise forme refusée', async () => {
+    const p = await ouvrir();
+    const importer = async (texte) => {
+        const e = p.$('[data-fichier]');
+        Object.defineProperty(e, 'files', { configurable: true, value: [{ size: texte.length, text: async () => texte }] });
+        e.dispatchEvent(new window.Event('change')); await tour();
+    };
+    await importer(JSON.stringify({ ...CONFIG(), duree: 30, mot: '•••', autre: 1 }));
+    assert.match(p.message(), /Fichier importé.*inconnu du jeu : autre/);
+    assert.equal(p.compte(), 1);
+    assert.equal(p.champ('mot').value, 'sesame');
+    assert.equal(p.envois.length, 0);
+    p.annuler();
+    assert.equal(p.compte(), 0);
+    for (const [texte, message] of [['{', /ne se lit pas/], ['[1]', /objet est attendu/], ['{"salles":"x"}', /« Salles » n’a pas la bonne forme/], ['{"salles":[{"objets":[3]}]}', /« Objets »/]]) {
+        await importer(texte);
+        assert.match(p.$('dialog').textContent, message);
+        assert.equal(p.compte(), 0);
+    }
+    p.$('[data-choix="json"]').click();
+    const zone = p.$('dialog textarea');
+    assert.ok(!zone.value.includes('sesame'));
+    zone.value = zone.value.replace('"duree": 10', '"duree": 40');
+    p.bouton('Appliquer').click();
+    assert.equal((await p.enregistrer()).duree, 40);
+    assert.equal(p.envois[0].config.mot, 'sesame');
+});
+
+test('tout remettre comme le jeu : les valeurs reprises, l’étape garde son titre', async () => {
+    const p = await ouvrir();
+    p.bouton('Titre, image').click();
+    p.saisir('§etape.titre', 'Mon jeu');
+    p.$('[data-choix="remettre"]').click();
+    p.bouton('Tout remettre').click();
+    assert.equal(p.compte(), 2);
+    await p.enregistrer();
+    assert.deepEqual([p.envois[0].config.duree, p.envois[0].etape.titre], [15, 'Mon jeu']);
+});
+
+test('éditeur du jeu : lit sans les secrets, sa proposition arrive dans la page et le serveur la vérifie', async () => {
+    const donnees = { ...DONNEES(), editeur: { origine: 'https://jeux.test', secrets: false, medias: [], schema: SCHEMA } };
+    const p = await ouvrir({ donnees, pages: '<dialog data-editeur-jeu><iframe data-src="about:blank"></iframe><button data-clore></button></dialog>', repondre: () => ({ ok: true, erreurs: [{ section: 'partie', message: '« Durée » : trop long.', chemin: ['duree'] }] }) });
+    const recus = [];
+    const cadre = p.$('iframe').contentWindow;
+    cadre.postMessage = (m) => recus.push(m);
+    const demander = async (m) => { window.dispatchEvent(new window.MessageEvent('message', { origin: 'https://jeux.test', source: cadre, data: { protocole: 'navinum-editeur', ...m } })); await tour(); return recus.find((x) => x.id === m.id); };
+    const { resultat } = await demander({ type: 'lire', id: 1 });
+    assert.equal(resultat.config.mot, '•••');
+    const rendu = await demander({ type: 'proposer', id: 2, config: { ...resultat.config, duree: 50 } });
+    assert.deepEqual(rendu.resultat.erreurs, ['« Durée » : trop long.']);
+    assert.deepEqual([p.envois[0].adresse, p.envois[0].config.duree, p.envois[0].config.mot], ['/verifier', 50, 'sesame']);
+    assert.equal(p.champ('duree').value, '50');
+    assert.match(p.$('[data-barre] strong').textContent, /^À vérifier/);
+    assert.match((await demander({ type: 'proposer', id: 3, config: { salles: 'x' } })).erreur, /bonne forme/);
 });
 
 test('hors des bornes : rien ne part ; facultatif vidé : absent ; valeur du jeu remise', async () => {

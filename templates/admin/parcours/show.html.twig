@@ -12,7 +12,7 @@
     fiche: path('admin_parcours_edit', {id: parcours.id}),
     planche: path('admin_parcours_qr_planche', {id: parcours.id}),
     apercu: path('admin_parcours_apercu', {id: parcours.id, exposition: A}),
-    reglages: path('admin_parcours_config', ici),
+    reglages: path('admin_parcours_reglages', ici),
     textes: path('admin_parcours_fiche', ici),
     avantDeJouer: path('admin_parcours_fiche_apercu', ici),
     scene: path('admin_parcours_scene', ici),
@@ -75,13 +75,13 @@
                 {{ include('admin/parcours/_sans_borne.html.twig', {expositions: sans_borne[pi.id ~ ""]}) }}
                 {% if onglets[pi.id ~ "" ] is defined %}
                 <nav class="small" aria-label="Onglets de la configuration de « {{ titres[pi.id ~ ""] }} »">Onglets :
-                    {% for o in onglets[pi.id ~ "" ]|merge([{id: 'complet', titre: 'Configuration complète'}]) %}
-                        <a href="{{ path('admin_parcours_config', {id: parcours.id, placement: pi.id, onglet: o.id}) }}">{{ o.titre }}</a>{{ not loop.last ? ' · ' }}
+                    {% for o in onglets[pi.id ~ "" ] %}
+                        <a href="{{ path('admin_parcours_reglages', {id: parcours.id, placement: pi.id}) }}#§{{ o.id }}">{{ o.titre }}</a>{{ not loop.last ? ' · ' }}
                     {% endfor %}
                 </nav>
                 {% endif %}
             </div>
-            <a class="btn btn-sm btn-outline-primary" href="{{ path('admin_parcours_config', {id: parcours.id, placement: pi.id}) }}"><i class="bi bi-sliders"></i> Configurer</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ path('admin_parcours_reglages', {id: parcours.id, placement: pi.id}) }}"><i class="bi bi-sliders"></i> Configurer</a>
             <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_parcours_qr', {id: parcours.id, placement: pi.id}) }}" target="_blank" title="QR code à imprimer (adresse permanente de l'étape)"><i class="bi bi-qr-code"></i> QR code</a>
             {% if i.adresseLancement %}
             <form method="post" action="{{ path('admin_parcours_launch', {id: parcours.id, placement: pi.id}) }}" target="_blank">

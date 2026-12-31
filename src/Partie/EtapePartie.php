@@ -64,7 +64,9 @@ final class EtapePartie
         $origine = $this->origine($session);
         $etape = self::etape($session, $origine);
         $jeuDeLaPage = null !== $page ? self::id($page->getInteractif()) : (\is_string($interactif) && Uuid::isValid($interactif) ? Uuid::fromString($interactif)->toRfc4122() : null);
-        if ($jeuDeLaPage === $session['interactif'] && self::id($page?->getParcoursInteractif()) === $etape) {
+        // Essai de réglages (#824) : seules les pages ouvertes avec son propre lien y entrent
+        $permise = true !== $origine?->estUnEssai() || $page === $origine;
+        if ($permise && $jeuDeLaPage === $session['interactif'] && self::id($page?->getParcoursInteractif()) === $etape) {
             return null;
         }
 
@@ -143,7 +145,7 @@ final class EtapePartie
     private function lancable(array $session, ?LaunchToken $origine, ?string $etape, ?LaunchToken $page): ?array
     {
         $jeu = $origine?->getInteractif() ?? $this->interactif($session);
-        if (null === $jeu || null === $jeu->getAdresseLancement() || true === $page?->estBorne()) {
+        if (null === $jeu || null === $jeu->getAdresseLancement() || true === $page?->estBorne() || true === $origine?->estUnEssai()) {
             return null;
         }
         $placement = $origine?->getParcoursInteractif();

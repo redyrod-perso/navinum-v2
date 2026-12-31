@@ -4,11 +4,13 @@ namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
 use App\Entity\Interactif;
+use App\Entity\LaunchToken;
 use App\Entity\Media;
 use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
 use App\Entity\User;
+use App\Partie\ConfigurationPartie;
 use App\Service\FormulaireConfiguration;
 use App\Service\ManifestImporter;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -16,7 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Nouvelle page des réglages d'une étape (#822) : ce qu'elle reçoit, ce que le serveur accepte. Le script : reglages-admin.test.cjs. */
+/** Page des réglages d'une étape (#822, #824) : ce qu'elle reçoit, ce que le serveur accepte. Le script : reglages-admin.test.cjs. */
 final class ReglagesDEtapeTest extends WebTestCase
 {
     use DatabaseTestTrait;
@@ -75,10 +77,18 @@ final class ReglagesDEtapeTest extends WebTestCase
         $this->assertSame(10, $donnees['page']['config']['duree']);
         $this->assertArrayNotHasKey('modeBorne', $donnees['page']['config'], 'l\'exposition décide');
         $this->assertSame("Jeu $this->s", $donnees['page']['repli']);
-        // La page habituelle reste celle par défaut, et mène à la nouvelle
-        $crawler = $this->client->request('GET', str_replace('/reglages', '/config', $this->url));
+        // Elle remplace la page « config », qui reste le secours sans script : chacune mène à l'autre
+        $secours = str_replace('/reglages', '/config', $this->url);
+        $crawler = $this->client->getCrawler();
+        $this->assertCount(1, $crawler->filter('noscript a[href="'.$secours.'"]'));
+        $this->assertCount(1, $crawler->filter('a[download][href="'.$secours.'/export"]'));
+        $this->assertNull($donnees['essayer'], 'ce jeu n\'a pas d\'adresse');
+        $crawler = $this->client->request('GET', $secours);
         $this->assertCount(1, $crawler->filter('#config-form'));
-        $this->assertCount(1, $crawler->filter('a[href="'.$this->url.'"]'));
+        $this->assertGreaterThan(0, $crawler->filter('a[href="'.$this->url.'"]')->count());
+        $crawler = $this->client->request('GET', strstr($this->url, '/interactifs', true));
+        $this->assertGreaterThan(0, $crawler->filter('a[href="'.$this->url.'"]')->count());
+        $this->assertCount(0, $crawler->filter('a[href="'.$secours.'"]'));
     }
 
     public function testEnregistreDUnCoupSeulementCeQuiDiffere(): void
@@ -134,9 +144,9 @@ final class ReglagesDEtapeTest extends WebTestCase
         $page['etape'] = ['titre' => 'Mon titre', 'image' => 'javascript:alert(1)', 'slug' => 'Pas Bon'];
         $reponse = $this->envoyer($page);
         $this->assertResponseStatusCodeSame(422);
-        $this->assertSame(['VALIDATION', ['jeu', 'etape']], [$reponse['code'], array_column($reponse['erreurs'], 'section')]);
-        $this->assertStringContainsString('« Durée »', $reponse['erreurs'][0]['messages'][0]);
-        $this->assertCount(2, $reponse['erreurs'][1]['messages']);
+        $this->assertSame(['VALIDATION', ['jeu', 'etape', 'etape']], [$reponse['code'], array_column($reponse['erreurs'], 'section')]);
+        $this->assertStringContainsString('« Durée »', $reponse['erreurs'][0]['message']);
+        $this->assertSame([['duree'], ['image'], ['slug']], array_column($reponse['erreurs'], 'chemin'));
 
         // Une étape correcte ne passe pas non plus si la configuration est refusée, et l'inverse
         $this->envoyer(['etape' => ['titre' => 'Mon titre', 'image' => '', 'slug' => $slug]] + $page);
@@ -145,6 +155,81 @@ final class ReglagesDEtapeTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $etape = $this->etape();
         $this->assertSame([null, null, null, $slug], [$etape->getConfig(), $etape->getTitre(), $etape->getImage(), $etape->getSlug()]);
+    }
+
+    /** #824 : chaque refus nomme le réglage en cause, pour s'écrire à côté. */
+    public function testChaqueRefusDonneLeCheminDuReglage(): void
+    {
+        $page = $this->ouvrir()['page'];
+        $schema = self::SCHEMA;
+        $schema['properties']['tableaux'] = ['type' => 'array', 'title' => 'Tableaux', 'items' => ['type' => 'object', 'title' => 'Tableau', 'required' => ['nom'], 'properties' => [
+            'nom' => ['type' => 'string', 'title' => 'Nom'], 'vue' => ['type' => 'string', 'title' => 'Vue', 'format' => 'navinum-media'],
+        ]]];
+        $this->etape()->getInteractif()->setVariable((string) json_encode($schema));
+        $this->em()->flush();
+        $config = ['salles' => ['Rouge', ''], 'tableaux' => [['nom' => 'A'], ['vue' => '/medias/absente.webp', 'autre' => 1]]] + $page['config'];
+        unset($config['duree']);
+        $this->client->request('POST', $this->url.'/verifier', ['_token' => $this->jeton, 'donnees' => json_encode(['config' => $config])]);
+        $this->assertResponseIsSuccessful();
+        $erreurs = json_decode((string) $this->client->getResponse()->getContent(), true)['erreurs'];
+        $chemins = array_map(static fn (array $e): string => implode('.', $e['chemin']), $erreurs);
+        sort($chemins);
+        $this->assertSame(['duree', 'salles.1', 'tableaux.1.autre', 'tableaux.1.nom', 'tableaux.1.vue'], $chemins);
+        $this->em()->clear();
+        $this->assertNull($this->etape()->getConfig(), 'rien n\'est enregistré');
+    }
+
+    /** #824 : le jeu s'ouvre avec les réglages de la page ; l'étape, elle, ne change pas. */
+    public function testEssayerSansEnregistrer(): void
+    {
+        $this->etape()->getInteractif()->setUrlFichierInteractif('https://jeu.test/');
+        $this->em()->flush();
+        $donnees = $this->ouvrir();
+        $config = ['duree' => 20, 'mot' => '•••', 'modeBorne' => true] + $donnees['page']['config'];
+        $essayer = function (array $config, ?string $jeton = null) use ($donnees): array {
+            $this->client->request('POST', $donnees['essayer'], ['_token' => $jeton ?? $this->jeton, 'donnees' => json_encode(['config' => $config])]);
+
+            return json_decode((string) $this->client->getResponse()->getContent(), true);
+        };
+        $essayer($config, 'faux');
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertSame([['duree']], array_column($essayer(['duree' => 600] + $config)['erreurs'], 'chemin'));
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSame(0, $this->em()->getRepository(LaunchToken::class)->count(['parcoursInteractif' => $this->etape()]));
+
+        parse_str((string) parse_url($essayer($config)['adresse'], \PHP_URL_QUERY), $parametres);
+        $this->assertResponseIsSuccessful();
+        $jeton = $parametres['nv'];
+        $this->em()->clear();
+        $this->assertNull($this->etape()->getConfig());
+        $essai = $this->em()->getRepository(LaunchToken::class)->findOneByToken($jeton);
+        $this->assertTrue($essai->estUnEssai());
+        $this->assertSame(['sesame', 20], [$essai->getConfig()['mot'], $essai->getConfig()['duree']]);
+        $this->assertLessThanOrEqual(3600, $essai->getExpiresAt()->getTimestamp() - time());
+
+        // Le jeu reçoit ces réglages, sans le secret, et n'est pas abonné à ceux de l'étape
+        $lire = function (string $methode, string $chemin, array $corps = []) use ($jeton): array {
+            $this->client->request($methode, "/api/launch/$jeton$chemin", content: (string) json_encode($corps));
+
+            return json_decode((string) $this->client->getResponse()->getContent(), true);
+        };
+        $contexte = $lire('GET', '');
+        $this->assertSame(20, $contexte['config']['duree']);
+        $this->assertArrayNotHasKey('mot', $contexte['config']);
+        $this->assertNull($contexte['mercure']);
+
+        // Rien n'est compté
+        $this->assertSame(['accepted' => true, 'logVisite' => null, 'gamification' => null, 'rattache' => true], $lire('POST', '/events', ['type' => 'jeu.completed', 'payload' => ['score' => 5]]));
+        $lire('POST', '/medailles', ['medaille' => 'Toutes']);
+        $this->assertResponseStatusCodeSame(401);
+        $this->em()->clear();
+        $this->assertNull($this->em()->getRepository(LaunchToken::class)->findOneByToken($jeton)->getLogVisite());
+
+        // Ses parties restent hors de la liste des visiteurs, et du portail
+        $configurations = static::getContainer()->get(ConfigurationPartie::class);
+        $this->assertSame(['etape' => null, 'exposition' => null], $configurations->lieu($jeton));
+        $this->assertTrue($configurations->estUnEssai($jeton));
+        $this->assertSame(20, $configurations->resoudre(['source' => $configurations->source($jeton, null)])['config']['duree']);
     }
 
     public function testConflitJetonEtDonneesIllisibles(): void
