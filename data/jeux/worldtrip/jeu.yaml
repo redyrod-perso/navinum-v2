@@ -1717,7 +1717,7 @@ parcours:
                         - "C'est une fête pour toute la France."
                       explication: "La loi date du 6 juillet 1880 : le 14 juillet devient la fête nationale. C'est la toute première fois ! Tout le monde n'est pas d'accord : ceux qui voudraient le retour d'un roi n'accrochent pas de drapeau."
                     - type: collecte
-                      consigne: "Trouve l'affiche de Félix, sur le Pont Neuf"
+                      consigne: "Trouve l'affiche de Félix, près de sa caisse de livres"
                       aChercher: l'affiche de la fête
                       ouChercher: paris/pont-neuf-caisse
                       replique: "Un pont ? Avec de l'eau dessous ? Je marcherai bien au milieu."

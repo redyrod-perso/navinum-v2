@@ -75,7 +75,7 @@
     {"id": "trocadero", "lieu": "champ-de-mars", "niveaux": ["troisieme"], "depuis": "le Champ-de-Mars", "nom": "Le palais du Trocadéro", "texte": "Ce grand palais, sur l'autre rive, a deux ans. Il a été construit pour l'Exposition universelle de 1878, avec deux hautes tours et une cascade. Il devait être provisoire, mais on l'a gardé.", "saviez": "Autour de la cascade, il y a un taureau, un cheval, un éléphant et un rhinocéros. Le palais est démoli en 1935 : le palais de Chaillot a pris sa place."}
   ],
   "emplacements": [
-    {"id": "pont-neuf", "libelle": "sur le Pont Neuf", "x": -574, "z": -428, "angle": 0.9, "pour": ["pnj", "objet"]},
+    {"id": "pont-neuf", "libelle": "sur le Pont Neuf", "x": -568, "z": -409, "angle": 2.42, "pour": ["pnj", "objet"]},
     {"id": "pont-neuf-caisse", "libelle": "à côté de la caisse de livres, sur le Pont Neuf", "x": -572, "z": -404, "angle": 0.9, "pour": ["pnj", "objet"]},
     {"id": "tour-de-l-horloge", "libelle": "devant la tour de l’Horloge", "x": -158, "z": -318, "angle": -1.28, "pour": ["pnj", "objet"]},
     {"id": "sainte-chapelle", "libelle": "devant la cour de la Sainte-Chapelle", "x": -190, "z": -236, "angle": -1.4, "pour": ["pnj", "objet"]},

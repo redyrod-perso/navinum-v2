@@ -1,63 +1,55 @@
 {
  "configuration 5, paris, decouverte, seul": {
   "0 offre|premiere-fete (suit)": {
-   "empreinte": "e6f84aab09a49ec7",
+   "empreinte": "5c64081cde2feb1a",
    "lisibles": [
-    "0|-560|-418|-574|-428|17.2|0|devant nous||suivre|-559.83|-419.1|repos",
-    "0.03|-560|-418|-572.75|-427.25|17.2|0|devant nous||guider|-559.83|-419.1|repos|objectifOffre : Félix cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
-    "2.97|-570.92|-425.92|-572.75|-427.25|3.7|0|juste ici||guider|-572.25|-426.9|signe|arrive : Nous y sommes : pont-neuf.",
-    "3.13|-571.54|-426.37|-574|-428|2.9|2|juste ici||suivre|-572.1|-427.12|marche|fin|devant : C’est ici !",
-    "3.23|-571.93|-426.63|-574|-428|2.5|0|juste ici||suivre|-572.32|-427.48|course"
+    "0|-560|-418|-567.25|-410.25|12.1|-1|devant nous||guider|-561.08|-418.29|repos|objectifOffre : Félix cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "1.93|-566.08|-411.51|-567.25|-410.25|3.2|0|juste ici||guider|-566.82|-410.58|signe|arrive : Nous y sommes : pont-neuf.",
+    "2|-566.29|-411.28|-568|-409|2.9|6|juste ici||suivre|-566.76|-410.52|signe|fin|devant : C’est ici !",
+    "2.1|-566.56|-410.91|-568|-409|2.4|0|juste ici||suivre|-567.03|-410.32|course"
    ]
   },
   "1 premiere-fete|0 (mauvais sens)": {
-   "empreinte": "1d8e3559dc613cf5",
+   "empreinte": "d4d0780ae3c47468",
    "lisibles": [
-    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !"
+    "0|-568|-409|-568|-409|0|0|juste ici||guider|-569|-408.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !"
    ]
   },
   "2 premiere-fete|1|recherche (par le travers)": {
-   "empreinte": "68a306f5d644309d",
+   "empreinte": "fe80918d0c287143",
    "lisibles": [
-    "0|-574|-428|-572.75|-417.25|24.3|2|devant nous||guider|-574.96|-427.42|repos|objectifRecherche : À nous de trouver l'affiche de la fête ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "4.43|-570.89|-409.45|-572.75|-405.25|6.1|-92|juste ici||guider|-572.75|-405.44|signe|arrive : Nous y sommes : recherche.",
-    "5|-568.89|-407.83|-572.75|-405.25|6.1|-92|juste ici||guider à côté|-570.81|-405.8|course|tourne : C’est juste ici !",
-    "10|-578.93|-401.62|-575.75|-404.25|7.9|-92|à droite||guider à côté|-576.05|-400.92|course",
-    "12.07|-574.82|-404.63|-573.25|-404.25|2.9|0|juste ici||suivre|-577.15|-404.57|repos|fin",
-    "12.17|-574.37|-404.53|-572|-404|2.4|0|juste ici||suivre|-576.67|-404.41|course"
+    "0|-568|-409|-571.25|-405.25|6.4|-2|devant nous||guider|-569.09|-409.23|repos|objectifRecherche : À nous de trouver l'affiche de la fête ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "0.77|-570.31|-406.33|-572|-404|2.9|5|juste ici||suivre|-570.89|-405.99|repos|fin",
+    "0.87|-570.58|-405.96|-572|-404|2.4|0|juste ici||suivre|-571.36|-405.78|course"
    ]
   },
   "3 premiere-fete|1 (arret)": {
-   "empreinte": "13bf5897c5081cfb",
+   "empreinte": "179e02e63bd46475",
    "lisibles": [
-    "0|-572|-404|-574|-428|24.1|0|devant nous||suivre|-571.04|-404.58|repos",
-    "0.03|-572|-404|-573.25|-426.75|24.2|-2|devant nous||guider|-571.04|-404.58|repos|objectifRapport : On a de quoi aider, je crois ! Félix, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
-    "4.63|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe|arrive : C’est ici : pont-neuf !",
-    "5|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe",
-    "10|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|repos",
-    "11.63|-573.16|-425.13|-573.25|-426.75|3.1|0|juste ici||suivre|-573.83|-425.98|repos|fin|devant : C’est ici !",
-    "11.77|-573.3|-425.72|-574|-428|2.4|0|juste ici||suivre|-573.54|-426.43|course"
+    "0|-572|-404|-568.75|-407.75|6.4|-2|devant nous||guider|-570.91|-403.77|repos|objectifRapport : On a de quoi aider, je crois ! Félix, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "0.77|-569.69|-406.67|-568|-409|2.9|5|juste ici||suivre|-569.11|-407.01|repos|fin|devant : C’est ici !",
+    "0.87|-569.42|-407.04|-568|-409|2.4|0|juste ici||suivre|-568.64|-407.22|course"
    ]
   },
   "4 premiere-fete|2 (camera tournee)": {
-   "empreinte": "8df0339d980a6339",
+   "empreinte": "46b9ae80658eb0d3",
    "lisibles": [
-    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Suis-moi, pont-neuf t’attend pour la suite."
+    "0|-568|-409|-568|-409|0|0|juste ici||guider|-569|-408.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Suis-moi, pont-neuf t’attend pour la suite."
    ]
   },
   "5 chemin|vrai-ou-faux-moyen-age|tour-de-l-horloge (demi-tour)": {
-   "empreinte": "b5440ae0e56e33e2",
+   "empreinte": "473859638db5048a",
    "lisibles": [
-    "0|-574|-428|-353.25|-379.25|426.5|3|devant nous||guider|-573.79|-426.9|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
-    "5|-560.82|-425.09|-353.25|-379.25|413|0|devant nous|demi-tour droite|guider attend|-552.35|-422.29|signe|attente : Je t’attends !",
-    "6.33|-566.81|-426.41|-353.25|-379.25|419.2|0|devant nous|demi-tour droite|guider attend|-564.37|-425.87|repos|reapparu",
-    "8.67|-577.29|-428.73|-353.25|-379.25|429.9|0|devant nous|demi-tour droite|guider attend|-574.85|-428.19|repos|reapparu",
-    "10|-582.72|-429.87|-353.25|-379.25|435.4|0|devant nous|demi-tour droite|guider attend|-573.04|-427.79|signe",
-    "15|-565.85|-427.67|-353.25|-379.25|418.5|0|devant nous||guider|-561.35|-425.21|course",
-    "20|-543.42|-422.56|-353.25|-379.25|395.5|0|devant nous||guider|-538.95|-420.26|course",
-    "25|-520.99|-417.45|-353.25|-379.25|372.5|0|devant nous||guider|-516.55|-415.31|course",
-    "30|-498.57|-412.35|-353.25|-379.25|349.5|0|devant nous||guider|-494.15|-410.37|course",
-    "35|-476.14|-407.24|-353.25|-379.25|326.5|0|devant nous||guider|-471.75|-405.42|course"
+    "0|-568|-409|-525.75|-410.75|418.1|16|devant nous||guider|-567.74|-407.91|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-554.52|-409.56|-525.75|-410.75|404.6|0|devant nous|demi-tour gauche|guider attend|-545.7|-409.4|signe|attente : Je t’attends !",
+    "6.37|-560.8|-409.3|-525.75|-410.75|410.9|0|devant nous|demi-tour gauche|guider attend|-558.3|-409.4|repos|reapparu",
+    "8.7|-571.52|-408.85|-525.75|-410.75|421.6|0|devant nous|demi-tour gauche|guider attend|-569.03|-408.96|repos|reapparu",
+    "10|-577.5|-408.61|-525.75|-410.75|427.6|0|devant nous|demi-tour gauche|guider attend|-567.17|-409.03|signe",
+    "15|-563.4|-409.19|-525.75|-410.75|413.5|0|devant nous||guider|-558.58|-409.39|course",
+    "20|-540.42|-410.14|-525.75|-410.75|390.5|0|devant nous||guider|-535.66|-410.34|course",
+    "25|-517.61|-408.53|-356.75|-380.25|367.4|0|devant nous||guider|-512.94|-408.41|course",
+    "30|-494.96|-404.55|-356.75|-380.25|344.4|0|devant nous||guider|-490.36|-404.34|course",
+    "35|-472.31|-400.56|-356.75|-380.25|321.4|0|devant nous||guider|-467.79|-400.27|course"
    ]
   },
   "6 chemin|vrai-ou-faux-moyen-age|sainte-chapelle (change de but)": {
@@ -190,63 +182,55 @@
  },
  "configuration 5, paris, decouverte, à plusieurs": {
   "0 offre|premiere-fete (suit)": {
-   "empreinte": "e6f84aab09a49ec7",
+   "empreinte": "5c64081cde2feb1a",
    "lisibles": [
-    "0|-560|-418|-574|-428|17.2|0|devant nous||suivre|-559.83|-419.1|repos",
-    "0.03|-560|-418|-572.75|-427.25|17.2|0|devant nous||guider|-559.83|-419.1|repos|objectifOffre : Félix cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
-    "2.97|-570.92|-425.92|-572.75|-427.25|3.7|0|juste ici||guider|-572.25|-426.9|signe|arrive : Nous y sommes : pont-neuf.",
-    "3.13|-571.54|-426.37|-574|-428|2.9|2|juste ici||suivre|-572.1|-427.12|marche|fin|devant : C’est ici !",
-    "3.23|-571.93|-426.63|-574|-428|2.5|0|juste ici||suivre|-572.32|-427.48|course"
+    "0|-560|-418|-567.25|-410.25|12.1|-1|devant nous||guider|-561.08|-418.29|repos|objectifOffre : Félix cherche de l’aide. On y va ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "1.93|-566.08|-411.51|-567.25|-410.25|3.2|0|juste ici||guider|-566.82|-410.58|signe|arrive : Nous y sommes : pont-neuf.",
+    "2|-566.29|-411.28|-568|-409|2.9|6|juste ici||suivre|-566.76|-410.52|signe|fin|devant : C’est ici !",
+    "2.1|-566.56|-410.91|-568|-409|2.4|0|juste ici||suivre|-567.03|-410.32|course"
    ]
   },
   "1 premiere-fete|0 (mauvais sens)": {
-   "empreinte": "1d8e3559dc613cf5",
+   "empreinte": "d4d0780ae3c47468",
    "lisibles": [
-    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !"
+    "0|-568|-409|-568|-409|0|0|juste ici||guider|-569|-408.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !"
    ]
   },
   "2 premiere-fete|1|recherche (par le travers)": {
-   "empreinte": "68a306f5d644309d",
+   "empreinte": "fe80918d0c287143",
    "lisibles": [
-    "0|-574|-428|-572.75|-417.25|24.3|2|devant nous||guider|-574.96|-427.42|repos|objectifRecherche : À nous de trouver l'affiche de la fête ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "4.43|-570.89|-409.45|-572.75|-405.25|6.1|-92|juste ici||guider|-572.75|-405.44|signe|arrive : Nous y sommes : recherche.",
-    "5|-568.89|-407.83|-572.75|-405.25|6.1|-92|juste ici||guider à côté|-570.81|-405.8|course|tourne : C’est juste ici !",
-    "10|-578.93|-401.62|-575.75|-404.25|7.9|-92|à droite||guider à côté|-576.05|-400.92|course",
-    "12.07|-574.82|-404.63|-573.25|-404.25|2.9|0|juste ici||suivre|-577.15|-404.57|repos|fin",
-    "12.17|-574.37|-404.53|-572|-404|2.4|0|juste ici||suivre|-576.67|-404.41|course"
+    "0|-568|-409|-571.25|-405.25|6.4|-2|devant nous||guider|-569.09|-409.23|repos|objectifRecherche : À nous de trouver l'affiche de la fête ! C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
+    "0.77|-570.31|-406.33|-572|-404|2.9|5|juste ici||suivre|-570.89|-405.99|repos|fin",
+    "0.87|-570.58|-405.96|-572|-404|2.4|0|juste ici||suivre|-571.36|-405.78|course"
    ]
   },
   "3 premiere-fete|1 (arret)": {
-   "empreinte": "13bf5897c5081cfb",
+   "empreinte": "bd33255e5c24aba2",
    "lisibles": [
-    "0|-572|-404|-574|-428|24.1|0|devant nous||suivre|-571.04|-404.58|repos",
-    "0.03|-572|-404|-573.25|-426.75|24.2|-2|devant nous||guider|-571.04|-404.58|repos|objectifRapport : On a de quoi aider, je crois ! Félix, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
-    "4.63|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe|arrive : C’est ici : pont-neuf !",
-    "5|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|signe",
-    "10|-572.99|-422.07|-573.25|-426.75|6.1|0|devant nous||guider|-573.75|-425.99|repos",
-    "11.63|-573.16|-425.13|-573.25|-426.75|3.1|0|juste ici||suivre|-573.83|-425.98|repos|fin|devant : C’est ici !",
-    "11.77|-573.3|-425.72|-574|-428|2.4|0|juste ici||suivre|-573.54|-426.43|course"
+    "0|-572|-404|-568.75|-407.75|6.4|-2|devant nous||guider|-572.47|-405.02|repos|objectifRapport : On a de quoi aider, je crois ! Félix, c’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à pont-neuf !",
+    "0.77|-569.69|-406.67|-568|-409|2.9|5|juste ici||suivre|-569.7|-407.48|repos|fin|devant : C’est ici !",
+    "0.87|-569.42|-407.04|-568|-409|2.4|0|juste ici||suivre|-569.6|-407.96|course"
    ]
   },
   "4 premiere-fete|2 (camera tournee)": {
-   "empreinte": "8df0339d980a6339",
+   "empreinte": "46b9ae80658eb0d3",
    "lisibles": [
-    "0|-574|-428|-574|-428|0|0|juste ici||guider|-575|-427.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Suis-moi, pont-neuf t’attend pour la suite."
+    "0|-568|-409|-568|-409|0|0|juste ici||guider|-569|-408.5|repos|objectifEtape : La suite de la mission, c’est juste ici : Félix nous attend.|guideEtape : Suis-moi, pont-neuf t’attend pour la suite."
    ]
   },
   "5 chemin|vrai-ou-faux-moyen-age|tour-de-l-horloge (demi-tour)": {
-   "empreinte": "b5440ae0e56e33e2",
+   "empreinte": "473859638db5048a",
    "lisibles": [
-    "0|-574|-428|-353.25|-379.25|426.5|3|devant nous||guider|-573.79|-426.9|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
-    "5|-560.82|-425.09|-353.25|-379.25|413|0|devant nous|demi-tour droite|guider attend|-552.35|-422.29|signe|attente : Je t’attends !",
-    "6.33|-566.81|-426.41|-353.25|-379.25|419.2|0|devant nous|demi-tour droite|guider attend|-564.37|-425.87|repos|reapparu",
-    "8.67|-577.29|-428.73|-353.25|-379.25|429.9|0|devant nous|demi-tour droite|guider attend|-574.85|-428.19|repos|reapparu",
-    "10|-582.72|-429.87|-353.25|-379.25|435.4|0|devant nous|demi-tour droite|guider attend|-573.04|-427.79|signe",
-    "15|-565.85|-427.67|-353.25|-379.25|418.5|0|devant nous||guider|-561.35|-425.21|course",
-    "20|-543.42|-422.56|-353.25|-379.25|395.5|0|devant nous||guider|-538.95|-420.26|course",
-    "25|-520.99|-417.45|-353.25|-379.25|372.5|0|devant nous||guider|-516.55|-415.31|course",
-    "30|-498.57|-412.35|-353.25|-379.25|349.5|0|devant nous||guider|-494.15|-410.37|course",
-    "35|-476.14|-407.24|-353.25|-379.25|326.5|0|devant nous||guider|-471.75|-405.42|course"
+    "0|-568|-409|-525.75|-410.75|418.1|16|devant nous||guider|-567.74|-407.91|repos|objectifMonument : On va voir la tour de l'Horloge ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
+    "5|-554.52|-409.56|-525.75|-410.75|404.6|0|devant nous|demi-tour gauche|guider attend|-545.7|-409.4|signe|attente : Je t’attends !",
+    "6.37|-560.8|-409.3|-525.75|-410.75|410.9|0|devant nous|demi-tour gauche|guider attend|-558.3|-409.4|repos|reapparu",
+    "8.7|-571.52|-408.85|-525.75|-410.75|421.6|0|devant nous|demi-tour gauche|guider attend|-569.03|-408.96|repos|reapparu",
+    "10|-577.5|-408.61|-525.75|-410.75|427.6|0|devant nous|demi-tour gauche|guider attend|-567.17|-409.03|signe",
+    "15|-563.4|-409.19|-525.75|-410.75|413.5|0|devant nous||guider|-558.58|-409.39|course",
+    "20|-540.42|-410.14|-525.75|-410.75|390.5|0|devant nous||guider|-535.66|-410.34|course",
+    "25|-517.61|-408.53|-356.75|-380.25|367.4|0|devant nous||guider|-512.94|-408.41|course",
+    "30|-494.96|-404.55|-356.75|-380.25|344.4|0|devant nous||guider|-490.36|-404.34|course",
+    "35|-472.31|-400.56|-356.75|-380.25|321.4|0|devant nous||guider|-467.79|-400.27|course"
    ]
   },
   "6 chemin|vrai-ou-faux-moyen-age|sainte-chapelle (change de but)": {

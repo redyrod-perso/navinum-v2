@@ -4897,3 +4897,14 @@ Deux « Tour, donjon » de l'IGN étaient dessinés comme des maisons à volets.
 - **Pas dans le carnet** : ce ne sont pas des monuments à découvrir.
 - **Poids** : Panier, 8,15 → 8,47 Mo ; rive sud, 3,03 → 3,23 Mo (limite : 11,67). Tour : 1 474 triangles, 26 en allégé ; ouvrage : 1 211 et 56. Les autres villes : mêmes octets.
 - **Tests** : `tests/retouches-1880.test.js` (« #833 »). Manifeste **0.162.0**. Ressources de Marseille publiées de nouveau. Socle, librairie et jeu de données : rien.
+
+## Paris : Félix à côté de sa caisse (#848)
+
+Retour du porteur : après la première réponse à Félix, la flèche menait à l'affiche en frôlant la grille de la statue d'Henri IV.
+
+- **Félix** (emplacement `pont-neuf`) passe de (-574, -428) à (-568, -409), tourné vers le joueur qui arrive du départ. L'affiche est à 6,4 m de lui au lieu de 24 m, en ligne droite, sans la grille.
+  La caisse, l'affiche, le lieu et la page de carnet « Pont Neuf » ne bougent pas : aucun fichier 3D à publier.
+- **Consigne** : « Trouve l'affiche de Félix, près de sa caisse de livres ».
+- **Règle pour toutes les villes** : un indice « tout près de » un personnage est vrai (moins de 15 m, rien entre les deux). Voir « Recette d'une ville : « tout près » est vrai » dans `outils/README.md`.
+- **En attente** : « Il est tout près d'Ernest » (place du Châtelet, le vieux plan de l'île) est à 24 m, sans obstacle. Le test le signale sans échouer (`EN_ATTENTE`).
+- **Tests** : `tests/indices-pres.test.js`, trajets témoins de Paris relevés de nouveau. Manifeste **0.163.1**, puis jeu de données à recharger. Socle et librairie : rien.
