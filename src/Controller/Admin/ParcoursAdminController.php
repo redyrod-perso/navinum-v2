@@ -370,6 +370,7 @@ final class ParcoursAdminController extends AbstractCrudController
                 'base' => $vue['base'],
                 'images' => $vue['images'],
                 'medias' => $vue['textes']['medias'] ?? [],
+                'miniatures' => (object) $this->medias->miniatures(),
                 'jeu' => $pi->getInteractif()->getLibelle(),
                 'enregistrer' => $this->generateUrl('admin_parcours_reglages_enregistrer', ['id' => $id, 'placement' => $placement]),
             ],

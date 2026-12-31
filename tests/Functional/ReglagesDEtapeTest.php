@@ -4,6 +4,7 @@ namespace App\Tests\Functional;
 
 use App\Entity\Exposition;
 use App\Entity\Interactif;
+use App\Entity\Media;
 use App\Entity\Organisateur;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
@@ -98,6 +99,31 @@ final class ReglagesDEtapeTest extends WebTestCase
         $this->envoyer($suite);
         $this->assertResponseIsSuccessful();
         $this->assertNull($this->etape()->getConfig());
+    }
+
+    /** #823 : une liste est gardée telle qu'envoyée, jamais mêlée à celle du jeu. */
+    public function testUneListeReordonneeRaccourcieOuAllongeeEstGardeeEntiere(): void
+    {
+        $page = $this->ouvrir()['page'];
+        foreach ([['Bleue', 'Rouge'], ['Bleue'], ['Bleue', 'Bleue', 'Verte'], []] as $salles) {
+            $page['config']['salles'] = $salles;
+            $page = $this->envoyer($page)['page'];
+            $this->assertResponseIsSuccessful();
+            $this->assertSame($salles, $page['config']['salles']);
+            $this->assertSame(['salles' => $salles], $this->etape()->getConfig());
+        }
+        $page['config']['salles'] = ['Bleue', ''];
+        $this->envoyer($page);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSame(['salles' => []], $this->etape()->getConfig());
+    }
+
+    public function testLesMiniaturesDeLaMediathequeSontDonnees(): void
+    {
+        $media = (new Media())->setTitre("Phare $this->s")->setFichier("phare-$this->s.webp")->setMiniature("mini-$this->s.webp")->setTypeMime('image/webp')->setNomOriginal('phare.webp')->setTaille(1);
+        $this->em()->persist($media);
+        $this->em()->flush();
+        $this->assertSame($media->getAdresseMiniature(), $this->ouvrir()['miniatures'][$media->getAdresse()] ?? null);
     }
 
     public function testUnRefusNEnregistreRien(): void

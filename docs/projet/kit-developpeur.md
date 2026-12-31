@@ -2028,8 +2028,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - `resume` (`true`) : valeur montrée sous le nom de son élément, dans la liste (jamais celle d'un secret). Un élément est nommé par
     `replie`, sinon par `x-navinum.titre` de la liste, sinon par son premier texte.
   - `designe` (nom d'une liste voisine) : le champ garde le **rang** d'un élément de cette liste (la bonne réponse) ; l'admin choisit
-    l'élément par son texte. `depart` : rang du premier, `0` (par défaut) ou `1`.
-  - `images` (sur un `enum`) : l'image de chaque choix, un chemin du dossier du jeu avec `{valeur}`.
+    l'élément par son texte. `depart` : rang du premier, `0` (par défaut) ou `1`. Liste de textes, ou de petits objets : la réponse se
+    coche à côté de chacun (#823) ; plusieurs si le champ est lui-même une liste de rangs. Le rang suit l'élément déplacé ; élément
+    supprimé : le champ redevient absent, à choisir (mets-le dans `required`).
+  - `images` (sur un `enum`) : l'image de chaque choix, un chemin du dossier du jeu avec `{valeur}`. L'admin choisit en vignettes.
+
+  Sans indication (#823) : un `enum` de plus de 14 valeurs s'ouvre avec une recherche, et `options.enum_titles` écrit « Groupe · nom »
+  range les choix par groupe ; un élément ajouté part des `default` du schéma, sinon de valeurs vides, et son `id` est proposé.
 
   ```json
   "correcte": { "type": "integer", "enum": [0, 1, 2, 3], "x-navinum": { "ui": { "designe": "reponses" } } },

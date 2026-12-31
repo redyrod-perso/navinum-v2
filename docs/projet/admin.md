@@ -447,7 +447,7 @@ ranger ailleurs ou le supprimer : dans « Le musée ». Les réglages d'un jeu, 
 ### Réglages d'un jeu, nouvelle page (#822)
 
 `/admin/parcours/<id>/interactifs/<étape>/reglages` (organisateur, dans son périmètre), en essai : la page « …/config » reste celle par
-défaut, et y mène par un lien, tant que la nouvelle ne fait pas tout ce qu'elle fait (listes : #823 ; import, export, aperçu, essai : #824).
+défaut, et y mène par un lien, tant que la nouvelle ne fait pas tout ce qu'elle fait (import, export, aperçu, éditeur du jeu, essai : #824).
 
 - **Une page à la fois** : sommaire à gauche, un élément au centre, l'essentiel d'abord, « Autres réglages » replié (réglage avancé,
   identifiant, facultatif encore vide). Ordre : réglages du jeu, réglages communs, puis titre, image et adresse de l'étape. Écran étroit en
@@ -455,6 +455,13 @@ défaut, et y mène par un lien, tant que la nouvelle ne fait pas tout ce qu'ell
 - **Fabriquée depuis le JSON Schema**, sans rien de propre à un jeu : `assets/admin/reglages-modele.js` (chemins, pages, noms, recherche,
   changements ; n'affiche rien) et `assets/admin/reglages.js` (affichage, saisie). Ce que la page ne sait pas dessiner (types multiples, listes
   de listes, objet sans `properties`) se règle en JSON sur place. Indications facultatives des jeux : `x-navinum.ui`, kit du développeur.
+- **Listes (#823)** : glisser la poignée (SortableJS), ou ses flèches du clavier ; « Ajouter », dupliquer (`id` libre calculé), supprimer, dans la
+  liste ou depuis la page de l'élément ; `minItems` et `maxItems` coupent les boutons. « Annuler » (8 s) défait le dernier geste ; rien n'est
+  enregistré avant « Enregistrer ». Chaque élément porte une identité, jamais envoyée : déplacé, il garde ses changements et se compare à lui-même.
+- **Bonne réponse** (`designe`) cochée à côté du texte, une ou plusieurs selon le type. Elle suit son élément quand la liste change d'ordre ;
+  s'il est supprimé, elle reste à choisir : jamais une autre à sa place.
+- **Images et longues listes (#823)** : une image de la médiathèque, ou d'un choix avec `images`, se prend en vignettes (miniatures), avec
+  recherche et ajout à la médiathèque ; un choix de plus de 14 valeurs s'ouvre en liste, avec recherche, rangée par « Groupe · nom ».
 - **Recherche** dans les noms des réglages et dans les textes, sans accent ; jamais dans la valeur d'un secret.
 - **Enregistrer** envoie tout d'un coup (`donnees` : `{ config, etape, etat }`) ; mêmes contrôles que la page habituelle (`controler()`,
   `retenir()`, `poserEtape()`, communs aux deux). Un refus (422) : rien n'est enregistré, messages par section. `etat` est l'empreinte des

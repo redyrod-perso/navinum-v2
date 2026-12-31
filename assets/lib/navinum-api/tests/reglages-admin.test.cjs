@@ -1,5 +1,5 @@
 /**
- * Page « Réglages d'un jeu » de l'admin (#822) : assets/admin/reglages.js et reglages-modele.js, dessinés d'après un schéma. Le serveur
+ * Page « Réglages d'un jeu » de l'admin (#822, #823) : assets/admin/reglages.js et reglages-modele.js, dessinés d'après un schéma. Le serveur
  * est remplacé par une fonction ; ses règles : ReglagesDEtapeTest.
  */
 const { test } = require('node:test');
@@ -55,16 +55,17 @@ const DONNEES = () => ({
     page: { config: CONFIG(), etape: { titre: '', image: '', slug: 'jeu' }, repli: 'Jeu', etat: 'E1', anciens: [] },
 });
 
-async function ouvrir({ repondre = (d) => ({ ok: true, page: { ...DONNEES().page, config: d.config, etape: d.etape, etat: 'E2' } }), etroit = false, hash = '', donnees = DONNEES() } = {}) {
+async function ouvrir({ repondre = (d) => ({ ok: true, page: { ...DONNEES().page, config: d.config, etape: d.etape, etat: 'E2' } }), etroit = false, hash = '', donnees = DONNEES(), Sortable = null, delai } = {}) {
     const { window } = new JSDOM(`<!DOCTYPE html><body><div data-reglages><nav data-plan></nav><section class="adm-regler" data-regler></section><div data-barre hidden></div><div data-message></div>
-        <div data-choix-image><input type="hidden"><button data-choisir></button></div></div></body>`, { url: `https://exemple.test/admin/reglages${hash}`, pretendToBeVisual: true });
+        <div data-choix-image><input type="hidden"><button data-choisir></button></div><div data-ajout-image><input type="hidden"><button data-choisir></button></div></div></body>`, { url: `https://exemple.test/admin/reglages${hash}`, pretendToBeVisual: true });
     window.matchMedia = () => ({ matches: etroit, addEventListener() {} });
     window.confirm = () => true;
+    Object.assign(window.HTMLDialogElement.prototype, { showModal() { this.open = true; }, close() { this.open = false; } });
     Object.assign(globalThis, { window, document: window.document });
     const envois = [];
     const { monterReglages } = await module_('reglages.js');
     monterReglages(document.querySelector('[data-reglages]'), donnees, {
-        envoyer: async (adresse, d) => { const recu = JSON.parse(d.donnees); envois.push({ adresse, jeton: d._token, ...recu }); return repondre(recu); },
+        Sortable, delai, envoyer: async (adresse, d) => { const recu = JSON.parse(d.donnees); envois.push({ adresse, jeton: d._token, ...recu }); return repondre(recu); },
         chargerTexte: async () => ({ monter: () => ({ detruire() {} }) }),
     });
     const $ = (s) => document.querySelector(s);
@@ -74,7 +75,15 @@ async function ouvrir({ repondre = (d) => ({ ok: true, page: { ...DONNEES().page
     const chercher = async (t) => { const q = $('[type=search]'); q.value = t; q.dispatchEvent(new window.Event('input', { bubbles: true })); await tour(200); return [...document.querySelectorAll('.adm-trouves button')]; };
     const titre = () => $('[data-titre]')?.textContent;
     const plan = () => [...document.querySelectorAll('.adm-plan-lien span')].map((e) => e.textContent);
-    return { window, envois, $, champ, bouton, saisir, chercher, titre, plan };
+    const cle = (c) => [...document.querySelectorAll('[data-cle]')].find((e) => e.dataset.cle === c);
+    const noms = () => [...document.querySelectorAll('.adm-regler .adm-ouvre strong')].map((e) => e.textContent);
+    const enregistrer = async () => { bouton('Enregistrer').click(); await tour(); return envois.at(-1)?.config; };
+    const message = () => $('[data-message] span')?.textContent;
+    const annuler = () => bouton('Annuler', $('[data-message]')).click();
+    const touche = (e, key) => e.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    const cocher = (i) => { const e = document.querySelectorAll('[data-juste]')[i]; e.checked = true; e.dispatchEvent(new window.Event('input', { bubbles: true })); };
+    const compte = () => ($('[data-barre]').hidden ? 0 : Number.parseInt($('[data-barre] strong').textContent, 10));
+    return { cle, noms, enregistrer, message, annuler, touche, cocher, compte, window, envois, $, champ, bouton, saisir, chercher, titre, plan };
 }
 
 test('sommaire : les réglages du jeu d’abord, les communs, puis l’étape ; l’avancé est replié', async () => {
@@ -122,22 +131,166 @@ test('un élément à la fois : nom d’après son contenu, voisins, chemin, ret
     assert.equal(p.titre(), 'Où est l’âne ?');
 });
 
-test('indications : bonne réponse choisie par son texte, image de chaque choix, résumé sans secret', async () => {
+test('bonne réponse cochée à côté du texte, image choisie en vignette, résumé sans secret', async () => {
     const p = await ouvrir({ hash: '#salles.0.objets.0' });
-    const bon = p.champ('salles.0.objets.0.bon');
-    assert.deepEqual([...bon.options].map((o) => o.textContent), ['Dehors', 'Dedans']);
-    assert.equal(bon.selectedOptions[0].textContent, 'Dedans');
-    p.saisir('salles.0.objets.0.choix.0', 'Dans la cour');
-    assert.equal(bon.options[0].textContent, 'Dans la cour');
+    assert.equal(p.champ('salles.0.objets.0.bon'), undefined, 'pas de champ à part');
+    const coches = [...document.querySelectorAll('[data-juste]')];
+    assert.deepEqual(coches.map((e) => [e.type, e.checked, e.getAttribute('aria-label')]), [['radio', false, 'Bon choix : Dehors'], ['radio', true, 'Bon choix : Dedans']]);
+    p.cocher(0);
+    assert.equal(p.compte(), 1);
     assert.equal(p.$('.adm-image img').src, 'https://jeux.test/interactifs/x/visages/ane.webp');
-    p.saisir('salles.0.objets.0.visage', '1');
+    p.champ('salles.0.objets.0.visage').click();
+    assert.ok(p.$('dialog').open);
+    assert.deepEqual([...document.querySelectorAll('dialog [aria-pressed]')].map((e) => [e.textContent, e.getAttribute('aria-pressed'), e.querySelector('img').src.split('/').at(-1)]), [['ane', 'true', 'ane.webp'], ['boeuf', 'false', 'boeuf.webp']]);
+    p.bouton('boeuf', p.$('dialog')).click();
+    assert.equal(p.$('dialog').open, false);
     assert.equal(p.$('.adm-image img').src, 'https://jeux.test/interactifs/x/visages/boeuf.webp');
-    p.saisir('salles.0.objets.0.bon', '0');
-    p.bouton('Enregistrer').click(); await tour();
-    const objet = p.envois[0].config.salles[0].objets[0];
-    assert.deepEqual([objet.bon, objet.visage, objet.choix], [0, 'boeuf', ['Dans la cour', 'Dedans']]);
+    assert.equal(document.activeElement, p.champ('salles.0.objets.0.visage'));
+    const objet = (await p.enregistrer()).salles[0].objets[0];
+    assert.deepEqual([objet.bon, objet.visage], [0, 'boeuf']);
     const { creerModele } = await module_('reglages-modele.js');
     assert.equal(creerModele(DONNEES()).resume('salles.0.objets.0'), 'ane');
+});
+
+test('liste : flèches de la poignée, le focus suit, « Annuler » remet l’ordre', async () => {
+    const p = await ouvrir({ hash: '#§contenu' });
+    p.touche(p.cle('poignee:salles.0'), 'ArrowDown');
+    assert.deepEqual(p.noms(), ['Salle bleue', 'Salle rouge']);
+    assert.equal(document.activeElement, p.cle('poignee:salles.1'));
+    assert.match(p.message(), /Salle rouge.*place 2 sur 2/);
+    assert.equal(p.compte(), 1, 'un seul changement : l’ordre');
+    p.touche(p.cle('poignee:salles.1'), 'ArrowDown');
+    assert.equal(p.message(), 'Déjà en dernier.');
+    p.touche(p.cle('poignee:salles.1'), 'ArrowUp');
+    p.annuler();
+    assert.deepEqual(p.noms(), ['Salle bleue', 'Salle rouge']);
+    assert.deepEqual((await p.enregistrer()).salles.map((x) => x.id), ['b', 'a']);
+    assert.equal(p.compte(), 0);
+});
+
+test('un élément déplacé garde ses changements, et chacun se compare à lui-même', async () => {
+    const p = await ouvrir({ hash: '#salles.0' });
+    p.saisir('salles.0.titre', 'Salle verte');
+    p.cle('descendre').click();
+    assert.equal(p.titre(), 'Salle verte');
+    assert.equal(decodeURI(p.window.location.hash), '#salles.1');
+    assert.equal(p.compte(), 2, 'le titre et l’ordre');
+    p.bouton('Annuler le changement').click();
+    assert.equal(p.champ('salles.1.titre').value, 'Salle rouge', 'sa valeur d’avant, pas celle de l’autre');
+    assert.equal(p.compte(), 1);
+});
+
+test('supprimer : la bonne réponse suit son élément ; supprimée, aucune autre ne prend sa place', async () => {
+    const p = await ouvrir({ hash: '#salles.0.objets.0' });
+    const choix = 'salles.0.objets.0.choix';
+    p.touche(p.cle(`poignee:${choix}.1`), 'ArrowUp');
+    assert.deepEqual([...document.querySelectorAll('[data-juste]')].map((e) => e.checked), [true, false]);
+    assert.equal(p.compte(), 1, 'la bonne réponse a suivi : pas un changement de plus');
+    p.annuler();
+    assert.equal(p.compte(), 0);
+    p.cle(`retirer:${choix}.0`).click();
+    assert.deepEqual([...document.querySelectorAll('[data-juste]')].map((e) => e.checked), [true]);
+    p.cle(`retirer:${choix}.0`).click();
+    p.annuler();
+    assert.deepEqual([...document.querySelectorAll('[data-juste]')].map((e) => e.checked), [true], '« Annuler » la recoche');
+    p.bouton('Ajouter : choix').click();
+    assert.equal(document.activeElement, p.champ(`${choix}.1`));
+    p.saisir(`${choix}.1`, 'Ailleurs');
+    p.cle(`retirer:${choix}.0`).click();
+    assert.match(document.querySelector('.adm-regler').textContent, /À cocher : bon choix\./);
+    p.bouton('Enregistrer').click(); await tour();
+    assert.equal(p.envois.length, 0, 'il faut d’abord la choisir');
+    p.cocher(0);
+    const objet = (await p.enregistrer()).salles[0].objets[0];
+    assert.deepEqual([objet.choix, objet.bon], [['Ailleurs'], 0]);
+});
+
+test('dupliquer : juste en dessous, identifiant libre ; ajouter ouvre l’élément ; supprimer depuis sa page', async () => {
+    const p = await ouvrir({ hash: '#§contenu' });
+    p.cle('copier:salles.0').click();
+    assert.deepEqual(p.noms(), ['Salle rouge', 'Salle rouge', 'Salle bleue']);
+    assert.equal(p.compte(), 1);
+    p.bouton('Ajouter : salle').click();
+    assert.equal(p.titre(), 'Salle 4 (à remplir)');
+    p.saisir('salles.3.titre', 'Salle neuve');
+    assert.equal(p.compte(), 2);
+    p.window.history.back(); await tour(30);
+    p.bouton('Salle bleue', document.querySelector('.adm-regler')).click();
+    p.cle('retirer:salles.2').click();
+    assert.equal(p.titre(), 'Contenu');
+    p.annuler();
+    assert.equal(p.titre(), 'Salle bleue', '« Annuler » rouvre ce qui était supprimé');
+    p.cle('retirer:salles.2').click();
+    const { salles } = await p.enregistrer();
+    assert.deepEqual(salles.map((x) => x.titre), ['Salle rouge', 'Salle rouge', 'Salle neuve']);
+    assert.notEqual(salles[1].id, salles[0].id);
+    assert.deepEqual(salles[1].objets, salles[0].objets);
+    assert.deepEqual(salles[2].objets, []);
+});
+
+test('nombres au moins et au plus : boutons coupés ; nombre imposé : ni ajout, ni retrait', async () => {
+    const d = DONNEES();
+    d.schema = structuredClone(SCHEMA);
+    const objet = d.schema.properties.salles.items.properties.objets.items.properties;
+    Object.assign(objet.choix, { minItems: 2, maxItems: 2 });
+    Object.assign(d.schema.properties.salles, { minItems: 2, maxItems: 3 });
+    const p = await ouvrir({ donnees: d, hash: '#§contenu' });
+    assert.ok(p.cle('retirer:salles.0').disabled);
+    p.cle('copier:salles.0').click();
+    assert.equal(p.cle('retirer:salles.0').disabled, false);
+    assert.ok(p.cle('ajouter:salles').disabled && p.cle('copier:salles.0').disabled);
+    p.bouton('Salle rouge', document.querySelector('.adm-regler')).click();
+    p.bouton('Où est', document.querySelector('.adm-regler')).click();
+    assert.equal(p.cle('ajouter:salles.0.objets.0.choix'), undefined);
+    assert.equal(p.cle('retirer:salles.0.objets.0.choix.0'), undefined);
+    assert.equal(document.querySelectorAll('[data-juste]').length, 2);
+});
+
+test('glisser : la place montrée devient celle de l’élément', async () => {
+    const tris = [];
+    const p = await ouvrir({ hash: '#§contenu', Sortable: { create: (element, o) => { const t = { element, o, destroy() {} }; tris.push(t); return t; } } });
+    const { element, o } = tris.at(-1);
+    const item = element.children[1];
+    element.prepend(item);
+    o.onEnd({ item });
+    assert.deepEqual(p.noms(), ['Salle bleue', 'Salle rouge']);
+    assert.deepEqual((await p.enregistrer()).salles.map((x) => x.id), ['b', 'a']);
+});
+
+test('images de la médiathèque : miniatures, recherche, retrait, image ajoutée ; plusieurs bonnes réponses ; longue liste', async () => {
+    const d = DONNEES();
+    const lieux = Array.from({ length: 20 }, (_, i) => `l${i}`);
+    d.schema = { type: 'object', required: ['photo'], properties: {
+        photo: { type: 'string', title: 'Photo', enum: ['', 'images/a.webp', '/medias/b.webp'], options: { enum_titles: ['— Aucune image —', 'Image livrée avec le jeu : images/a.webp', 'Baleine'] }, 'x-navinum': { media: true } },
+        lieu: { type: 'string', title: 'Lieu', enum: lieux, options: { enum_titles: lieux.map((x, i) => `${i < 10 ? 'Nord' : 'Sud'} · Quai ${i}`) } },
+        quiz: { type: 'object', title: 'Quiz', properties: { mots: { type: 'array', title: 'Mots', items: { type: 'string', title: 'Mot' } }, bons: { type: 'array', title: 'Mots justes', items: { type: 'string' }, 'x-navinum': { ui: { designe: 'mots', depart: 1 } } } } },
+    } };
+    d.sections = [{ id: 'jeu', titre: 'Jeu', champs: ['photo', 'lieu', 'quiz'] }];
+    d.page.config = { photo: '/medias/b.webp', lieu: 'l12', quiz: { mots: ['un', 'deux', 'trois'], bons: ['1', '3'] } };
+    d.miniatures = { '/medias/b.webp': '/medias/mini-b.webp' };
+    const p = await ouvrir({ donnees: d });
+    assert.match(p.$('.adm-image img').src, /mini-b\.webp$/);
+    p.champ('photo').click();
+    assert.deepEqual([...document.querySelectorAll('dialog h3')].map((e) => e.textContent), ['Médiathèque 1', 'Livrées avec le jeu 1']);
+    const q = p.$('dialog [type=search]');
+    q.value = 'BALEINE'; q.dispatchEvent(new p.window.Event('input', { bubbles: true }));
+    assert.deepEqual([...document.querySelectorAll('dialog [aria-pressed]')].map((e) => e.textContent), ['Baleine']);
+    let ouverte = 0;
+    p.$('[data-ajout-image] [data-choisir]').addEventListener('click', () => { ouverte++; });
+    p.bouton('Ajouter une image', p.$('dialog')).click();
+    assert.equal(ouverte, 1);
+    const ajout = p.$('[data-ajout-image] input');
+    ajout.value = '/medias/c.webp'; ajout.dataset.titre = 'Phare';
+    ajout.dispatchEvent(new p.window.Event('change', { bubbles: true }));
+    assert.match(p.$('.adm-image').textContent, /Phare/);
+    p.champ('lieu').click();
+    assert.equal(document.querySelector('dialog h3').textContent, 'Sud 10', 'le groupe du choix actuel d’abord');
+    p.bouton('Quai 3', p.$('dialog')).click();
+    assert.deepEqual([...document.querySelectorAll('[data-juste]')].map((e) => [e.type, e.checked]), [['checkbox', true], ['checkbox', false], ['checkbox', true]]);
+    p.touche(p.cle('poignee:quiz.mots.0'), 'ArrowDown');
+    assert.deepEqual(await p.enregistrer(), { photo: '/medias/c.webp', lieu: 'l3', quiz: { mots: ['deux', 'un', 'trois'], bons: ['2', '3'] } });
+    p.bouton('Retirer').click();
+    assert.equal((await p.enregistrer()).photo, '');
 });
 
 test('recherche : réglages et textes, sans accent ; jamais la valeur d’un secret', async () => {

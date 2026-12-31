@@ -1,12 +1,14 @@
 /*
- * Page « Réglages d'un jeu » de l'admin (#822) : une page à la fois, le sommaire à gauche. Tout est dessiné d'après le JSON Schema du
+ * Page « Réglages d'un jeu » de l'admin (#822, listes et choix en images #823) : une page à la fois, le sommaire à gauche. Tout est dessiné d'après le JSON Schema du
  * jeu (reglages-modele.js) ; rien n'est propre à un jeu.
  *
  * - Rien n'est enregistré avant « Enregistrer », qui envoie d'un coup la configuration et l'étape dans le portail. Le serveur vérifie tout.
  * - Pendant la frappe, le champ n'est jamais redessiné : seuls le sommaire, le titre de la page et la barre suivent.
  * - La page ouverte est dans l'adresse (`#contenu`, `#themes.0`) : le bouton Retour du navigateur revient à la page d'avant.
  *
- * Textes posés par `textContent`. Testé dans assets/lib/navinum-api/tests/reglages-admin.test.cjs.
+ * - Listes : glisser la poignée, ou ses flèches du clavier ; ajouter, dupliquer, supprimer ; « Annuler » défait le dernier geste.
+ *
+ * SortableJS lui est donné. Textes posés par `textContent`. Testé dans assets/lib/navinum-api/tests/reglages-admin.test.cjs.
  */
 import { compter, h, insecable, requete } from './musee.js';
 import { copie, court, creerModele, estSection, ETAPE, feuille, joindre, nu, parent } from './reglages-modele.js';
@@ -14,18 +16,26 @@ import { MASQUE } from './schema.js';
 
 /** Au-delà, un choix se fait dans une liste déroulante. */
 const BOUTONS_MAX = 4;
+/** Au-delà, un choix s'ouvre dans une fenêtre avec sa recherche. */
+const LISTE_MAX = 14;
 const RESULTATS_MAX = 25;
 const FRAPPE = 150;
+
+const LIVREE = 'Image livrée avec le jeu : '; // nom donné par le serveur (MediasConfiguration)
+const cite = (texte) => `« ${court(texte, 40)} »`;
 
 const ancre = (p) => `#${encodeURI(p)}`;
 const identifiant = (p) => `r-${p.replace(/[^\w-]/g, (c) => `_${c.codePointAt(0)}`)}`;
 const icone = (nom) => h('i', { class: `bi bi-${nom}`, 'aria-hidden': 'true' });
 
-/** `chargerTexte` : l'éditeur des textes mis en forme (tests). */
-export function monterReglages(racine, donnees, { envoyer = requete, chargerTexte = () => import('./texte-editeur.js') } = {}) {
+/** `Sortable` : SortableJS, sans lui on ne glisse pas ; `delai` : temps pour annuler, en millisecondes ; `chargerTexte` : l'éditeur des textes mis en forme (tests). */
+export function monterReglages(racine, donnees, { envoyer = requete, Sortable = null, delai = 8000, chargerTexte = () => import('./texte-editeur.js') } = {}) {
     const m = creerModele(donnees);
     const $ = (nom) => racine.querySelector(`[data-${nom}]`);
     const [plan, zone, barre, message, choixImage, dialogueTexte] = ['plan', 'regler', 'barre', 'message', 'choix-image', 'texte-image'].map($);
+    const ajoutImage = $('ajout-image');
+    const fenetre = h('dialog', { class: 'adm-fenetre', 'aria-labelledby': 'adm-fenetre-titre' });
+    racine.append(fenetre);
     const etroit = window.matchMedia?.('(max-width: 767.98px) and (orientation: portrait)');
 
     let etat = donnees.page;
@@ -36,6 +46,9 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
     let minuteur = 0;
     let frappe = 0;
     let riches = [];
+    let tris = []; // SortableJS, un par liste
+    let dessinee = null; // page montrée
+    let imagePour = null; // réglage qui attend une image ajoutée à la médiathèque
     const enAttente = new Set(); // textes mis en forme dont la dernière frappe n'est pas encore écrite
 
     const source = (image) => {
@@ -45,15 +58,20 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
     };
     const vignette = (image, classe = 'adm-etape-image') => {
         const src = source(image);
-        const img = src && h('img', { class: classe, src, alt: '', loading: 'lazy' });
+        const img = src && h('img', { class: classe, src: donnees.miniatures?.[image] ?? src, alt: '', loading: 'lazy' });
         img?.addEventListener('error', () => img.remove());
         return img;
     };
 
-    function dire(texte) {
+    function dire(texte, defaire = null) {
         clearTimeout(minuteur);
-        message.replaceChildren(h('span', {}, insecable(texte)));
-        minuteur = setTimeout(() => message.replaceChildren(), 6000);
+        message.replaceChildren(...[h('span', {}, insecable(texte)), defaire && h('button', { type: 'button', click: defaire }, 'Annuler')].filter(Boolean));
+        minuteur = setTimeout(taire, defaire ? delai : 6000);
+    }
+    /** Le dernier geste ne s'annule plus. */
+    function taire() {
+        clearTimeout(minuteur);
+        message.replaceChildren();
     }
 
     // --- Sommaire et recherche ------------------------------------------------------------------------------------------------
@@ -161,16 +179,25 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
         oui: (p, s, v) => h('input', saisie(p, { class: 'form-check-input', type: 'checkbox', checked: true === v })),
         choix(p, s, v) {
             const liste = valeurs(p);
-            const image = m.image(p);
             if (enBoutons(p)) {
                 return h('div', { class: 'adm-choix', role: 'radiogroup', 'aria-labelledby': `${identifiant(p)}-nom`, 'aria-describedby': `${identifiant(p)}-aide` },
                     liste.map((c, i) => h('label', {}, h('input', { type: 'radio', class: 'form-check-input', name: identifiant(p), id: i ? null : identifiant(p), 'data-c': p, value: String(i), checked: c.valeur === v }), c.nom)));
             }
-            return h('div', { class: 'adm-image' }, h('span', { 'data-montre': p }, vignette(image, 'adm-image-montree')), options(p, liste, v));
+            if (m.ui(p).images) return enImage(p, v);
+            return liste.length > LISTE_MAX ? ouvreChoix(p, m.dire(p) || liste.find((c) => c.valeur === v)?.nom || 'À choisir', 'adm-choix-long') : options(p, liste, v);
         },
-        cases: (p, s, v) => h('div', { class: 'adm-choix', role: 'group', 'aria-labelledby': `${identifiant(p)}-nom`, 'aria-describedby': `${identifiant(p)}-aide` },
-            m.choix(m.schemaDe(joindre(p, 0))).map((c, i) => h('label', {}, h('input', { type: 'checkbox', class: 'form-check-input', id: i ? null : identifiant(p), 'data-coche': p, value: String(i), checked: [v].flat().includes(c.valeur) }), c.nom))),
-        image: (p, s, v) => h('div', { class: 'adm-image' }, h('span', { 'data-montre': p }, vignette(m.image(p), 'adm-image-montree')), options(p, valeurs(p), v ?? '')),
+        cases(p, s, v) {
+            const cochees = [v].flat();
+            const noms = m.choix(m.schemaDe(joindre(p, 0))).map((c, i) => h('label', {}, h('input', { type: 'checkbox', class: 'form-check-input', id: i ? null : identifiant(p), 'data-coche': p, value: String(i), checked: cochees.includes(c.valeur) }), c.nom));
+            const longue = noms.length > LISTE_MAX;
+            // Beaucoup de choix : ce qui est coché d'abord, et une recherche
+            if (longue) noms.sort((a, b) => b.querySelector('input').checked - a.querySelector('input').checked);
+            const groupe = h('div', { class: `adm-choix${longue ? ' adm-choix-defile' : ''}`, role: 'group', 'aria-labelledby': `${identifiant(p)}-nom`, 'aria-describedby': `${identifiant(p)}-aide` }, noms);
+            if (!longue) return groupe;
+            const filtrer = (e) => { const mots = nu(e.target.value).split(/\s+/).filter(Boolean); noms.forEach((n) => { n.hidden = !mots.every((x) => nu(n.textContent).includes(x)); }); };
+            return h('div', {}, h('input', { class: 'form-control mb-2', type: 'search', placeholder: `Chercher parmi ${noms.length}`, 'aria-label': `Chercher dans « ${m.titre(p)} »`, autocomplete: 'off', input: filtrer }), groupe);
+        },
+        image: (p, s, v) => enImage(p, v),
         mediatheque: (p, s, v) => h('div', { class: 'adm-image' }, vignette(m.image(p), 'adm-image-montree'), h('div', {},
             h('p', {}, v ? 'Image choisie pour cette étape' : 'Celle du jeu'),
             h('button', saisie(p, { type: 'button', class: 'btn btn-outline-secondary', click: () => { choixImage.querySelector('input').value = v ?? ''; choixImage.querySelector('[data-choisir]').click(); } }), v ? 'Changer' : 'Choisir une image'), ' ',
@@ -189,23 +216,102 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
         },
     };
 
+    /** Bouton qui ouvre les choix d'un réglage : son nom, puis ce qui est choisi. */
+    const ouvreChoix = (p, texte, classe) => h('button', saisie(p, { type: 'button', class: `btn btn-outline-secondary ${classe}`, 'aria-haspopup': 'dialog', 'aria-labelledby': `${identifiant(p)}-nom ${identifiant(p)}`, click: () => choisir(p) }), texte);
+    const nomDImage = (nom) => (nom.startsWith(LIVREE) ? nom.slice(LIVREE.length).split('/').at(-1) : nom);
+
+    /** Un choix en images : celle qui est choisie, et de quoi en changer. */
+    function enImage(p, v) {
+        const rien = undefined === v || null === v || '' === v;
+        const retirable = !rien && (!m.obligatoire(p) || m.choix(m.schemaDe(p)).some((c) => '' === c.valeur));
+        return h('div', { class: 'adm-image' }, vignette(m.image(p), 'adm-image-montree'), h('div', {},
+            h('p', {}, rien ? 'Aucune image choisie' : nomDImage(m.dire(p))),
+            ouvreChoix(p, rien ? 'Choisir une image' : 'Changer', ''), ' ',
+            retirable && h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => poser(p, '') }, 'Retirer')));
+    }
+
+    /** Fenêtre d'un choix : en vignettes ou en liste, avec sa recherche. « Groupe · nom » se range sous son groupe. */
+    function choisir(p) {
+        finirSaisies();
+        const mediatheque = 'image' === m.sorte(p);
+        const enVignettes = mediatheque || Boolean(m.ui(p).images);
+        const v = m.lire(p);
+        const l = valeurs(p).filter((c) => !enVignettes || '' !== c.valeur).map((c) => {
+            if (mediatheque) return { ...c, nom: nomDImage(c.nom), groupe: c.nom.startsWith(LIVREE) ? 'Livrées avec le jeu' : 'Médiathèque' };
+            const [groupe, ...reste] = c.nom.split(' · ');
+            return reste.length && !enVignettes ? { ...c, nom: reste.join(' · '), groupe } : { ...c, groupe: '' };
+        });
+        const groupes = [...new Set(l.map((c) => c.groupe))];
+        const ici = l.find((c) => c.valeur === v)?.groupe;
+        groupes.sort((a, b) => (b === ici) - (a === ici)); // celui de la valeur choisie d'abord
+        const corps = h('div', { class: 'adm-fenetre-corps' });
+        const compte = h('p', { class: 'form-text mb-0', role: 'status' });
+        const retenir = (valeur) => { fenetre.close(); poser(p, valeur); };
+        const montrer = () => {
+            const mots = nu(cherche.value).split(/\s+/).filter(Boolean);
+            const gardes = l.filter((c) => mots.every((x) => nu(`${c.groupe} ${c.nom}`).includes(x)));
+            compte.textContent = !gardes.length ? 'Rien ne correspond.' : mots.length ? compter(gardes.length, 'choix', 'choix') : '';
+            corps.replaceChildren(...groupes.flatMap((g) => {
+                const ceux = gardes.filter((c) => c.groupe === g);
+                if (!ceux.length) return [];
+                const boutons = h('div', { class: enVignettes ? 'adm-vignettes' : 'adm-choix-liste' }, ceux.map((c) => h('button', { type: 'button', 'aria-pressed': c.valeur === v ? 'true' : 'false', click: () => retenir(c.valeur) }, enVignettes && vignette(m.image(p, c.valeur), ''), h('span', {}, c.nom))));
+                return g ? [h('h3', { class: 'h6' }, g, ' ', h('small', { class: 'text-secondary' }, String(ceux.length))), boutons] : [boutons];
+            }));
+        };
+        const cherche = h('input', { class: 'form-control', type: 'search', placeholder: `Chercher parmi ${l.length}`, 'aria-label': 'Chercher', autocomplete: 'off', input: montrer });
+        fenetre.classList.toggle('adm-fenetre-large', enVignettes);
+        fenetre.replaceChildren(
+            h('div', { class: 'adm-fenetre-tete' }, h('h2', { class: 'h5', id: 'adm-fenetre-titre' }, m.titre(p)), h('button', { type: 'button', class: 'btn-close', 'aria-label': 'Fermer', click: () => fenetre.close() })),
+            h('div', { class: 'adm-fenetre-chercher' }, cherche, compte), corps,
+            mediatheque && ajoutImage ? h('div', { class: 'adm-fenetre-pied' }, h('button', { type: 'button', class: 'btn btn-outline-secondary', click: () => { imagePour = p; fenetre.close(); ajoutImage.querySelector('[data-choisir]').click(); } }, 'Ajouter une image à la médiathèque')) : '');
+        montrer();
+        fenetre.showModal();
+        const choisi = corps.querySelector('[aria-pressed="true"]');
+        choisi?.scrollIntoView?.({ block: 'center' });
+        // Au doigt, la recherche ouvrirait le clavier par-dessus les choix
+        (window.matchMedia?.('(pointer: coarse)').matches ? choisi ?? fenetre.querySelector('.btn-close') : cherche).focus({ preventScroll: true });
+    }
+    fenetre.addEventListener('click', (e) => { if (e.target === fenetre) fenetre.close(); });
+    fenetre.addEventListener('keydown', (e) => {
+        const pas = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (!pas) return;
+        const l = [fenetre.querySelector('[type=search]'), ...fenetre.querySelectorAll('[aria-pressed]')];
+        const i = l.indexOf(document.activeElement);
+        if (i < 0) return;
+        e.preventDefault();
+        l[i + pas]?.focus();
+    });
+    ajoutImage?.querySelector('input').addEventListener('change', (e) => {
+        const p = imagePour;
+        imagePour = null;
+        if (!p || !e.target.value) return;
+        m.ajouterMedia(e.target.value, e.target.dataset.titre || 'Image de la médiathèque');
+        poser(p, e.target.value);
+    });
+
     /** Sous le champ : longueur, retour à la valeur d'avant ou à celle du jeu. */
     function dessous(p) {
         const s = m.schemaDe(p);
         const v = m.lire(p);
-        const change = m.changements().some((c) => m.dans(p, c));
+        const change = estChange(p);
+        const enListe = ['liste', 'textes'].includes(m.sorte(p));
+        const defaire = () => m.retour(p)();
         const reprise = m.reprise(p);
         const longueurs = 'texte' === m.sorte(p) && s.maxLength && String(v ?? '').length > s.maxLength * 0.75;
         const enClair = undefined === reprise ? '' : court(m.dire(p, reprise), 30);
         return h('div', { class: 'adm-dessous', 'data-dessous': p },
-            change && !m.estRang(p) && h('button', { type: 'button', class: 'btn btn-link', click: () => poser(p, copie(m.avant(p))) }, 'Annuler le changement'),
-            undefined !== reprise && h('button', { type: 'button', class: 'btn btn-link', click: () => poser(p, copie(reprise)) }, `Remettre la valeur du jeu${enClair ? ` : ${enClair}` : ''}`),
+            change && !m.estRang(p) && h('button', { type: 'button', class: 'btn btn-link', click: () => remettre(p, defaire, 'Changement annulé') }, enListe ? 'Annuler les changements de cette liste' : 'Annuler le changement'),
+            undefined !== reprise && h('button', { type: 'button', class: 'btn btn-link', click: () => remettre(p, () => m.ecrire(p, copie(reprise)), 'Valeur du jeu remise') }, `Remettre la valeur du jeu${enClair ? ` : ${enClair}` : ''}`),
             longueurs && h('span', { class: 'adm-compteur' }, `${String(v).length} / ${s.maxLength}`));
     }
 
-    const estChange = (p) => m.changements().some((c) => m.dans(p, c));
+    /** Une liste change aussi quand la bonne réponse, cochée à côté de ses éléments, change. */
+    const estChange = (p) => { const j = estSection(p) ? null : jugement(p); return m.changements().some((c) => m.dans(p, c) || (j && m.dans(j.p, c))); };
+    /** Ce qui se coche à côté des éléments de cette liste, s'il y en a. */
+    const jugement = (p) => { const j = m.juste(p); return j && m.jugee(j.p) ? j : null; };
 
     function champ(p) {
+        if (m.jugee(p)) return null; // coché à côté de l'élément qu'il désigne
         const s = m.schemaDe(p);
         const g = m.sorte(p);
         const id = identifiant(p);
@@ -227,33 +333,144 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
             SAISIES[g](p, s, m.lire(p)), h('p', { class: 'adm-erreur', role: 'alert', 'data-erreur': p }), dessous(p), aide);
     }
 
-    const ouvrir = (p, nom, sous) => h('button', { type: 'button', class: 'adm-ouvre', click: () => aller(p) }, h('strong', {}, nom), sous && h('small', {}, sous));
+    const ouvrir = (p, nom, sous, cle = null) => h('button', { type: 'button', class: 'adm-ouvre', 'data-cle': cle, click: () => aller(p) }, h('strong', {}, nom), sous && h('small', {}, sous));
+
+    // --- Listes ---------------------------------------------------------------------------------------------------------------
+
+    const bouton = (nomIcone, nom, cle, click, plus = {}) => h('button', { type: 'button', class: 'adm-icone', 'data-cle': `${cle}`, 'aria-label': nom, title: nom.split(' « ')[0], click, ...plus }, icone(nomIcone));
+    const genreDe = (l) => m.schemaDe(joindre(l, 0)).title ?? 'Élément';
+    /** Nom d'un élément : ce qu'il contient, sinon son genre et son rang. */
+    function nommer(e) {
+        if (['liste', 'textes'].includes(m.sorte(parent(e))) && 'object' !== typeof m.lire(e)) return String(m.lire(e) ?? '').trim() || `${genreDe(parent(e))} ${Number(feuille(e)) + 1}`;
+        return m.nom(e);
+    }
+
+    /** Un geste est fait : la page suit, « Annuler » le défait. `cible` : page à ouvrir ; `cle` : ce qui reprend le focus ;
+     *  `neuve` : page de plus dans l'historique du navigateur. */
+    function agir(texte, defaire, { cible = page, cle = null, neuve = false } = {}) {
+        const ici = page;
+        page = cible;
+        if (page !== ici) preparer();
+        dessiner();
+        if (page !== ici) window.history[neuve ? 'pushState' : 'replaceState'](null, '', ancre(page));
+        viser(cle);
+        dire(texte, defaire && (() => {
+            finirSaisies();
+            defaire();
+            page = ici;
+            preparer();
+            dessiner();
+            window.history.replaceState(null, '', null === ici ? window.location.pathname + window.location.search : ancre(ici));
+            viser(cle);
+            dire('Annulé.');
+        }));
+    }
+    const viser = (cle) => ([...zone.querySelectorAll('[data-cle]')].find((e) => e.dataset.cle === cle && !e.disabled) ?? zone.querySelector('[data-titre]'))?.focus({ preventScroll: true });
+
+    function deplacer(l, de, a) {
+        finirSaisies();
+        const nom = nommer(joindre(l, de));
+        const surLui = page === joindre(l, de);
+        const defaire = m.deplacer(l, de, a);
+        if (!defaire) { dire(a < 0 ? 'Déjà en premier.' : 'Déjà en dernier.'); return; }
+        agir(`${cite(nom)} : place ${a + 1} sur ${m.lire(l).length}`, defaire, surLui ? { cible: joindre(l, a), cle: a > de ? 'descendre' : 'monter' } : { cle: `poignee:${joindre(l, a)}` });
+    }
+    function supprimer(e) {
+        finirSaisies();
+        const [l, rang, nom] = [parent(e), Number(feuille(e)), nommer(e)];
+        const cible = page === e ? m.auDessus(e) : page;
+        const defaire = m.retirer(e);
+        const reste = m.lire(l)?.length ?? 0;
+        agir(`${cite(nom)} supprimé`, defaire, { cible, cle: reste ? `retirer:${joindre(l, Math.min(rang, reste - 1))}` : `ajouter:${l}` });
+    }
+    function dupliquer(e) {
+        finirSaisies();
+        const [l, rang, nom] = [parent(e), Number(feuille(e)), nommer(e)];
+        const copieDeE = joindre(l, rang + 1);
+        agir(`${cite(nom)} dupliqué, juste en dessous`, m.dupliquer(e), page === e ? { cible: copieDeE, neuve: true } : { cle: `ouvrir:${copieDeE}` });
+    }
+    function ajouter(l) {
+        finirSaisies();
+        const { p, annuler } = m.ajouter(l);
+        const surSaPage = m.estPage(p);
+        agir(`Ajouté : ${genreDe(l).toLowerCase()} ${Number(feuille(p)) + 1}`, annuler, surSaPage ? { cible: p, neuve: true } : {});
+        if (!surSaPage) [...zone.querySelectorAll('[data-rang]')].find((x) => x.dataset.element === p)?.querySelector('input, textarea, select, .adm-image button, .adm-choix-long')?.focus();
+        else racine.scrollIntoView?.({ block: 'start' });
+    }
+
+    const poignee = (l, i) => h('button', {
+        type: 'button', class: 'adm-icone adm-poignee', 'data-cle': `poignee:${joindre(l, i)}`, 'aria-label': `Déplacer ${cite(nommer(joindre(l, i)))}`, title: 'Glisser, ou flèches du clavier', 'aria-keyshortcuts': 'ArrowUp ArrowDown',
+        keydown: (x) => {
+            const pas = { ArrowUp: -1, ArrowDown: 1 }[x.key];
+            if (!pas || x.altKey || x.ctrlKey || x.metaKey) return;
+            x.preventDefault();
+            deplacer(l, i, i + pas);
+        },
+    }, icone('grip-vertical'));
+    const copier = (e) => bouton('copy', `Dupliquer ${cite(nommer(e))}`, `copier:${e}`, () => dupliquer(e), { class: 'adm-icone adm-dupliquer', disabled: !m.peutAjouter(parent(e)) });
+    const corbeille = (e) => bouton('trash', `Supprimer ${cite(nommer(e))}`, `retirer:${e}`, () => supprimer(e), { class: 'adm-icone adm-corbeille', disabled: !m.peutRetirer(parent(e)) });
+
+    /** Sous une liste : ajouter, et ce qu'elle peut contenir. */
+    function pied(l) {
+        const { min, max } = m.bornes(l);
+        if (m.fixe(l)) return null;
+        const n = m.lire(l)?.length ?? 0;
+        return h('div', { class: 'adm-pied-liste' }, h('button', { type: 'button', class: 'adm-plus', 'data-cle': `ajouter:${l}`, disabled: !m.peutAjouter(l), click: () => ajouter(l) }, `Ajouter : ${genreDe(l).toLowerCase()}`),
+            Number.isFinite(max) ? h('small', { class: 'text-secondary' }, `${n} sur ${max} au plus`) : min > 0 && n <= min && h('small', { class: 'text-secondary' }, `${min} au moins`));
+    }
+    /** La bonne réponse, cochée à côté de l'élément. */
+    function coche(l, i, j) {
+        if (!j?.permis(i)) return null;
+        return h('label', { class: 'adm-juste' }, h('input', { type: j.plusieurs ? 'checkbox' : 'radio', class: 'form-check-input', name: identifiant(j.p), 'data-juste': l, value: String(i), checked: j.rangs().includes(i), 'aria-label': `${m.titre(j.p)} : ${nommer(joindre(l, i))}` }), h('span', { 'aria-hidden': 'true' }, m.titre(j.p)));
+    }
+    const sansReponse = (l, j) => (j && m.obligatoire(j.p) && m.lire(l)?.length && !j.rangs().length ? `À cocher : ${m.titre(j.p).toLowerCase()}.` : '');
+    const manque = (l, j) => j && h('p', { class: 'adm-erreur', role: 'alert', 'data-erreur': j.p }, sansReponse(l, j));
+    const cacheeAuxJoueurs = (j) => j && m.secret(j.p) && h('small', { class: 'adm-cache' }, `${m.titre(j.p).toLowerCase()} : cachée aux joueurs`);
 
     /** Une liste : ses éléments, chacun ouvre sa page ; ou ses éléments réglés sur place s'ils sont petits. */
     function liste(p, nom, aide, cache) {
         const v = m.lire(p) ?? [];
-        const tete = nom && h('h3', {}, nom, ' ', h('small', { class: 'text-secondary' }, String(v.length)), cache);
+        const j = jugement(p);
+        const tete = nom && h('h3', {}, nom, ' ', h('small', { class: 'text-secondary' }, String(v.length)), cache, cacheeAuxJoueurs(j));
         const vide = !v.length && h('p', { class: 'text-secondary' }, 'Rien pour l’instant.');
-        if (m.surPlace(p)) {
-            return h('div', { class: 'adm-groupe-reglages', 'data-champ': p }, tete, aide, vide, v.map((_, i) => {
-                const e = joindre(p, i);
-                return h('fieldset', { class: 'adm-sur-place' }, h('legend', { class: 'visually-hidden' }, `${m.schemaDe(e).title ?? 'Élément'} ${i + 1}`), m.props(e).map(champ));
-            }));
-        }
-        return h('div', { class: 'adm-groupe-reglages', 'data-champ': p }, tete, aide, vide, h('ol', { class: 'adm-rangees' }, v.map((_, i) => {
+        const surPlace = m.surPlace(p);
+        const elements = v.map((_, i) => {
             const e = joindre(p, i);
-            return h('li', { class: `adm-rangee-reglage${estChange(e) ? ' adm-change' : ''}` }, h('span', { class: 'adm-rang-reglage', 'aria-hidden': 'true' }, String(i + 1)), vignette(m.vignette(e)), ouvrir(e, m.nom(e), m.resume(e)));
-        })), dessous(p));
+            if (surPlace) {
+                return h('fieldset', { class: 'adm-sur-place', 'data-rang': i, 'data-element': e }, h('legend', { class: 'visually-hidden' }, `${genreDe(p)} ${i + 1}`),
+                    v.length > 1 && poignee(p, i), h('div', { class: 'adm-sur-place-champs' }, m.props(e).map(champ)), coche(p, i, j), !m.fixe(p) && corbeille(e));
+            }
+            return h('li', { class: `adm-rangee-reglage${estChange(e) ? ' adm-change' : ''}`, 'data-rang': i, 'data-element': e }, v.length > 1 && poignee(p, i), h('span', { class: 'adm-rang-reglage', 'aria-hidden': 'true' }, String(i + 1)),
+                vignette(m.vignette(e)), ouvrir(e, m.nom(e), m.resume(e), `ouvrir:${e}`), ...(m.fixe(p) ? [] : [copier(e), corbeille(e)]));
+        });
+        return h('div', { class: 'adm-groupe-reglages', 'data-champ': p }, tete, aide, vide, h(surPlace ? 'div' : 'ol', { class: surPlace ? null : 'adm-rangees', 'data-liste': p }, elements), manque(p, j), pied(p), dessous(p));
     }
     /** Une liste de textes ou de nombres, tous réglés sur place. */
     function textes(p, nom, aide, cache) {
         const v = m.lire(p) ?? [];
-        return h('fieldset', { class: `adm-reglage${estChange(p) ? ' adm-change' : ''}`, 'data-champ': p }, h('legend', { class: 'form-label' }, nom, cache), v.map((x, i) => {
+        const j = jugement(p);
+        // Nombre imposé et bonne réponse cochée : l'ordre ne dit rien, une poignée gênerait
+        const glissable = v.length > 1 && !(j && m.fixe(p));
+        return h('fieldset', { class: `adm-reglage${estChange(p) ? ' adm-change' : ''}`, 'data-champ': p }, h('legend', { class: 'form-label' }, nom, cache, cacheeAuxJoueurs(j)), h('div', { 'data-liste': p }, v.map((x, i) => {
             const e = joindre(p, i);
             const saisi = SAISIES[m.sorte(e)](e, m.schemaDe(e), x);
             (saisi.matches('[data-c]') ? saisi : saisi.querySelector('[data-c]')).setAttribute('aria-label', `${m.schemaDe(e).title ?? nom} ${i + 1}`);
-            return h('div', { class: 'adm-texte-de-liste' }, saisi);
-        }), !v.length && h('p', { class: 'text-secondary' }, 'Rien pour l’instant.'), dessous(p), aide);
+            return h('div', { class: 'adm-texte-de-liste', 'data-rang': i, 'data-element': e }, glissable && poignee(p, i), saisi, coche(p, i, j), !m.fixe(p) && corbeille(e));
+        })), !v.length && h('p', { class: 'text-secondary' }, 'Rien pour l’instant.'), manque(p, j), pied(p), dessous(p), aide);
+    }
+    /** Chaque liste se glisse par ses poignées. La page est redessinée ensuite : SortableJS ne décide que de la place montrée. */
+    function brancherGlisser() {
+        tris.forEach((t) => t.destroy());
+        tris = !Sortable ? [] : [...zone.querySelectorAll('[data-liste]')].filter((e) => e.querySelector(':scope > * > .adm-poignee')).map((e) => Sortable.create(e, {
+            handle: '.adm-poignee', draggable: '[data-rang]', animation: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 120,
+            forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, delay: 180, delayOnTouchOnly: true, touchStartThreshold: 6,
+            ghostClass: 'adm-fantome', fallbackClass: 'adm-volant',
+            onStart: finirSaisies,
+            onEnd: ({ item }) => {
+                const [de, a] = [Number(item.dataset.rang), [...e.children].filter((x) => x.matches('[data-rang]')).indexOf(item)];
+                if (de !== a) deplacer(e.dataset.liste, de, a);
+            },
+        }));
     }
 
     // --- Page ouverte -----------------------------------------------------------------------------------------------------------
@@ -274,7 +491,9 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
             h('button', { type: 'button', class: 'btn btn-outline-secondary adm-retour', click: () => aller(haut) }, icone('chevron-left'), ` ${haut ? court(m.nom(haut), 28) : 'Sommaire'}`),
             fil.length > 0 && h('nav', { class: 'adm-fil', 'aria-label': 'Où je suis' }, h('ol', {}, fil.map((p) => h('li', {}, h('button', { type: 'button', class: 'btn btn-link', click: () => aller(p) }, court(m.nom(p), 34)))))),
             h('h2', { tabindex: -1, 'data-titre': true }, m.nom(page)),
-            el && h('p', { class: 'text-secondary' }, `${s.title ?? 'Élément'} ${rang + 1} sur ${total}`),
+            el && h('div', { class: 'adm-outils' }, h('span', { class: 'text-secondary' }, `${s.title ?? 'Élément'} ${rang + 1} sur ${total}`),
+                total > 1 && bouton('arrow-up', 'Monter', 'monter', () => deplacer(parent(page), rang, rang - 1), { disabled: 0 === rang }), total > 1 && bouton('arrow-down', 'Descendre', 'descendre', () => deplacer(parent(page), rang, rang + 1), { disabled: rang === total - 1 }),
+                ...(m.fixe(parent(page)) ? [] : [copier(page), corbeille(page)])),
             refus(),
             description && h('p', { class: 'text-secondary' }, description),
             essentiel ? essentiel.map(champ) : liste(cible, null, h('p', { class: 'form-text' }, m.schemaDe(cible).description ?? ''), null),
@@ -299,13 +518,17 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
 
     function dessiner() {
         finirSaisies();
+        const deplie = page === dessinee && zone.querySelector('.adm-autres')?.open;
+        dessinee = page;
         riches.forEach((r) => r.detruire());
         riches = [];
         racine.classList.toggle('adm-sur-page', null !== page);
         zone.replaceChildren(...(null === page ? [] : h('div', {}, ...contenu()).childNodes));
+        if (deplie) zone.querySelector('.adm-autres')?.setAttribute('open', '');
         dessinerPlan();
         dessinerBarre();
         brancherTextes();
+        brancherGlisser();
     }
 
     function brancherTextes() {
@@ -341,7 +564,8 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
     }
 
     /** Ouvre la page d'un réglage et le montre. */
-    function atteindre(p) {
+    function atteindre(cherche) {
+        const p = m.jugee(cherche) ? joindre(parent(cherche), m.ui(cherche).designe) : cherche;
         aller(m.pageDe(p), { focus: false });
         let e = null;
         for (let ici = p; ici && !e; ici = parent(ici)) e = [...zone.querySelectorAll('[data-champ]')].find((x) => x.dataset.champ === ici) ?? null;
@@ -364,8 +588,6 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
             if (m.dans(e.dataset.champ, p)) e.classList.toggle('adm-change', estChange(e.dataset.champ));
         }
         for (const e of zone.querySelectorAll('[data-dessous]')) if (m.dans(e.dataset.dessous, p)) e.replaceWith(dessous(e.dataset.dessous));
-        const montre = [...zone.querySelectorAll('[data-montre]')].find((e) => e.dataset.montre === p);
-        montre?.replaceChildren(...[vignette(m.image(p), 'adm-image-montree')].filter(Boolean));
         // Un réglage qui désigne l'élément d'une liste voisine en montre le texte à jour
         for (const e of zone.querySelectorAll('select[data-c]')) {
             const l = e.dataset.c !== p && m.designes(e.dataset.c);
@@ -375,10 +597,22 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
         if (titre) titre.textContent = m.nom(page);
     }
 
+    /** Remet un réglage d'un clic ; « Annuler » rend ce qu'il y avait. */
+    function remettre(p, faire, texte) {
+        finirSaisies();
+        const defaire = m.photo(p);
+        faire();
+        agir(texte, defaire);
+        reprendre(p);
+    }
     /** Pose une valeur et redessine : elle ne vient pas du clavier. */
     function poser(p, valeur) {
+        finirSaisies();
         m.ecrire(p, valeur);
         dessiner();
+        reprendre(p);
+    }
+    function reprendre(p) {
         ([...zone.querySelectorAll('[data-c], [data-coche]')].find((e) => (e.dataset.c ?? e.dataset.coche) === p) ?? zone.querySelector('[data-titre]'))?.focus({ preventScroll: true });
     }
 
@@ -392,8 +626,14 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
     }
 
     function saisir(e) {
-        const { curseur, coche, c } = e.dataset;
-        if (curseur) {
+        const { curseur, coche, juste, c } = e.dataset;
+        if (juste) {
+            const j = m.juste(juste);
+            m.designer(juste, [...zone.querySelectorAll('[data-juste]')].filter((x) => x.dataset.juste === juste && x.checked).map((x) => Number(x.value)).sort((a, b) => a - b));
+            const vide = [...zone.querySelectorAll('[data-erreur]')].find((x) => x.dataset.erreur === j.p);
+            if (vide) vide.textContent = sansReponse(juste, j);
+            suivre(juste);
+        } else if (curseur) {
             m.ecrire(curseur, Number(e.value));
             zone.querySelector(`#${identifiant(curseur)}`).value = e.value;
             suivre(curseur);
@@ -440,6 +680,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
     function toutAnnuler() {
         finirSaisies();
         if (!window.confirm(`Annuler ${compter(m.changements().length, 'changement')} ?`)) return;
+        taire();
         m.annuler();
         erreurs = [];
         aller(page && m.existe(page) ? page : null, { historique: false });
@@ -452,6 +693,7 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
         // Un nombre hors de ses bornes, un JSON illisible : dit tout de suite. Le serveur vérifie tout.
         const faux = [...zone.querySelectorAll('input[type="number"]')].find((e) => !e.checkValidity());
         if (faux) { const replie = faux.closest('details'); if (replie) replie.open = true; faux.reportValidity(); return; }
+        taire(); // un geste annulé pendant l'envoi serait perdu
         const illisible = [...zone.querySelectorAll('[data-erreur]')].find((e) => e.textContent);
         if (illisible) { illisible.scrollIntoView?.({ block: 'center' }); return; }
         envoi = true;
@@ -471,7 +713,6 @@ export function monterReglages(racine, donnees, { envoyer = requete, chargerText
             dire('Enregistré. Les prochaines parties prennent ces réglages.');
             return;
         }
-        message.replaceChildren(); // « Enregistré » d'avant
         erreurs = reponse.erreurs?.length ? reponse.erreurs : [{ section: 'complet', messages: [reponse.error ?? 'Pas enregistré : réessaie.'] }];
         if (null === page) page = m.sections[0];
         preparer();

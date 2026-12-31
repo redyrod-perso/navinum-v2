@@ -1,8 +1,10 @@
 /*
- * Réglages d'un jeu (#822) : ce que la page lit dans le JSON Schema et dans la configuration, sans rien afficher (reglages.js).
+ * Réglages d'un jeu (#822, listes #823) : ce que la page lit dans le JSON Schema et dans la configuration, sans rien afficher (reglages.js).
  *
  * Un réglage est désigné par son chemin, `liste.2.titre`. `§id` : une section du sommaire ; `§etape` : titre, image et adresse de
  * l'étape, à côté de la configuration. Un point dans le nom d'un champ s'écrit `~1`, un tilde `~0`.
+ *
+ * Chaque objet d'une liste porte une identité (`ID`, jamais envoyée) : déplacé, il reste le même, et ses changements le suivent.
  *
  * Aucun nom de jeu ici : ce qu'un jeu veut de particulier, il le dit dans son manifeste (`x-navinum.ui`, kit du développeur).
  * Testé dans assets/lib/navinum-api/tests/reglages-admin.test.cjs.
@@ -32,7 +34,17 @@ export const feuille = (p) => decoder(p.slice(p.lastIndexOf('.') + 1));
 export const estSection = (p) => p.startsWith('§') && p !== ETAPE && !p.startsWith(`${ETAPE}.`);
 const dansChemin = (p, q) => q === p || q.startsWith(`${p}.`);
 
+const ID = Symbol('identité');
+/** Une copie neuve : ses éléments n'ont pas d'identité. */
 export const copie = (v) => (undefined === v ? undefined : JSON.parse(JSON.stringify(v)));
+/** Une copie des mêmes éléments. */
+function cloner(v) {
+    if (Array.isArray(v)) return v.map(cloner);
+    if (!estObjet(v)) return v;
+    const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cloner(x)]));
+    if (undefined !== v[ID]) o[ID] = v[ID];
+    return o;
+}
 /** Sans accent ni majuscule, pour chercher. */
 export const nu = (t) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 export const court = (t, n = 90) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
@@ -83,8 +95,28 @@ export function creerModele({ schema, sections, base, page }) {
         { id: 'portail', titre: 'Titre, image et adresse', champs: [ETAPE] },
     ];
     const depuis = (p) => ({ ...(estObjet(p.config) ? copie(p.config) : {}), [ETAPE]: copie(p.etape) });
-    let garde = depuis(page);
-    let conf = copie(garde);
+    let dernier = 0;
+    /** Donne une identité aux objets des listes qui n'en ont pas : celle de l'élément pareil (ou de même `id`) de `ancien`, sinon une neuve. */
+    function marquer(v, ancien) {
+        if (estObjet(v)) {
+            for (const [k, x] of Object.entries(v)) marquer(x, estObjet(ancien) ? ancien[k] : undefined);
+        } else if (Array.isArray(v)) {
+            const libres = Array.isArray(ancien) ? ancien.filter((x) => estObjet(x) && !v.some((y) => y?.[ID] === x[ID])) : [];
+            const prendre = (test) => { const i = libres.findIndex(test); return i < 0 ? undefined : libres.splice(i, 1)[0]; };
+            const neufs = v.filter((x) => estObjet(x) && undefined === x[ID]);
+            const pareils = new Map(neufs.map((x) => [x, prendre((y) => egal(x, y))]));
+            for (const x of neufs) {
+                const avant = pareils.get(x) ?? (undefined === x.id ? undefined : prendre((y) => y.id === x.id));
+                x[ID] = avant?.[ID] ?? ++dernier;
+                marquer(x, avant);
+            }
+        }
+        return v;
+    }
+    let garde = marquer(depuis(page));
+    let conf = cloner(garde);
+    let connus = null; // changements déjà calculés
+    const medias = []; // images ajoutées à la médiathèque depuis l'ouverture de la page
 
     const vers = (noeud) => resoudre(schema, noeud);
     const genre = (s) => sorte(s, vers);
@@ -105,21 +137,41 @@ export function creerModele({ schema, sections, base, page }) {
         return false;
     }
 
-    function ecrire(p, valeur) {
-        // Un réglage facultatif vidé redevient absent, s'il l'était
-        const vide = '' === valeur || null === valeur || (Array.isArray(valeur) && !valeur.length);
+    /** Objet ou liste qui contient le réglage, et sa clé ; un objet facultatif absent se crée au premier réglage. */
+    function contenant(p) {
         const chemin = seg(p);
-        const dernier = chemin.pop();
+        const cle = chemin.pop();
         let o = conf;
         let ici = '';
         for (const s of chemin) {
             ici = joindre(ici, s);
-            // PHP écrit `[]` pour un objet vide ; un objet facultatif absent se crée au premier réglage
+            // PHP écrit `[]` pour un objet vide
             if (undefined === o[s] || null === o[s] || ('objet' === genre(schemaDe(ici)) && !estObjet(o[s]))) o[s] = {};
             o = o[s];
         }
-        if (undefined === valeur || (vide && !obligatoire(p) && (null === valeur || undefined === lire(p, garde)))) delete o[dernier];
-        else o[dernier] = valeur;
+        return [o, cle];
+    }
+
+    function ecrire(p, valeur) {
+        connus = null;
+        // Un réglage facultatif vidé redevient absent, s'il l'était
+        const vide = '' === valeur || null === valeur || (Array.isArray(valeur) && !valeur.length);
+        const [o, cle] = contenant(p);
+        const ancien = avant(p);
+        if (undefined === valeur || (vide && !obligatoire(p) && (null === valeur || undefined === ancien))) delete o[cle];
+        else o[cle] = marquer(valeur, ancien);
+    }
+
+    /** Valeur enregistrée de ce réglage ; un élément de liste est retrouvé où qu'il soit. */
+    function avant(p) {
+        let [a, b] = [garde, conf];
+        for (const s of seg(p)) {
+            const id = Array.isArray(b) ? b[s]?.[ID] : undefined;
+            const cle = undefined !== id && Array.isArray(a) ? a.findIndex((x) => x?.[ID] === id) : s;
+            a = null !== a && 'object' === typeof a && Object.hasOwn(a, cle) ? a[cle] : undefined;
+            b = b?.[s];
+        }
+        return a;
     }
 
     // --- Pages : une section, un élément d'une liste, une liste ou un objet trop grands pour rester sur place ---------------
@@ -166,9 +218,129 @@ export function creerModele({ schema, sections, base, page }) {
         return 1 === l.length && montree(l[0]) ? (lire(l[0]) ?? []).map((_, i) => joindre(l[0], i)) : l;
     }
 
+    // --- Listes : ajouter, dupliquer, déplacer, retirer ---------------------------------------------------------------------
+    // Chaque geste rend de quoi l'annuler, valable tant qu'aucun autre geste ne l'a suivi.
+
+    const bornes = (l) => { const { minItems = 0, maxItems = Infinity } = schemaDe(l); return { min: minItems, max: maxItems }; };
+    const taille = (l) => lire(l)?.length ?? 0;
+    const fixe = (l) => bornes(l).min === bornes(l).max;
+    const peutAjouter = (l) => taille(l) < bornes(l).max;
+    const peutRetirer = (l) => taille(l) > bornes(l).min;
+
+    /** Réglage voisin qui désigne un ou plusieurs éléments de cette liste (la bonne réponse), ou null. */
+    function juste(l) {
+        if (!parent(l) || estRang(l)) return null;
+        const q = props(parent(l)).find((x) => ui(x).designe === feuille(l) && 'json' !== genre(schemaDe(x)));
+        if (!q) return null;
+        const s = schemaDe(q);
+        const plusieurs = 'array' === s.type;
+        const e = plusieurs ? vers(s.items) : s;
+        const depart = ui(q).depart ?? 0;
+        const valeur = (rang) => ('string' === e.type ? String(rang + depart) : rang + depart);
+        return {
+            p: q, plusieurs, valeur, permis: (rang) => !e.enum || e.enum.includes(valeur(rang)),
+            rangs: (v = lire(q)) => [v ?? []].flat().map((x) => Number(x) - depart),
+        };
+    }
+    /** Ce réglage se coche-t-il à côté des éléments qu'il désigne ? */
+    function jugee(p) {
+        const { designe } = ui(p);
+        if ('string' !== typeof designe || !parent(p) || estRang(p)) return false;
+        const l = joindre(parent(p), designe);
+        return ('textes' === genre(schemaDe(l)) || surPlace(schemaDe(l))) && juste(l)?.p === p;
+    }
+    function designer(l, rangs) {
+        const j = juste(l);
+        const v = rangs.map(j.valeur);
+        ecrire(j.p, j.plusieurs ? v : v[0]);
+    }
+    /** La bonne réponse suit son élément : `f` donne son nouveau rang, null s'il n'est plus là. Jamais une autre à sa place. */
+    function suivreJuste(l, f) {
+        const j = juste(l);
+        if (j && j.rangs().length) designer(l, j.rangs().map(f).filter((x) => null !== x));
+    }
+
+    const inserer = (l, rang, x) => {
+        connus = null;
+        const [o, cle] = contenant(l);
+        if (!Array.isArray(o[cle])) o[cle] = [];
+        o[cle].splice(rang, 0, x);
+        suivreJuste(l, (i) => (i >= rang ? i + 1 : i));
+    };
+    function deplacer(l, de, a) {
+        if (a < 0 || a >= taille(l) || de === a) return null;
+        connus = null;
+        const v = lire(l);
+        v.splice(a, 0, v.splice(de, 1)[0]);
+        suivreJuste(l, (i) => (i === de ? a : i > de && i <= a ? i - 1 : i < de && i >= a ? i + 1 : i));
+        return () => deplacer(l, a, de);
+    }
+    function retirer(p) {
+        const l = parent(p);
+        const rang = Number(feuille(p));
+        const designe = juste(l)?.rangs().includes(rang);
+        const [x] = lire(l).splice(rang, 1);
+        connus = null;
+        suivreJuste(l, (i) => (i === rang ? null : i > rang ? i - 1 : i));
+        if (!taille(l)) ecrire(l, lire(l));
+        return () => {
+            inserer(l, rang, x);
+            const j = designe && juste(l);
+            if (j && (j.plusieurs || !j.rangs().length)) designer(l, [...j.rangs(), rang].sort((a, b) => a - b));
+        };
+    }
+    /** Identifiant libre, `souche-2` ; vide si le jeu veut une autre forme : l'organisateur l'écrira. */
+    function identifiant(s, souche, pris) {
+        for (let n = 2; n < 1000; n++) {
+            const id = `${souche.slice(0, (s.maxLength ?? Infinity) - String(n).length - 1)}-${n}`;
+            if (pris.includes(id)) continue;
+            try { return !s.pattern || new RegExp(s.pattern, 'u').test(id) ? id : ''; } catch { return ''; }
+        }
+        return '';
+    }
+    const ids = (v) => (v ?? []).map((x) => x?.id);
+    function dupliquer(p) {
+        const [l, rang] = [parent(p), Number(feuille(p))];
+        const x = copie(lire(p));
+        if (estObjet(x) && 'string' === typeof x.id && x.id) x.id = identifiant(schemaDe(joindre(p, 'id')), x.id.replace(/-\d+$/, ''), ids(lire(l)));
+        inserer(l, rang + 1, marquer([x])[0]);
+        return () => { retirer(joindre(l, rang + 1)); };
+    }
+    /** Valeur de départ d'un réglage : celle du schéma, sinon la plus simple. Ce qui désigne une bonne réponse reste à choisir. */
+    function depart(p, freres = [], niveau = 0) {
+        const s = schemaDe(p);
+        if (undefined !== s.default) return copie(s.default);
+        const type = [s.type].flat()[0] ?? (s.properties ? 'object' : undefined);
+        if ('object' === type) {
+            const o = {};
+            for (const q of niveau > 6 ? [] : props(p).filter((x) => obligatoire(x) && !ui(x).designe)) o[feuille(q)] = depart(q, [], niveau + 1);
+            if ('' === o.id) o.id = identifiant(schemaDe(joindre(p, 'id')), nu(s.title ?? 'element').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), ids(freres));
+            return o;
+        }
+        if ('array' === type) {
+            const l = [];
+            while (l.length < Math.min(s.minItems ?? 0, 50) && niveau <= 6) l.push(depart(joindre(p, l.length), l, niveau + 1));
+            return l;
+        }
+        if (s.enum) return copie(s.enum[0]);
+        return { string: '', boolean: false, integer: s.minimum ?? 0, number: s.minimum ?? 0 }[type] ?? null;
+    }
+    /** Ajoute un élément à la fin : { p, annuler }. */
+    function ajouter(l) {
+        const p = joindre(l, taille(l));
+        inserer(l, taille(l), marquer([depart(p, lire(l))])[0]);
+        return { p, annuler: () => { retirer(p); } };
+    }
+    /** De quoi remettre ce réglage, et la bonne réponse avec sa liste, comme maintenant. */
+    function photo(p, source = lire) {
+        const j = 'liste' === genre(schemaDe(p)) || 'textes' === genre(schemaDe(p)) ? juste(p) : null;
+        const v = [p, j?.p].filter(Boolean).map((q) => [q, cloner(source(q))]);
+        return () => v.forEach(([q, x]) => ecrire(q, cloner(x)));
+    }
+
     // --- En clair ----------------------------------------------------------------------------------------------------------
 
-    const choix = (s) => (s.enum ?? []).map((v, i) => ({ valeur: v, nom: String(s.options?.enum_titles?.[i] ?? ('' === v ? 'Aucun' : v)) }));
+    const choix = (s) => [...(s.enum ?? []).map((v, i) => ({ valeur: v, nom: String(s.options?.enum_titles?.[i] ?? ('' === v ? 'Aucun' : v)) })), ...(true === s['x-navinum']?.media ? medias : [])];
     const titre = (p) => (schemaDe(p).title ?? feuille(p)).replace(/ \((facultati\w+)\)$/i, '');
 
     /** Éléments que désigne un réglage (`x-navinum.ui.designe`) : [{ valeur, nom }], ou null. */
@@ -243,7 +415,7 @@ export function creerModele({ schema, sections, base, page }) {
      */
     function repartir(page) {
         const q = estSection(page) ? seul(page) : page;
-        const l = null === q ? champsDe(sectionDe(page)) : props(q);
+        const l = (null === q ? champsDe(sectionDe(page)) : props(q)).filter((p) => !jugee(p));
         const replie = (p) => {
             const s = schemaDe(p);
             const g = genre(s);
@@ -259,23 +431,47 @@ export function creerModele({ schema, sections, base, page }) {
 
     // --- Changements, recherche --------------------------------------------------------------------------------------------
 
-    /** Chemins des réglages qui ne sont pas encore enregistrés. */
-    function changements() {
+    /** La bonne réponse a seulement suivi son élément : ce n'est pas un changement de plus. */
+    function aSuivi(p, a, b) {
+        const { designe, depart: premier = 0 } = ui(p);
+        if ('string' !== typeof designe || !Array.isArray(a[designe]) || !Array.isArray(b[designe]) || egal(a[designe], b[designe])) return false;
+        const vises = (o) => [o[feuille(p)] ?? []].flat().map((x) => { const e = o[designe][Number(x) - premier]; return e?.[ID] ?? e; });
+        const [va, vb] = [vises(a), vises(b)];
+        return va.length === vb.length && va.every((x) => undefined !== x && vb.includes(x));
+    }
+    /**
+     * Ce qui n'est pas encore enregistré : [{ p, sorte }]. `valeur` : ce réglage a changé ; `ajoute` : cet élément est neuf ; `retire` :
+     * un élément (`element`) n'est plus dans la liste `p` ; `ordre` : la liste `p` n'est plus dans le même ordre.
+     */
+    function ecarts() {
+        if (connus) return connus;
         const l = [];
         const comparer = (p, a, b) => {
             if (egal(a, b)) return;
             const s = p ? schemaDe(p) : racine;
-            if (!p || ('objet' === genre(s) && estObjet(a) && estObjet(b))) {
-                for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) comparer(joindre(p, k), a[k], b[k]);
-            } else if ('liste' === genre(s) && Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
-                b.forEach((x, i) => comparer(joindre(p, i), a[i], x));
+            const g = p ? genre(s) : 'objet';
+            if ('objet' === g && estObjet(a) && estObjet(b)) {
+                for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!p || !aSuivi(joindre(p, k), a, b)) comparer(joindre(p, k), a[k], b[k]);
+            } else if ('liste' === g && [a ?? [], b ?? []].every((v) => Array.isArray(v) && v.every(estObjet))) {
+                const [va, vb] = [a ?? [], b ?? []];
+                const [ia, ib] = [va, vb].map((v) => v.map((x) => x[ID]));
+                va.forEach((element, i) => { if (!ib.includes(ia[i])) l.push({ p, sorte: 'retire', element }); });
+                vb.forEach((x, i) => {
+                    const j = ia.indexOf(ib[i]);
+                    if (j < 0) l.push({ p: joindre(p, i), sorte: 'ajoute' }); else comparer(joindre(p, i), va[j], x);
+                });
+                const restes = ib.filter((id) => ia.includes(id));
+                if (ia.filter((id) => ib.includes(id)).some((id, i) => id !== restes[i])) l.push({ p, sorte: 'ordre' });
             } else {
-                l.push(p);
+                l.push({ p, sorte: 'valeur' });
             }
         };
         comparer('', garde, conf);
+        connus = l;
         return l;
     }
+    /** Leurs chemins. */
+    const changements = () => ecarts().map((e) => e.p);
     /** `q` se règle-t-il dans la page ou le réglage `p` ? */
     const dans = (p, q) => (estSection(p) ? sectionDe(p).champs.includes(seg(q)[0]) : dansChemin(p, q));
 
@@ -313,16 +509,19 @@ export function creerModele({ schema, sections, base, page }) {
     return {
         sections: plan.map((s) => `§${s.id}`), sectionDe: (p) => `§${sectionDe(p).id}`, seul, schemaDe, lire, ecrire, props, estRang, ui, secret, obligatoire,
         sorte: (p) => genre(schemaDe(p)), surPlace: (p) => surPlace(schemaDe(p)), estPage, pageDe, auDessus, fil, sousPages, choix, titre, designes, dire,
-        nom, resume, image, vignette, repartir, changements, dans, chercher,
+        nom, resume, image, vignette, repartir, ecarts, changements, dans, chercher,
+        fixe, bornes, peutAjouter, peutRetirer, juste, jugee, designer, ajouter, dupliquer, deplacer, retirer, photo,
+        /** De quoi remettre la valeur enregistrée. */
+        retour: (p) => photo(p, avant),
+        ajouterMedia(valeur, nomDuMedia) { if (!medias.some((x) => x.valeur === valeur)) medias.push({ valeur, nom: nomDuMedia }); },
         existe: (p) => (estSection(p) ? undefined !== sectionDe(p) : undefined !== sectionDe(p) && estPage(p) && undefined !== lire(p)),
         /** Valeur reprise du jeu, si le réglage est seul de son nom (pas dans une liste) et qu'il en diffère ; sinon undefined. */
         reprise(p) {
             const b = p.startsWith(ETAPE) || seg(p).some((_, i, l) => i > 0 && Array.isArray(lire(l.slice(0, i).map(coder).join('.')))) ? undefined : lire(p, base);
             return undefined === b || egal(b, lire(p)) ? undefined : b;
         },
-        avant: (p) => lire(p, garde),
-        annuler() { conf = copie(garde); },
+        annuler() { conf = cloner(garde); connus = null; },
         aEnvoyer() { const { [ETAPE]: etape, ...config } = conf; return { config, etape }; },
-        enregistre(p) { garde = depuis(p); conf = copie(garde); },
+        enregistre(p) { garde = marquer(depuis(p)); conf = cloner(garde); connus = null; },
     };
 }

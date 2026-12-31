@@ -39,10 +39,10 @@ if (portail) {
 }
 
 const reglages = document.querySelector('[data-reglages]');
-// Réglages d'un jeu (#822) : sans ce module, un lien mène à la page habituelle
+// Réglages d'un jeu (#822) : sans ce module, un lien mène à la page habituelle ; sans SortableJS, les flèches suffisent
 if (reglages) {
-    import('./admin/reglages.js')
-        .then(({ monterReglages }) => monterReglages(reglages, JSON.parse(document.getElementById('reglages-donnees').textContent)))
+    Promise.all([import('./admin/reglages.js'), import('sortablejs').then((m) => m.default, () => null)])
+        .then(([{ monterReglages }, Sortable]) => monterReglages(reglages, JSON.parse(document.getElementById('reglages-donnees').textContent), { Sortable }))
         .catch((erreur) => { console.error(erreur); document.querySelector('[data-reglages-secours]').hidden = false; });
 }
 

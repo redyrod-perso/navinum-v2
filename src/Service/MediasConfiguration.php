@@ -422,6 +422,23 @@ final class MediasConfiguration
             $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending]));
     }
 
+    /**
+     * Miniature de chaque image de la médiathèque qui en a une, par adresse (#823) : les choix en vignettes ne chargent pas les originaux.
+     *
+     * @return array<string, string>
+     */
+    public function miniatures(): array
+    {
+        $miniatures = [];
+        foreach ($this->em->getRepository(Media::class)->findAll() as $media) {
+            if ($media->getAdresseMiniature() !== $media->getAdresse()) {
+                $miniatures[$media->getAdresse()] = $media->getAdresseMiniature();
+            }
+        }
+
+        return $miniatures;
+    }
+
     /** @return list<string> */
     private function adressesConnues(): array
     {
