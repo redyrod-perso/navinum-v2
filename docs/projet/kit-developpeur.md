@@ -1913,6 +1913,13 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Un seul chemin pour tout ce qui guide** (WorldTrip, #792) : une flèche et un personnage qui montrent la route se contredisent si chacun garde le sien, dès que le
   joueur s'en écarte. Celui qui n'avance plus sur son chemin doit lire celui de la flèche, pas une copie prise au départ. Testez avec un joueur qui part par le
   travers ou à l'opposé : `tests/lou-fleche.test.js` de `interactifs/worldtrip`.
+- **Tester le guidage avec un joueur imparfait** (WorldTrip, #828) : un test qui suit la flèche au degré près ne voit pas un chevron qui trompe. Faites partir le joueur d'un peu
+  partout, laissez-le aller droit sur ce qu'il voit, avec un léger écart, un temps de réaction et la caméra de côté, à toutes les allures (`tests/aide-imparfait.js`).
+- **Deux indications ne se contredisent jamais à l'écran** (WorldTrip, #828) : une annonce en avance (le virage d'après) attend que la boussole ne montre plus l'autre côté. Et une phrase
+  juste quand elle est dite devient fausse en 2 s de course : une bulle qui dit un côté s'efface dès qu'il change (`src/logique/bulle-cote.js`).
+- **Cacher l'interface pendant une séquence** (WorldTrip, #828) : `visibility: hidden` (ni doigt, ni focus), sauf les zones `aria-live`, puis un fondu d'opacité seule. Le toucher qui
+  passe la séquence ne doit pas appuyer sur le bouton qui réapparaît dessous : `pointer-events: none` le temps que le doigt se lève.
+- **Ce qu'un personnage ne peut pas savoir** (WorldTrip, #828) : une date d'après son époque va dans un « Le savais-tu ? » sous son dialogue (champ facultatif `saviez`), pas dans sa bouche.
 - **Hauteurs des obstacles sur un relief** (#523) : décidez si elles se comptent depuis le sol ou en altitude, et
   tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
   terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol

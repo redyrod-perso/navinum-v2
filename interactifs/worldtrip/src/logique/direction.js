@@ -1,8 +1,9 @@
 /*
  * Chevrons au bord de l'écran (#779), sans DOM ni moteur 3D (testé par `npm test`) : de quel côté tourner, 2 secondes avant un vrai virage
- * du chemin (guidage.js), ou pour se retourner quand le joueur part dans le mauvais sens. Affichage : src/ecrans/direction.js.
+ * du chemin (guidage.js), ou pour se retourner quand le joueur part dans le mauvais sens. En course seulement, et toujours d'accord avec la
+ * boussole (#828). Affichage : src/ecrans/direction.js.
  */
-import { ecartAngle } from './deplacement.js';
+import { VITESSE_COURSE, VITESSE_MARCHE, ecartAngle } from './deplacement.js';
 import { angleVers, distance } from './proximite.js';
 
 export const CHEVRONS = {
@@ -20,9 +21,15 @@ export const CHEVRONS = {
     stable: 400,
     /** Rien si près du but (m) : on le voit. */
     fin: 8,
-    /** Vitesse (m/s) d'un joueur qui marche, et temps (ms) d'arrêt après lequel ils partent. */
-    marche: 0.5,
-    arret: 5000,
+    /** Vitesse (m/s) à partir de laquelle il court (celle d'allure(), deplacement.js), et temps (ms) moins vite après lequel ils partent : un mur frôlé. */
+    course: (VITESSE_MARCHE + VITESSE_COURSE) / 2,
+    ralenti: 300,
+    /** La boussole montre un côté à partir de cet angle (radians) : les chevrons n'en montrent jamais un autre. */
+    accord: (10 * Math.PI) / 180,
+    /** Pour commencer, plus sûr : à la limite, ils clignoteraient. */
+    accordNet: (3 * Math.PI) / 180,
+    /** Un virage à annoncer l'est depuis ce temps (ms) : pas d'éclair. */
+    sur: 100,
 };
 /** Droit devant ou dans le dos de la caméra (sinus de l'écart) : l'écran ne dit pas le côté, celui où se tourne le personnage le dit. */
 const AMBIGU = 0.35;
@@ -34,6 +41,12 @@ export function coteDeLEcran(lacet, angle, vers) {
     return ecart > 0 ? 'gauche' : 'droite'; // la droite de l'écran est à −90° de la vue (deplacement.js directionMonde())
 }
 
+/** La boussole (`fleche` : direction qu'elle montre) est-elle nettement de l'autre côté de l'écran que `cote` ? */
+function contraire(lacet, fleche, cote, angle = CHEVRONS.accord) {
+    const ecart = Math.sin(ecartAngle(lacet, fleche));
+    return Math.abs(ecart) >= Math.sin(angle) && (ecart > 0 ? 'gauche' : 'droite') !== cote;
+}
+
 /**
  * Suivi des chevrons : `pas({ maintenant, libre (ni panneau ni trajet), position, vitesse (m/s), angle (de la marche), lacet, guide
  * (suiviChemin()) })`, à chaque image, rend { cote: 'gauche' | 'droite', type: 'virage' | 'demi-tour' }, ou null. Un seul à la fois.
@@ -41,13 +54,14 @@ export function coteDeLEcran(lacet, angle, vers) {
 export function suiviDirection() {
     let montre = null; // { type, cote, etape, vers, a (ms) }
     let dos = null; // depuis quand il va dans le mauvais sens (ms)
-    let arret = null;
+    let lent = null; // depuis quand il ne court plus (ms)
+    let candidat = null; // virage bientôt annoncé : { etape, a (ms) }
     const faits = new WeakSet(); // virages déjà montrés
 
     /** Le virage à annoncer maintenant : le prochain du chemin, ou celui qu'on vient de passer sans avoir tourné. */
     function aVenir({ position, vitesse, angle, guide }) {
         const { etapes, virages: [prochain], passe } = guide;
-        const portee = Math.max(vitesse, CHEVRONS.marche) * CHEVRONS.avant;
+        const portee = vitesse * CHEVRONS.avant;
         const reste = (vers) => Math.abs(ecartAngle(angle, vers)) >= CHEVRONS.tourne;
         if (passe && !faits.has(passe.etape) && distance(position, passe.etape) <= portee) {
             const vers = angleVers(position, guide.prochain);
@@ -73,28 +87,39 @@ export function suiviDirection() {
         return !connu || (guide.etapes[0] !== montre.etape && distance(position, montre.etape) > CHEVRONS.depasse);
     }
 
+    /** Il va droit vers un but qu'il peut rejoindre ainsi : pas de demi-tour, même si une étape du chemin est derrière lui. */
+    const versLeBut = ({ position, angle, guide }) => Math.abs(ecartAngle(angle, angleVers(position, guide.but))) < CHEVRONS.face && guide.toutDroit?.();
+
     return {
         pas(image) {
             const { maintenant, libre, position, vitesse, angle, lacet, guide } = image;
-            const enMarche = vitesse >= CHEVRONS.marche;
-            arret = enMarche ? null : arret ?? maintenant;
-            if (!libre || guide?.etat !== 'chemin' || guide.metres < CHEVRONS.fin || (arret !== null && maintenant - arret >= CHEVRONS.arret)) {
+            const court = vitesse >= CHEVRONS.course;
+            lent = court ? null : lent ?? maintenant;
+            if (!libre || guide?.etat !== 'chemin' || guide.metres < CHEVRONS.fin || (!court && (!montre || maintenant - lent >= CHEVRONS.ralenti))) {
                 montre = null;
                 dos = null;
                 return null;
             }
-            if (montre && enMarche && maintenant - montre.a >= CHEVRONS.min && fini(image)) {
+            const aller = angleVers(position, guide.prochain);
+            if (montre && court && maintenant - montre.a >= CHEVRONS.min && fini(image)) {
                 if (montre.etape) faits.add(montre.etape);
                 montre = null;
             }
-            const aller = angleVers(position, guide.prochain);
             const ecart = Math.abs(ecartAngle(angle, aller));
-            dos = enMarche && ecart >= CHEVRONS.dos ? dos ?? maintenant : null;
-            if (montre?.type === 'demi-tour' && ecart < (5 * Math.PI) / 6) montre.cote = coteDeLEcran(lacet, angle, aller); // il se retourne : du côté qui reste
-            if (!enMarche) return montre && { cote: montre.cote, type: montre.type };
-            const virage = montre ? null : aVenir(image);
-            if (virage) montre = { type: 'virage', a: maintenant, etape: virage.etape, vers: virage.vers, cote: coteDeLEcran(lacet, angle, virage.vers) };
-            else if (!montre && dos !== null && maintenant - dos >= CHEVRONS.stable) montre = { type: 'demi-tour', a: maintenant, cote: coteDeLEcran(lacet, angle, aller) };
+            dos = court && ecart >= CHEVRONS.dos ? dos ?? maintenant : null;
+            // Il se retourne, ou la caméra tourne : du côté qui reste
+            if (montre?.type === 'demi-tour' && (ecart < (5 * Math.PI) / 6 || contraire(lacet, aller, montre.cote))) montre.cote = coteDeLEcran(lacet, angle, aller);
+            // La boussole d'abord, et le but qu'il voit (#828) : ce virage a fait son temps
+            if (montre?.type === 'virage' && (contraire(lacet, aller, montre.cote) || guide.toutDroit?.())) {
+                faits.add(montre.etape);
+                montre = null;
+            }
+            const virage = montre || !court ? null : aVenir(image);
+            const cote = virage && coteDeLEcran(lacet, angle, virage.vers);
+            const bon = virage && !contraire(lacet, aller, cote, CHEVRONS.accordNet) && !guide.toutDroit?.();
+            candidat = !bon ? null : candidat?.etape === virage.etape ? candidat : { etape: virage.etape, a: maintenant };
+            if (candidat && maintenant - candidat.a >= CHEVRONS.sur) montre = { type: 'virage', a: maintenant, etape: virage.etape, vers: virage.vers, cote };
+            else if (!montre && dos !== null && maintenant - dos >= CHEVRONS.stable && !versLeBut(image)) montre = { type: 'demi-tour', a: maintenant, cote: coteDeLEcran(lacet, angle, aller) };
             return montre && { cote: montre.cote, type: montre.type };
         },
     };

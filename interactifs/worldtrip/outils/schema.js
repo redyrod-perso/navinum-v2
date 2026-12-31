@@ -763,6 +763,9 @@ const destination = () => ({
                         type: 'array', minItems: 2, maxItems: 2,
                         items: chaine('Réponse', 1, 400, { format: 'textarea' }),
                     },
+                    saviez: chaine('Le savais-tu ? (facultatif)', 0, 300, {
+                        format: 'textarea', description: 'Sous le dialogue, sans que le personnage le dise : une date ou un fait qu\'il ne peut pas connaître à son époque.',
+                    }),
                 },
             },
         },

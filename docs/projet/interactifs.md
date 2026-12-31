@@ -1931,8 +1931,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   + et − au doigt, « Distance de la caméra » dans le menu pour qui ne pince pas ; avec un compagnon, plus de ligne d'indice ni de bouton
   « Aide » : l'indice d'un coéquipier arrive par une carte, avec son coût, et reste dans la bulle de Lou. Tests :
   `tests/telephone.test.js`. Manifeste 0.128.1. **Socle : rien.**
-- **Boussole du bloc « À faire » (#766)** : grand cadran dont l'aiguille montre la cible, action, lieu et distance en grand. Le bloc s'ouvre à chaque
-  nouvel objectif, se replie dès que le joueur marche (`src/logique/repli.js`), un toucher le rouvre ; bulle « Suis la flèche ! » la première fois
+- **Boussole du bloc « À faire » (#766)** : grand cadran dont l'aiguille montre la cible, action, lieu et distance en grand. Le bloc s'ouvre au début
+  d'une mission (#828), se replie dès que le joueur marche (`src/logique/repli.js`), un toucher le rouvre ; bulle « Suis la flèche ! » la première fois
   (`tutoriel.bulles.boussole`). Joueurs à leur couleur (`--nv-joueur-N`) sur les cartes, le mien compris ; une seule bordure de 3 px
   (`--wt-bordure`). Tests : `tests/repli.test.js`. Manifeste 0.129.0. **Socle : rien.**
 - **D'une mission à l'autre (#769)** : écran « Mission réussie ! » commun (équipe, XP, médailles, phrase de Lou, prochaine mission), carte de la mission
@@ -2066,6 +2066,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**
+- **Retours de Bordeaux du 31/12 (#828)** : chevrons en course seulement, toujours d'accord avec la boussole, jamais si le but se rejoint tout droit ; la bulle de Lou s'efface
+  quand le côté qu'elle dit n'est plus le bon ; blocs de l'écran cachés pendant le tour d'arrivée puis en fondu ; « À faire » ne s'ouvre seul qu'au début d'une mission ;
+  compteurs dans l'ordre des onglets du carnet ; `saviez` facultatif d'un personnage. Tests : `tests/aide-imparfait.js` (joueur imparfait). Manifeste 0.153.0, puis jeu de
+  données à recharger. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

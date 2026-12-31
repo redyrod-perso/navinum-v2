@@ -29,6 +29,8 @@ import { pastilleJoueur } from './pastille.js';
 
 /** Durée d'affichage du titre de la destination à l'arrivée (#513, variante B). */
 export const DUREE_TITRE = 4000;
+/** Fin du fondu des blocs après le tour d'arrivée (ms) : un peu plus que l'animation (styles.css, wt-blocs). */
+const DUREE_FONDU = 700;
 
 /**
  * Construit l'écran de `destination` (src/logique/voyage.js : son titre ; le texte de sa scène, plan.json, est le nom
@@ -36,8 +38,8 @@ export const DUREE_TITRE = 4000;
  * objectif() et avis(avis) (ligne d'objectif et carte d'avis touchées, #685) }. `compagnon` (#484) : { nom }
  * du compagnon de voyage, ou null (absent : son bouton montre une boussole et n'ouvre que les lieux proches). `mini` (#492) : mini-carte d'une grande scène
  * (src/ecrans/carte.js, miniCarte()), ou null. `touchesOuvertes` (#513) : rappel des touches déplié (premier lancement) ; `sons` : sons du jeu activés.
- * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), compteurs(c), action(a), reperes(liste),
- * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte), aFaireOuvert, aFaireCouvre(point), marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
+ * Rend { racine, canvas, zone, joystick, ips, voix, arrivee(), tour(etat), compteurs(c), action(a), reperes(liste),
+ * progression(p), objectif(o), distance(texte, angle), nouvelObjectif(texte, { ouvrir }), aFaireOuvert, aFaireCouvre(point), marcher(position), equipe(membres), consignes(lignes), proposition(p), nouvelleMission(n), parole(etat), noms(liste), bulle, lou, ferme(texte),
  * chargementQuartier(etat), plaques(liste) }.
  */
 export function ecranExploration(actions, destination, compagnon = null, mini = null, { touchesOuvertes = false, sons = true } = {}) {
@@ -86,6 +88,7 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     // reste le titre de la page pour les lecteurs d'écran, et le Menu le rappelle
     const carteTitre = el('h1', { class: 'wt-titre wt-titre--cache' }, el('span', { class: 'wt-titre__texte' }, titre));
     let minuterieTitre = null;
+    let minuterieFondu = null;
     // Zoom de la caméra (#517) : pour qui ne pince pas ; boutons discrets à droite, à mi-hauteur (hors du joystick,
     // des boutons du HUD et de la mini-carte). Pas de focus au clic : les raccourcis de la scène restent actifs.
     // Écran tactile : on pince, ou « Distance de la caméra » dans le menu (#765).
@@ -257,6 +260,15 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         if (etat && texteTraversee.textContent !== etat.texte) texteTraversee.textContent = etat.texte;
     }
 
+    /** Le doigt qui a passé le tour est encore posé : les boutons revenus dessous ne le prennent pas, le temps qu'il se lève. */
+    function ignorerCeDoigt() {
+        const rendre = () => racine.classList.remove('wt-jeu--geste');
+        const leve = () => setTimeout(rendre, 400); // le clic du navigateur suit le doigt levé
+        racine.classList.add('wt-jeu--geste');
+        for (const fin of ['pointerup', 'pointercancel']) racine.addEventListener(fin, leve, { once: true });
+        setTimeout(rendre, 1500); // au clavier, aucun doigt
+    }
+
     /** Bouton des sons du jeu (#676) : son icône et son nom disent l'état (« Sons du jeu : coupés »). */
     function afficherSons(actifs) {
         boutonSons.classList.toggle('wt-sons--coupes', !actifs);
@@ -325,6 +337,15 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
             clearTimeout(minuterieTitre);
             carteTitre.classList.remove('wt-titre--cache');
             minuterieTitre = setTimeout(() => carteTitre.classList.add('wt-titre--cache'), DUREE_TITRE);
+        },
+        /** Tour d'arrivée (#828), à chaque image : { cache, fondu, geste } (src/logique/tour-ecran.js). Le titre et la scène restent. */
+        tour({ cache, fondu, geste }) {
+            racine.classList.toggle('wt-jeu--tour', cache);
+            if (geste) ignorerCeDoigt();
+            if (!fondu) return;
+            clearTimeout(minuterieFondu);
+            racine.classList.add('wt-jeu--fondu');
+            minuterieFondu = setTimeout(() => racine.classList.remove('wt-jeu--fondu'), DUREE_FONDU);
         },
         /**
          * Compteurs du carnet (#780) : `c` = { objets, monuments, missions }, chacun { faites, total }. Un compteur sans total
