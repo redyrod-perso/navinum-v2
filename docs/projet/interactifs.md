@@ -1835,6 +1835,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
   `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
   dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
+- **Porte de Bourgogne (#829)** : au pied du pont de pierre, l'arc de 1750-1755 remplace l'immeuble que la chaîne dessinait à sa place ; on passe dessous,
+  la caméra aussi (`voutes`). Script `porte_de_bourgogne.py`, mêmes données et mêmes règles. Manifeste 0.154.0. **Socle : rien.**
 - **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
   flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
   dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa

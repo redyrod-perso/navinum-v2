@@ -23,6 +23,11 @@
     "octroi": {"titre": "Octroi du pont de Bordeaux (maquette du musée d'Aquitaine)", "auteur": "Wikimedia Commons", "date": "bâtiment démoli en 1954", "lien": "https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_d%27Aquitaine_-_Octroi_du_pont_de_Bordeaux_01.jpg", "licence": "photographie sous licence libre (référence seulement, aucune image copiée)"},
     "rostrales-photo": {"titre": "Bordeaux. Colonnes rostrales (photographie)", "auteur": "bibliothèque municipale de Pau, Gallica", "date": "XIXe siècle (navires à voiles à quai)", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Colonnes_rostrales_-_btv1b10581524c.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
     "cailhau-litho": {"titre": "Bordeaux, vue de la porte du Caillau (lithographie, « La France de nos jours »)", "auteur": "BnF, Gallica", "date": "XIXe siècle", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux,_Vue_de_la_Porte_du_Caillau_(i.e._Cailhau)_-_btv1b10572056n.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "bourgogne": {"titre": "Porte de Bourgogne", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#829)", "lien": "https://fr.wikipedia.org/wiki/Porte_de_Bourgogne", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "bourgogne-metropole": {"titre": "Porte de Bourgogne, inventaire du patrimoine", "auteur": "Bordeaux Métropole", "date": "consulté en décembre 2026 (#829)", "lien": "https://identificationpatrimoine.bordeaux-metropole.fr/lieux/porte-de-bourgogne", "licence": "faits seulement"},
+    "bourgogne-stereo": {"titre": "Porte Salinière, à Bordeaux (vue stéréoscopique n° 1927)", "auteur": "J. A., Rijksmuseum", "date": "entre 1862 et 1876", "lien": "https://commons.wikimedia.org/wiki/File:Porte_de_Bourgogne_te_Bordeaux_Porte_Salini%C3%A8re,_%C3%A0_Bordeaux_(titel_op_object),_RP-F-F06377.jpg", "licence": "CC0 (référence seulement, aucune image copiée)"},
+    "bourgogne-1909": {"titre": "Bordeaux, la porte des Salinières (carte postale LL n° 26)", "auteur": "Léon et Lévy", "date": "avant septembre 1909", "lien": "https://commons.wikimedia.org/wiki/File:Bordeaux_-_Porte_des_Salini%C3%A8res_(LL)_1.jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "bourgogne-photo": {"titre": "Porte de Bourgogne, côté fleuve et côté ville", "auteur": "Chabe01, Wikimedia Commons", "date": "10 septembre 2022", "lien": "https://commons.wikimedia.org/wiki/File:Porte_Bourgogne_-_Bordeaux_(FR33)_-_2022-09-10_-_3.jpg", "licence": "CC BY-SA 4.0 (référence seulement, aucune image copiée)"},
     "joanne": {"titre": "Bordeaux (guides Joanne)", "auteur": "Hachette, numérisé par l'université Bordeaux Montaigne", "date": "vers 1888", "lien": "https://1886.u-bordeaux-montaigne.fr/files/original/b196d3db9e57e61961ffd3e8e281ea0341808c2f.pdf", "licence": "Domaine public (faits seulement)"},
     "courteault": {"titre": "Les noms des rues de Bordeaux", "auteur": "Paul Courteault, numérisé par l'université Bordeaux Montaigne", "date": "1919", "lien": "https://1886.u-bordeaux-montaigne.fr/files/original/1c0076db954a1da1a6c24bbe2128188dad3b5f0c.pdf", "licence": "Faits seulement, aucun texte copié"},
     "havas-1923": {"titre": "Bordeaux, métropole du Sud-Ouest", "auteur": "Ouvrage du 47e congrès de l'Association française pour l'avancement des sciences", "date": "1923", "lien": "https://1886.u-bordeaux-montaigne.fr/files/original/ec1f698504dc067acd232d068524764654b3990c.pdf", "licence": "Faits seulement, aucun texte copié"},
@@ -579,6 +584,27 @@
         {"id": "sacristies", "emprise": [[-732.2, 432.7], [-681.6, 425.6], [-679.3, 442.5], [-729.9, 449.6]], "hauteur": 5.6},
         {"id": "transept", "emprise": [[-686.7, 389.2], [-663.1, 385.9], [-655.8, 438.0], [-679.3, 441.3]], "hauteur": 36},
         {"id": "chevet", "emprise": [[-664.4, 387.7], [-642.8, 384.6], [-640.6, 387.9], [-636.4, 385.5], [-631.5, 386.3], [-628.4, 390.1], [-627.1, 390.3], [-622.4, 390.8], [-619.0, 394.2], [-618.7, 399.0], [-615.2, 399.5], [-611.4, 402.9], [-610.6, 408.1], [-613.4, 412.5], [-616.6, 413.9], [-615.6, 418.5], [-617.9, 422.8], [-622.3, 424.6], [-623.4, 425.1], [-625.5, 429.6], [-629.9, 431.8], [-634.7, 430.6], [-635.8, 434.1], [-657.4, 437.2]], "hauteur": 18}
+      ]
+    },
+    {
+      "id": "porte-de-bourgogne",
+      "nom": "Porte de Bourgogne",
+      "script": "porte_de_bourgogne",
+      "raison": "Arc de triomphe de 1750-1755 au débouché du pont, dit aussi porte des Salinières (#829) : colonnes doriques du côté du fleuve, pilastres du côté de la ville, attique sans décor. Les guichets qui la flanquaient sont démolis depuis le passage de Napoléon Ier, en 1808. Emprise et hauteur de l'IGN ; proportions relevées sur la photographie de 1862-1876 et sur l'état actuel. Dessin plausible : hauteur de chaque moulure, nombre de triglyphes, côté ville en 1880. On passe dessous : les pièces ne comptent que les piles, et la voûte (`voutes`) arrête la caméra.",
+      "sources": ["ign", "bourgogne", "bourgogne-metropole", "bourgogne-stereo", "bourgogne-1909", "bourgogne-photo"],
+      "provisoire": true,
+      "retirer": {"zone": [[222.5, 558.6], [234.4, 575.7], [242.3, 570.2], [230.4, 553.1]]},
+      "repere": {"centre": [232.4, 564.4], "axe": [10.9, 15.8]},
+      "pieces": [
+        {"id": "pile-nord", "emprise": [[228.5, 563.5], [228.2, 563.1], [227.9, 563.3], [225.3, 559.5], [225.6, 559.3], [225.3, 558.9], [229.3, 556.1], [229.6, 556.6], [230.6, 555.8], [233.2, 559.6], [232.2, 560.3], [232.5, 560.8]], "hauteur": 19.3},
+        {"id": "pile-sud", "emprise": [[235.8, 565.6], [236.1, 566.0], [237.2, 565.3], [239.8, 569.1], [238.7, 569.8], [239.1, 570.3], [235.1, 573.0], [234.7, 572.6], [234.4, 572.8], [231.8, 569.0], [232.1, 568.8], [231.8, 568.3]], "hauteur": 19.3}
+      ],
+      "voutes": [
+        {"id": "nord", "emprise": [[228.5, 563.5], [228.9, 564.0], [232.9, 561.3], [232.5, 560.8]], "dessous": 8.2, "hauteur": 19.3},
+        {"id": "milieu-nord", "emprise": [[228.9, 564.0], [229.4, 564.9], [233.4, 562.1], [232.9, 561.3]], "dessous": 9.9, "hauteur": 19.3},
+        {"id": "cle", "emprise": [[229.4, 564.9], [230.9, 567.0], [234.9, 564.2], [233.4, 562.1]], "dessous": 10.8, "hauteur": 19.3},
+        {"id": "milieu-sud", "emprise": [[230.9, 567.0], [231.5, 567.8], [235.5, 565.1], [234.9, 564.2]], "dessous": 9.9, "hauteur": 19.3},
+        {"id": "sud", "emprise": [[231.5, 567.8], [231.8, 568.3], [235.8, 565.6], [235.5, 565.1]], "dessous": 8.2, "hauteur": 19.3}
       ]
     }
   ],
