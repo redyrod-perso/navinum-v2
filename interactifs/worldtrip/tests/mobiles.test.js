@@ -197,6 +197,16 @@ test('écarté du chemin derrière un coin de mur, on revient sur le chemin au l
     }
 });
 
+test('après avoir traversé un passant qui le retenait, on contourne de nouveau les suivants, sans lâcher le joystick (#837)', () => {
+    let etat = { x: 0, z: 0, angle: 0, tour: { sens: 1, x: 0, z: 0, ici: { x: 0, z: 0 }, gene: 5, avance: 0, repos: 0, traverse: true } };
+    const mobiles = [passant(0, 5, 0, 0)(0)];
+    for (let t = 0; t < 6; t += DT) {
+        etat = { ...etat, ...pasParmi(etat, { x: 0, y: -1, intensite: 1 }, { lacet: 0, course: false, dt: DT, obstacles: [], limites: LIMITES, mobiles: mobilesPres(mobiles, etat) }) };
+        assert.ok(!toucheMobile(mobiles[0], etat.x, etat.z, RAYON - 0.05), `traversé en ${etat.x}, ${etat.z}`);
+    }
+    assert.ok(etat.z > 7, `resté en ${etat.z}`);
+});
+
 test('retenu hors de son chemin, on abandonne après trois retours au plus : jamais de marche sans fin (#837)', () => {
     // Rien ne barre la ligne droite vers le chemin, mais le personnage n'avance pas
     const trajet = nouveauTrajet([{ x: 20, z: 0 }], 0);

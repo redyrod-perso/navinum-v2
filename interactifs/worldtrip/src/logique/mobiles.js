@@ -207,7 +207,7 @@ export function avancerParmi(p, deplacement, contexte, cotes = new Map(), tour =
         }
         ({ x, z } = q);
     }
-    return { x, z, gene: gene || cotes.size > 0, tour: suiteDuTour(tour, { x, z, sens, gene, dt, avance: avanceVers(deplacement, tour?.ici ?? p, { x, z }), touche: passes.size > 0 }) };
+    return { x, z, gene: gene || cotes.size > 0, tour: suiteDuTour(tour, { x, z, sens, gene, dt, avance: avanceVers(deplacement, tour?.ici ?? p, { x, z }), touche: mobiles.some((m) => toucheMobile(m, x, z, rayon)) }) };
 }
 
 /** Mètres faits de `a` à `b` là où il veut aller (`voulu`), l'écart que lui a imposé un passant compris : d'une image à l'autre. */

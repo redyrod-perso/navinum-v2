@@ -4186,6 +4186,7 @@ Le joueur traversait les passants, les fiacres et les charrettes. Il les contour
 - **Jamais coincé** : sans place d'aucun côté (entre une calèche et un mur), il traverse. Gêné 4 s sans sortir d'un cercle de 3 m, il traverse aussi.
 - **Jamais emmené** (#837) : un passant qui va de travers pouvait garder le joueur contre lui et l'emporter, loin de là où il allait. Gêné plus d'une seconde
   en avançant de moins de 0,5 m/s dans la direction voulue, le joueur passe derrière lui ; sinon il finit par le traverser, même déplacé de plus de 3 m.
+  Une fois dégagé, il contourne de nouveau les suivants, sans avoir à lâcher le joystick.
 - **Lou** contourne passants, attelages et joueur, sans recalculer son chemin. Entre elle et lui, c'est elle qui s'écarte.
 - **Marche automatique** (`suivreTrajet()`) : une étape sous un passant arrêté est remplacée par une place à côté ; gênée, elle patiente jusqu'à 8 s au lieu de 1,5 s.
   Poussée hors de son chemin puis arrêtée par un coin de mur, elle revient sur le chemin (`retourAuChemin()`, 3 fois par étape au plus) avant d'abandonner (#837).
