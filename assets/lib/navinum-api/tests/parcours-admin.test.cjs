@@ -199,6 +199,11 @@ test('parcours vide, puis parcours supprimé par quelqu’un d’autre', async (
     assert.match($('[data-page]').textContent, /n’est plus là/);
 });
 
+test('aperçu : téléphone, couché, ordinateur ; pas de borne', async () => {
+    await ouvrir();
+    assert.deepEqual([...document.querySelectorAll('[aria-label="Appareil montré"] button')].map((e) => e.textContent), ['Téléphone', 'Couché', 'Ordinateur']);
+});
+
 test('un jeu touché dans l’aperçu s’ouvre ; un message venu d’ailleurs est ignoré', async () => {
     const { window, cle, $ } = await ouvrir();
     const envoyer = (source, origin, id) => window.dispatchEvent(new window.MessageEvent('message', { source, origin, data: { type: 'navinum:apercu-touche', etape: id } }));

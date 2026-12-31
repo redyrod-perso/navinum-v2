@@ -438,8 +438,8 @@ ranger ailleurs ou le supprimer : dans « Programmation ». Les réglages d'un j
 - **Ordre de jeu** : « Libre » ou « Un jeu après l'autre » (#818).
 - **Enregistrement immédiat** par les actions de l'arbre, « Annuler » 8 secondes (la dernière action), refus sous le champ, conflit : le parcours à jour.
   Retirer un jeu n'est envoyé qu'à la fin du délai ; s'il a des rendez-vous ou des écrans du musée, une fenêtre le dit d'abord.
-- **Ce que voit le visiteur** : la vraie page de l'exposition (`…/apercu/<exposition>`) ou la fiche du jeu, dans un cadre à la taille d'un téléphone, d'un
-  ordinateur ou d'une borne ; exposition en préparation comprise. La page reçoit `apercu` : ni joueur, ni présence, ni partie, aucun lien suivi
+- **Ce que voit le visiteur** : la vraie page de l'exposition (`…/apercu/<exposition>`) ou la fiche du jeu, dans un cadre à la taille d'un téléphone,
+  debout ou couché, ou d'un ordinateur ; exposition en préparation comprise. La page reçoit `apercu` : ni joueur, ni présence, ni partie, aucun lien suivi
   (contrôleur `portail--apercu`). Toucher un jeu dans l'aperçu ouvre ses réglages. Écran étroit : « Régler » ou « Aperçu », en bas.
 - Parcours partagé : un changement vaut pour toutes ses expositions ; celle d'un autre organisateur est comptée, jamais nommée ni montrée.
 - Sans JavaScript : la liste et ses formulaires (`data-secours`).
@@ -500,7 +500,7 @@ ranger ailleurs ou le supprimer : dans « Programmation ». Les réglages d'un j
   rien. Refus : `erreurs` par champ ; portail changé par quelqu'un d'autre (409) : les changements sont reposés sur le portail à jour, à relire. « Annuler »,
   8 secondes, remet l'ancien portail.
 - **Aperçu** : les vraies pages (`POST /admin/portail/apercu`), avec les changements posés sur des copies que Doctrine n'enregistre pas ; accueil ou exposition,
-  quatre appareils, nombres de joueurs d'exemple, « Voir l'actuel ». Toucher une exposition, une question ou le nombre de joueurs ouvre son réglage (messages
+  trois appareils (téléphone debout ou couché, ordinateur), nombres de joueurs d'exemple, « Voir l'actuel ». Toucher une exposition, une question ou le nombre de joueurs ouvre son réglage (messages
   du contrôleur `portail--apercu`).
 - Sans JavaScript : le formulaire du mode et des textes de présence.
 - Tests : `PageDuPortailTest`, `ReglagesPortailTest`, `portail-admin.test.cjs` (tests de la librairie).
