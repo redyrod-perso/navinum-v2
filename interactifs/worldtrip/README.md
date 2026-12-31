@@ -4184,8 +4184,11 @@ Le joueur traversait les passants, les fiacres et les charrettes. Il les contour
 - **Mobile qui arrive sur lui** (`ecarter()`) : il est écarté de côté, à 2,6 m/s au plus, un peu avant le choc ; jamais devant, un cheval le pousserait tout le long
   de la rue. Les murs, l'eau, les quartiers fermés et les limites l'arrêtent toujours.
 - **Jamais coincé** : sans place d'aucun côté (entre une calèche et un mur), il traverse. Gêné 4 s sans sortir d'un cercle de 3 m, il traverse aussi.
+- **Jamais emmené** (#837) : un passant qui va de travers pouvait garder le joueur contre lui et l'emporter, loin de là où il allait. Gêné plus d'une seconde
+  en avançant de moins de 0,5 m/s dans la direction voulue, le joueur passe derrière lui ; sinon il finit par le traverser, même déplacé de plus de 3 m.
 - **Lou** contourne passants, attelages et joueur, sans recalculer son chemin. Entre elle et lui, c'est elle qui s'écarte.
 - **Marche automatique** (`suivreTrajet()`) : une étape sous un passant arrêté est remplacée par une place à côté ; gênée, elle patiente jusqu'à 8 s au lieu de 1,5 s.
+  Poussée hors de son chemin puis arrêtée par un coin de mur, elle revient sur le chemin (`retourAuChemin()`, 3 fois par étape au plus) avant d'abandonner (#837).
 - **Rien ne change** à bord, pendant le tour d'arrivée, un dialogue ou la photo : le joueur y reste où il est, et un passant peut encore le traverser.
   À plusieurs, chacun a sa propre foule : un coéquipier peut sembler traverser un passant qu'il ne voit pas.
 - Ces mobiles ne sont ni dans la grille des obstacles, ni dans le calcul des chemins (#779), ni dans le recul de la caméra.
@@ -4208,6 +4211,9 @@ Le calcul seul, avec 42 mobiles serrés autour du joueur : 0,02 ms par image, 0,
 1. Aucun trajet (`vie.trajets`, `vie.circuits`) ne bouche un passage étroit : à côté de chaque passant ou attelage, il reste 70 cm libres, d'un côté au moins.
 2. Aucun ne passe sur le départ, la sortie, un emplacement, un personnage, un objet ou un arrêt.
 3. `npm test` le vérifie pour toute ville nouvelle, sans rien régler, avec ses missions jouées à pied dans la foule, en mouvement et immobile.
+4. La foule dépend de l'heure : un seul instant ne montre pas tous les blocages. `tests/foule-instants*.test.js` (#837) rejoue chaque marche à 30 instants (10 ms
+   par marche) et donne l'instant fautif. Une grande ville nouvelle : lui faire son fichier, comme Nantes et Bordeaux, pour que la suite reste rapide.
+5. Une calèche qui fait demi-tour sur le joueur peut encore le traverser une seconde environ (1 marche sur 1 000) ; il n'est pas bloqué.
 
 ## « Nouvelle partie », seul ou à plusieurs (#786)
 
@@ -4715,3 +4721,20 @@ Recette à deux : l'onglet du téléphone fermé, le joueur ne savait pas commen
 
 Tests : `tests/revenir.test.js` ; serveur, `tests/Functional/PartieRetourEquipeTest.php` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #842 »). Manifeste **0.154.3**, librairie
 0.123.0. Jeu de données et ressources : rien.
+
+## Nantes : la porte Saint-Pierre, la tour LU et la porte Sauvetout (#832)
+
+Trois bâtiments que l'IGN donne comme remarquables (« Tour, donjon », « Monument ») étaient dessinés comme des immeubles.
+
+- **Porte Saint-Pierre** : faite à la main (`outils/blender/monuments/porte_saint_pierre.py`, section `monuments` de `outils/ign/nantes/1880.json`). Murs de schiste de 20,5 m, croisées et lucarnes de
+  tuffeau, comble d'ardoise, tourelle d'escalier au sud. Texture nouvelle : `schiste`.
+- **Son état en 1880** : elle appartient à l'évêché, dont elle n'est dégagée qu'en 1910. Le dessin de 1893 et la lithographie de 1833 montrent l'aile collée au sud ; celui de 1893, le bâtiment bas de la
+  rue et le mur de terrasse devant l'arche. **On ne passe donc pas dessous**, et il n'y a pas de `voutes`.
+- **Plausible** : hauteur et profondeur de l'aile, du bâtiment bas et de la terrasse, porte de bois dans l'arche, fenêtres du côté de la ville.
+- **Tour LU** (1909) : retirée. La carte de l'état-major montre là la cour d'une fabrique au bord de l'eau ; on ne sait pas à quoi elle ressemblait, rien n'est dessiné.
+- **« Monument » de la rue Cacault** : la base de la tour Haut-le-Pied, reste de la porte Sauvetout, au milieu d'un carrefour d'aujourd'hui. En 1880, des maisons couvraient l'endroit (carte de
+  l'état-major) : une maison la remplace (`ajouter`, forme plausible). Une des deux tours de la porte aurait porté une tour à plomb de 1839 à la fin du siècle : ni laquelle ni son aspect n'ont été trouvés.
+- **Passants** : le trajet `nord-de-la-cathedrale` traversait le terrain de l'évêché ; il suit maintenant la rue.
+- **Pas dans le carnet** : ce n'est pas un monument à découvrir.
+- **Poids** : 908 triangles en détaillé, 208 en allégé ; le quartier du château passe de 4,55 à 4,70 Mo (limite : 11,67). Les autres villes : mêmes octets.
+- **Tests** : `tests/nantes.test.js` (« #832 »). Manifeste **0.160.0**. Ressources de Nantes publiées de nouveau. Socle, librairie et jeu de données : rien.

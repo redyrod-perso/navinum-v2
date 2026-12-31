@@ -543,7 +543,7 @@ test('monuments de Nantes dessinés : faces valides, colonnes et statues compté
     const r = python(dessin);
     assert.equal(Object.keys(r).length, 2 * retouches.monuments.length);
     const total = { q1: 0, q2: 0, q3: 0, q4: 0 };
-    const quartier = { 'chateau-des-ducs': 'q4', 'cathedrale-saint-pierre': 'q4', 'theatre-graslin': 'q3', 'place-royale': 'q3', 'passage-pommeraye': 'q3', 'escalier-sainte-anne': 'q2' };
+    const quartier = { 'chateau-des-ducs': 'q4', 'cathedrale-saint-pierre': 'q4', 'porte-saint-pierre': 'q4', 'theatre-graslin': 'q3', 'place-royale': 'q3', 'passage-pommeraye': 'q3', 'escalier-sainte-anne': 'q2' };
     for (const [id, m] of Object.entries(r)) {
         assert.equal(m.fautes, 0, `${id} : faces invalides`);
         assert.deepEqual(m.inconnues, [], `${id} : matière absente de TEXTURES`);
@@ -563,6 +563,9 @@ test('monuments de Nantes dessinés : faces valides, colonnes et statues compté
     assert.ok(Math.abs(r['cathedrale-saint-pierre'].haut - 63) < 4, `cathédrale : ${r['cathedrale-saint-pierre'].haut} m`);
     assert.ok(r['cathedrale-saint-pierre'].appels.echafaudage >= 10, 'chœur sans échafaudages');
     for (const id of ['cathedrale-saint-pierre', 'chateau-des-ducs']) assert.ok(!r[id].appels.fleche, id);
+    // #832 : murs de 20,5 m, flèche de la tourelle ; même silhouette de loin
+    assert.ok(Math.abs(r['porte-saint-pierre'].haut - 31.2) < 1, `porte Saint-Pierre : ${r['porte-saint-pierre'].haut} m`);
+    assert.ok(r['porte-saint-pierre'].haut - r['porte-saint-pierre-allege'].haut < 1.6, 'même silhouette, l’épi de la flèche en moins');
     const { taille } = ressources[plan.lointain];
     assert.ok(taille < 200000, `${taille} octets`);
     for (const q of plan.quartiers) assert.ok(ressources[q.modele].taille < 11.67e6, `${q.id} trop lourd`);
@@ -570,6 +573,33 @@ test('monuments de Nantes dessinés : faces valides, colonnes et statues compté
 import ile_feydeau
 print(json.dumps(list(ile_feydeau.PENTES.values())))`);
     assert.ok(pentes.length >= 3 && pentes.length <= 8 && pentes.flat().every((p) => Math.abs(p) < 0.02), 'penchées, mais à peine');
+});
+
+test('#832 : porte Saint-Pierre prise dans l’évêché, ni tour LU ni ruine de la porte Sauvetout', { skip: absent }, () => {
+    const extrait = lire('../outils/ign/nantes/extrait.json').batiments;
+    const natures = ['Tour, donjon', 'Monument'];
+    const en = (liste, x, z) => liste.filter((b) => b.emprise.length > 2 && dansPolygone(x, z, b.emprise));
+    for (const [nom, x, z] of [['porte', 563, -631], ['tour LU', 869, -251], ['tour Haut-le-Pied', -12, -395]]) {
+        assert.ok(en(extrait, x, z).some((b) => natures.includes(b.nature)), `${nom} : absente de l'extrait de l'IGN`);
+    }
+    assert.deepEqual(en(ville.batiments, 869, -251), [], 'tour LU, 1909');
+    assert.ok(libre(868, -251, RAYON, obstacles), 'obstacle à la place de la tour LU');
+    assert.deepEqual(en(ville.batiments, -12, -395).map((b) => b.retouche), ['maison-de-la-porte-sauvetout']);
+    assert.deepEqual(en(ville.batiments, 563, -631).map((b) => b.piece), ['logis']);
+
+    // Façade du nord au sud (u), vers la place (v) : l'arche est fermée, comme la terrasse de l'évêché devant elle
+    const { centre: [cx, cz], axe: [ax, az] } = retouches.monuments.find((m) => m.id === 'porte-saint-pierre').repere;
+    const n = Math.hypot(ax, az);
+    const lieu = (u, v) => ({ x: cx + (ax * u + az * v) / n, z: cz + (az * u - ax * v) / n });
+    for (const [nom, u, v] of [['arche', 7.1, -4], ['terrasse', 7.1, 1.6], ['terrasse, au sud', 25, 0], ['tourelle', 17.5, -4], ['aile', 24, -6]]) {
+        const { x, z } = lieu(u, v);
+        assert.ok(!libre(x, z, RAYON, obstacles), `${nom} : on entre dans l'évêché`);
+    }
+    // On fait le tour à pied : la place, puis la rue de l'Évêché, puis le parvis
+    for (const [nom, p] of [['devant la terrasse', lieu(12, 4.6)], ['au bout de la terrasse', lieu(36, 0)], ['rue de l’Évêché', { x: 540, z: -628 }]]) {
+        assert.ok(libre(p.x, p.z, RAYON, obstacles), `${nom} : occupé`);
+        assert.ok(chemin({ x: 505, z: -590 }, p, { obstacles, limites, portee: PORTEE }), `${nom} : aucun chemin depuis le parvis`);
+    }
 });
 
 test('tramway : une automotrice sur les rails de 1880.json, cinq arrêts, deux en Découverte ; elle ne touche rien dans les deux sens', { skip: absent }, () => {

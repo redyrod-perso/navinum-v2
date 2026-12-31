@@ -131,7 +131,7 @@
       {"id": "devant-le-chateau", "points": [[538.7, -383.2], [536.1, -300.3]]},
       {"id": "quai-du-chateau", "points": [[641.6, -270.7], [761.6, -336.4]]},
       {"id": "parvis", "points": [[470, -575], [500, -535]]},
-      {"id": "nord-de-la-cathedrale", "points": [[515, -600], [590, -622]]},
+      {"id": "nord-de-la-cathedrale", "points": [[519, -600], [548, -639.6]]},
       {"id": "abords-du-chantier", "points": [[560, -548], [580, -545]]},
       {"id": "chevet", "points": [[632, -600], [628, -530]]},
       {"id": "rue-du-chateau", "points": [[531.1, -493.3], [558.9, -400.9]]},

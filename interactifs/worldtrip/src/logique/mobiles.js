@@ -18,6 +18,8 @@ export const MOBILES = Object.freeze({
     garde: 0.4, // s : le côté choisi autour d’un mobile arrêté est gardé, sinon on hésiterait entre deux
     patience: 4, // s : gêné si longtemps sans sortir d'un cercle de `sortie` m, on traverse (une impasse de passants)
     sortie: 3,
+    emmene: 1, // s : gêné si longtemps par un passant en marche sans avancer là où l'on va (moins de `avancee` m/s), on passe derrière lui (#837)
+    avancee: 0.5,
     contour: 0.05, // m : le tour d'un mobile est essayé d'un peu plus loin
 });
 
@@ -180,7 +182,10 @@ export function avancerParmi(p, deplacement, contexte, cotes = new Map(), tour =
         // Vu du mobile : on passe derrière un passant qui traverse, au lieu de l'accompagner
         const v = longueur / Math.max(dt, 1e-3);
         const essayer = (autres, essais) => sensDuTour({ x, z }, ux * v - m.vitesse * Math.sin(m.angle), uz * v - m.vitesse * Math.cos(m.angle), m, contexte, autres, essais);
-        return (sens && !m.vitesse && essayer([], [sens])) || essayer(mobiles.filter((o) => o !== m && !passes.has(o))) || essayer([]);
+        const autres = mobiles.filter((o) => o !== m && !passes.has(o));
+        // Il nous emmène avec lui : on longe son flanc vers l'arrière, du côté où l'on est
+        const derriere = m.vitesse && tour && estEmmene(tour) ? [dansSonRepere(m, x, z).s >= 0 ? -1 : 1] : null;
+        return (sens && !m.vitesse && essayer([], [sens])) || (derriere && essayer(autres, derriere)) || essayer(autres) || essayer([]);
     };
     for (let i = 0; i < n; i++) {
         let q = avancer({ x, z }, { x: ux * l, z: uz * l }, obstacles, limites, rayon);
@@ -202,18 +207,25 @@ export function avancerParmi(p, deplacement, contexte, cotes = new Map(), tour =
         }
         ({ x, z } = q);
     }
-    return { x, z, gene: gene || cotes.size > 0, tour: suiteDuTour(tour, { x, z, sens, gene, dt, touche: passes.size > 0 }) };
+    return { x, z, gene: gene || cotes.size > 0, tour: suiteDuTour(tour, { x, z, sens, gene, dt, avance: avanceVers(deplacement, tour?.ici ?? p, { x, z }), touche: passes.size > 0 }) };
 }
 
-/** Le côté choisi, et depuis quand il est gêné au même endroit : { sens, x, z, gene (s), repos (s), traverse } ; null : plus rien ne le gêne. */
-function suiteDuTour(tour, { x, z, sens, gene, dt, touche }) {
+/** Mètres faits de `a` à `b` là où il veut aller (`voulu`), l'écart que lui a imposé un passant compris : d'une image à l'autre. */
+const avanceVers = (voulu, a, b) => ((b.x - a.x) * voulu.x + (b.z - a.z) * voulu.z) / Math.hypot(voulu.x, voulu.z);
+const estEmmene = ({ gene, avance }) => gene > MOBILES.emmene && avance < gene * MOBILES.avancee;
+
+/**
+ * Le côté choisi, et depuis quand il est gêné au même endroit : { sens, x, z, ici { x, z }, gene (s), avance (m, là où il veut aller), repos (s), traverse } ;
+ * null : plus rien ne le gêne. Emmené par un passant loin de là où il va, il est toujours gêné (#837).
+ */
+function suiteDuTour(tour, { x, z, sens, gene, dt, avance, touche }) {
     if (!gene && !tour) return null;
-    const t = tour ?? { x, z, gene: 0, repos: 0, traverse: false };
+    const t = tour ?? { x, z, gene: 0, avance: 0, repos: 0, traverse: false };
     const repos = gene || (t.traverse && touche) ? 0 : t.repos + dt;
     if (repos > MOBILES.garde) return null;
-    const parti = Math.hypot(x - t.x, z - t.z) > MOBILES.sortie;
+    const parti = Math.hypot(x - t.x, z - t.z) > MOBILES.sortie && !estEmmene(t);
     const duree = (parti ? 0 : t.gene) + dt;
-    return { ...(parti ? { x, z } : { x: t.x, z: t.z }), sens, gene: duree, repos, traverse: t.traverse || duree > MOBILES.patience };
+    return { ...(parti ? { x, z } : { x: t.x, z: t.z }), ici: { x, z }, sens, gene: duree, avance: (parti ? 0 : t.avance) + avance, repos, traverse: t.traverse || duree > MOBILES.patience };
 }
 
 /** pasPersonnage() (deplacement.js) parmi les `mobiles` ; rend en plus `gene` et `tour`, à redonner dans `etat`. Arrêté et écarté, il marche sans se retourner. */

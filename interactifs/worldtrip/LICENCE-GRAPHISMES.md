@@ -281,6 +281,16 @@ règle : formes et textures écrites dans les scripts, vues **regardées** pour 
 - faits seulement : [Porte de Bourgogne](https://fr.wikipedia.org/wiki/Porte_de_Bourgogne), Wikipédia (CC BY-SA 4.0) ; inventaire du patrimoine de Bordeaux Métropole,
   https://identificationpatrimoine.bordeaux-metropole.fr/lieux/porte-de-bourgogne.
 
+**Porte Saint-Pierre de Nantes** (`outils/blender/monuments/porte_saint_pierre.py`, #832) : même règle, formes et textures écrites dans le script (CC0 ci-dessus), vues
+**regardées** seulement, jamais copiées :
+
+- « Nantes, face latérale de la cathédrale Saint-Pierre sur la place Louis XVI », dessin d'A. Karl, France-Album, 1893-1894 (BnF, domaine public), https://commons.wikimedia.org/wiki/File:France-Album_-_fascicules_9-24_-_dessins_originaux_A._Karl._-_btv1b10336505m_(422_of_600).jpg ;
+- « Cours Saint-Pierre, à Nantes », lithographie, entre 1833 et 1835 (Rijksmuseum, CC0), https://commons.wikimedia.org/wiki/File:Gezicht_op_de_Cours_Saint-Pierre_en_Saint-André_te_Nantes,_RP-P-1905-3506.jpg ;
+- photographies du côté de la place, Selbymay, 28 mai 2012 (CC BY-SA 3.0), https://commons.wikimedia.org/wiki/File:Nantes_-_Porte_Saint-Pierre_02.jpg ;
+- photographies de la tourelle et du côté de la ville, Ab2804, 2007 (CC BY-SA 3.0), https://commons.wikimedia.org/wiki/File:Porte_Saint-Pierre_à_Nantes.JPG, et Llann Wé², 2011 (CC BY-SA 4.0) ;
+- faits seulement (Wikipédia, CC BY-SA 4.0) : porte Saint-Pierre, https://fr.wikipedia.org/wiki/Porte_Saint-Pierre_(Nantes) ; porte Sauvetout, https://fr.wikipedia.org/wiki/Porte_Sauvetout ;
+  Le Lieu unique (tour LU, 1909), https://fr.wikipedia.org/wiki/Le_Lieu_unique.
+
 Noms des rues de Nantes vers 1880 (section `rues` de `outils/ign/nantes/1880.json`, #663 ; faits seulement, aucun texte copié) :
 
 - Notices sur les rues, ruelles, cours, impasses, quais, ponts, boulevards et promenades de la ville de Nantes, Édouard Pied, imprimerie A. Dugas, 1906 (préface de mars 1905), avec la table des noms anciens et actuels, domaine public :

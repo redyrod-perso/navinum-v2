@@ -1852,6 +1852,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
 - **Porte de Bourgogne (#829)** : au pied du pont de pierre, l'arc de 1750-1755 remplace l'immeuble que la chaîne dessinait à sa place ; on passe dessous,
   la caméra aussi (`voutes`). Script `porte_de_bourgogne.py`, mêmes données et mêmes règles. Manifeste 0.154.0. **Socle : rien.**
+- **Porte Saint-Pierre de Nantes (#832)** : le logis d'évêque posé sur la porte de ville, encore pris dans l'évêché en 1880 (on ne passe pas dessous), remplace
+  l'immeuble dessiné à sa place ; la tour LU (1909) et la ruine de la porte Sauvetout sont retirées. Script `porte_saint_pierre.py`. Manifeste 0.160.0. **Socle : rien.**
 - **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
   flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
   dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa
@@ -1983,6 +1985,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
   mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
   ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**
+  Depuis #837, un passant qui va de travers n'emmène plus le joueur avec lui, et la marche automatique (Lou comprise) poussée derrière un coin de mur revient
+  sur son chemin ; chaque marche des missions est testée à 30 instants de la foule (`tests/foule-instants*.test.js`). Manifeste 0.161.0. **Socle : rien.**
 - **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
   partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
   doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,
