@@ -1854,6 +1854,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   la caméra aussi (`voutes`). Script `porte_de_bourgogne.py`, mêmes données et mêmes règles. Manifeste 0.154.0. **Socle : rien.**
 - **Porte Saint-Pierre de Nantes (#832)** : le logis d'évêque posé sur la porte de ville, encore pris dans l'évêché en 1880 (on ne passe pas dessous), remplace
   l'immeuble dessiné à sa place ; la tour LU (1909) et la ruine de la porte Sauvetout sont retirées. Script `porte_saint_pierre.py`. Manifeste 0.160.0. **Socle : rien.**
+- **Tour des Trinitaires et ouvrage du fort Saint-Nicolas (#833)** : à Marseille, deux « Tour, donjon » de l'IGN dessinés comme des maisons, refaits en pierre à la
+  main. Scripts `tour_des_trinitaires.py` et `ouvrage_du_fort_saint_nicolas.py`. Manifeste 0.162.0. **Socle : rien.**
 - **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
   flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
   dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa

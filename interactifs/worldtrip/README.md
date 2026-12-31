@@ -4738,3 +4738,20 @@ Trois bâtiments que l'IGN donne comme remarquables (« Tour, donjon », « Monu
 - **Pas dans le carnet** : ce n'est pas un monument à découvrir.
 - **Poids** : 908 triangles en détaillé, 208 en allégé ; le quartier du château passe de 4,55 à 4,70 Mo (limite : 11,67). Les autres villes : mêmes octets.
 - **Tests** : `tests/nantes.test.js` (« #832 »). Manifeste **0.160.0**. Ressources de Nantes publiées de nouveau. Socle, librairie et jeu de données : rien.
+
+## Marseille : la tour des Trinitaires et l'ouvrage du fort Saint-Nicolas (#833)
+
+Deux « Tour, donjon » de l'IGN étaient dessinés comme des maisons à volets.
+
+- **Tour des Trinitaires** (`outils/blender/monuments/tour_des_trinitaires.py`), à côté de la Vieille Charité : base du clocher d'un couvent disparu, reconstruite vers 1700. Tour carrée de 9,5 m de
+  côté et 17,4 m de haut, sans toit : moellons (texture nouvelle, `moellons`), chaînes d'angle roses, deux cordons, quatre baies étroites. L'IGN n'en donne pas la hauteur : elle vient de son
+  relevé LiDAR HD.
+- **Son état en 1880** : aucune image du XIXe siècle trouvée, elle est dessinée telle qu'aujourd'hui. Plausible : faces nord et est aveugles, état du sommet. Les maisons qui la touchaient sans doute
+  ne sont pas dessinées. Elle est au bord nord de la zone : on la voit du sud, on n'en fait pas le tour.
+- **« Tour, donjon » du bassin du carénage** (`ouvrage_du_fort_saint_nicolas.py`) : ce n'est pas une tour, mais un ouvrage avancé du fort, deux massifs de pierre sans fenêtre au bord de la falaise.
+  Altitudes du LiDAR (30,6 et 24,6 m). Sa date n'a pas été trouvée ; sa présence en 1880 est plausible.
+- **Palais de la Bourse** : dessiné une seule fois, rien à corriger. Mais c'est un bâtiment ordinaire : Marseille n'a pas de script pour lui (`palais_de_la_bourse.py` est celui de Nantes). Le reste du
+  fort Saint-Nicolas est dans le même cas.
+- **Pas dans le carnet** : ce ne sont pas des monuments à découvrir.
+- **Poids** : Panier, 8,15 → 8,47 Mo ; rive sud, 3,03 → 3,23 Mo (limite : 11,67). Tour : 1 474 triangles, 26 en allégé ; ouvrage : 1 211 et 56. Les autres villes : mêmes octets.
+- **Tests** : `tests/retouches-1880.test.js` (« #833 »). Manifeste **0.162.0**. Ressources de Marseille publiées de nouveau. Socle, librairie et jeu de données : rien.
