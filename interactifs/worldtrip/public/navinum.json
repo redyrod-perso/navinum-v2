@@ -8,18 +8,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.158.0",
+  "version": "0.159.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
   "pointEntree": "index.html",
   "credits": [
     {
-      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux, de Nantes et de La Rochelle : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
+      "titre": "Plan, relief et bâtiments de Marseille, de Bordeaux, de Nantes, de La Rochelle et de Paris : BD TOPO (édition du 15 septembre 2026), BD ORTHO (photos aériennes de 2023 à 2026), RGE ALTI (consulté en décembre 2026)",
       "auteur": "IGN",
       "source": "https://geoservices.ign.fr/",
       "licence": "Licence Ouverte Etalab 2.0",
-      "modifications": "Données retouchées pour retrouver les quatre villes vers 1880."
+      "modifications": "Données retouchées pour retrouver les cinq villes vers 1880."
     },
     {
       "titre": "Personnages : corps, visages, coiffures et vêtements (MakeHuman)",
@@ -72,6 +72,10 @@
     {
       "type": "monuments.decouverts.la-rochelle",
       "description": "Tous les monuments de La Rochelle au niveau joué découverts (#724). Même payload que monuments.decouverts."
+    },
+    {
+      "type": "monuments.decouverts.paris",
+      "description": "Tous les monuments de Paris au niveau joué découverts (#759), trois niveaux. Même payload que monuments.decouverts."
     }
   ],
   "gamification": {
@@ -153,6 +157,21 @@
           "si": "difficulte == 'explorateur'"
         },
         {
+          "medaille": "Premiers pas à Paris",
+          "evenement": "monuments.decouverts.paris",
+          "si": "difficulte == 'decouverte'"
+        },
+        {
+          "medaille": "Paris se refait",
+          "evenement": "monuments.decouverts.paris",
+          "si": "difficulte == 'explorateur'"
+        },
+        {
+          "medaille": "Paris 1880",
+          "evenement": "monuments.decouverts.paris",
+          "si": "difficulte == 'troisieme'"
+        },
+        {
           "medaille": "En équipe",
           "evenement": "mission.terminee",
           "si": "termine and joueurs > 1"
@@ -221,6 +240,24 @@
         "libelle": "La Rochelle 1880",
         "description": "Tous les monuments de La Rochelle vers 1880 dans le carnet de voyage.",
         "condition": "Niveau 2 · Toute la ville : approche-toi des 8 monuments de La Rochelle vers 1880.",
+        "unique": true
+      },
+      {
+        "libelle": "Premiers pas à Paris",
+        "description": "Tes cinq premiers monuments de Paris sont dans ton carnet.",
+        "condition": "Niveau 1 · L'île de la Cité : approche-toi des 5 monuments de l'île.",
+        "unique": true
+      },
+      {
+        "libelle": "Paris se refait",
+        "description": "L'Hôtel de Ville, la tour Saint-Jacques et le Châtelet sont dans ton carnet.",
+        "condition": "Niveau 2 · La ville qui se refait : approche-toi des 8 monuments de l'île et de la rive droite.",
+        "unique": true
+      },
+      {
+        "libelle": "Paris 1880",
+        "description": "Tous les monuments de Paris en juillet 1880 dans le carnet de voyage.",
+        "condition": "Niveau 3 · Au fil de la Seine : découvre les 10 monuments de Paris en juillet 1880.",
         "unique": true
       },
       {
@@ -554,14 +591,91 @@
                 }
               }
             }
+          },
+          "paris": {
+            "sousTitre": "juillet 1880",
+            "texte": "Demain, c'est le tout premier 14 juillet ! On accroche les drapeaux, entre des tours très anciennes, un chantier géant et un palais en ruine. Mais qu'est-il arrivé à cette ville ?\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/paris-notre-dame.webp",
+              "texteAlternatif": "Notre-Dame et le parvis couvert de drapeaux"
+            },
+            "etapes": [
+              {
+                "titre": "Les secrets de l'île",
+                "texte": "Félix, le bouquiniste, prépare la fête. Augustine, la marchande de fleurs, te met au défi : sauras-tu séparer le vieux du neuf ?",
+                "image": {
+                  "fichier": "fiche/paris-felix.webp",
+                  "texteAlternatif": "Félix, au Pont Neuf"
+                },
+                "niveau": "decouverte"
+              },
+              {
+                "titre": "La ville qui se refait",
+                "texte": "Baptiste, le tailleur de pierre, cherche les rues disparues. Ernest, le chiffonnier, garde ce que les autres jettent.",
+                "image": {
+                  "fichier": "fiche/paris-hotel-de-ville.webp",
+                  "texteAlternatif": "L'Hôtel de Ville derrière ses échafaudages"
+                },
+                "niveau": "explorateur",
+                "apres": "decouverte"
+              },
+              {
+                "titre": "Au fil de la Seine",
+                "texte": "Eugénie te raconte la guerre civile de 1871. Et Lou cherche une tour en fer, que personne n'a jamais vue…",
+                "image": {
+                  "fichier": "fiche/paris-bateau.webp",
+                  "texteAlternatif": "Le bateau rouge devant les ruines des Tuileries"
+                },
+                "niveau": "troisieme",
+                "apres": "explorateur"
+              }
+            ],
+            "arrivee": {
+              "titre": "Ton carnet complet",
+              "texte": "Dix monuments, de Notre-Dame au Trocadéro, et la médaille « Paris 1880 ».",
+              "niveau": "troisieme",
+              "image": {
+                "fichier": "fiche/paris-arrivee.webp",
+                "texteAlternatif": "Le palais du Trocadéro, vu du Champ-de-Mars"
+              }
+            },
+            "niveaux": {
+              "decouverte": {
+                "nom": "1 · L'île de la Cité",
+                "duree": "environ 15 min",
+                "texte": "Du Pont Neuf à Notre-Dame, avec un bouquiniste et une marchande de fleurs.",
+                "image": {
+                  "fichier": "fiche/paris-felix.webp",
+                  "texteAlternatif": "Félix, au Pont Neuf"
+                }
+              },
+              "explorateur": {
+                "nom": "2 · La ville qui se refait",
+                "duree": "environ 15 min",
+                "texte": "De l'Hôtel de Ville au Châtelet, avec un tailleur de pierre et un chiffonnier.",
+                "image": {
+                  "fichier": "fiche/paris-hotel-de-ville.webp",
+                  "texteAlternatif": "L'Hôtel de Ville derrière ses échafaudages"
+                }
+              },
+              "troisieme": {
+                "nom": "3 · Au fil de la Seine",
+                "duree": "environ 15 à 20 min",
+                "texte": "En bateau à vapeur, des Tuileries au Champ-de-Mars.",
+                "image": {
+                  "fichier": "fiche/paris-bateau.webp",
+                  "texteAlternatif": "Le bateau rouge devant les ruines des Tuileries"
+                }
+              }
+            }
           }
         }
       },
       "ressources": {
         "images/bordeaux-carte.webp": {
-          "fichier": "bordeaux-carte-2c29ba7e.webp",
-          "taille": 477134,
-          "sha256": "2c29ba7ea1e0a771fbc72c680255300eb9c82611dd2692382ec67018653f319c"
+          "fichier": "bordeaux-carte-d513e4c8.webp",
+          "taille": 477184,
+          "sha256": "d513e4c8c671cc704054e625c1f90570eef96136706819607a647c9368800876"
         },
         "images/la-rochelle-carte.webp": {
           "fichier": "la-rochelle-carte-deb361be.webp",
@@ -594,54 +708,54 @@
           "sha256": "a94f380747556fbc75a17199dcf0f0e2374ff799653e43d35d7d89adcedd41c6"
         },
         "modeles/bordeaux-q1-allege.glb": {
-          "fichier": "bordeaux-q1-allege-cd9a42af.glb",
-          "taille": 2157548,
-          "sha256": "cd9a42af9a496d6abc9121ce536f16917066c4e65b2eda34d79ed8ef6b33b9b1"
+          "fichier": "bordeaux-q1-allege-602f326e.glb",
+          "taille": 2157660,
+          "sha256": "602f326e70b13b3b2454b379d61c768ffbd13f03e982b58699179bf45db0a046"
         },
         "modeles/bordeaux-q1.glb": {
-          "fichier": "bordeaux-q1-7207b406.glb",
-          "taille": 9390744,
-          "sha256": "7207b406e28fb87dcd7c7fa4bd7456b31ba9e661cb31b9c23dc306f7be53ffc7"
+          "fichier": "bordeaux-q1-f94861bd.glb",
+          "taille": 9390528,
+          "sha256": "f94861bd76eacc07c98c4df9e0b7e915b8b90d2a9cd83da7a13eddfbf3ffd951"
         },
         "modeles/bordeaux-q2-allege.glb": {
-          "fichier": "bordeaux-q2-allege-d9372811.glb",
-          "taille": 1067468,
-          "sha256": "d9372811be448b833bf5dbddbee9347267727b2150e403b51e60685b490c38e9"
+          "fichier": "bordeaux-q2-allege-6164f861.glb",
+          "taille": 1067644,
+          "sha256": "6164f861cbef300849e974bdd4194f6c8bb5cd7a1baf12f4523fbc73e1b934af"
         },
         "modeles/bordeaux-q2.glb": {
-          "fichier": "bordeaux-q2-4b2d47ba.glb",
-          "taille": 3643556,
-          "sha256": "4b2d47baeff5a908445ab44ec6208e65365fffaa66a2c2cd747b0b86db83af76"
+          "fichier": "bordeaux-q2-27ea2b46.glb",
+          "taille": 3643484,
+          "sha256": "27ea2b4635eb158e55de2a98e8750d57c36ede66fd754de5f22153f13e3616d8"
         },
         "modeles/bordeaux-q3-allege.glb": {
-          "fichier": "bordeaux-q3-allege-8c3567d2.glb",
-          "taille": 3352376,
-          "sha256": "8c3567d23349cb0e93ba17bd907b7891e1cd8666ed0f4d710be45536aac0052d"
+          "fichier": "bordeaux-q3-allege-e929cf04.glb",
+          "taille": 3366388,
+          "sha256": "e929cf04fed93906fd22356dea4f5ee9996aa002389e11ad0acd574ec9978040"
         },
         "modeles/bordeaux-q3.glb": {
-          "fichier": "bordeaux-q3-94211358.glb",
-          "taille": 11618308,
-          "sha256": "942113586a1f44c0a9700426e8cd43e26a67c04bdffa8b2e2f23abef60527094"
+          "fichier": "bordeaux-q3-f3e2f1e2.glb",
+          "taille": 11883512,
+          "sha256": "f3e2f1e24729a5254130dbad88057e062acafb1eeb17645d6feffe3e1f5a5de1"
         },
         "modeles/bordeaux-q4-allege.glb": {
-          "fichier": "bordeaux-q4-allege-0e278743.glb",
-          "taille": 1319596,
-          "sha256": "0e278743b70de5406b868f6d65201a536905a2d39efc12aeac16fbb593e89658"
+          "fichier": "bordeaux-q4-allege-3a377acd.glb",
+          "taille": 1319660,
+          "sha256": "3a377acdd4f2ef1288976db1a6ad5a0fe036d0fb7c49155581c13b72b34c580e"
         },
         "modeles/bordeaux-q4.glb": {
-          "fichier": "bordeaux-q4-0414663a.glb",
-          "taille": 5504896,
-          "sha256": "0414663a25fd6646d9f7490f06acd70e563da4029234c5319969e6185caad209"
+          "fichier": "bordeaux-q4-956cc0c5.glb",
+          "taille": 5504744,
+          "sha256": "956cc0c5acb998ff7bce96e9461e8d5cacbf5bbec23e7846f652c611fe4934ca"
         },
         "modeles/bordeaux-q5-allege.glb": {
-          "fichier": "bordeaux-q5-allege-5c7662d9.glb",
-          "taille": 760560,
-          "sha256": "5c7662d9e07202386aea8cc38825999a878cd436b1ce69215e505213be1cc480"
+          "fichier": "bordeaux-q5-allege-6969a49e.glb",
+          "taille": 760576,
+          "sha256": "6969a49ee521008019d73488d4c85a620dd4ae95331bb36dd6f8ae1ce9daa026"
         },
         "modeles/bordeaux-q5.glb": {
-          "fichier": "bordeaux-q5-6760559e.glb",
-          "taille": 4687932,
-          "sha256": "6760559e8b98239e77f46bdfadd0a058ced6d2b8fe077b5565c6cd5c6d0196d4"
+          "fichier": "bordeaux-q5-fd5834bd.glb",
+          "taille": 4687892,
+          "sha256": "fd5834bd216a72bc4e67b93bcc49590a17d8b6055a79eb53563a7ad173ff03f8"
         },
         "modeles/chambre1880.glb": {
           "fichier": "chambre1880-d039f429.glb",
@@ -849,9 +963,9 @@
           "sha256": "65bd6c14b9fe367d3ef9becd5fd5dcfcd9cc42f9dbf57a0b57e3eb07627fe3ea"
         },
         "terrains/bordeaux-q3.bin": {
-          "fichier": "bordeaux-q3-4f482cd7.bin",
-          "taille": 132794,
-          "sha256": "4f482cd7ee7b8076ac37d06201f7ab5cb7af2067054532c2cc683a6c48601d3a"
+          "fichier": "bordeaux-q3-52e45363.bin",
+          "taille": 132994,
+          "sha256": "52e45363f6b98daefd545305e1a7b5a89fd17603302c2598a7f22c8b683f48bc"
         },
         "terrains/bordeaux-q4.bin": {
           "fichier": "bordeaux-q4-09e481c5.bin",
@@ -956,7 +1070,8 @@
                 "village",
                 "bordeaux",
                 "la-rochelle",
-                "nantes"
+                "nantes",
+                "paris"
               ],
               "options": {
                 "enum_titles": [
@@ -965,7 +1080,8 @@
                   "Le village côtier",
                   "Bordeaux, le port de la Lune",
                   "La Rochelle vers 1880",
-                  "Nantes, la ville au milieu de l'eau"
+                  "Nantes, la ville au milieu de l'eau",
+                  "Paris, juillet 1880"
                 ]
               },
               "description": "Le décor de la destination ; ses personnages et ses objets se placent sur ses emplacements.",
@@ -1109,7 +1225,29 @@
                     "nantes/caisse-de-sardines",
                     "nantes/place-graslin",
                     "nantes/cathedrale",
-                    "nantes/chantier-de-la-cathedrale"
+                    "nantes/chantier-de-la-cathedrale",
+                    "paris/pont-neuf",
+                    "paris/pont-neuf-caisse",
+                    "paris/tour-de-l-horloge",
+                    "paris/sainte-chapelle",
+                    "paris/marche-aux-fleurs",
+                    "paris/parvis-marche",
+                    "paris/hotel-dieu",
+                    "paris/notre-dame",
+                    "paris/notre-dame-tour",
+                    "paris/ponton-cite",
+                    "paris/hotel-de-ville",
+                    "paris/tour-saint-jacques",
+                    "paris/place-du-chatelet",
+                    "paris/place-du-chatelet-fontaine",
+                    "paris/quai-de-gesvres",
+                    "paris/ponton-hotel-de-ville",
+                    "paris/ponton-tuileries",
+                    "paris/jardin-des-tuileries",
+                    "paris/ruines-des-tuileries",
+                    "paris/ponton-champ-de-mars",
+                    "paris/champ-de-mars",
+                    "paris/champ-de-mars-trocadero"
                   ],
                   "options": {
                     "enum_titles": [
@@ -1200,7 +1338,29 @@
                       "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                       "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                       "Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                      "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                      "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                      "Paris, juillet 1880 · sur le Pont Neuf",
+                      "Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                      "Paris, juillet 1880 · devant la tour de l’Horloge",
+                      "Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                      "Paris, juillet 1880 · au marché aux fleurs",
+                      "Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                      "Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                      "Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                      "Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                      "Paris, juillet 1880 · sur le ponton de la Cité",
+                      "Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                      "Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                      "Paris, juillet 1880 · place du Châtelet",
+                      "Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                      "Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                      "Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                      "Paris, juillet 1880 · sur le ponton des Tuileries",
+                      "Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                      "Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                      "Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                      "Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                      "Paris, juillet 1880 · face au Trocadéro"
                     ]
                   },
                   "description": "L'emplacement d'un personnage de cette destination ; son nom et son métier sont montrés.",
@@ -1470,7 +1630,29 @@
                       "nantes/caisse-de-sardines",
                       "nantes/place-graslin",
                       "nantes/cathedrale",
-                      "nantes/chantier-de-la-cathedrale"
+                      "nantes/chantier-de-la-cathedrale",
+                      "paris/pont-neuf",
+                      "paris/pont-neuf-caisse",
+                      "paris/tour-de-l-horloge",
+                      "paris/sainte-chapelle",
+                      "paris/marche-aux-fleurs",
+                      "paris/parvis-marche",
+                      "paris/hotel-dieu",
+                      "paris/notre-dame",
+                      "paris/notre-dame-tour",
+                      "paris/ponton-cite",
+                      "paris/hotel-de-ville",
+                      "paris/tour-saint-jacques",
+                      "paris/place-du-chatelet",
+                      "paris/place-du-chatelet-fontaine",
+                      "paris/quai-de-gesvres",
+                      "paris/ponton-hotel-de-ville",
+                      "paris/ponton-tuileries",
+                      "paris/jardin-des-tuileries",
+                      "paris/ruines-des-tuileries",
+                      "paris/ponton-champ-de-mars",
+                      "paris/champ-de-mars",
+                      "paris/champ-de-mars-trocadero"
                     ],
                     "options": {
                       "enum_titles": [
@@ -1560,7 +1742,29 @@
                         "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                         "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                         "Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                        "Paris, juillet 1880 · sur le Pont Neuf",
+                        "Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                        "Paris, juillet 1880 · devant la tour de l’Horloge",
+                        "Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                        "Paris, juillet 1880 · au marché aux fleurs",
+                        "Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                        "Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                        "Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                        "Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                        "Paris, juillet 1880 · sur le ponton de la Cité",
+                        "Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                        "Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                        "Paris, juillet 1880 · place du Châtelet",
+                        "Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                        "Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                        "Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                        "Paris, juillet 1880 · sur le ponton des Tuileries",
+                        "Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                        "Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                        "Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                        "Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                        "Paris, juillet 1880 · face au Trocadéro"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -1671,6 +1875,13 @@
                       "maxLength": 400,
                       "format": "textarea"
                     }
+                  },
+                  "saviez": {
+                    "title": "Le savais-tu ? (facultatif)",
+                    "type": "string",
+                    "maxLength": 300,
+                    "format": "textarea",
+                    "description": "Sous le dialogue, sans que le personnage le dise : une date ou un fait qu'il ne peut pas connaître à son époque."
                   }
                 }
               }
@@ -1779,7 +1990,29 @@
                       "nantes/caisse-de-sardines",
                       "nantes/place-graslin",
                       "nantes/cathedrale",
-                      "nantes/chantier-de-la-cathedrale"
+                      "nantes/chantier-de-la-cathedrale",
+                      "paris/pont-neuf",
+                      "paris/pont-neuf-caisse",
+                      "paris/tour-de-l-horloge",
+                      "paris/sainte-chapelle",
+                      "paris/marche-aux-fleurs",
+                      "paris/parvis-marche",
+                      "paris/hotel-dieu",
+                      "paris/notre-dame",
+                      "paris/notre-dame-tour",
+                      "paris/ponton-cite",
+                      "paris/hotel-de-ville",
+                      "paris/tour-saint-jacques",
+                      "paris/place-du-chatelet",
+                      "paris/place-du-chatelet-fontaine",
+                      "paris/quai-de-gesvres",
+                      "paris/ponton-hotel-de-ville",
+                      "paris/ponton-tuileries",
+                      "paris/jardin-des-tuileries",
+                      "paris/ruines-des-tuileries",
+                      "paris/ponton-champ-de-mars",
+                      "paris/champ-de-mars",
+                      "paris/champ-de-mars-trocadero"
                     ],
                     "options": {
                       "enum_titles": [
@@ -1867,7 +2100,29 @@
                         "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                         "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                         "Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                        "Paris, juillet 1880 · sur le Pont Neuf",
+                        "Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                        "Paris, juillet 1880 · devant la tour de l’Horloge",
+                        "Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                        "Paris, juillet 1880 · au marché aux fleurs",
+                        "Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                        "Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                        "Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                        "Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                        "Paris, juillet 1880 · sur le ponton de la Cité",
+                        "Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                        "Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                        "Paris, juillet 1880 · place du Châtelet",
+                        "Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                        "Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                        "Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                        "Paris, juillet 1880 · sur le ponton des Tuileries",
+                        "Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                        "Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                        "Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                        "Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                        "Paris, juillet 1880 · face au Trocadéro"
                       ]
                     },
                     "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -2075,7 +2330,29 @@
                       "nantes/caisse-de-sardines",
                       "nantes/place-graslin",
                       "nantes/cathedrale",
-                      "nantes/chantier-de-la-cathedrale"
+                      "nantes/chantier-de-la-cathedrale",
+                      "paris/pont-neuf",
+                      "paris/pont-neuf-caisse",
+                      "paris/tour-de-l-horloge",
+                      "paris/sainte-chapelle",
+                      "paris/marche-aux-fleurs",
+                      "paris/parvis-marche",
+                      "paris/hotel-dieu",
+                      "paris/notre-dame",
+                      "paris/notre-dame-tour",
+                      "paris/ponton-cite",
+                      "paris/hotel-de-ville",
+                      "paris/tour-saint-jacques",
+                      "paris/place-du-chatelet",
+                      "paris/place-du-chatelet-fontaine",
+                      "paris/quai-de-gesvres",
+                      "paris/ponton-hotel-de-ville",
+                      "paris/ponton-tuileries",
+                      "paris/jardin-des-tuileries",
+                      "paris/ruines-des-tuileries",
+                      "paris/ponton-champ-de-mars",
+                      "paris/champ-de-mars",
+                      "paris/champ-de-mars-trocadero"
                     ],
                     "options": {
                       "enum_titles": [
@@ -2165,7 +2442,29 @@
                         "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                         "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                         "Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                        "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                        "Paris, juillet 1880 · sur le Pont Neuf",
+                        "Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                        "Paris, juillet 1880 · devant la tour de l’Horloge",
+                        "Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                        "Paris, juillet 1880 · au marché aux fleurs",
+                        "Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                        "Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                        "Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                        "Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                        "Paris, juillet 1880 · sur le ponton de la Cité",
+                        "Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                        "Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                        "Paris, juillet 1880 · place du Châtelet",
+                        "Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                        "Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                        "Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                        "Paris, juillet 1880 · sur le ponton des Tuileries",
+                        "Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                        "Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                        "Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                        "Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                        "Paris, juillet 1880 · face au Trocadéro"
                       ]
                     },
                     "description": "L'emplacement d'un personnage de cette destination."
@@ -2208,7 +2507,7 @@
                   },
                   "proposerVehicule": {
                     "title": "Proposer le véhicule de la ville",
-                    "description": "Pour une mission loin d'un arrêt à l'autre : la ligne « À faire », la flèche et le compagnon mènent d'abord à l'arrêt du tramway ou du ferry-boat, quand il épargne une longue marche. Le joueur peut toujours y aller à pied : il lui suffit de s'éloigner de l'arrêt.",
+                    "description": "Dès 200 m de marche épargnés, la ligne « À faire », la flèche et le compagnon mènent d'abord à l'arrêt du tramway ou du ferry-boat. Sans ce réglage, ils le font dès 500 m, pour toute mission. Le joueur peut toujours y aller à pied : il lui suffit de s'éloigner de l'arrêt.",
                     "type": "boolean",
                     "format": "checkbox",
                     "default": false
@@ -2373,7 +2672,29 @@
                             "nantes/caisse-de-sardines",
                             "nantes/place-graslin",
                             "nantes/cathedrale",
-                            "nantes/chantier-de-la-cathedrale"
+                            "nantes/chantier-de-la-cathedrale",
+                            "paris/pont-neuf",
+                            "paris/pont-neuf-caisse",
+                            "paris/tour-de-l-horloge",
+                            "paris/sainte-chapelle",
+                            "paris/marche-aux-fleurs",
+                            "paris/parvis-marche",
+                            "paris/hotel-dieu",
+                            "paris/notre-dame",
+                            "paris/notre-dame-tour",
+                            "paris/ponton-cite",
+                            "paris/hotel-de-ville",
+                            "paris/tour-saint-jacques",
+                            "paris/place-du-chatelet",
+                            "paris/place-du-chatelet-fontaine",
+                            "paris/quai-de-gesvres",
+                            "paris/ponton-hotel-de-ville",
+                            "paris/ponton-tuileries",
+                            "paris/jardin-des-tuileries",
+                            "paris/ruines-des-tuileries",
+                            "paris/ponton-champ-de-mars",
+                            "paris/champ-de-mars",
+                            "paris/champ-de-mars-trocadero"
                           ],
                           "options": {
                             "enum_titles": [
@@ -2465,7 +2786,29 @@
                               "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                               "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                               "Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                              "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                              "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                              "Paris, juillet 1880 · sur le Pont Neuf",
+                              "Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                              "Paris, juillet 1880 · devant la tour de l’Horloge",
+                              "Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                              "Paris, juillet 1880 · au marché aux fleurs",
+                              "Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                              "Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                              "Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                              "Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                              "Paris, juillet 1880 · sur le ponton de la Cité",
+                              "Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                              "Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                              "Paris, juillet 1880 · place du Châtelet",
+                              "Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                              "Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                              "Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                              "Paris, juillet 1880 · sur le ponton des Tuileries",
+                              "Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                              "Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                              "Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                              "Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                              "Paris, juillet 1880 · face au Trocadéro"
                             ]
                           },
                           "description": "Le personnage (quiz, dialogue, collecte) ou l'objet (quiz) de cette destination devant lequel l'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage à qui rapporter l'objet. Un objet déjà mis dans le carnet : l'étape se joue avec le personnage de la mission.",
@@ -2563,7 +2906,29 @@
                             "nantes/caisse-de-sardines",
                             "nantes/place-graslin",
                             "nantes/cathedrale",
-                            "nantes/chantier-de-la-cathedrale"
+                            "nantes/chantier-de-la-cathedrale",
+                            "paris/pont-neuf",
+                            "paris/pont-neuf-caisse",
+                            "paris/tour-de-l-horloge",
+                            "paris/sainte-chapelle",
+                            "paris/marche-aux-fleurs",
+                            "paris/parvis-marche",
+                            "paris/hotel-dieu",
+                            "paris/notre-dame",
+                            "paris/notre-dame-tour",
+                            "paris/ponton-cite",
+                            "paris/hotel-de-ville",
+                            "paris/tour-saint-jacques",
+                            "paris/place-du-chatelet",
+                            "paris/place-du-chatelet-fontaine",
+                            "paris/quai-de-gesvres",
+                            "paris/ponton-hotel-de-ville",
+                            "paris/ponton-tuileries",
+                            "paris/jardin-des-tuileries",
+                            "paris/ruines-des-tuileries",
+                            "paris/ponton-champ-de-mars",
+                            "paris/champ-de-mars",
+                            "paris/champ-de-mars-trocadero"
                           ],
                           "options": {
                             "enum_titles": [
@@ -2655,7 +3020,29 @@
                               "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                               "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                               "Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                              "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                              "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                              "Paris, juillet 1880 · sur le Pont Neuf",
+                              "Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                              "Paris, juillet 1880 · devant la tour de l’Horloge",
+                              "Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                              "Paris, juillet 1880 · au marché aux fleurs",
+                              "Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                              "Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                              "Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                              "Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                              "Paris, juillet 1880 · sur le ponton de la Cité",
+                              "Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                              "Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                              "Paris, juillet 1880 · place du Châtelet",
+                              "Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                              "Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                              "Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                              "Paris, juillet 1880 · sur le ponton des Tuileries",
+                              "Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                              "Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                              "Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                              "Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                              "Paris, juillet 1880 · face au Trocadéro"
                             ]
                           },
                           "description": "Collecte, ou objet à ramasser avant de répondre à un quiz ou à un dialogue. L'endroit de cette destination vers lequel le compagnon et le repère de mission mènent tant que l'objet n'est pas trouvé. À remplir seulement si la mission dit déjà où il est : ce champ est visible par le joueur. Choisissez de préférence un endroit voisin de l'objet (à moins de 15 m), comme le personnage qui le vend. Vide : le compagnon dit que l'objet reste à trouver.",
@@ -2727,7 +3114,19 @@
                             "nantes/passage-pommeraye",
                             "nantes/graslin",
                             "nantes/chateau",
-                            "nantes/cathedrale"
+                            "nantes/cathedrale",
+                            "paris/pont-neuf",
+                            "paris/tour-de-l-horloge",
+                            "paris/palais-de-justice",
+                            "paris/marche-aux-fleurs",
+                            "paris/notre-dame",
+                            "paris/hotel-dieu",
+                            "paris/hotel-de-ville",
+                            "paris/tour-saint-jacques",
+                            "paris/place-du-chatelet",
+                            "paris/jardin-des-tuileries",
+                            "paris/ruines-des-tuileries",
+                            "paris/champ-de-mars"
                           ],
                           "options": {
                             "enum_titles": [
@@ -2787,7 +3186,19 @@
                               "Nantes, la ville au milieu de l'eau · Passage Pommeraye",
                               "Nantes, la ville au milieu de l'eau · Place Graslin",
                               "Nantes, la ville au milieu de l'eau · Château des ducs",
-                              "Nantes, la ville au milieu de l'eau · Cathédrale"
+                              "Nantes, la ville au milieu de l'eau · Cathédrale",
+                              "Paris, juillet 1880 · Pont Neuf",
+                              "Paris, juillet 1880 · Tour de l'Horloge",
+                              "Paris, juillet 1880 · Palais de Justice",
+                              "Paris, juillet 1880 · Marché aux fleurs",
+                              "Paris, juillet 1880 · Notre-Dame",
+                              "Paris, juillet 1880 · Hôtel-Dieu",
+                              "Paris, juillet 1880 · Hôtel de Ville",
+                              "Paris, juillet 1880 · Tour Saint-Jacques",
+                              "Paris, juillet 1880 · Place du Châtelet",
+                              "Paris, juillet 1880 · Jardin des Tuileries",
+                              "Paris, juillet 1880 · Ruines des Tuileries",
+                              "Paris, juillet 1880 · Champ-de-Mars"
                             ]
                           },
                           "description": "Un lieu de la carte de cette destination : la ligne « À faire », le repère et le compagnon y mènent d'abord, puis au personnage une fois ce lieu découvert. À remplir quand la consigne dit « Va voir…, puis réponds ».",
@@ -2942,7 +3353,29 @@
                                   "nantes/caisse-de-sardines",
                                   "nantes/place-graslin",
                                   "nantes/cathedrale",
-                                  "nantes/chantier-de-la-cathedrale"
+                                  "nantes/chantier-de-la-cathedrale",
+                                  "paris/pont-neuf",
+                                  "paris/pont-neuf-caisse",
+                                  "paris/tour-de-l-horloge",
+                                  "paris/sainte-chapelle",
+                                  "paris/marche-aux-fleurs",
+                                  "paris/parvis-marche",
+                                  "paris/hotel-dieu",
+                                  "paris/notre-dame",
+                                  "paris/notre-dame-tour",
+                                  "paris/ponton-cite",
+                                  "paris/hotel-de-ville",
+                                  "paris/tour-saint-jacques",
+                                  "paris/place-du-chatelet",
+                                  "paris/place-du-chatelet-fontaine",
+                                  "paris/quai-de-gesvres",
+                                  "paris/ponton-hotel-de-ville",
+                                  "paris/ponton-tuileries",
+                                  "paris/jardin-des-tuileries",
+                                  "paris/ruines-des-tuileries",
+                                  "paris/ponton-champ-de-mars",
+                                  "paris/champ-de-mars",
+                                  "paris/champ-de-mars-trocadero"
                                 ],
                                 "options": {
                                   "enum_titles": [
@@ -3030,7 +3463,29 @@
                                     "Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                                     "Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                                     "Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                                    "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                                    "Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                                    "Paris, juillet 1880 · sur le Pont Neuf",
+                                    "Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                                    "Paris, juillet 1880 · devant la tour de l’Horloge",
+                                    "Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                                    "Paris, juillet 1880 · au marché aux fleurs",
+                                    "Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                                    "Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                                    "Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                                    "Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                                    "Paris, juillet 1880 · sur le ponton de la Cité",
+                                    "Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                                    "Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                                    "Paris, juillet 1880 · place du Châtelet",
+                                    "Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                                    "Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                                    "Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                                    "Paris, juillet 1880 · sur le ponton des Tuileries",
+                                    "Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                                    "Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                                    "Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                                    "Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                                    "Paris, juillet 1880 · face au Trocadéro"
                                   ]
                                 },
                                 "description": "Choisissez un emplacement de la scène de cette destination (les autres sont ignorés par le jeu)."
@@ -3143,7 +3598,29 @@
                               "nantes/caisse-de-sardines",
                               "nantes/place-graslin",
                               "nantes/cathedrale",
-                              "nantes/chantier-de-la-cathedrale"
+                              "nantes/chantier-de-la-cathedrale",
+                              "paris/pont-neuf",
+                              "paris/pont-neuf-caisse",
+                              "paris/tour-de-l-horloge",
+                              "paris/sainte-chapelle",
+                              "paris/marche-aux-fleurs",
+                              "paris/parvis-marche",
+                              "paris/hotel-dieu",
+                              "paris/notre-dame",
+                              "paris/notre-dame-tour",
+                              "paris/ponton-cite",
+                              "paris/hotel-de-ville",
+                              "paris/tour-saint-jacques",
+                              "paris/place-du-chatelet",
+                              "paris/place-du-chatelet-fontaine",
+                              "paris/quai-de-gesvres",
+                              "paris/ponton-hotel-de-ville",
+                              "paris/ponton-tuileries",
+                              "paris/jardin-des-tuileries",
+                              "paris/ruines-des-tuileries",
+                              "paris/ponton-champ-de-mars",
+                              "paris/champ-de-mars",
+                              "paris/champ-de-mars-trocadero"
                             ],
                             "options": {
                               "enum_titles": [
@@ -3235,7 +3712,29 @@
                                 "Objet : Nantes, la ville au milieu de l'eau · au bord de l'eau, là où l'on décharge les sardines (quai de la Fosse)",
                                 "Objet : Nantes, la ville au milieu de l'eau · place Graslin, devant le théâtre",
                                 "Objet : Nantes, la ville au milieu de l'eau · devant la cathédrale",
-                                "Objet : Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier"
+                                "Objet : Nantes, la ville au milieu de l'eau · derrière la cathédrale, au bord du chantier",
+                                "Objet : Paris, juillet 1880 · sur le Pont Neuf",
+                                "Objet : Paris, juillet 1880 · à côté de la caisse de livres, sur le Pont Neuf",
+                                "Objet : Paris, juillet 1880 · devant la tour de l’Horloge",
+                                "Objet : Paris, juillet 1880 · devant la cour de la Sainte-Chapelle",
+                                "Objet : Paris, juillet 1880 · au marché aux fleurs",
+                                "Objet : Paris, juillet 1880 · au bout du marché aux fleurs, côté parvis",
+                                "Objet : Paris, juillet 1880 · devant l’Hôtel-Dieu",
+                                "Objet : Paris, juillet 1880 · sur le parvis, face à Notre-Dame",
+                                "Objet : Paris, juillet 1880 · au pied d’une tour de Notre-Dame",
+                                "Objet : Paris, juillet 1880 · sur le ponton de la Cité",
+                                "Objet : Paris, juillet 1880 · devant le chantier de l’Hôtel de Ville",
+                                "Objet : Paris, juillet 1880 · au pied de la tour Saint-Jacques",
+                                "Objet : Paris, juillet 1880 · place du Châtelet",
+                                "Objet : Paris, juillet 1880 · place du Châtelet, près de la fontaine",
+                                "Objet : Paris, juillet 1880 · au bord du quai, vers le pont au Change",
+                                "Objet : Paris, juillet 1880 · sur le ponton de l’Hôtel de Ville",
+                                "Objet : Paris, juillet 1880 · sur le ponton des Tuileries",
+                                "Objet : Paris, juillet 1880 · dans le jardin des Tuileries, près du ponton",
+                                "Objet : Paris, juillet 1880 · dans le jardin, devant les ruines des Tuileries",
+                                "Objet : Paris, juillet 1880 · sur le ponton du Champ-de-Mars",
+                                "Objet : Paris, juillet 1880 · au bord du Champ-de-Mars, près du ponton",
+                                "Objet : Paris, juillet 1880 · face au Trocadéro"
                               ]
                             }
                           },

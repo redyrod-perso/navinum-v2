@@ -411,6 +411,12 @@ Service `App\TempsReel\TempsReel` : toutes les publications Mercure y passent. D
   (`avecVie()`, toutes les 5 min au plus).
 - **Présence** : API d'abonnements de Mercure (`subscriptions` dans le Caddyfile) ; le jeton porte `{ joueur }`.
   `api.tempsReel.suivre(abonnement, { presence: true, onPresence })`.
+- **Même joueur sur deux appareils** (#838, librairie 0.122.0) : deux abonnés du même joueur pendant 10 s
+  (`Partie.DELAI_AUTRE_APPAREIL`) → `etat.autreAppareil`, message dans la salle d'attente des écrans communs. Le délai couvre un
+  rechargement (l'ancienne connexion se ferme avec la page). Il ne peut pas couvrir une connexion coupée sans être fermée (veille,
+  changement de réseau), que le hub garde jusqu'à 10 min (#441) : `Partie.guetterAutreAppareil()` retient l'abonné de la page
+  avant sa reconnexion et ne le compte plus. Reste possible : page rechargée juste après une telle coupure, message affiché à tort
+  jusqu'à ce que le hub oublie l'ancien abonné.
 - **Protocole Mercure 0.x** (`protocol_version: '0.x'` dans `config/packages/mercure.yaml`, mercure-bundle ≥ 0.6
   prenant 1.0 par défaut) : jetons au format historique (claim `mercure.subscribe` + `mercure.payload`), créés par
   `TokenFactoryInterface::create([new Grant([Grant::ACTION_SUBSCRIBE], $topics)], $claims)`. Passer au protocole 1.0
@@ -1840,6 +1846,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   rostrales, porte Cailhau (on passe dessous) et pont de pierre avec ses pavillons d'octroi. Section `monuments` de
   `outils/ign/bordeaux/1880.json`, un script par monument dans `outils/blender/monuments/`, architecture classique partagée
   dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
+- **Porte de Bourgogne (#829)** : au pied du pont de pierre, l'arc de 1750-1755 remplace l'immeuble que la chaîne dessinait à sa place ; on passe dessous,
+  la caméra aussi (`voutes`). Script `porte_de_bourgogne.py`, mêmes données et mêmes règles. Manifeste 0.154.0. **Socle : rien.**
 - **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
   flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
   dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa
@@ -1936,8 +1944,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   + et − au doigt, « Distance de la caméra » dans le menu pour qui ne pince pas ; avec un compagnon, plus de ligne d'indice ni de bouton
   « Aide » : l'indice d'un coéquipier arrive par une carte, avec son coût, et reste dans la bulle de Lou. Tests :
   `tests/telephone.test.js`. Manifeste 0.128.1. **Socle : rien.**
-- **Boussole du bloc « À faire » (#766)** : grand cadran dont l'aiguille montre la cible, action, lieu et distance en grand. Le bloc s'ouvre à chaque
-  nouvel objectif, se replie dès que le joueur marche (`src/logique/repli.js`), un toucher le rouvre ; bulle « Suis la flèche ! » la première fois
+- **Boussole du bloc « À faire » (#766)** : grand cadran dont l'aiguille montre la cible, action, lieu et distance en grand. Le bloc s'ouvre au début
+  d'une mission (#828), se replie dès que le joueur marche (`src/logique/repli.js`), un toucher le rouvre ; bulle « Suis la flèche ! » la première fois
   (`tutoriel.bulles.boussole`). Joueurs à leur couleur (`--nv-joueur-N`) sur les cartes, le mien compris ; une seule bordure de 3 px
   (`--wt-bordure`). Tests : `tests/repli.test.js`. Manifeste 0.129.0. **Socle : rien.**
 - **D'une mission à l'autre (#769)** : écran « Mission réussie ! » commun (équipe, XP, médailles, phrase de Lou, prochaine mission), carte de la mission
@@ -2077,6 +2085,15 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**
+- **Retours de Bordeaux du 31/12 (#828)** : chevrons en course seulement, toujours d'accord avec la boussole, jamais si le but se rejoint tout droit ; la bulle de Lou s'efface
+  quand le côté qu'elle dit n'est plus le bon ; blocs de l'écran cachés pendant le tour d'arrivée puis en fondu ; « À faire » ne s'ouvre seul qu'au début d'une mission ;
+  compteurs dans l'ordre des onglets du carnet ; `saviez` facultatif d'un personnage. Tests : `tests/aide-imparfait.js` (joueur imparfait). Manifeste 0.153.0, puis jeu de
+  données à recharger. **Socle : rien.**
+- **Lou propose le tramway pour un long trajet (#830)** : pour toute mission, dès 500 m de marche épargnés (200 m avec `proposerVehicule`), même si l'arrêt est à plus de 120 m. Lou dit la
+  direction, où descendre et les mètres en moins (vrais chemins) ; l'arrêt utile est signalé dans le choix du conducteur. Tests : `tests/tramway-propose.test.js`. Manifeste 0.154.1. **Socle : rien.**
+- **Objets par partie (#840)** : à plusieurs, les objets repartent de zéro, comme les missions ; compteurs, étapes, Lou et guidage ne connaissent que ceux de la partie, et une étape « Va voir… »
+  demande d'y passer pendant la partie. Le carnet personnel ne perd rien et reçoit ce que la partie apporte. Le carnet de la partie est dans la mémoire du joueur, sous l'identifiant de la partie :
+  un rechargement le retrouve, une autre partie repart de zéro. Une seule source, `carnetDuJeu()`. Tests : `tests/objets-par-partie.test.js`. Manifeste 0.154.2. **Socle : rien.**
 - **Lou en équipe (#691)** : à plusieurs, chaque joueur a sa Lou, sur son écran seulement. L'objet trouvé, le lieu vu ou l'objet refusé pour
   l'étape en cours est dans l'état partagé (`trouve`) : l'objectif avance chez tous, et Lou dit grâce à qui. Elle se tait pendant un message
   vocal ou un vote, donne les indices de l'équipe au même prix, et il n'y en a qu'une sur la photo. Coéquipiers allégés dans les crans

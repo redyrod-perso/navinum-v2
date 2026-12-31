@@ -150,13 +150,13 @@ export function missionConseillee(destination, offres, { quartiers = [], fermes 
  * - `monument` : choisirMonument(), ou null ; `suivant` : { nom, verrou } du niveau à proposer, ou null, `leader` : ce joueur peut le lancer ;
  * - `lieux` : lieux de la carte (ils disent où est la cible) ; `objets` : objets restant à trouver.
  * Rend { type, cle (change quand il faut faire autre chose : jamais pour un pas de plus), action, texte (l'action, et où si la ligne le
- * permet), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang?, examine? (nom de
+ * permet), lieu? (nom du lieu de la carte où elle se passe), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang?, examine? (nom de
  * l'objet à examiner, déjà dans le carnet) }.
  */
 export function objectifCourant({
     destination, suivi, marques, monument = null, suivant = null, leader = true, lieux = [], objets = 0, quartiers = [], fermes = [],
 }) {
-    const rendre = (o) => ({ ...o, texte: ligneDe(o, lieux) });
+    const rendre = (o) => ({ ...o, ...ligneDe(o, lieux) });
     const enCours = suivi.enCours ? (destination.missions ?? []).find((m) => m.id === suivi.enCours.id) : null;
     if (enCours && suivi.enCours.etape < enCours.etapes.length) {
         const rang = suivi.enCours.etape;
@@ -188,16 +188,19 @@ export function objectifCourant({
     return rendre({ type: 'libre', cle: `libre|${objets}`, repere: null, action, cible: null });
 }
 
-/** L'action, et le nom du lieu de la carte où elle se passe, s'il y en a un, s'il n'y est pas déjà dit et si la ligne le permet. */
+/** { texte : l'action, et le nom du lieu de la carte où elle se passe, s'il n'y est pas déjà dit et si la ligne le permet ; lieu : ce nom, s'il y en a un }. */
 function ligneDe({ action, cible, type }, lieux) {
-    if (!cible || type === 'monument' || type === 'sortie') return action;
+    if (!cible || type === 'monument' || type === 'sortie') return { texte: action };
     const [proche] = lieux.map((l) => ({ nom: l.nom, d: distance(l, cible) })).filter((l) => l.d <= PRES_DU_LIEU).sort((a, b) => a.d - b.d);
     const ligne = proche ? `${action} · ${proche.nom}` : action;
-    return proche && !action.toLowerCase().includes(proche.nom.toLowerCase()) && ligne.length <= LIGNE_MAX ? ligne : action;
+    const court = proche && !action.toLowerCase().includes(proche.nom.toLowerCase()) && ligne.length <= LIGNE_MAX;
+    return { texte: court ? ligne : action, ...(proche ? { lieu: proche.nom } : {}) };
 }
 
 /** Véhicule conseillé (#811) : marcher reste possible. */
 export const NOTE_VEHICULE = 'Tu peux aussi y aller à pied.';
+/** Où descendre (#830), s'il y a plusieurs arrêts, puis cette note. */
+const noteDuVehicule = ({ descente }) => `${descente ? `Descends ${descente}. ` : ''}${NOTE_VEHICULE}`;
 
 /**
  * Ce que montre la ligne « À faire » dépliée : { titre, note, liste: [{ texte, etat: 'faite' | 'en-cours' | 'suivante' }] }. Mission en
@@ -209,7 +212,7 @@ export function detailDeLObjectif(objectif, destination, suivi, monument = null,
         const { titre, etapes } = objectif.mission;
         return {
             titre: `${titre} · étape ${objectif.rang + 1} sur ${etapes.length}`,
-            note: objectif.vehicule ? NOTE_VEHICULE : '',
+            note: objectif.vehicule ? noteDuVehicule(objectif.vehicule) : '',
             liste: etapes.map((e, i) => ({ texte: (i === objectif.rang && consigne) || e.consigne, etat: i < objectif.rang ? 'faite' : i === objectif.rang ? 'en-cours' : 'suivante' })),
         };
     }
@@ -218,7 +221,7 @@ export function detailDeLObjectif(objectif, destination, suivi, monument = null,
     const nomDuPnj = (m) => destination.points.find((p) => p.id === m.pnj)?.donnees.nom ?? '';
     return {
         titre: objectif.type === 'offre' ? 'Prochaine mission' : objectif.action,
-        note: objectif.vehicule ? NOTE_VEHICULE : { offre: 'Tu peux aussi parler à un autre personnage.', monument: texteObjectif(monument), ferme: objectif.note }[objectif.type] ?? '',
+        note: objectif.vehicule ? noteDuVehicule(objectif.vehicule) : { offre: 'Tu peux aussi parler à un autre personnage.', monument: texteObjectif(monument), ferme: objectif.note }[objectif.type] ?? '',
         liste: objectif.type === 'offre' ? destination.missions.map((m) => ({ texte: `${m.titre}, avec ${dansLaPhrase(nomDuPnj(m))}`, etat: etat(m) })) : [],
     };
 }

@@ -200,20 +200,22 @@ test('La Rochelle : huit monuments, chacun sur son propre lieu ; au premier nive
 
 test('manifeste : un événement par ville, une médaille unique par ville et par niveau de difficulté', () => {
     const { regles, medailles } = manifeste.gamification;
-    const niveaux = manifeste.configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel);
+    const tous = manifeste.configSchema['x-navinum'].difficultes.niveaux;
+    // Un niveau optionnel (#760) ne vaut que pour la ville qui le prévoit dans son plan
+    const niveauxDe = (v) => tous.filter((n) => !n.optionnel || v.niveaux?.some((x) => x.id === n.id));
     const villes = Object.values(SCENES).filter((plan) => lireMonuments(plan).length);
-    assert.deepEqual(villes.map((v) => v.id), ['marseille', 'bordeaux', 'nantes', 'la-rochelle']);
+    assert.deepEqual(villes.map((v) => v.id), ['marseille', 'bordeaux', 'nantes', 'la-rochelle', 'paris']);
     const evenements = villes.map(evenementDuPlan);
     assert.equal(new Set(evenements).size, villes.length, 'jamais le même événement : une ville donnerait la médaille de l’autre');
     // #477 : les règles ne lisent que les valeurs contrôlées par le serveur, ici le niveau (#573) ; jamais la scène ni le compte
     assert.deepEqual(regles.medailles.filter((r) => evenements.includes(r.evenement)).map((r) => [r.medaille, r.evenement, r.si]),
-        villes.flatMap((v) => niveaux.map(({ id }) => [medailleDuPlan(planDuNiveau(v, id)), evenementDuPlan(v), `difficulte == '${id}'`])));
+        villes.flatMap((v) => niveauxDe(v).map(({ id }) => [medailleDuPlan(planDuNiveau(v, id)), evenementDuPlan(v), `difficulte == '${id}'`])));
     for (const ville of villes) {
         const type = evenementDuPlan(ville);
         assert.ok(manifeste.events.some((e) => e.type === type), type);
         // L'événement n'est pas repris d'une partie (pas de scoreSession) : le jeu le déclare
         assert.ok(!regles.scoreSession.includes(type), type);
-        for (const { id } of niveaux) {
+        for (const { id } of niveauxDe(ville)) {
             // Médaille citée dans les pages du carnet à ce niveau (#574), avec le bon nombre de monuments
             const { unique, condition } = medailles.find((m) => m.libelle === medailleDuPlan(planDuNiveau(ville, id)));
             assert.equal(unique, true);
@@ -221,8 +223,8 @@ test('manifeste : un événement par ville, une médaille unique par ville et pa
         }
     }
     // Le détail des niveaux du manifeste est commun à toutes les villes : il n'en cite aucune (#706 ; celle de la ville est dans « Au programme »)
-    for (const { id, details } of niveaux) {
-        for (const ville of villes) assert.ok(!details.join(' ').includes(ville.titre) && !details.join(' ').includes(medailleDuPlan(planDuNiveau(ville, id))), `${id} : ${ville.id}`);
+    for (const { id, details } of tous) {
+        for (const ville of villes.filter((v) => niveauxDe(v).some((n) => n.id === id))) assert.ok(!details.join(' ').includes(ville.titre) && !details.join(' ').includes(medailleDuPlan(planDuNiveau(ville, id))), `${id} : ${ville.id}`);
     }
 });
 

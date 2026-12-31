@@ -170,9 +170,9 @@
   {"id": "hotel-des-invalides", "nom": "Hôtel des Invalides", "script": "hotel_des_invalides", "raison": "Hôtel de Louis XIV et son église du Dôme, 107 m avec la croix. En 1880 le dôme est doré : le guide de 1881 le dit, et date la dorure de 1861 (Wikipédia ne la cite pas). Du bateau, dans l'axe de l'esplanade, on voit toute la façade à 720 m ; d'ailleurs, le dôme ou sa lanterne dépassent des toits. Hors de ce qu'on visite : un décor. Emprise de l'IGN, dôme relevé sur la coupe du XVIIIe siècle et la photographie de Baldus. Esplanade bordée de plusieurs rangs d'arbres (guide de 1881). Dessin plausible : nombre de fenêtres et de lucarnes, trophées, bâtiments des cours, nombre et place des arbres.", "sources": ["ign", "invalides", "invalides-coupe", "invalides-baldus", "baedeker-1881"], "provisoire": true, "reparti": true, "silhouette": true, "repere": {"centre": [-2653.9, -181.0], "axe": [0.9971, 0.0767]}}
  ],
  "rues": {
-   "raison": "Noms des rues en juillet 1880, posés sur les tracés d'aujourd'hui (BD TOPO, voies.json). Source : la table des rues et le texte du guide de 1881 ; ce qu'il ne dit pas vient des pages de Wikipédia, qui datent les changements. `nom` nul : nom de 1880 non trouvé, voie sans plaque. À valider par le porteur du projet. `absentes` : voies d'aujourd'hui sans nom dans le jeu.",
+   "raison": "Noms des rues en juillet 1880, posés sur les tracés d'aujourd'hui (BD TOPO, voies.json). Source : la table des rues et le texte du guide de 1881 ; ce qu'il ne dit pas vient des pages de Wikipédia, qui datent les changements. `nom` nul : nom de 1880 non trouvé, voie sans plaque. `absentes` : voies d'aujourd'hui sans nom dans le jeu.",
    "sources": ["ign", "baedeker-1881", "noms-des-rues"],
-   "provisoire": true,
+   "provisoire": false,
    "noms": [
     {"nom": "Avenue Bosquet", "aujourdhui": "Avenue Bosquet", "sources": ["baedeker-1881"]},
     {"nom": "Avenue Duquesne", "aujourdhui": "Avenue Duquesne", "sources": ["baedeker-1881"]},

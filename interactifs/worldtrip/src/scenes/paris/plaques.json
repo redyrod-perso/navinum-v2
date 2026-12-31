@@ -1,5 +1,5 @@
 {
- "description": "Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues de 1880 (outils/ign/paris/1880.json) : { x, z, noms, vers } ; `vers` : directions de chaque rue (degrés, 0 au sud, 90 à l'est). Noms provisoires (à valider par le musée).",
+ "description": "Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues de 1880 (outils/ign/paris/1880.json) : { x, z, noms, vers } ; `vers` : directions de chaque rue (degrés, 0 au sud, 90 à l'est).",
  "plaques": [
   {"x": -4068.1, "z": -629.7, "noms": ["Pont d’Iéna", "Quai d’Orsay"], "vers": [[40, 220], [140, 290]]},
   {"x": -4059.1, "z": -620.2, "noms": ["Pont d’Iéna", "Quai d’Orsay"], "vers": [[220], [140, 320]]},

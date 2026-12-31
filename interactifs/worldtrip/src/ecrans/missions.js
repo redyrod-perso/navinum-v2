@@ -14,6 +14,7 @@ import { titreDesEtapes } from '../logique/missions.js';
 import { deQui } from '../logique/objectif.js';
 import { portraitLivre } from '../logique/tutoriel.js';
 import { ouvrirPanneau } from './panneau.js';
+import { savaisTu } from './savais-tu.js';
 
 /** Visage du personnage (#780) : le portrait livré avec le jeu pour son apparence, par-dessus un symbole (en attendant, ou s'il manque). */
 function visage({ apparence }) {
@@ -184,8 +185,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         }, texteSuite());
         statut.replaceChildren(...[
             el('p', { class: 'wt-etape__bravo' }, bravo),
-            explication ? el('div', { class: 'wt-etape__savais' },
-                el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'), el('p', {}, explication)) : null,
+            explication ? savaisTu(explication) : null,
         ].filter(Boolean));
         choix.replaceChildren();
         actions.replaceChildren(continuer);
@@ -368,9 +368,7 @@ export function ouvrirReussite(mission, pnj, { explications, indices, surFermer,
                     el('details', { class: 'wt-fete__appris' },
                         el('summary', {}, mission.conclusion ? `Le mot ${deQui(pnj.donnees.nom)}` : 'Ce que tu as appris'),
                         mission.conclusion ? el('p', {}, mission.conclusion) : null,
-                        explications.length ? el('div', { class: 'wt-etape__savais' },
-                            el('p', { class: 'wt-etape__encart-titre nv-petit' }, 'Le savais-tu ?'),
-                            el('ul', { class: 'wt-reussite__apprises' }, explications.map((t) => el('li', {}, t)))) : null,
+                        explications.length ? savaisTu(el('ul', { class: 'wt-reussite__apprises' }, explications.map((t) => el('li', {}, t)))) : null,
                         el('p', { class: 'nv-petit nv-doux' },
                             `${etapes} étape${etapes > 1 ? 's' : ''}, ${indices ? `${indices} indice${indices > 1 ? 's' : ''}` : 'sans indice'}`)))),
             actions,

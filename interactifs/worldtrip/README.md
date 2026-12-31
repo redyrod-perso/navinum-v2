@@ -42,6 +42,8 @@ Et pour toutes :
 - **Missions écrites** : `tests/guidage-villes.test.js` les marche toutes ; [trajets témoins](#trajets-témoins--changer-lou-ou-le-guidage-sans-régression-792) à écrire pour la ville.
 - **À plusieurs** : l'essai [« Suivre un lead »](#suivre-un-lead-à-plusieurs--essai-781-étape-1) (#781, `?suivre`, éteint par défaut) marche dans toute ville, sans réglage.
   L'essayer une fois, véhicule compris.
+- **Objets et lieux, avec un joueur qui connaît déjà la ville** : [objets par partie](#objets-par-partie-à-plusieurs-840) (#840) ne demande aucun réglage. L'essayer une fois avec un joueur qui a
+  déjà trouvé seul l'objet de la première collecte et vu le monument d'une étape `aVoir` : l'objet est dans la scène, l'étape demande d'aller au monument.
 
 ## Lot 1, partie 1/2
 
@@ -1509,7 +1511,9 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
-  direction.js    chevrons au bord de l'écran, 2 secondes avant un virage ou pour se retourner (#779)
+  direction.js    chevrons au bord de l'écran, en course, 2 secondes avant un virage ou pour se retourner (#779, #828)
+  bulle-cote.js   la bulle de Lou s'efface quand le côté qu'elle dit n'est plus le bon (#828)
+  tour-ecran.js   blocs de l'écran cachés pendant le tour d'arrivée, puis en fondu (#828)
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (toutes versions), par ville (#694), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
@@ -3985,8 +3989,8 @@ validée le 28/12.
   caméra ; l'action et le lieu au milieu ; la distance en grand à droite. Sans direction à donner (« ici », objectif sans endroit), le signe
   de l'objectif (« 2/3 », « ! », icône) prend la place de l'aiguille. Aucun texte n'est coupé : les 126 lignes possibles du jeu de données tiennent (74 px
   de haut en paysage, 108 au plus en 360 × 640).
-- **Ouvert, puis replié** (`src/logique/repli.js`) : le bloc s'ouvre à l'arrivée et à chaque nouvel objectif, une fois l'écran libre et le nom de la
-  ville parti. Il se replie dès que le joueur marche. L'étape change pendant qu'il marche (un coéquipier l'a fait avancer) : 4 s pour la
+- **Ouvert, puis replié** (`src/logique/repli.js`) : le bloc s'ouvre seul au début d'une mission (#828 ; avant : à l'arrivée et à chaque nouvel objectif), une fois l'écran libre
+  et le nom de la ville parti. Il se replie dès que le joueur marche. L'étape change pendant qu'il marche (un coéquipier l'a fait avancer) : 4 s pour la
   voir. Un toucher l'ouvre ou le replie ; ouvert ainsi en marchant, il reste jusqu'au départ suivant. Un voyage rapide n'est pas de la marche.
 - **« Suis la flèche ! »** : bulle de la première fois, `tutoriel.bulles.boussole`, dite par Lou s'il y en a une (sa tête, son trait). À plusieurs, la
   phrase « Ce que l'un trouve compte pour toute l'équipe. » s'y ajoute. Sur un petit écran, le bloc attend qu'elle parte pour se déplier. Une exposition
@@ -4057,6 +4061,8 @@ villes ; textes validés par le porteur le 28/12.
 
 Vaut pour toutes les villes, à plusieurs seulement ; seul, rien ne change.
 
+> Depuis #840 (fin de ce fichier), les objets repartent de zéro à chaque partie : « le carnet » veut dire ici celui de la partie, recopié dans le carnet personnel.
+
 - **Objet de mission** : celui que l'étape en cours fait chercher (`ouChercher`). Trouvé par un joueur, il entre dans le carnet de toute l'équipe avec
   « Trouvé par Léa », sa pastille et sa couleur (« Trouvé par toi » pour elle). Un objet ramassé en se promenant reste personnel ; si une mission le
   demande plus tard, il est partagé à ce moment-là, sans bonus.
@@ -4088,8 +4094,9 @@ pour toutes les villes, sans réglage.
 - **Aucun chemin**, ou en véhicule : la flèche vise le but à vol d'oiseau, et Lou ne dit rien de la distance.
 - **Chevrons** (`src/logique/direction.js`, `src/ecrans/direction.js`) : trois, sans texte, au bord de l'écran du côté où tourner, 2 secondes avant un vrai
   virage à la vitesse du moment (35° au moins, mesurés sur 12 m avant et après). Ils partent quand le joueur a tourné ou passé le virage. Virages rapprochés :
-  l'un après l'autre. Dans le mauvais sens : du côté le plus court pour se retourner. Jamais sur un bouton. Rien à moins de 8 m du but, avec une fenêtre, ou
-  arrêté depuis 5 s. Lecteurs d'écran : « C'est à gauche. », « Fais demi-tour. ». Mouvements réduits : fixes.
+  l'un après l'autre. Dans le mauvais sens : du côté le plus court pour se retourner. Jamais sur un bouton. Rien à moins de 8 m du but ou avec une fenêtre.
+  Depuis #828 : **en course seulement**, jamais de l'autre côté que la boussole, et aucun virage quand le but se rejoint tout droit (« Retours de Bordeaux », plus bas).
+  Lecteurs d'écran : « C'est à gauche. », « Fais demi-tour. ». Mouvements réduits : fixes.
 - **Lou montre le même point que la flèche** quand elle se tient à côté du joueur (#792, plus bas).
 - **Lou** (`suiviParoles()`), chaque phrase une fois par but, à sa cadence habituelle (20 s entre deux paroles : arrivé vite, on n'entend pas tout) :
 
@@ -4388,15 +4395,17 @@ détaillé affine aussi certaines cases (bord d'un sol sans pavés à 5 m, bord 
 À Bordeaux, les deux étapes de Jules étaient deux questions au même endroit, et rien n'invitait à prendre le tramway. Le billet est maintenant à
 l'arrêt de la place de la Bourse, à côté du départ ; la première étape est une collecte (le rapporter à Jules), et la mission propose le tramway.
 
-- **Réglage** : `proposerVehicule: true` sur une mission (schéma : « Proposer le véhicule de la ville »). Vaut pour toute ville qui a un `ferry` ou un
-  `vehicule`, de l'offre à la dernière étape. Sans lui, rien ne change.
+> Depuis #830 (fin de ce fichier), le véhicule est aussi proposé **sans réglage**, dès 500 m épargnés ; phrases de Lou, ligne et distance de l'arrêt : voir là-bas.
+
+- **Réglage** : `proposerVehicule: true` sur une mission (schéma : « Proposer le véhicule de la ville ») : dès 200 m. Vaut pour toute ville qui a un `ferry` ou un
+  `vehicule`, de l'offre à la dernière étape. Sans lui, 500 m (#830).
 - **Quand** (`src/logique/vehicule-conseille.js`, `CONSEIL`) : un arrêt à moins de 120 m, et au moins 200 m de marche épargnés, à vol d'oiseau, jusqu'au but
   de l'objectif, dans un sens ou dans l'autre. Jamais vers un arrêt fermé, à bord, ni pour un joueur mené par un lead.
 - **Effet** : `avecVehicule()` remplace la cible de l'objectif par le passeur de l'arrêt (`but` : la vraie). Ligne « À faire », flèche, mètres, repère, carte et
   Lou la lisent tous : ils montrent le même point. « Prends le tramway jusqu’aux Quinconces » ; déplié : « Tu peux aussi y aller à pied. »
 - **Marcher reste possible** : s'éloigner de 35 m de l'arrêt (depuis le plus près qu'on en a été) suffit ; tout mène alors au but, et le véhicule n'est
   plus proposé avant l'objectif suivant.
-- **Phrases de Lou** : `objectifVehicule` (`{quoi}` : « le tramway », `{vers}` : « jusqu’aux Quinconces »). Sans `court` ni `jusqua` dans le plan, « jusqu’à l’arrêt
+- **Phrases de Lou** : `objectifVehicule` (`{quoi}` : « le tramway jusqu’aux Quinconces »). Sans `court` ni `jusqua` dans le plan, « jusqu’à l’arrêt
   <nom> » ; trop long pour la ligne (50 caractères) : « Prends <véhicule> ».
 - **L'objet signalé d'abord** : `signalerObjet: true` sur la mission (schéma : « Signaler l'objet de la première étape »), pour éviter l'aller-retour à qui partirait
   sans le billet. Mission pas encore acceptée, véhicule proposé, objet de la première étape (posé à son `ouChercher`) encore à prendre et à moins de 40 m : Lou dit
@@ -4727,3 +4736,85 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
 - **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
   et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
 - **Reste, avant de retirer `enPreparation`** : missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), fiche et noms des niveaux (#759).
+
+## Retours de Bordeaux du 31/12 (#828)
+
+Essai du porteur, seul, sur un téléphone Android. Tout vaut pour toutes les villes, sans réglage. La caméra ne change pas.
+
+- **Chevrons d'accord avec la boussole** : ils annoncent le virage d'après, 2 s avant (24 m en super course), pendant que la boussole montre l'étape d'avant. Le virage attend donc que la
+  boussole ne montre plus l'autre côté (10°), et s'efface si elle y repasse. Aucun virage si le but se rejoint tout droit (`toutDroit()` du guide, calculé seulement quand un chevron
+  allait se montrer). Rien à pied.
+- **Joueur imparfait** (`tests/aide-imparfait.js`) : les autres tests suivent la flèche au degré près et ne voyaient rien. Celui-ci part d'un peu partout autour du but, va droit dessus dès qu'il
+  peut, vise à 12° près, réagit en 0,3 s et regarde parfois de côté. Dans les quatre villes, aux deux allures : 246 courses trompeuses sur 1 778 avant, 0 après.
+- **Trajets témoins** : réécrits, seule la colonne « chevron » change (42 trajets sur 254). La flèche, ses mètres, Lou et ses phrases sont identiques.
+- **Lou disait « à droite » alors que c'était à gauche** : la phrase était juste, mais sa bulle reste 5 s. En course, le virage est pris en 1 à 2 s et le suivant part de l'autre côté
+  (Grosse Cloche → pont de pierre : 2,5 s après, la flèche est à 67° à gauche). La bulle s'efface dès que son côté est contraire à la flèche (`src/logique/bulle-cote.js`).
+- **Arrivée** : les blocs de l'écran sont cachés pendant le tour de drone, puis apparaissent en fondu (0,6 s, opacité seule). Un geste qui passe le tour les montre aussitôt, sans appuyer sur le bouton
+  revenu sous le doigt. Pas de tour ou mouvements réduits : là tout de suite. Cachés (`visibility`), ils ne prennent ni le doigt ni le focus. Les cartes d'avis et les conseils
+  attendent la fin du tour (`src/logique/tour-ecran.js`).
+- **Bloc « À faire »** : il ne s'ouvre seul qu'au début d'une mission (`suiviOuverture()`, `src/logique/repli.js`). Ensuite la ligne s'anime, repliée ; l'annonce aux lecteurs d'écran reste.
+- **Carnet** : compteurs et onglets dans le même ordre, objets, missions, monuments (`COMPTEURS`, `src/logique/score.js`, seule source).
+- **« Le savais-tu ? » d'un personnage** : champ facultatif `saviez` (300 caractères), montré sous son dialogue. Pour une date ou un fait qu'il ne peut pas connaître à son époque. Premier usage :
+  Louise, au marché des Capucins (halle en métal de 1881, source `capucins` de `outils/ign/bordeaux/1880.json`).
+
+Tests : `tests/imparfait-villes.test.js` et `-2`, `tests/direction.test.js`, `tests/bulle-cote.test.js`, `tests/tour-ecran.test.js`, `tests/repli.test.js`, `tests/compteurs-carnet.test.js`,
+`tests/fenetres.test.js`. Manifeste **0.153.0**. **Au déploiement : importer le manifeste, puis recharger le jeu de données.** Ressources, socle et librairie : rien.
+
+## Bordeaux : la porte de Bourgogne (#829)
+
+Au pied du pont de pierre, l'IGN donne bien la porte (nature « Arc de triomphe »), mais la chaîne la dessinait comme un immeuble. Elle est maintenant faite à la main
+(`outils/blender/monuments/porte_de_bourgogne.py`, section `monuments` de `outils/ign/bordeaux/1880.json`).
+
+- **Dessin** : arc de pierre de 19,3 m ; deux paires de colonnes doriques côté fleuve, pilastres côté ville, murs à refends, claveaux et clé en relief, frise à
+  triglyphes, corniche à mutules, attique nu. Ni armoiries ni trophées : ils n'ont jamais été posés.
+- **D'après** : emprise et hauteur de l'IGN, vue stéréoscopique de 1862-1876, carte postale d'avant 1909, photographies de 2022. **Plausible** : hauteur de chaque
+  moulure, nombre de triglyphes, côté ville en 1880 (aucune vue d'époque trouvée).
+- **On passe dessous** (5,8 m de large, 11,1 m sous la clé) : `pieces` ne compte que les deux piles, cinq `voutes` arrêtent la caméra. On passe aussi de chaque côté.
+- **Abords** : les maisons de la place sont celles de l'IGN, aucune n'est collée à la porte.
+- **Pas dans le carnet** : ce n'est pas un monument à découvrir.
+- **Poids** : 3 124 triangles en détaillé, 302 en allégé ; 0,27 Mo de plus pour le quartier Saint-Michel, dont 0,09 Mo pour la texture `refends`. Il pèse 2 % de plus que le
+  quartier le plus lourd de Marseille (test : 3 % au plus).
+- **Trajets témoins** : aucun changement. Les autres villes : mêmes octets.
+- **Tests** : `tests/bordeaux.test.js`. Manifeste **0.154.0**. Ressources de Bordeaux publiées de nouveau. Socle, librairie et jeu de données : rien.
+
+## Lou propose le tramway pour un long trajet (#830)
+
+Essai du porteur, à Nantes : fin du niveau 1, l'objectif suivant est à 1 447 m, et rien ne parlait du tramway, dont l'arrêt est au départ. Toutes les villes, sans réglage.
+
+- **Quand** (`src/logique/vehicule-conseille.js`, `CONSEIL`) : pour toute mission, dès 500 m de marche épargnés ; dès 200 m si elle a `proposerVehicule`. Le trajet choisi laisse le moins de marche
+  en tout. Un arrêt à plus de 120 m est accepté si l'on gagne au moins 500 m et deux fois la marche jusqu'à lui.
+- **Vol d'oiseau et vrai chemin** : la décision est immédiate à vol d'oiseau. S'il ne suffit pas (un port à contourner), le chemin que le guide calcule de toute façon décide ; Lou attend de le
+  savoir, 5 s au plus. Exemple : le ferry-boat de Marseille, 260 m à vol d'oiseau, 539 m en vrai.
+- **Lou, en deux bulles** : « Les Salorges, c’est loin ! Prenons le tramway, direction Sainte-Anne. C’est devant nous. » (trois tournures ; arrêt à plus de 120 m : « L’arrêt est à 285 m, à gauche. »), puis « On
+  descend au bout de la ligne, au 2e arrêt : 1 100 m de marche en moins ! » (`objectifDescente`). Deux arrêts seulement : ni direction ni nombre, « On marchera 500 m de moins ! » (`objectifGain`).
+- **Direction et nombre d'arrêts** : `sensDuTrajet()`, sur les arrêts desservis au niveau joué, les mêmes que dans le choix de l'arrêt et le bouton « Descendre à… » du trajet.
+- **Mètres** : `mesureDuGain()` cherche les vrais chemins pendant la première bulle, 4 ms par image, jamais en même temps que le guide. Pas fini (téléphone lent) : vol d'oiseau, « environ ».
+  Arrondis vers le bas, aux 100 m (50 m sous 500 m).
+- **« À faire »** : « Prends le tramway, direction Sainte-Anne » ; déplié : où descendre, et « Tu peux aussi y aller à pied. »
+- **Au conducteur** : l'arrêt utile est choisi d'avance et signalé (« Pour Les Salorges »), même si l'on a refusé ou si l'on est à un autre arrêt (`arretConseille()`).
+- **Marcher** : s'éloigner de 35 m de l'arrêt, compté sur le vrai chemin quand il est connu : les rues vers un arrêt lointain s'en écartent parfois d'abord.
+- **Ce que ça change** : Nantes, niveau 2 : « La boîte de sardines » (Les Salorges) et « Les visages de pierre » (Île Feydeau) ; Marseille, niveau 1 : « Examine les jarres de la place aux Huiles ». Bordeaux : même
+  mission qu'avant, nouvelles phrases. La Rochelle : pas de véhicule. Les autres trajets témoins sont identiques.
+- **Plans** : `court` et `jusqua` des arrêts de Nantes, `jusqua` de ceux de Marseille.
+
+Tests : `tests/tramway-propose.test.js`. Manifeste **0.154.1**. Jeu de données, ressources, socle et librairie : rien.
+
+## Objets par partie, à plusieurs (#840)
+
+Recette à deux, à Bordeaux : les objets trouvés en jouant seul étaient encore dans le carnet en équipe, alors que les missions y repartent de zéro (#503). On refaisait une mission l'objet en
+poche, et il pouvait entrer d'office dans le carnet de l'équipe. Toutes les villes, sans réglage ; seul, rien ne change.
+
+- **En équipe, les objets repartent de zéro** : dans la scène, à ramasser. Compteurs, onglet « Objets », « déjà trouvé », « À faire », Lou, guidage et état partagé ne connaissent que ceux de la partie.
+- **Une seule source** : `carnetDuJeu()` (`src/main.js`), qui rend le carnet personnel, ou celui de la partie (`carnetQuiCompte()`, `src/logique/carnet-partie.js`). Tout ce qui parle d'objets ou
+  d'étapes lit celui-là, jamais `jeu.carnet` (test). Les pages de monuments, la carte et le voyage rapide lisent `jeu.carnet`.
+- **Carnet personnel** : jamais vidé. Ce que la partie apporte, ramassé ou reçu, s'y ajoute sans doublon. De retour seul, les objets qu'il contient quittent la scène.
+- **Rechargement, absence** : le carnet de la partie est dans la mémoire du joueur, dans sa ville : `partie: { groupe, objets, decouverts, recus?, dejaRecus? }`, promenade comprise. `groupe` est
+  l'identifiant de la partie : une autre repart de zéro et prend la place. Une seule partie gardée par ville ; si la mémoire déborde, celles des autres villes partent d'abord.
+  « Recommencer cette ville » l'efface.
+- **Monuments** : avant, une étape « Va voir… » (`aVoir`) était réglée d'office, pour toute l'équipe, si un joueur avait déjà la page. Maintenant, un joueur doit y passer pendant la partie (même
+  avant que l'étape commence). La page reste au carnet : y repasser ne la redonne pas et n'annonce rien, l'objectif avance.
+- **Objet refusé** par le personnage : il ressort des deux carnets, sauf du carnet personnel s'il y était avant la partie (`dejaRecus`).
+- **Bonus du premier** (#770) : il vaut aussi pour un objet que le joueur avait déjà trouvé seul.
+- **État partagé** : rien de plus.
+
+Tests : `tests/objets-par-partie.test.js` ; à deux navigateurs, `tests/parties/specs/worldtrip.spec.js` (« #840 »). Manifeste **0.154.2**. Jeu de données, ressources, socle et librairie : rien.

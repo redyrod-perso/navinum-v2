@@ -407,7 +407,7 @@ test('troisième niveau (#760) : invisible dans une ville qui en a deux ; ailleu
     const [un, deux, trois] = tousDeclares;
     assert.deepEqual([tousDeclares.length, trois.optionnel, trois.id], [3, true, 'troisieme']);
     // Placement en ligne : rien de réglé, donc deux niveaux proposés sur trois déclarés
-    for (const ville of villes.filter((v) => v.missions.some((m) => m.niveaux.length))) {
+    for (const ville of villes.filter((v) => v.missions.some((m) => m.niveaux.length) && !v.missions.some((m) => m.niveaux.includes(trois.id)))) {
         const niveaux = { declares: tousDeclares, proposes: { niveaux: declares, defaut }, voyages: new Map(tousDeclares.map((n) => [n.id, [destination(ville, n.id)]])) };
         const toutes = ville.missions.map((m) => m.id);
         assert.equal(niveauSuivant(niveaux, un.id, 0).id, deux.id, ville.scene);

@@ -19,7 +19,7 @@ const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept'
 /** « Neuf monuments » ; en chiffres au-delà de douze. */
 export const compterMonuments = (n) => `${NOMBRES[n] ?? n} monument${n > 1 ? 's' : ''}`;
 
-/** `etapes` : une par niveau, [titre, texte] ; `du` : d'où à où vont les monuments ; `niveaux` : une phrase par niveau, autant que la ville en a (#760) ;
+/** `sousTitre` (facultatif, sinon « vers 1880 ») ; `etapes` : une par niveau, [titre, texte] ; `du` : d'où à où vont les monuments ; `niveaux` : une phrase par niveau, autant que la ville en a (#760) ;
  * `noms` et `durees` (facultatifs) : ceux de ses niveaux à la place de ceux du manifeste, null pour les garder. */
 export const TEXTES = {
     bordeaux: {
@@ -67,6 +67,23 @@ export const TEXTES = {
             'Les deux tours du port, vues du cours Richard'],
         sujets: ['vieux-port', 'mathurin', 'hotel-de-ville', 'arrivee'],
     },
+    paris: { // textes validés le 28/12/2026 (#749), noms et durées de ses trois niveaux compris
+        sousTitre: 'juillet 1880',
+        affiche: 'Demain, c\'est le tout premier 14 juillet ! On accroche les drapeaux, entre des tours très anciennes, un chantier géant et un palais en ruine. Mais qu\'est-il arrivé à cette ville ?',
+        etapes: [
+            ['Les secrets de l\'île', 'Félix, le bouquiniste, prépare la fête. Augustine, la marchande de fleurs, te met au défi : sauras-tu séparer le vieux du neuf ?'],
+            ['La ville qui se refait', 'Baptiste, le tailleur de pierre, cherche les rues disparues. Ernest, le chiffonnier, garde ce que les autres jettent.'],
+            ['Au fil de la Seine', 'Eugénie te raconte la guerre civile de 1871. Et Lou cherche une tour en fer, que personne n\'a jamais vue…'],
+        ],
+        du: 'de Notre-Dame au Trocadéro',
+        noms: ['1 · L\'île de la Cité', '2 · La ville qui se refait', '3 · Au fil de la Seine'],
+        durees: ['environ 15 min', 'environ 15 min', 'environ 15 à 20 min'],
+        niveaux: ['Du Pont Neuf à Notre-Dame, avec un bouquiniste et une marchande de fleurs.', 'De l\'Hôtel de Ville au Châtelet, avec un tailleur de pierre et un chiffonnier.',
+            'En bateau à vapeur, des Tuileries au Champ-de-Mars.'],
+        images: ['Notre-Dame et le parvis couvert de drapeaux', 'Félix, au Pont Neuf', 'L\'Hôtel de Ville derrière ses échafaudages', 'Le bateau rouge devant les ruines des Tuileries',
+            'Le palais du Trocadéro, vu du Champ-de-Mars'],
+        sujets: ['notre-dame', 'felix', 'hotel-de-ville', 'bateau', 'arrivee'],
+    },
     marche: {
         affiche: 'Le marché va bientôt ouvrir, au bord de la mer. Rosa a besoin d\'un coup de main derrière son étal.',
         images: ['Le marché, au bord de la mer'],
@@ -87,7 +104,7 @@ export function ficheDeLaScene(plan, textes, declares) {
     if (!textes.etapes) return fiche;
     const complet = planDuNiveau(plan, niveaux.at(-1));
     return {
-        sousTitre: 'vers 1880',
+        sousTitre: textes.sousTitre ?? 'vers 1880',
         ...fiche,
         etapes: textes.etapes.map(([titre, texte], i) => ({ titre, texte, image: image(i + 1), niveau: niveaux[i], ...(i ? { apres: niveaux[i - 1] } : {}) })),
         arrivee: {

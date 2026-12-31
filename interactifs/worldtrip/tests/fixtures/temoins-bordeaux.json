@@ -1,10 +1,10 @@
 {
  "configuration 2, bordeaux, decouverte, seul": {
   "v0 offre|premier-tramway-decouverte|vehicule|bourse (suit)": {
-   "empreinte": "13896f9b03c2f27b",
+   "empreinte": "fc5c8113e0a65a2d",
    "lisibles": [
     "0|30|0|7|14|26.9|0|devant nous||suivre|29.05|-0.59|repos",
-    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Prenons le tramway jusqu’aux Quinconces, c’est devant nous. On peut aussi marcher !|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Si on prenait le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "0.57|28.3|1.04|8.25|13.25|24.9|0|devant nous||guider|27.22|0.62|course|presque : C’est tout près, regarde autour de toi.",
     "5|10.88|11.65|8.25|13.25|4.5|0|juste ici||guider|8.66|12.9|signe|arrive : Voilà ferry-bourse !",
     "5.37|9.44|12.52|7|14|2.9|0|juste ici||suivre|8.39|12.46|marche|fin",
@@ -22,10 +22,10 @@
    ]
   },
   "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
-   "empreinte": "fc30c210f4f05a58",
+   "empreinte": "72dd06dae24afef7",
    "lisibles": [
     "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
-    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Place de la Bourse, c’est loin ! Et si on montait dans le tramway jusqu’à la Bourse ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
     "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
     "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
     "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
@@ -49,9 +49,9 @@
    ]
   },
   "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
-   "empreinte": "11c983545f1ef57a",
+   "empreinte": "481584f28ae38b96",
    "lisibles": [
-    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Et si on montait dans le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
     "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
     "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"
@@ -216,10 +216,10 @@
  },
  "configuration 2, bordeaux, decouverte, à plusieurs": {
   "v0 offre|premier-tramway-decouverte|vehicule|bourse (suit)": {
-   "empreinte": "13896f9b03c2f27b",
+   "empreinte": "fc5c8113e0a65a2d",
    "lisibles": [
     "0|30|0|7|14|26.9|0|devant nous||suivre|29.05|-0.59|repos",
-    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Prenons le tramway jusqu’aux Quinconces, c’est devant nous. On peut aussi marcher !|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0.13|30|0|8.25|13.25|26.9|0|devant nous||guider|29.05|-0.59|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Si on prenait le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "0.57|28.3|1.04|8.25|13.25|24.9|0|devant nous||guider|27.22|0.62|course|presque : C’est tout près, regarde autour de toi.",
     "5|10.88|11.65|8.25|13.25|4.5|0|juste ici||guider|8.66|12.9|signe|arrive : Voilà ferry-bourse !",
     "5.37|9.44|12.52|7|14|2.9|0|juste ici||suivre|8.39|12.46|marche|fin",
@@ -237,10 +237,10 @@
    ]
   },
   "v1 premier-tramway-decouverte|0|recherche|vehicule|quinconces (mauvais sens)": {
-   "empreinte": "31843a5acde4bed1",
+   "empreinte": "c53cd4d92cf60621",
    "lisibles": [
     "0|-122|-450|-109|-432|22.2|0|devant nous||suivre|-122.52|-449.01|repos",
-    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’à la Bourse. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
+    "0.07|-122|-450|-109.75|-433.25|22.2|0|devant nous||guider|-122.52|-449.01|repos|objectifVehicule : Place de la Bourse, c’est loin ! Et si on montait dans le tramway jusqu’à la Bourse ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-quinconces !",
     "4|-111.5|-435.64|-109.75|-433.25|4.4|-6|juste ici||guider|-110.24|-433.56|signe|arrive : C’est ici : ferry-quinconces !",
     "5|-114.22|-439.36|-109.75|-433.25|9|-178|derrière nous||guider|-110.24|-433.56|signe",
     "5.07|-114.4|-439.6|-109.75|-433.25|9.3|180|derrière nous||guider à côté|-110.4|-433.86|course|tourne : Le chemin est derrière nous !",
@@ -264,9 +264,9 @@
    ]
   },
   "v2 premier-tramway-decouverte|0|vehicule|bourse (par le travers)": {
-   "empreinte": "11c983545f1ef57a",
+   "empreinte": "481584f28ae38b96",
    "lisibles": [
-    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Et si on montait dans le tramway ? Il nous mène jusqu’aux Quinconces. C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
+    "0|15|2.5|7.75|12.75|14|0|devant nous||guider|13.89|2.34|repos|objectifVehicule : Esplanade des Quinconces, c’est loin ! Et si on montait dans le tramway jusqu’aux Quinconces ? C’est devant nous.|guideEtape : Ta mission continue par là : suis-moi jusqu’à ferry-bourse !",
     "2.3|8.89|11.14|7.75|12.75|3.4|0|juste ici||guider|8.06|12.21|signe|arrive : Nous y sommes : ferry-bourse.",
     "2.4|8.62|11.51|7.75|12.75|3|0|juste ici||suivre|7.92|12.11|marche|fin",
     "2.53|8.29|12.02|7|14|2.4|0|juste ici||suivre|7.43|12.4|course"
@@ -530,11 +530,11 @@
    ]
   },
   "6 cloche-de-la-ville|1|recherche (change de but)": {
-   "empreinte": "f75fc13f1a26f06d",
+   "empreinte": "4ae5bec4e67a5128",
    "lisibles": [
     "0|-167.3|680.5|115.1|1201.1|592.3|0|devant nous||suivre|-167.94|681.42|repos",
     "1.5|-167.3|680.5|115.1|1201.1|592.3|0|devant nous||guider|-167.94|681.42|repos|objectifRecherche : Il nous faut le panier de Louise. Cherchons par là, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "4|-164.19|690.77|-164.65|690.58|10.9|-141|derrière nous|virage gauche|guider|-167.89|681.58|course|objectifRapport : On a de quoi aider, je crois ! Baptiste, c’est derrière nous.|guideEtape : Suis-moi, grosse-cloche t’attend pour la suite.",
+    "4|-164.19|690.77|-164.65|690.58|10.9|-141|derrière nous||guider|-167.89|681.58|course|objectifRapport : On a de quoi aider, je crois ! Baptiste, c’est derrière nous.|guideEtape : Suis-moi, grosse-cloche t’attend pour la suite.",
     "5|-165.49|686.42|-166.75|681.75|6.2|-22|devant nous||guider|-167.55|681.63|course",
     "5.17|-165.69|685.68|-166.75|681.75|5.4|0|juste ici||guider|-166.89|681.73|signe|arrive : Nous y sommes : grosse-cloche.",
     "5.7|-166.33|683.31|-166.75|681.75|3|0|juste ici||suivre|-167.36|681.86|signe|fin|devant : C’est ici !",
@@ -562,17 +562,17 @@
    ]
   },
   "8 cloche-de-la-ville|2|voir (suit)": {
-   "empreinte": "20b36cebe6ad002d",
+   "empreinte": "9d1453969040cb1c",
    "lisibles": [
     "0|-167.3|680.5|-164.25|697.75|502.9|-63|à droite||guider|-167.11|681.6|repos|objectifVoir : Allons voir la flèche Saint-Michel, c’est à droite.|guideEtape : Suis-moi, voir t’attend pour la suite.",
     "5|-163.9|694.94|-29.25|689.25|484.9|-52|à droite||guider|-158.36|697.2|course",
     "5.03|-163.9|694.78|-29.25|689.25|484.9|-58|à droite||guider attend|-158.36|697.2|signe|attente : Par ici !",
     "10|-163.96|693.87|-29.25|689.25|484.9|0|devant nous||guider attend|-159.7|697.33|repos",
-    "15|-164.21|692.74|-164.25|697.75|490.4|148|derrière nous|virage droite|guider attend|-159.7|697.33|repos",
+    "15|-164.21|692.74|-164.25|697.75|490.4|148|derrière nous|virage gauche|guider attend|-159.7|697.33|repos",
     "20|-163.78|696.3|-29.25|689.25|484.8|59|à gauche||guider attend|-159.7|697.33|repos",
     "25|-163.82|695.8|-29.25|689.25|484.8|-12|devant nous||guider attend|-159.7|697.33|repos",
     "30|-163.95|694|-29.25|689.25|484.9|0|devant nous||guider attend|-159.7|697.33|repos",
-    "35|-164.08|692.3|-164.25|697.75|490.8|-173|derrière nous|virage droite|guider attend|-159.7|697.33|repos"
+    "35|-164.08|692.3|-164.25|697.75|490.8|-173|derrière nous||guider attend|-159.7|697.33|repos"
    ]
   },
   "9 cloche-de-la-ville|2 (mauvais sens)": {
@@ -618,11 +618,11 @@
    ]
   },
   "11 monument|5 (arret)": {
-   "empreinte": "7dd53408fb50fdcf",
+   "empreinte": "c81398ffbcf92f14",
    "lisibles": [
     "0|86|325|101.75|344.25|293.8|-8|devant nous||guider|85.7|326.08|repos|objectifMonument : Il manque le pont de pierre dans notre carnet. C’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
-    "5|97.55|339.12|101.75|344.25|275.6|0|devant nous|virage gauche|guider|100.79|343.16|marche",
-    "5.37|97.55|339.12|101.75|344.25|275.6|0|devant nous|virage gauche|guider attend|101.37|343.82|signe|attente : Je t’attends !",
+    "5|97.55|339.12|101.75|344.25|275.6|0|devant nous||guider|100.79|343.16|marche",
+    "5.37|97.55|339.12|101.75|344.25|275.6|0|devant nous||guider attend|101.37|343.82|signe|attente : Je t’attends !",
     "10|97.55|339.12|101.75|344.25|275.6|0|devant nous||guider attend|101.37|343.82|repos",
     "15|112.88|343.91|298.75|519.25|257|0|devant nous||guider|116.92|346.97|course",
     "20|129.61|359.7|298.75|519.25|234|0|devant nous||guider|133.57|362.74|course",
@@ -814,11 +814,11 @@
    ]
   },
   "6 cloche-de-la-ville|1|recherche (change de but)": {
-   "empreinte": "f75fc13f1a26f06d",
+   "empreinte": "4ae5bec4e67a5128",
    "lisibles": [
     "0|-167.3|680.5|115.1|1201.1|592.3|0|devant nous||suivre|-167.94|681.42|repos",
     "1.5|-167.3|680.5|115.1|1201.1|592.3|0|devant nous||guider|-167.94|681.42|repos|objectifRecherche : Il nous faut le panier de Louise. Cherchons par là, c’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à recherche !",
-    "4|-164.19|690.77|-164.65|690.58|10.9|-141|derrière nous|virage gauche|guider|-167.89|681.58|course|objectifRapport : On a de quoi aider, je crois ! Baptiste, c’est derrière nous.|guideEtape : Suis-moi, grosse-cloche t’attend pour la suite.",
+    "4|-164.19|690.77|-164.65|690.58|10.9|-141|derrière nous||guider|-167.89|681.58|course|objectifRapport : On a de quoi aider, je crois ! Baptiste, c’est derrière nous.|guideEtape : Suis-moi, grosse-cloche t’attend pour la suite.",
     "5|-165.49|686.42|-166.75|681.75|6.2|-22|devant nous||guider|-167.55|681.63|course",
     "5.17|-165.69|685.68|-166.75|681.75|5.4|0|juste ici||guider|-166.89|681.73|signe|arrive : Nous y sommes : grosse-cloche.",
     "5.7|-166.33|683.31|-166.75|681.75|3|0|juste ici||suivre|-167.36|681.86|signe|fin|devant : C’est ici !",
@@ -846,17 +846,17 @@
    ]
   },
   "8 cloche-de-la-ville|2|voir (suit)": {
-   "empreinte": "20b36cebe6ad002d",
+   "empreinte": "9d1453969040cb1c",
    "lisibles": [
     "0|-167.3|680.5|-164.25|697.75|502.9|-63|à droite||guider|-167.11|681.6|repos|objectifVoir : Allons voir la flèche Saint-Michel, c’est à droite.|guideEtape : Suis-moi, voir t’attend pour la suite.",
     "5|-163.9|694.94|-29.25|689.25|484.9|-52|à droite||guider|-158.36|697.2|course",
     "5.03|-163.9|694.78|-29.25|689.25|484.9|-58|à droite||guider attend|-158.36|697.2|signe|attente : Par ici !",
     "10|-163.96|693.87|-29.25|689.25|484.9|0|devant nous||guider attend|-159.7|697.33|repos",
-    "15|-164.21|692.74|-164.25|697.75|490.4|148|derrière nous|virage droite|guider attend|-159.7|697.33|repos",
+    "15|-164.21|692.74|-164.25|697.75|490.4|148|derrière nous|virage gauche|guider attend|-159.7|697.33|repos",
     "20|-163.78|696.3|-29.25|689.25|484.8|59|à gauche||guider attend|-159.7|697.33|repos",
     "25|-163.82|695.8|-29.25|689.25|484.8|-12|devant nous||guider attend|-159.7|697.33|repos",
     "30|-163.95|694|-29.25|689.25|484.9|0|devant nous||guider attend|-159.7|697.33|repos",
-    "35|-164.08|692.3|-164.25|697.75|490.8|-173|derrière nous|virage droite|guider attend|-159.7|697.33|repos"
+    "35|-164.08|692.3|-164.25|697.75|490.8|-173|derrière nous||guider attend|-159.7|697.33|repos"
    ]
   },
   "9 cloche-de-la-ville|2 (mauvais sens)": {
@@ -902,11 +902,11 @@
    ]
   },
   "11 monument|5 (arret)": {
-   "empreinte": "7dd53408fb50fdcf",
+   "empreinte": "c81398ffbcf92f14",
    "lisibles": [
     "0|86|325|101.75|344.25|293.8|-8|devant nous||guider|85.7|326.08|repos|objectifMonument : Il manque le pont de pierre dans notre carnet. C’est devant nous !|guideEtape : Ta mission continue par là : suis-moi jusqu’à monument !",
-    "5|97.55|339.12|101.75|344.25|275.6|0|devant nous|virage gauche|guider|100.79|343.16|marche",
-    "5.37|97.55|339.12|101.75|344.25|275.6|0|devant nous|virage gauche|guider attend|101.37|343.82|signe|attente : Je t’attends !",
+    "5|97.55|339.12|101.75|344.25|275.6|0|devant nous||guider|100.79|343.16|marche",
+    "5.37|97.55|339.12|101.75|344.25|275.6|0|devant nous||guider attend|101.37|343.82|signe|attente : Je t’attends !",
     "10|97.55|339.12|101.75|344.25|275.6|0|devant nous||guider attend|101.37|343.82|repos",
     "15|112.88|343.91|298.75|519.25|257|0|devant nous||guider|116.92|346.97|course",
     "20|129.61|359.7|298.75|519.25|234|0|devant nous||guider|133.57|362.74|course",

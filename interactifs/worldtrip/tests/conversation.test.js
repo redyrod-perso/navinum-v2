@@ -110,7 +110,7 @@ function solutions(config, d) {
 test('toutes les missions de toutes les villes : jamais deux contacts de suite au même endroit sans avoir à bouger', () => {
     const vues = new Set();
     for (const config of configs) {
-        for (const niveau of NIVEAUX) {
+        for (const niveau of config.niveauxProposes ?? NIVEAUX) {
             for (const d of lireVoyage(config, SCENES, { niveau })) {
                 const nom = `${d.scene.id}, ${niveau}`;
                 const solutionDe = solutions(config, d);

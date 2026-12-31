@@ -73,6 +73,7 @@ export function virages(points) {
  * - `but` : { x, z }, où il mène ; `etat` : 'attente' (premier calcul en cours), 'chemin', ou 'sans' (aucun chemin) ;
  * - `prochain` : le point à viser, sur le chemin ; `metres` : ce qui reste à marcher ;
  * - `etapes` : ce qui reste du chemin ; `virages` : ceux qui restent ; `passe` : le dernier passé, ou null ;
+ * - `toutDroit()` : le but se rejoint-il en ligne droite d'ici (calculé à la demande) ? ;
  * - `depart` : change quand on repart d'ailleurs ou vers un autre but ; `cherche` : un calcul est en cours.
  */
 export function suiviChemin() {
@@ -174,12 +175,21 @@ export function suiviChemin() {
                 etapes: chemin?.etapes ?? [],
                 virages: chemin?.virages ?? [],
                 passe: chemin?.passe ?? null,
+                toutDroit: () => jusquAuBut(position, but, obstacles, limites),
                 depart,
                 cherche: Boolean(recherche),
                 patiente: etat === 'attente' && maintenant - depuis < GUIDAGE.patience,
             };
         },
     };
+}
+
+/** Rien entre `p` et le but (à GUIDAGE.portee m : il peut être un mur lui-même) ? */
+function jusquAuBut(p, but, obstacles, limites) {
+    const d = distance(p, but);
+    if (d <= GUIDAGE.portee) return true;
+    const t = (d - GUIDAGE.portee) / d;
+    return ligneLibre(p, { x: p.x + (but.x - p.x) * t, z: p.z + (but.z - p.z) * t }, obstacles, limites, MARGE_VUE);
 }
 
 /** Distance (m) de `p` au segment de `a` à `b`. */

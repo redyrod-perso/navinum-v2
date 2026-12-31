@@ -230,8 +230,8 @@ test('départ par niveau (#760) : le sien, sinon celui de la ville ; son quartie
     // Départ dans un quartier absent du niveau (plan mal fait) : jamais barré sous les pieds du joueur
     const ailleurs = { ...plan, niveaux: [{ id: 'court', depart: { x: -100, z: 3, angle: 1 } }] };
     assert.deepEqual([ids(quartiersHorsNiveau(plan, 'court')), ids(quartiersHorsNiveau(ailleurs, 'court'))], [['ouest'], []]);
-    // Les villes en ligne : un seul départ
-    for (const scene of Object.values(SCENES).filter((s) => !s.enPreparation)) {
+    // Les villes sans `niveaux` : un seul départ
+    for (const scene of Object.values(SCENES).filter((s) => !s.niveaux)) {
         for (const n of NIVEAUX) assert.deepEqual(planDuNiveau(scene, n).depart, scene.depart, `${scene.id} ${n}`);
     }
 });

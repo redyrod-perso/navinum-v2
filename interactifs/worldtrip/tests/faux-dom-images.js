@@ -24,6 +24,7 @@ class Noeud {
     get classList() {
         return {
             add: (c) => { this.attributs.class = [...new Set([...this.classes, c])].join(' '); },
+            contains: (c) => (this.className ?? '').split(' ').includes(c),
             toggle: (c, oui) => { this.classList[oui ? 'add' : 'remove'](c); },
             remove: (c) => { this.attributs.class = this.classes.filter((x) => x !== c).join(' '); },
         };

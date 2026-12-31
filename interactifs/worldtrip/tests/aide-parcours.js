@@ -15,6 +15,8 @@ import { lireVoyage } from '../src/logique/voyage.js';
 
 export const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 export const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
+/** Niveaux d'une configuration, ceux qu'elle coche compris (troisième niveau, #760). */
+export const niveauxDe = (config) => config.niveauxProposes ?? NIVEAUX;
 export const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
 const jeu = parse(lire('../../../data/jeux/worldtrip/jeu.yaml'));
@@ -23,7 +25,7 @@ export const configs = Object.values(jeu.parcours).map((p) => p.interactifs[0].c
 /** État d'une partie menée en suivant l'objectif, comme src/main.js. */
 export function partie(d, { equipe = false, niveau = NIVEAUX[0] } = {}) {
     const lieux = lireLieux(d.plan);
-    const p = { suivi: lireSuivi(null, [d]), faites: [], ramasses: [], carnet: { lieux: [], objets: [], decouverts: [] }, position: d.scene.depart };
+    const p = { suivi: lireSuivi(null, [d]), faites: [], ramasses: [], carnet: { lieux: [], objets: [], decouverts: [] }, position: d.plan.depart };
     const quartiers = lireQuartiers(d.plan);
     p.aller = (ou) => {
         p.position = ou;
@@ -32,21 +34,21 @@ export function partie(d, { equipe = false, niveau = NIVEAUX[0] } = {}) {
     };
     p.marques = () => marquesDeMission(d, suiviDesOffres(p.suivi, equipe ? p.faites : null), p.ramasses, decouvertsDe(p.carnet, d));
     // Après le premier niveau, toute la ville est ouverte (#697)
-    p.fermes = () => (NIVEAUX.indexOf(niveau) > 0 ? [] : quartiersFermes(quartiers, { missions: d.missions, reussies: p.suivi.reussies.map((r) => r.id), depart: d.scene.depart }));
+    p.fermes = () => (niveau !== NIVEAUX[0] ? [] : quartiersFermes(quartiers, { missions: d.missions, reussies: p.suivi.reussies.map((r) => r.id), depart: d.plan.depart }));
     p.objectif = (plus = {}) => {
         const fermes = p.fermes();
         const monument = lieux.length ? choisirMonument(monumentsRestants(d, p.carnet), p.position, { quartiers, fermes }) : null;
         return objectifCourant({ destination: d, suivi: suiviDesOffres(p.suivi, equipe ? p.faites : null), marques: p.marques(), monument, lieux, quartiers, fermes, ...plus });
     };
-    p.aller(d.scene.depart);
+    p.aller(d.plan.depart);
     return p;
 }
 
-export const parcours = configs.flatMap((config, c) => NIVEAUX.flatMap((niveau) => lireVoyage(config, SCENES, { niveau }).filter((d) => d.missions.length)
+export const parcours = configs.flatMap((config, c) => niveauxDe(config).flatMap((niveau) => lireVoyage(config, SCENES, { niveau }).filter((d) => d.missions.length)
     .flatMap((d) => [false, true].map((equipe) => ({ nom: `configuration ${c + 1}, ${d.scene.id}, ${niveau}, ${equipe ? 'à plusieurs' : 'seul'}`, d, equipe, niveau })))));
 
-/** Trajets d'une partie qui suit l'objectif jusqu'au bout, véhicule conseillé compris (#811, `vehicule` : vrai, à pied jusqu'à l'arrêt) : [{ de, objectif, fermes, vehicule }], du départ de la ville au dernier monument. */
-export function trajetsDe({ d, niveau }) {
+/** Trajets d'une partie qui suit l'objectif jusqu'au bout, véhicule conseillé compris (#811, `vehicule` : vrai, à pied jusqu'à l'arrêt) : [{ de, objectif, fermes, vehicule }], du départ de la ville au dernier monument. `metres(de, cible, fermes)` : marche par le vrai chemin, comme le guide du jeu, ou null. */
+export function trajetsDe({ d, niveau, metres = () => null }) {
     const p = partie(d, { niveau });
     const trajets = [];
     const vehicule = lireVehicule(d.plan, { niveau });
@@ -55,7 +57,9 @@ export function trajetsDe({ d, niveau }) {
     for (let tour = 0; tour < 200; tour++) {
         const o = p.objectif();
         if (['libre', 'sortie', 'niveau'].includes(o.type)) break;
-        const trajet = conseil.pas({ objectif: o, position: p.position, vehicule, quartiers: lireQuartiers(d.plan), fermes: p.fermes() });
+        const reel = o.mission && o.cible && vehicule ? metres(p.position, o.cible, p.fermes()) : null;
+        const guide = reel === null ? null : { etat: 'chemin', but: o.cible, metres: reel };
+        const trajet = conseil.pas({ objectif: o, position: p.position, vehicule, guide, quartiers: lireQuartiers(d.plan), fermes: p.fermes() });
         if (trajet) {
             trajets.push({ de: { x: p.position.x, z: p.position.z }, objectif: avecVehicule(o, trajet, vehicule), fermes: p.fermes(), vehicule: true });
             aller(trajet.vers.arrivee);

@@ -38,7 +38,7 @@ test('Bordeaux, au départ : le tramway jusqu’aux Quinconces ; un seul point p
     assert.equal(detailDeLObjectif(v, d, p.suivi).note, NOTE_VEHICULE);
     assert.equal(suiteDeLaMission(v).texte, 'Va voir Jules, cocher du tramway', 'l’écran de la mission réussie nomme le personnage');
     const { situation, valeurs } = paroleDeLObjectif(v);
-    assert.match(tireur(() => 0).dire(situation, { ...valeurs, cote: 'à droite' }), /le tramway jusqu’aux Quinconces \? C’est à droite\./);
+    assert.match(tireur(() => 0).dire(situation, { ...valeurs, cote: 'à droite' }), /Prenons le tramway jusqu’aux Quinconces\. C’est à droite\./);
     assert.equal(suivi.pas({ objectif: o, position: d.scene.depart, vehicule: tram }), trajet, 'le même objet : la ligne ne se redessine pas');
     assert.equal(avecVehicule(o, null, tram), o);
 });
@@ -79,7 +79,7 @@ test('celui qui s’éloigne de l’arrêt marche : tout le mène à Jules, et l
     assert.ok(la(depart, { objectif: { ...objectif, cle: 'autre' } }), 'l’objectif suivant peut le proposer');
 });
 
-test('rien sans le réglage de la mission, sans véhicule, sans cible, pour un gain trop petit ou un arrêt fermé', () => {
+test('sous 500 m, rien sans le réglage de la mission ; rien sans véhicule, sans cible, pour un gain trop petit ou un arrêt fermé', () => {
     const objectif = partie(d).objectif();
     const essai = (plus) => suiviVehicule().pas({ objectif, position: d.scene.depart, vehicule: tram, ...plus });
     assert.ok(essai({}));

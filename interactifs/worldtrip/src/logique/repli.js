@@ -1,5 +1,5 @@
 /*
- * Repli du bloc « À faire » (#766), sans DOM (testé par `npm test`) : ouvert au début de chaque étape, il se replie dès que le joueur
+ * Repli du bloc « À faire » (#766), sans DOM (testé par `npm test`) : ouvert au début d'une mission (#828), il se replie dès que le joueur
  * marche, pour rendre la scène. Rouvert d'un toucher en marchant, il reste jusqu'au départ suivant : le joueur est en train de le lire.
  */
 
@@ -30,6 +30,22 @@ export function repliEnMarche() {
             const avant = marche;
             marche = parcouru < SAUT && (parcouru * 1000) / duree >= VITESSE;
             return marche && (!avant || (ouverture.seul && maintenant - ouverture.a >= DUREE_EN_MARCHE));
+        },
+    };
+}
+
+/**
+ * Quand le bloc s'ouvre de lui-même (#828) : au début d'une mission, et pas à chaque objectif. `pas(objectif)`, à chaque nouvel objectif de la
+ * ville, le premier compris (une mission reprise n'en est pas le début) ; la même mission rejouée compte à nouveau.
+ */
+export function suiviOuverture() {
+    let derniere; // mission en cours à l'objectif d'avant ; undefined : aucun encore
+    return {
+        pas({ mission, rang }) {
+            const id = rang === undefined ? null : mission.id; // une mission seulement proposée n'est pas commencée
+            const debut = derniere !== undefined && id !== null && id !== derniere;
+            derniere = id;
+            return debut;
         },
     };
 }

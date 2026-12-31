@@ -1060,6 +1060,8 @@ partagé fait entrer directement. Seul le créateur partage. Une partie gardée 
 que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
 Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (`ailleurs`,
 0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.
+Le même joueur sur **deux appareils** ne compte que pour un : après 10 s, la salle d'attente le dit sur les deux (0.122.0, #838),
+sans rien bloquer, jusqu'au départ de l'un d'eux (`etat.autreAppareil`, `entree.modele().autreAppareil`).
 
 ```javascript
 const partie = api.multijoueur.partie({ interactif: manifest.id });

@@ -189,6 +189,14 @@ niveau dans l'étape. Voir « Trois niveaux, un départ par niveau » dans le RE
 tant que ce n'est pas fait, et vérifie chaque emplacement, lieu et départ. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
 
+**Recette d'une ville : véhicule proposé** (#830). Donner à chaque arrêt `jusqua`, et au véhicule `court`. À chaque niveau, suivre les missions à plus de 500 m : Lou dit la direction, l'arrêt où
+descendre et les mètres en moins ; vérifier qu'ils sont ceux du choix du conducteur et du trajet, puis que la flèche reprend vers le vrai but à la descente. La liste des missions
+concernées est dans `tests/tramway-propose.test.js`, à compléter pour la ville.
+
+**Recette d'une ville : guidage, Lou et arrivée** (#828). Courir (et super courir) vers trois buts sans suivre la flèche au degré près, un départ de chaque côté : aucun chevron opposé
+à la boussole, ni quand le but est droit devant ; aucun à pied. Suivre Lou dans des rues qui tournent : sa bulle s'efface quand son côté n'est plus le bon. À l'arrivée : écran dégagé pendant
+le tour, puis les blocs en fondu ; un toucher les montre aussitôt sans rien ouvrir. `tests/imparfait-villes.test.js` prend toute ville nouvelle qui a des missions.
+
 **Recette d'une ville : les pieds sur le sol.** Poser le personnage sur chaque emplacement, lieu et départ, caméra basse : les chaussures se voient. Dans une
 case du relief dont les deux diagonales ont la même pente, le jeu et le modèle peuvent s'écarter de 10 à 50 cm. Déplacer l'emplacement de quelques mètres.
 Le test « aucun personnage les pieds dans le sol » de `tests/paris.test.js` les trouve : le reprendre pour toute nouvelle ville.

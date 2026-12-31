@@ -1,10 +1,10 @@
 /*
- * Compteurs du carnet (#513, #780) : objets, monuments et missions, ce qui a augmenté d'un état à l'autre, et le nom lu de chacun. Sans DOM (testé par `npm test`).
+ * Compteurs du carnet (#513, #780) : objets, missions et monuments, ce qui a augmenté d'un état à l'autre, et le nom lu de chacun. Sans DOM (testé par `npm test`).
  */
 
-const NOMS = { objets: ['objet', 'objets'], monuments: ['monument', 'monuments'], missions: ['mission', 'missions'] };
+const NOMS = { objets: ['objet', 'objets'], missions: ['mission', 'missions'], monuments: ['monument', 'monuments'] };
 
-/** Les compteurs, dans l'ordre où ils sont montrés (noms des icônes de src/affichage/icones.js : `drapeau` pour les missions). */
+/** Les compteurs et les onglets du carnet (#828), dans l'ordre où ils sont montrés : le seul endroit où il est écrit (noms des icônes de src/affichage/icones.js : `drapeau` pour les missions). */
 export const COMPTEURS = Object.freeze(Object.keys(NOMS));
 
 const compte = (cle, n) => `${n} ${NOMS[cle][n > 1 ? 1 : 0]}`;

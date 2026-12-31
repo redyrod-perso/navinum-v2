@@ -177,6 +177,9 @@ import { nomDuVerrou, prendreOnglet } from './Onglet.js';
  * @property {string[]} presents - Joueurs connectés en ce moment (présence temps réel), sans doublon ; un joueur marqué
  *           `parti` n'y est jamais (#357), même si la présence le garde encore quelques secondes : il y revient quand
  *           il revient dans la partie et dans la présence
+ * @property {boolean} autreAppareil - Le joueur de cette page est aussi connecté à cette partie sur un autre appareil,
+ *           depuis au moins {@link Partie.DELAI_AUTRE_APPAREIL} (#838) : il n'y compte que pour un seul joueur. Les écrans
+ *           communs le disent dans la salle d'attente
  * @property {EpreuvePartie|null} epreuve - Épreuve vérifiée par le serveur (null : partie « premier à l'objectif »)
  * @property {boolean} enchainement - La partie enchaîne ses épreuves (#467, `x-navinum.partie.enchainement`) : la fin
  *           d'une épreuve (`epreuve.fin`) ne termine pas la partie (étape `en_cours`) ; le leader lance la suivante
@@ -276,7 +279,7 @@ const ETAT_INITIAL = Object.freeze({
     etape: 'hors', groupe: null, nomGroupe: null, code: null, prive: false, places: null, invitations: [], ouverte: false, options: {}, difficulte: null, exclu: false, fermee: false,
     ailleurs: false, enReserve: false, moi: null, joueurs: [], leader: false, joueursMax: null, joueursMin: 1, seul: false,
     variante: null, objectif: null, score: 0, gagnant: null, victoire: false, debut: null, presents: [], epreuve: null,
-    partages: [], enchainement: false, epreuves: [], reprise: false,
+    partages: [], enchainement: false, epreuves: [], reprise: false, autreAppareil: false,
 });
 
 /**
@@ -2332,9 +2335,13 @@ export class Partie {
             const arret = this.relireAuRetour(relire, null);
             return () => { oublier(); arret(); };
         }
+        const autreAppareil = this.guetterAutreAppareil();
         const flux = this.api.tempsReel.suivre(abonnement, {
             presence: true,
-            onOpen: () => relire('connexion'),
+            onOpen: () => {
+                autreAppareil.connexion();
+                relire('connexion');
+            },
             onEvenement: (ev) => {
                 if (ev.type === 'partie.etat' && ev.donnees.session && this.courant.groupe === groupe) {
                     this.etatsRecus++;
@@ -2354,6 +2361,7 @@ export class Partie {
                 this.presenceBrute = presents;
                 this.changer({ ...this.courant, presents });
                 if (partis.length > 0) this.surveillerAbsence();
+                autreAppareil.presence(liste);
             },
             onError: error => log('Temps réel de la partie', error),
             renouveler: async () => (await this.api.auth.session.auRetourDuJoueur(() => this.api.sessions.abonnement(groupe, {}, this.joueur()))).mercure,
@@ -2362,7 +2370,49 @@ export class Partie {
         return () => {
             oublier();
             arretRetour();
+            autreAppareil.arreter();
             flux();
+        };
+    }
+
+    /**
+     * Même joueur sur deux appareils (#838) : la présence donne un abonné par connexion. Deux abonnés de ce joueur pendant
+     * {@link Partie.DELAI_AUTRE_APPAREIL} → `etat.autreAppareil`, remis à faux dès qu'il n'en reste qu'un.
+     *
+     * Le hub peut garder plusieurs minutes l'abonné d'une connexion coupée (#441), plus que tout délai utile ici : celui
+     * que cette page avait avant de se reconnecter est reconnu (seul abonné du joueur, une fois connectée) et ne compte plus.
+     * @returns {{connexion: function(): void, presence: function(Object[]): void, arreter: function(): void}}
+     * @private
+     */
+    guetterAutreAppareil() {
+        const anciens = new Set();
+        let connectee = false;
+        let mien = null;
+        let minuteur = null;
+        const arreter = () => {
+            clearTimeout(minuteur);
+            minuteur = null;
+        };
+        return {
+            connexion: () => {
+                connectee = true;
+                if (mien) anciens.add(mien);
+                mien = null;
+            },
+            presence: (liste) => {
+                const abonnes = liste.filter(p => p.payload && p.payload.joueur === this.courant.moi && !anciens.has(p.abonne));
+                if (abonnes.length < 2) {
+                    if (connectee && abonnes.length === 1) mien = abonnes[0].abonne;
+                    arreter();
+                    if (this.courant.autreAppareil) this.changer({ ...this.courant, autreAppareil: false });
+                } else if (!minuteur && !this.courant.autreAppareil) {
+                    minuteur = setTimeout(() => {
+                        minuteur = null;
+                        this.changer({ ...this.courant, autreAppareil: true });
+                    }, Partie.DELAI_AUTRE_APPAREIL);
+                }
+            },
+            arreter,
         };
     }
 
@@ -2829,6 +2879,13 @@ Partie.VERIFICATION_RETOUR = 4000;
  * @type {number}
  */
 Partie.RETRAIT_CACHEE = 0;
+
+/**
+ * Délai (ms) au bout duquel un deuxième abonné du même joueur est un autre appareil, et non la page d'avant un
+ * rechargement (#838, `etat.autreAppareil`). Réglable par les tests.
+ * @type {number}
+ */
+Partie.DELAI_AUTRE_APPAREIL = 10000;
 
 /**
  * Intervalles (ms) entre les relectures d'une attente garantie ({@link Partie#attendre}, #428) : le dernier se répète.

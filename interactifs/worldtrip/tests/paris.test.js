@@ -92,14 +92,15 @@ const ile = { x: depart.x, z: depart.z };
 const tuileries = { x: -1388, z: -866 };
 const champ = { x: -4048, z: -679 };
 
-test('Paris : les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; pas encore proposée dans l\'admin', () => {
+test('Paris : les quartiers de quartiers.json, publiés, au plus 11,67 Mo chacun ; ville proposée dans l\'admin', () => {
     assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
         decoupage.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })));
     for (const q of plan.quartiers) {
         for (const r of [q.modele, q.allege, q.terrain]) assert.ok(ressources[r], `${r} non déclarée`);
         assert.ok(ressources[q.modele].taille <= 11.67e6, `${q.nom} : ${ressources[q.modele].taille} octets`);
     }
-    assert.equal(plan.enPreparation, true);
+    assert.equal(plan.enPreparation, undefined);
+    assert.ok(lire('../public/navinum.json').configSchema.properties.destinations.items.properties.scene.enum.includes('paris'));
 });
 
 test('les quais bas du plan sont ceux du terrain, et leur haut est au niveau de la rue', { skip: absent }, () => {
@@ -800,7 +801,8 @@ test('carte : aux limites de la scène, publiée, source citée ; voyage rapide 
 
 test('rues de 1880 : chaque voie d\'aujourd\'hui classée, une source par nom, une raison par nom changé ou laissé vide', () => {
     const { noms, absentes, provisoire } = retouches.rues;
-    assert.equal(provisoire, true, 'à valider par le porteur');
+    assert.equal(provisoire, false, 'relus le 31/12/2026 (#759)');
+    assert.doesNotMatch(readFileSync(new URL('../src/scenes/paris/plaques.json', import.meta.url), 'utf8'), /provisoire/);
     const liste = (r) => [r.aujourdhui].flat();
     const simple = (s) => s.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase();
     for (const r of noms) {

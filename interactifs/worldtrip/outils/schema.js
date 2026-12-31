@@ -543,8 +543,8 @@ const mission = () => ({
         }),
         proposerVehicule: {
             title: 'Proposer le véhicule de la ville',
-            description: 'Pour une mission loin d\'un arrêt à l\'autre : la ligne « À faire », la flèche et le compagnon mènent d\'abord à l\'arrêt du tramway ou du '
-                + 'ferry-boat, quand il épargne une longue marche. Le joueur peut toujours y aller à pied : il lui suffit de s\'éloigner de l\'arrêt.',
+            description: 'Dès 200 m de marche épargnés, la ligne « À faire », la flèche et le compagnon mènent d\'abord à l\'arrêt du tramway ou du '
+                + 'ferry-boat. Sans ce réglage, ils le font dès 500 m, pour toute mission. Le joueur peut toujours y aller à pied : il lui suffit de s\'éloigner de l\'arrêt.',
             type: 'boolean',
             format: 'checkbox',
             default: false,
@@ -776,6 +776,9 @@ const destination = () => ({
                         type: 'array', minItems: 2, maxItems: 2,
                         items: chaine('Réponse', 1, 400, { format: 'textarea' }),
                     },
+                    saviez: chaine('Le savais-tu ? (facultatif)', 0, 300, {
+                        format: 'textarea', description: 'Sous le dialogue, sans que le personnage le dise : une date ou un fait qu\'il ne peut pas connaître à son époque.',
+                    }),
                 },
             },
         },

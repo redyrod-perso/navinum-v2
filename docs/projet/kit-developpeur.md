@@ -156,6 +156,10 @@ pas de champ qui affiche le lien.
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
+   **Même joueur sur deux appareils** (0.122.0, #838) : la partie n'a qu'un joueur ; après 10 s, les deux salles d'attente affichent
+   « Tu es déjà dans cette partie sur un autre appareil… », sans rien bloquer, jusqu'au départ de l'un d'eux. Rien à faire dans le
+   jeu ; avec un rendu propre : `etat.autreAppareil` (booléen) ou `entree.modele().autreAppareil` (message ou null). Pour essayer à
+   deux appareils, prendre deux comptes, ou un compte et un invité.
 5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte** (jamais sur un écran enregistré du musée, #5)
    ouvre la liste des joueurs présents **sur ce jeu** qui ont coché « Me montrer aux autres visiteurs » (présence du
    portail). Jusqu'à 20 joueurs : liste à cocher (« Déjà dans ta partie », « Invité · attend sa réponse », « Joue une
@@ -1913,6 +1917,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - **Un seul chemin pour tout ce qui guide** (WorldTrip, #792) : une flèche et un personnage qui montrent la route se contredisent si chacun garde le sien, dès que le
   joueur s'en écarte. Celui qui n'avance plus sur son chemin doit lire celui de la flèche, pas une copie prise au départ. Testez avec un joueur qui part par le
   travers ou à l'opposé : `tests/lou-fleche.test.js` de `interactifs/worldtrip`.
+- **Tester le guidage avec un joueur imparfait** (WorldTrip, #828) : un test qui suit la flèche au degré près ne voit pas un chevron qui trompe. Faites partir le joueur d'un peu
+  partout, laissez-le aller droit sur ce qu'il voit, avec un léger écart, un temps de réaction et la caméra de côté, à toutes les allures (`tests/aide-imparfait.js`).
+- **Deux indications ne se contredisent jamais à l'écran** (WorldTrip, #828) : une annonce en avance (le virage d'après) attend que la boussole ne montre plus l'autre côté. Et une phrase
+  juste quand elle est dite devient fausse en 2 s de course : une bulle qui dit un côté s'efface dès qu'il change (`src/logique/bulle-cote.js`).
+- **Cacher l'interface pendant une séquence** (WorldTrip, #828) : `visibility: hidden` (ni doigt, ni focus), sauf les zones `aria-live`, puis un fondu d'opacité seule. Le toucher qui
+  passe la séquence ne doit pas appuyer sur le bouton qui réapparaît dessous : `pointer-events: none` le temps que le doigt se lève.
+- **Proposer un raccourci : comparer de vrais chemins** (WorldTrip, #830) : à vol d'oiseau, un ferry-boat qui évite le tour d'un port ne semble rien gagner. Décidez vite à vol d'oiseau, puis avec le
+  chemin du guide ; mesurez en fond, un peu à chaque image, et dites « environ » tant que ce n'est pas fini. Dans les tests, posez aussi les personnages : ils sont des obstacles, et
+  un chemin qui doit s'en approcher trop près n'existe pas.
+- **Ce qu'un personnage ne peut pas savoir** (WorldTrip, #828) : une date d'après son époque va dans un « Le savais-tu ? » sous son dialogue (champ facultatif `saviez`), pas dans sa bouche.
 - **Hauteurs des obstacles sur un relief** (#523) : décidez si elles se comptent depuis le sol ou en altitude, et
   tenez-vous-y partout. Un étal haut de 2,3 m « depuis le sol », comparé tel quel à l'altitude de la caméra, reste sous
   terre dès que le sol monte : la caméra le traverse. Dans WorldTrip, les obstacles posés (bas à 0) sont relevés du sol
@@ -2941,6 +2955,8 @@ plus, et relu sans confiance. Il ne parle pas pendant un message vocal : `api.vo
 **Une recherche d'équipe** (WorldTrip, #767) : dire dès le départ que chacun peut partir de son côté et que ce que l'un trouve compte pour tous, sinon tout le monde cherche au même endroit. Un indice qui coûte des points dit d'abord **où aller**.
 Ce que l'un trouve entre dans le carnet de tous, avec son nom (#770) : le garder dans l'état partagé pour toute la partie, pas seulement pour l'étape, et
 le recopier à chaque lecture (un joueur absent le reçoit en revenant). Ne pas garder le nom d'un coéquipier dans la mémoire d'un autre joueur.
+Ce qu'un joueur a trouvé seul ne compte pas dans la partie (#840) : garder à part, dans `api.memoire`, ce qu'il trouve dans la partie, avec son identifiant (`partie.etat().groupe`), et n'avoir
+qu'une fonction qui dit quel carnet compte. Essayer à deux avec un joueur qui a déjà joué seul : deux joueurs neufs ne montrent pas ce défaut.
 
 **Signaler ce que le guide ferait manquer** (WorldTrip, #811) : quand l'objectif emmène loin d'un objet utile et tout proche, le personnage d'aide le fait remarquer une
 fois, avant de parler de l'objectif, sans jamais dire les deux à la suite. Sa bulle, comme un bloc déplié du HUD, ne couvre pas ce qu'elle montre.
