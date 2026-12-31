@@ -69,6 +69,7 @@ import { ecouterCommandes } from './interface/commandes.js';
 import { lieuLePlusProche, positionIci, veillePosition } from './logique/position.js';
 import { cameraDepart } from './logique/camera.js';
 import { tourAFaire } from './logique/drone.js';
+import { coteContraire } from './logique/bulle-cote.js';
 import { suiviOuverture } from './logique/repli.js';
 import { ecranDuTour } from './logique/tour-ecran.js';
 import {
@@ -1605,6 +1606,12 @@ const coteVers = (prochain, but) => coteDuBut({
     position: jeu.monde.etat, lacet: jeu.commandes.camera.etat().lacet, prochain, but, cache: ({ x, z }) => jeu.monde.cache({ x, y: jeu.monde.sol(x, z) + HAUTEUR_TETE, z }),
 });
 
+/** Où passe maintenant le chemin vers `but`, celui de la flèche : { prochain, but } ; null : la flèche montre autre chose, ou n'a pas de chemin. */
+function surLeChemin(but) {
+    const g = jeu.guidage;
+    return but && g?.etat === 'chemin' && g.but.x === but.x && g.but.z === but.z ? { prochain: g.prochain, but } : null;
+}
+
 /** Point de l'écran où se voit un objet posé au sol. */
 const aLEcran = ({ x, z }) => jeu.monde.projeter({ x, y: jeu.monde.sol(x, z) + 0.2, z });
 
@@ -1655,7 +1662,7 @@ function annoncerObjectif(libre, conseil) {
     if (!parole || jeu.compagnon.guide) return;
     if (objet) {
         const { vers, cote } = coteVers(objet, objet);
-        const dite = direCompagnon('objectifSignale', { cote }, { spontanee: true, cadence: false });
+        const dite = direCompagnon('objectifSignale', { cote }, { spontanee: true, cadence: false, montre: () => ({ prochain: objet, but: objet }) });
         if (!dite) return;
         jeu.compagnon.spontanee = 'signal';
         jeu.signal.dit(signal);
@@ -1664,7 +1671,7 @@ function annoncerObjectif(libre, conseil) {
         return;
     }
     const { vers, ...cote } = o.cible ? coteVers(guidage?.prochain ?? o.cible, o.cible) : {};
-    const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant });
+    const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant, montre: () => surLeChemin(o.cible) });
     if (dite && o.cible) monde.compagnon.montrer(vers);
     if (dite && partage) {
         jeu.compagnon.partage = o.mission.id;
@@ -1944,7 +1951,8 @@ function miseAJourInterface() {
 
 /**
  * Le compagnon dit une phrase de `situation` (src/logique/repliques.js) dans sa bulle ; `spontanee` : parole de lui-même
- * (une toutes les 20 s au plus, sauf `cadence` faux), sinon réponse à une demande (toujours dite). Rend « Lou : phrase » pour l'annonce aux
+ * (une toutes les 20 s au plus, sauf `cadence` faux), sinon réponse à une demande (toujours dite) ; `montre()` : { prochain, but } du côté qu'elle
+ * dit (`valeurs.cote`), relu à chaque image (#828), ou null. Rend « Lou : phrase » pour l'annonce aux
  * lecteurs d'écran (faite par l'appelant), ou null s'il se tait.
  */
 function direCompagnon(situation, valeurs = {}, options = {}) {
@@ -1955,6 +1963,7 @@ function direCompagnon(situation, valeurs = {}, options = {}) {
     if (jeu.ecran.lou.ouverte) jeu.ecran.lou.dire(phrase);
     else jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
     jeu.compagnon.spontanee = options.spontanee ? 'autre' : null;
+    jeu.compagnon.dit = valeurs.cote && options.montre ? { cote: valeurs.cote, montre: options.montre } : null;
     jeu.compagnon.sujet = parleDeLObjectif(situation) ? sujetDeLObjectif(jeu.objectif) : null;
     return `${jeu.compagnon.reglage.nom} : ${phrase}`;
 }
@@ -1989,10 +1998,20 @@ function annoncerCompagnon(situation, valeurs, options) {
     if (texte) annoncer(texte);
 }
 
+/** Le côté dit par la bulle n'est plus le bon (#828) : le virage est pris, ou la caméra a tourné. */
+function bulleDepassee() {
+    const { dit } = jeu.compagnon;
+    const montre = dit?.montre();
+    if (!montre) return false;
+    return coteContraire(dit.cote, { position: jeu.monde.etat, lacet: jeu.commandes.camera.etat().lacet, vers: coteVers(montre.prochain, montre.but).vers });
+}
+
 /** Après chaque image : bulle au-dessus du compagnon. */
 function placerCompagnon() {
     const lou = jeu.monde.compagnon;
     if (!lou) return;
+    if (!jeu.ecran.bulle.visible) jeu.compagnon.dit = null;
+    else if (bulleDepassee()) jeu.ecran.bulle.cacher();
     if (jeu.ecran.bulle.visible && jeu.compagnon.spontanee && compagnonSeTait()) {
         jeu.ecran.bulle.cacher();
         if (['objectif', 'partage', 'signal'].includes(jeu.compagnon.spontanee)) jeu.aDire = true; // il le redira après
@@ -2046,7 +2065,7 @@ function surCompagnon(evenements) {
         if (e === 'attend') annoncerCompagnon('attente');
         if (e === 'tourne' && point) {
             const { regard } = jeu.monde.compagnon.etat;
-            annoncerCompagnon('tourne', { cote: coteVers(regard, point).cote });
+            annoncerCompagnon('tourne', { cote: coteVers(regard, point).cote }, { montre: () => surLeChemin(point) });
         }
         if (e === 'arrive' && point) {
             annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: dansLaPhrase(libelle(point)) });
@@ -2106,7 +2125,7 @@ async function indiceDeLEquipeParLeCompagnon(demande) {
     else {
         const texte = `Indice : ${r.texte}`;
         jeu.ecran.bulle.montrer(texte, dureeBulle(texte));
-        Object.assign(jeu.compagnon, { spontanee: null, sujet: null });
+        Object.assign(jeu.compagnon, { spontanee: null, sujet: null, dit: null });
     }
 }
 
@@ -2137,7 +2156,7 @@ async function indiceParLeCompagnon() {
     }
     const texte = `Indice : ${r.texte}`;
     jeu.ecran?.bulle?.montrer(texte, dureeBulle(texte));
-    Object.assign(jeu.compagnon, { spontanee: null, sujet: null });
+    Object.assign(jeu.compagnon, { spontanee: null, sujet: null, dit: null });
     annoncer(`${jeu.compagnon.reglage.nom} : ${texte}`);
 }
 
@@ -3300,6 +3319,7 @@ function direABord(ferry, tr) {
     jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
     c.spontanee = 'autre';
     c.sujet = null;
+    c.dit = null;
     return ` ${c.reglage.nom} : ${phrase}`;
 }
 
