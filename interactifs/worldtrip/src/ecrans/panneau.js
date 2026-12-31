@@ -31,7 +31,7 @@ export function fermerPanneau() {
  * Rend { racine, corps, fermer(apres), garder() } : `apres()` est appelé après `surFermer()` ; `garder()` : les touchers du contenu ne
  * comptent plus pendant GARDE ms. `surQuitter()` : ce contenu s'en va (fermé ou remplacé), pour arrêter ses minuteries. `dans` : panneau encore
  * ouvert à continuer (sinon un nouveau s'ouvre) ; son `surFermer` d'avant n'est pas appelé, le focus va au titre et `annonce` est lue. `focus` : l'élément qui prend le focus (sinon le premier bouton du contenu ; la croix
- * seulement s'il n'y en a pas). `croix` faux : le contenu a déjà son bouton pour sortir, en haut (« Passer » du tutoriel). `modal` faux (aperçu de
+ * seulement s'il n'y en a pas), ou 'titre' : rien à presser encore ; `titreActif()` dit s'il y est resté. `croix` faux : le contenu a déjà son bouton pour sortir, en haut (« Passer » du tutoriel). `modal` faux (aperçu de
  * l'admin, #580) : simplement affiché, sans prendre le focus, qui est dans le formulaire de l'admin.
  */
 export function ouvrirPanneau({ titre, surtitre = '', contenu = [], classe = '', surFermer, surQuitter, focus, decrit, croix = true, modal = true, dans = null, annonce = '' }) {
@@ -61,6 +61,7 @@ export function ouvrirPanneau({ titre, surtitre = '', contenu = [], classe = '',
             suite = apres;
             racine.close();
         },
+        titreActif: () => document.activeElement === entete,
         garder() { gardeJusqua = performance.now() + GARDE; },
         remplacer(nouveau) {
             fin.surQuitter?.();
@@ -96,6 +97,6 @@ export function ouvrirPanneau({ titre, surtitre = '', contenu = [], classe = '',
         return panneau;
     }
     racine.showModal();
-    (focus ?? corps.querySelector('button, input') ?? fermeture)?.focus();
+    (focus === 'titre' ? entete : focus ?? corps.querySelector('button, input') ?? fermeture)?.focus();
     return panneau;
 }

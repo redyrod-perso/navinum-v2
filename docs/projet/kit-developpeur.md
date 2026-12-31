@@ -634,6 +634,10 @@ Dévoilement (#334 : `interactifs/devoilement/src/logique/bot.js`, `outils/simul
   par seconde de jeu (`CALCULS_PAR_SECONDE`, quelques millisecondes par image), de préférence pendant que le bot
   attend. Vérifiez au navigateur avec le processeur ralenti (Chrome : Performance, CPU 4×) : aucune image de plus de
   50 ms.
+- **Un résultat attendu, prêt avant sa fenêtre** (WorldTrip, photo souvenir, #848) : calculez-le pendant l'animation qui précède, par morceaux de quelques
+  millisecondes. Sur un appareil lent, une pause dure une image entière : agrandissez alors les morceaux (un dixième du temps), sinon le calcul ne finit pas à
+  temps. Le bouton qui ferme la fenêtre n'arrive qu'avec le résultat, ou après un délai court (4 s) : un joueur pressé ne le manque pas, et rien ne bloque. En
+  attendant, mettez le focus sur le titre, pas sur la croix.
 - **Régler sur des chiffres** : jouez des centaines de parties **sans écran** dans Node (le moteur et le cerveau sont
   purs), réparties sur les cœurs (`worker_threads`), et affichez les statistiques par niveau : réussite, durée, vies
   perdues, temps immobile, et **face à face** entre niveaux (`npm run tournoi -- --duels`). Les tests (`npm test`) en

@@ -13,7 +13,7 @@ let n = 0;
 URL.createObjectURL = () => { n += 1; vivantes.add(`blob:${n}`); return `blob:${n}`; };
 URL.revokeObjectURL = (a) => vivantes.delete(a);
 
-const { EFFACER_APRES, ouvrirPhoto } = await import('../src/ecrans/photo.js');
+const { ATTENTE_CONTINUER, EFFACER_APRES, ouvrirPhoto } = await import('../src/ecrans/photo.js');
 const { panneauOuvert, fermerPanneau } = await import('../src/ecrans/panneau.js');
 const { ouvrirSequence } = await import('../src/ecrans/sequence.js');
 const { sequenceA } = await import('../src/logique/sequence.js');
@@ -24,6 +24,7 @@ const suite = () => new Promise((r) => { setImmediate(r); });
 const p = (texte) => ({ fichier: {}, nom: 'photo.jpg', texte });
 const image = () => app.querySelector('.wt-photo__tirage');
 const liens = () => app.tous.filter((e) => e.nom === 'a');
+const continuer = () => app.tous.find((e) => e.nom === 'button' && e.textContent === 'Continuer');
 const statut = () => app.querySelector('.wt-photo__statut').textContent;
 
 test('appareil du visiteur : photo décrite, téléchargement ; un tirage plus récent la remplace, un raté la garde', async () => {
@@ -51,11 +52,53 @@ test('appareil du visiteur : photo décrite, téléchargement ; un tirage plus r
     assert.deepEqual([fermee, vivantes.size, image()], [1, 0, null]);
 });
 
-test('photo ratée : dite, et « Continuer » reste', async () => {
+test('« Continuer » n’arrive qu’avec la photo affichée (#848) : cliquer tout de suite ne la fait pas manquer', async () => {
+    let arrive;
+    let decodee;
+    ouvrirPhoto(new Promise((r) => { arrive = r; }), { surFermer() {} });
+    image().decode = () => new Promise((r) => { decodee = r; });
+    assert.equal(continuer().hidden, true);
+    // Ni « Continuer » ni la croix n'ont le focus : Entrée, pressée trop tôt, ne ferme rien
+    assert.ok(document.activeElement.classes.includes('wt-panneau__titre'));
+    arrive(p('Nette.'));
+    await suite();
+    assert.deepEqual([continuer().hidden, image().hidden], [true, true], 'pas encore décodée');
+    decodee();
+    await suite();
+    assert.deepEqual([continuer().hidden, image().hidden], [false, false]);
+    assert.equal(document.activeElement, continuer());
+    fermerPanneau();
+});
+
+test('photo ratée : dite, et « Continuer » arrive', async () => {
     ouvrirPhoto(Promise.resolve(null), { surFermer() {} });
     await suite();
     assert.match(statut(), /voilée/);
+    assert.equal(continuer().hidden, false);
     fermerPanneau();
+});
+
+test('photo en retard : « Continuer » arrive seul après un court moment, sans reprendre le focus de la croix ; il marche', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    let fermee = 0;
+    ouvrirPhoto(new Promise(() => {}), { surFermer: () => { fermee += 1; } });
+    const croix = app.querySelector('.wt-panneau__croix');
+    croix.focus();
+    mock.timers.tick(ATTENTE_CONTINUER - 1);
+    assert.equal(continuer().hidden, true);
+    mock.timers.tick(1);
+    assert.equal(continuer().hidden, false);
+    assert.equal(document.activeElement, croix);
+    assert.match(statut(), /développe/);
+    (continuer().ecoutes.click ?? continuer().onclick)();
+    assert.deepEqual([fermee, panneauOuvert()], [1, false]);
+    mock.timers.reset();
+});
+
+test('le tirage net se prépare pendant la séquence du photographe (#848)', () => {
+    const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+    const corps = main.match(/async function montrerPhoto\(photo, rang\) \{([\s\S]*?)\n\}\n/)[1];
+    assert.ok(corps.includes('.preparer()') && corps.indexOf('.preparer()') < corps.indexOf('await jouerLaSequence('));
 });
 
 test('appareil partagé : pas de téléchargement ; la photo s’efface seule, ou quand la page s’en va', async () => {
