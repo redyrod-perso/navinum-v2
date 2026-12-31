@@ -4670,7 +4670,8 @@ Rien ici n'est propre à Paris : une ville s'en sert en remplissant son plan, se
   Champ-de-Mars au niveau 3, avec le bateau (`desserte`).
 - **Verrou** : chaque niveau s'ouvre quand le précédent est fini, seul comme en équipe (majorité).
 - **Nom, durée, phrase et image d'un niveau** : `niveaux` de la version de la ville dans `outils/fiches.js` (`noms`, `durees` facultatifs).
-- **Finir chez quelqu'un d'autre** : `chez: "<personnage>"` sur une étape. Il dit la conclusion, le joueur ne revient pas voir celui qui a donné la mission.
+- **Finir chez quelqu'un d'autre** : rien à régler. Une étape dont l'`emplacement` est un autre personnage se joue avec lui ; si c'est la dernière, il dit la conclusion et le joueur
+  ne revient pas voir celui qui a donné la mission (`personnageDeLEtape()`, `src/logique/missions.js`).
 - **Tests** : `tests/niveaux.test.js`, `choix-niveau`, `fin-niveau`, `paris`. Manifeste **0.158.0**, librairie 0.122.0.
 
 ### Le Panthéon et les Invalides (#836)

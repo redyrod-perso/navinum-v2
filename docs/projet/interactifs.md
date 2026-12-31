@@ -2072,7 +2072,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `vie.circuits` ; bateaux-lavoirs, fontaines Wallace, caisses de livres. Réglages génériques du plan pour tenir le budget d'un téléphone : `dalles` et `vie.porteeVehicules`. Pire vue en
   « basse » : 239 k triangles, foule comprise (268 k avant). Manifeste 0.155.0. **Socle : rien.**
 - **Trois niveaux possibles, départ et nom de niveau propres à une ville (#760)** : troisième niveau optionnel (`troisieme`), proposé par les seules étapes
-  qui le cochent ; départ et phrase d'arrivée par niveau (`niveaux` du plan) ; conclusion dite par le personnage présent (`chez` d'une étape). Quatre premières villes
+  qui le cochent ; départ et phrase d'arrivée par niveau (`niveaux` du plan) ; conclusion dite par le personnage de la dernière étape, même si un autre a donné la mission. Quatre premières villes
   inchangées. Manifeste 0.158.0, librairie 0.122.0. **Socle : niveau `optionnel`, `nom` et `duree` par contenu** (voir « Niveaux de difficulté au choix »).
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par

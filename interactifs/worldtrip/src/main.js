@@ -2695,7 +2695,7 @@ async function finirMission(mission, {
     // Compagnon (#484) : il danse (un signe de tête avec les mouvements réduits) et le dit
     jeu.monde?.compagnon?.geste(mission.sobre ? 'oui' : 'danse');
     const lou = jeu.monde?.compagnon;
-    const bravo = lou ? phraseCompagnon('missionReussie', { pnj: present?.donnees.nom }, { spontanee: true, cadence: false, sobre: mission.sobre }) : null;
+    const bravo = lou ? phraseCompagnon('missionReussie', { pnj: pointDe(mission.pnj)?.donnees.nom }, { spontanee: true, cadence: false, sobre: mission.sobre }) : null;
     annoncer([`Mission réussie : ${mission.titre}.`, bravo ? `${jeu.compagnon.reglage.nom} : ${bravo}` : ''].filter(Boolean).join(' '));
     let reussite = null;
     let lue = null; // panneau de réussite refermé

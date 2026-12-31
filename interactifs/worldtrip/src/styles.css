@@ -69,6 +69,8 @@
 .wt-niveaux__cartes { margin: 0; padding: 0; border: 0; min-width: 0; }
 .wt-niveaux__titre { padding: 0; margin-bottom: var(--nv-esp-2); font-weight: var(--nv-graisse-forte); }
 .wt-niveaux__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--nv-esp-2); align-items: start; }
+/* Trois niveaux (#760) : côte à côte dès qu'il y a la place, le troisième ne passe pas sous l'écran */
+@media (min-width: 600px) { .wt-niveaux__liste:has(> :nth-child(3)) { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); } }
 .wt-niveaux .wt-niveaux__note { margin: 0; padding-inline-start: var(--nv-esp-2); border-inline-start: 3px solid var(--nv-or); }
 .wt-niveau { padding: 0; border-width: 2px; background: var(--nv-surface-haute); transition: border-color var(--nv-duree) var(--nv-courbe); }
 .wt-niveau--choisi { border-color: var(--nv-accent); }
