@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    BUDGETS, CRANS, DEBUT_BRUME, RECUL_ENSEMBLE, brumeDe, cran, decalageBrume, reculNet, cranDepart, depassements, estDisqueOmbre, lointainPermis, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
+    BUDGETS, CRANS, DEBUT_BRUME, PROCHE_MIN, RECUL_ENSEMBLE, brumeDe, cran, decalageBrume, reculNet, cranDepart, dallesDe, depassements, estDisqueOmbre, lointainPermis, niveauEchelle, pasOmbre, plafondIps, reculMaximal, reglagesRendu,
     sansPostTraitement, surveillerDebit,
 } from '../src/logique/qualite.js';
+import { DALLE_PROCHE } from '../src/logique/dalles.js';
 import { DISTANCE_ENSEMBLE, DISTANCE_MAX, DISTANCE_MONTEE } from '../src/logique/camera.js';
 
 /** Simule `secondes` de rendu à `ips` images par seconde ; rend les crans annoncés. */
@@ -136,6 +137,16 @@ test('brume (#683) : celle de la ville, cran par cran ; sinon, la distance du cr
             assert.ok(debut > avant.debut && fin > avant.distance && fin >= 1.5 * debut, `${ville}, ${nom} : repoussée, et toujours douce`);
         }
     }
+});
+
+test('enveloppe d’une ville (#757) : plus serrée si son plan le demande, jamais plus large que le cran, rien sans budget', () => {
+    const basse = cran('basse');
+    assert.deepEqual(dallesDe({}, basse), basse.dalles);
+    assert.deepEqual(dallesDe({ dalles: { basse: { triangles: 100000 } } }, basse), { appels: basse.dalles.appels, triangles: 100000 });
+    const proche = (v) => dallesDe({ dalles: { basse: { proche: v } } }, basse).proche;
+    assert.deepEqual([100, 10, 999, 'x', 0].map(proche), [100, PROCHE_MIN, DALLE_PROCHE, undefined, undefined]);
+    for (const abime of [9e9, -5, 0, 'x', null]) assert.deepEqual(dallesDe({ dalles: { basse: { triangles: abime } } }, basse), basse.dalles);
+    assert.equal(dallesDe({ dalles: { haute: { triangles: 5 } } }, cran('haute')), null);
 });
 
 test('réglage manuel : jamais de baisse ; reprise après un onglet caché : la pause ne compte pas', () => {

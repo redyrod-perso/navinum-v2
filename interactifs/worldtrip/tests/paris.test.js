@@ -6,10 +6,11 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { terrainDeMarche, trajetsDesNiveaux } from '../outils/ign/trajets.mjs';
+import { FORMES_CIRCUIT, lireVie } from '../src/logique/vie.js';
 import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/logique/camera.js';
 import { RAYON, VITESSE_COURSE, libre } from '../src/logique/deplacement.js';
 import { suiviDirection } from '../src/logique/direction.js';
@@ -747,4 +748,54 @@ import carte, terrain
 d, _ = terrain.charger()
 print(json.dumps(carte.visibles(carte.carrefours(d['rues']), d)))`);
     assert.deepEqual(plaques.map(({ x, z, noms }) => ({ x, z, noms })), refaites.map(({ x, z, noms }) => ({ x, z, noms })));
+});
+
+test('veille de la fête (#757) : drapeaux sur l\'île surtout, aucun aux Tuileries ni au Champ-de-Mars ; mâts, caisses et fontaines là où l\'on passe', { skip: absent }, () => {
+    const fete = python(`import ast
+arbre = ast.parse(open(${JSON.stringify(`${ign}../blender/paris.py`)}, encoding='utf8').read())
+print(json.dumps(next(ast.literal_eval(n.value) for n in arbre.body if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', None) == 'FETE')))`);
+    const part = Object.fromEntries(fete.facades);
+    assert.deepEqual(Object.keys(part), ['q1', 'q2']);
+    assert.ok(part.q1 > 2 * part.q2 && part.q1 < 1, 'l\'île surtout, et tout le monde ne pavoise pas');
+    const poses = lire('../outils/ign/paris/marche.json').filter((o) => /^(mat|livres|fontaine)-/.test(o.nom));
+    const nombre = (nom) => poses.filter((o) => o.nom.startsWith(nom)).length;
+    assert.ok(nombre('mat-') >= 10 && nombre('livres-') >= 10 && nombre('fontaine-') === fete.fontaines.length, `${nombre('mat-')} mâts, ${nombre('livres-')} caisses, ${nombre('fontaine-')} fontaines`);
+    const vus = promenade(ile);
+    for (const o of poses) {
+        const [x, z] = [(o.min[0] + o.max[0]) / 2, (o.min[2] + o.max[2]) / 2];
+        assert.ok(x > -760, `${o.nom} : rien aux Tuileries`);
+        assert.ok(pres(vus, x, z, 2.5), `${o.nom} : hors d'atteinte`);
+    }
+    // Bateaux-lavoirs : dans l'eau, loin de la route du bateau
+    for (const [[ax, az], [bx, bz], t] of fete.lavoirs) {
+        const lg = Math.hypot(bx - ax, bz - az);
+        const [ux, uz] = [(bx - ax) / lg, (bz - az) / lg];
+        for (const [long, large] of [[0, 4], [13, 1.5], [-13, 1.5], [13, 6.5], [-13, 6.5]]) {
+            const [x, z] = [ax + (bx - ax) * t + ux * long + uz * large, az + (bz - az) * t + uz * long - ux * large];
+            assert.ok(surLEau(x, z), `bateau-lavoir à terre ou sous un pont en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+            assert.ok(plan.vehicule.trace.every(([a, b]) => Math.hypot(a - x, b - z) > 12), 'bateau-lavoir sur la route du bateau');
+        }
+    }
+});
+
+test('drapeaux du modèle (#757) : des centaines sur l\'île, moins sur la rive droite, aucun ailleurs', { skip: !existsSync(new URL('../ressources/modeles/paris-q1.glb', import.meta.url)) && 'modèles non construits' }, () => {
+    const drapeaux = ['q1', 'q2', 'q3', 'q4'].map((q) => {
+        const b = readFileSync(new URL(`../ressources/modeles/paris-${q}.glb`, import.meta.url));
+        return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).nodes.filter((n) => /-(drapeau|mat-pavoise)-/.test(n.name)).length;
+    });
+    assert.ok(drapeaux[0] > 200 && drapeaux[1] > 20 && drapeaux[1] < drapeaux[0] / 2, drapeaux.join(', '));
+    assert.deepEqual(drapeaux.slice(2), [0, 0]);
+});
+
+test('vie de la ville (#757) : passants dans les quatre quartiers, omnibus à trois chevaux, tout à terre ; ni tour Eiffel ni Sacré-Cœur', { skip: absent }, () => {
+    const vie = lireVie(plan);
+    assert.equal(vie.trajets.length, plan.vie.trajets.length);
+    assert.equal(vie.circuits.length, plan.vie.circuits.length);
+    assert.ok(vie.circuits.some((c) => c.forme === 'omnibus'));
+    const quartiers = new Set(vie.trajets.map((t) => quartierDe(plan.quartiers, t.points[0])));
+    assert.equal(quartiers.size, 4);
+    for (const { points } of vie.trajets) for (const p of points) assert.ok(!surLEau(p.x, p.z), `${p.x}, ${p.z}`);
+    for (const c of vie.circuits) for (const p of c.boucle.points) assert.ok(!FORMES_CIRCUIT[c.forme].surEau && !surLEau(p.x, p.z), c.id);
+    // Ni l'une ni l'autre n'existe en 1880
+    for (const m of [...retouches.monuments, ...retouches.ajouter]) assert.doesNotMatch(`${m.id} ${m.nom} ${m.script}`, /eiffel|sacr[ée].c(œ|oe)ur/i);
 });

@@ -316,6 +316,75 @@ export function formesCharrette({ bois, barrique, fer }, fin = true) {
     return m;
 }
 
+/** Omnibus à impériale : ses trois chevaux de front, ses roues, et le siège (m) du cocher et des voyageurs du haut. */
+export const CHEVAUX_OMNIBUS = [{ x: 0, z: 3.3 }, { x: -0.8, z: 3.3 }, { x: 0.8, z: 3.3 }];
+export const ROUES_OMNIBUS = [{ x: 0.92, z: -1.55, r: 0.66 }, { x: 0.86, z: 1.05, r: 0.46 }];
+export const SIEGES_OMNIBUS = Object.freeze({ cocher: { y: 2.5, z: 1.5 }, haut: { x: 0.24, y: 3.02 } });
+
+/**
+ * Omnibus à impériale : caisse vitrée, banc dos à dos sur le toit et sa rambarde, escalier tournant sur la plate-forme de l'arrière,
+ * siège du cocher à l'avant, à hauteur du toit. `teintes` : { caisse, clair, bois, toit, fer }.
+ */
+export function formesOmnibus({ caisse, clair, bois, toit, fer }, fin = true) {
+    const m = nouveauMaillage();
+    const [arriere, avant, dl, plancher, haut] = [-2.35, 1.2, 0.93, 0.78, 2.5];
+    const [long, milieu] = [avant - arriere, (avant + arriere) / 2];
+    const [bas, linteau] = [plancher + 0.82, haut - 0.28];
+    const n = fin ? 6 : 3;
+    const barre = (points, r, t = fer) => rond(m, points.map((p) => [...p, r]), t, n);
+    const vitre = mul(fer, 1.5);
+    for (const s of COTES) {
+        // Flanc : le bas rentre vers les roues, bande claire, vitres sombres entre les montants
+        nappe(m, [arriere, avant].map((z) => [[plancher - 0.1, 0.22], [plancher + 0.4, 0.05], [bas, 0]].map(([y, r]) => [s * (dl - r), y, z])), caisse, () => [0, bas - 0.4, milieu]);
+        piece(m, [0.04, 0.16, long], [s * (dl + 0.005), bas - 0.06, milieu], clair);
+        piece(m, [0.03, linteau - bas, long - 0.04], [s * (dl - 0.05), (linteau + bas) / 2, milieu], vitre);
+        piece(m, [0.05, haut - linteau, long], [s * dl, (haut + linteau) / 2, milieu], clair);
+        for (const z of de(arriere + 0.05, avant - 0.05, fin ? 6 : 3)) piece(m, [0.07, linteau - bas, 0.09], [s * (dl - 0.02), (linteau + bas) / 2, z], caisse);
+        // Rambarde de l'impériale
+        for (const y of fin ? [2.72, 2.98] : [2.98]) barre([[s * (dl - 0.02), y, arriere], [s * (dl - 0.02), y, avant - 0.1]], 0.02);
+        for (const z of de(arriere, avant - 0.1, fin ? 6 : 2)) barre([[s * (dl - 0.02), haut, z], [s * (dl - 0.02), 2.98, z]], 0.018);
+        // Banc du haut : assise, dossier commun au milieu
+        piece(m, [0.42, 0.06, long - 0.5], [s * 0.26, 2.99, milieu - 0.1], bois);
+        for (const z of [arriere + 0.3, avant - 0.4]) piece(m, [0.4, 0.44, 0.07], [s * 0.25, 2.74, z], mul(bois, 0.75));
+        // Plate-forme : garde-corps, montant
+        barre([[s * (dl - 0.04), 0.6, -3.05], [s * (dl - 0.04), 2.98, -3.05]], 0.022);
+        barre([[s * (dl - 0.04), 1.5, -3.05], [s * (dl - 0.04), 1.5, arriere]], 0.02);
+        piece(m, [0.09, 0.12, long + 0.4], [s * 0.5, plancher - 0.14, milieu], fer);
+        // Lanterne du cocher
+        if (fin) rond(m, [[s * 0.8, 1.95, avant + 0.12, 0.05], [s * 0.8, 2.15, avant + 0.12, 0.07], [s * 0.8, 2.22, avant + 0.12, 0.02]], melange(fer, [0.75, 0.62, 0.36], 0.8), 6);
+    }
+    piece(m, [0.05, 0.4, long - 0.5], [0, 3.2, milieu - 0.1], bois); // dossier
+    // Bouts de la caisse, porte sombre à l'arrière, plancher et toit
+    for (const [z, d] of [[arriere, -1], [avant, 1]]) {
+        piece(m, [2 * dl - 0.06, haut - plancher + 0.1, 0.05], [0, (haut + plancher - 0.1) / 2, z], caisse);
+        piece(m, [d < 0 ? 0.6 : 1.3, d < 0 ? 1.45 : 0.5, 0.02], [0, d < 0 ? plancher + 0.75 : 1.95, z + d * 0.035], vitre);
+    }
+    piece(m, [2 * dl - 0.4, 0.08, long], [0, plancher - 0.08, milieu], mul(bois, 0.7));
+    piece(m, [2 * dl + 0.1, 0.07, long + 0.12], [0, haut + 0.01, milieu], toit);
+    // Plate-forme de l'arrière, marche, escalier tournant jusqu'au toit
+    piece(m, [2 * dl - 0.1, 0.07, 0.75], [0, 0.57, -2.72], bois);
+    piece(m, [0.6, 0.05, 0.22], [0, 0.32, -3.05], fer);
+    for (const s of COTES) barre([[s * 0.27, 0.32, -3.05], [s * 0.27, 0.56, -2.95]], 0.018);
+    const marches = fin ? 8 : 4;
+    const pas = (k) => { const a = Math.PI * (0.05 + (0.9 * k) / (marches - 1)); return [0.62 * Math.cos(a), 0.75 + (1.7 * (k + 0.5)) / marches, -2.45 - 0.5 * Math.sin(a)]; };
+    for (let k = 0; k < marches; k++) piece(m, [0.34, 0.04, 0.24], pas(k), mul(bois, 0.85));
+    barre(lisser(Array.from({ length: marches }, (_, k) => pas(k)).map(([x, y, z]) => [x * 1.25, y + 0.75, z - 0.1]), 1), 0.02);
+    // Siège du cocher, coffre et planche où il pose les pieds
+    const { y, z } = SIEGES_OMNIBUS.cocher;
+    piece(m, [1.0, 0.09, 0.44], [0, y - 0.05, z - 0.03], bois);
+    piece(m, [0.94, 0.5, 0.3], [0, y - 0.33, avant + 0.17], caisse);
+    piece(m, [1.0, 0.05, 0.6], [0, y - 0.62, z + 0.42], bois, -0.35);
+    piece(m, [0.95, 1.05, 0.08], [0, 1.4, avant + 0.08], caisse);
+    // Essieux, timons entre les chevaux, volée et palonniers
+    for (const r of ROUES_OMNIBUS) barre([[-r.x, r.r, r.z], [r.x, r.r, r.z]], 0.045);
+    piece(m, [0.7, 0.1, 0.9], [0, 0.62, 1.1], fer);
+    const sombre = melange(fer, bois, 0.3);
+    barre([[-1.12, 0.72, 1.62], [1.12, 0.72, 1.62]], 0.04, sombre);
+    for (const s of COTES) barre([[s * 0.4, 0.6, 1.2], [s * 0.4, 0.74, 1.7], [s * 0.4, 0.98, 4.0]], 0.036, sombre);
+    if (fin) for (const { x } of CHEVAUX_OMNIBUS) barre([[x - 0.34, 0.8, 1.82], [x + 0.34, 0.8, 1.82]], 0.025, sombre);
+    return m;
+}
+
 /* ---------- Voiture d'une ligne ---------- */
 
 /** Roues basses de la voiture d'une ligne, sous la caisse : places en z, rayon (m) et écart des rails (demi). */

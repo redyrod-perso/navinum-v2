@@ -49,6 +49,11 @@ test('portée d\'une scène (#723) : au-delà, ni passants ni groupes ; sans ell
     for (const portee of [0, -5, 'x', null]) assert.equal(lireVie({ vie: { portee } }).portee, Infinity);
 });
 
+test('portée des véhicules d’une scène (#757) : la sienne, ou aucune limite', () => {
+    assert.equal(lireVie({ vie: { porteeVehicules: 160 } }).porteeVehicules, 160);
+    for (const v of [undefined, 0, -3, '160']) assert.equal(lireVie({ vie: { porteeVehicules: v } }).porteeVehicules, Infinity);
+});
+
 test('passants : répartis sur les trajets et les silhouettes, les mêmes quand le cran change', () => {
     const trajets = [TRAJET, { ...TRAJET, id: 'u' }];
     const p = passants(12, trajets);
@@ -131,7 +136,7 @@ test('fumée : la bouffée monte, grossit puis se dissout ; panache figé en mou
 });
 
 test('lecture de `vie` : éléments abîmés ignorés, rien sans `vie`', () => {
-    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, portee: Infinity, circuits: [], amarres: [], postes: [] });
+    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, portee: Infinity, porteeVehicules: Infinity, circuits: [], amarres: [], postes: [] });
     const v = lireVie({ vie: {
         trajets: [{ id: 'un-point', points: [[0, 0]] }, { id: 'nul', points: [[1, 1], [1, 1]] }, { points: [[0, 'a'], [1, 1]] }, 'x'],
         vapeurs: [{ x: 1 }, { x: 1, z: 2 }, { x: 1, z: 2, angle: 1, hauteur: 2, echoue: true }, { x: 1, z: 2, hauteur: 'a', echoue: 'oui' }],

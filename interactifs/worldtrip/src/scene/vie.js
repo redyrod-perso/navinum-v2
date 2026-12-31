@@ -262,7 +262,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
             montrerPassants(lesPlusProches(places, camera, nbPassants, vie.portee).map((i) => tous[i]));
         }
         const places = posesVehicules.map(({ v, circuit }) => positionCircuit(v, circuit, secondes, { reduit }));
-        const proches = new Set(lesPlusProches(places, camera, nbCircuits)
+        const proches = new Set(lesPlusProches(places, camera, nbCircuits, vie.porteeVehicules)
             .filter((i) => Math.hypot(places[i].x - camera.x, places[i].z - camera.z) < portee));
         circulent = posesVehicules.filter((_, i) => proches.has(i));
         const pres = new Set(lesPlusProches(vie.postes, camera, nbPostes, vie.portee));

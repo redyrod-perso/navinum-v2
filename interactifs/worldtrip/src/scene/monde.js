@@ -32,7 +32,7 @@ import {
 } from '../logique/camera.js';
 import { creerCadre, creerYeux } from '../logique/cadre.js';
 import {
-    brumeDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
+    brumeDe, dallesDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
 import { angleVers, distance } from '../logique/proximite.js';
 import { allureDeSuite, creerSuite } from '../logique/suite.js';
@@ -192,7 +192,7 @@ export async function creerMonde(canvas, {
     const pnjsDe = (liste) => liste.filter((point) => point.type === 'pnj' || point.type === 'ferry');
     const voyageursDe = (v) => (sansVie || !v ? [] : (v.voyageurs ?? []).filter((n) => Object.hasOwn(APPARENCES, n))); // assis à bord (#558)
     const vieDuPlan = lireVie(planDeBase);
-    const enCircuit = vieDuPlan.circuits.map((c) => FORMES_CIRCUIT[c.forme].homme); // cochers et matelots (circulation.js)
+    const enCircuit = vieDuPlan.circuits.flatMap((c) => [FORMES_CIRCUIT[c.forme].homme, ...(FORMES_CIRCUIT[c.forme].voyageurs ?? [])]); // cochers, voyageurs et matelots (circulation.js)
     const aLeurPoste = vieDuPlan.postes.flatMap((p) => p.gens.map((g) => g.apparence)); // groupes immobiles (#666)
     const humains = modelesNecessaires([...pnjsDe(pointsPossibles).map(apparenceDe), ...vehicules.flatMap(voyageursDe).map((n) => APPARENCES[n]),
         ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit, ...aLeurPoste].map((n) => APPARENCES[n]) : [])],
@@ -657,7 +657,7 @@ export async function creerMonde(canvas, {
         if (d.montre === 'detail') for (const n of d.allege.rootNodes) n.setEnabled(false);
     };
     const reglerDalles = () => {
-        const budget = cranCourant.dalles;
+        const budget = dallesDe(plan, cranCourant);
         const montres = quartiers.map((q) => ({ id: q.id, d: decorQuartiers[q.id] })).filter(({ d }) => d[d.montre]);
         const partage = ({ d }) => d.montre === 'detail' && d.detail && d.allege;
         if (!budget) {

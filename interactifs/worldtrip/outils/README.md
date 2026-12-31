@@ -390,6 +390,14 @@ Avec les Tuileries (#755) :
 - **Vitres et cadres à 2 cm l'un de l'autre se mélangent** dès 50 m : 12 cm d'écart suffisent (`croisee` de `pavillons_du_louvre.py`).
 - **Une rue bordée par le décor léger n'est pas fermée** : il n'arrête personne. On contournait les ruines par la Grande Galerie ; un `murs` du monument voisin la ferme.
 
+Avec la veille de la fête (#757) :
+
+- **`fete.py`** : drapeau de façade, mât, guirlande, fontaine Wallace, caisse de livres, bateau-lavoir. `drapeaux_aux_facades()` cherche seul les façades sur rue ; donnez la part
+  des maisons par quartier.
+- **Une guirlande est rangée dans son carreau** (`lots.ajouter`), pas posée en instance : chaque longueur différente coûterait un appel de dessin.
+- **Le total ne baisse pas quand on allège un monument** : baissez `dalles` du plan (README du jeu, « Faire de la place à la foule »), puis remesurez.
+- **Ordre** : décor, terrain, puis trajets de `vie` : un mât ou une fontaine ajoutés après peuvent boucher un trajet (`tests/foule-villes.test.js`).
+
 **Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
 est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
 partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.

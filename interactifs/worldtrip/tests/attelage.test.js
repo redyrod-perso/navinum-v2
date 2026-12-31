@@ -5,12 +5,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FORMES_CIRCUIT } from '../src/logique/vie.js';
+import { APPARENCES } from '../src/logique/voyage.js';
 import {
-    HANCHE, JAMBES, ROUES_CALECHE, ROUES_CHARRETTE, formesCaleche, formesCharrette, formesCheval, formesEssieu, formesJambe, formesRoue, poseCheval,
+    CHEVAUX_OMNIBUS, HANCHE, JAMBES, ROUES_CALECHE, ROUES_CHARRETTE, ROUES_OMNIBUS, SIEGES_OMNIBUS, formesCaleche, formesCharrette, formesCheval, formesEssieu,
+    formesJambe, formesOmnibus, formesRoue, poseCheval,
 } from '../src/scene/attelage.js';
 
 const GRIS = [0.5, 0.5, 0.5];
-const TEINTES = Object.fromEntries(['robe', 'crin', 'cuir', 'fer', 'bois', 'caisse', 'capote', 'barrique'].map((n) => [n, GRIS]));
+const TEINTES = Object.fromEntries(['robe', 'crin', 'cuir', 'fer', 'bois', 'caisse', 'capote', 'barrique', 'clair', 'toit'].map((n) => [n, GRIS]));
 const DESSINS = {
     cheval: (fin) => formesCheval(TEINTES, fin),
     ...Object.fromEntries([true, false].flatMap((devant) => ['haut', 'bas'].map((part) => [`jambe ${devant} ${part}`, (fin) => formesJambe(TEINTES, devant, fin)[part]]))),
@@ -18,6 +20,7 @@ const DESSINS = {
     essieu: (fin) => formesEssieu(TEINTES, fin),
     caleche: (fin) => formesCaleche(TEINTES, fin),
     charrette: (fin) => formesCharrette(TEINTES, fin),
+    omnibus: (fin) => formesOmnibus(TEINTES, fin),
 };
 const ALLURES = [['trot', FORMES_CIRCUIT.fiacre.foulee], ['trot', 4], ['pas', FORMES_CIRCUIT.charrette.foulee]];
 const triangles = (m) => m.indices.length / 3;
@@ -119,4 +122,20 @@ test('calèche et charrette : attelées, elles tiennent dans l’emprise de leur
         for (const { r } of roues) assert.ok(r > 0.3 && r < 0.8);
         assert.ok(etendue(DESSINS.roue(true), 1)[1] <= 1.0001);
     }
+});
+
+test('omnibus (#757) : trois chevaux de front dans l’emprise, impériale au-dessus de la caisse, cocher et voyageurs costumés en 1880', () => {
+    const { emprise, voyageurs, homme } = FORMES_CIRCUIT.omnibus;
+    for (const fin of [true, false]) {
+        const [voiture, cheval] = [DESSINS.omnibus(fin), DESSINS.cheval(fin)];
+        const nez = Math.max(...CHEVAUX_OMNIBUS.map(({ z }) => z)) + etendue(cheval, 2)[1];
+        assert.ok(etendue(voiture, 2)[0] >= emprise.arriere && nez <= emprise.avant, `de ${etendue(voiture, 2)[0]} à ${nez}`);
+        const large = Math.max(etendue(voiture, 0)[1], ...CHEVAUX_OMNIBUS.map(({ x }) => Math.abs(x) + etendue(cheval, 0)[1]), ...ROUES_OMNIBUS.map(({ x }) => x + etendue(DESSINS.roue(fin), 0)[1]));
+        assert.ok(large <= emprise.demiLargeur + 0.05, `${large} m`);
+        assert.ok(etendue(voiture, 1)[0] > 0.2 && etendue(voiture, 1)[1] < 3.7);
+    }
+    const places = CHEVAUX_OMNIBUS.map(({ x }) => x).sort((a, b) => a - b);
+    assert.ok(places.length === 3 && places[1] - places[0] > 0.65 && places[2] - places[1] > 0.65, 'les chevaux ne se touchent pas');
+    assert.ok(SIEGES_OMNIBUS.haut.y > 2.5 && SIEGES_OMNIBUS.cocher.y > 2);
+    for (const nom of [homme, ...voyageurs]) assert.match(APPARENCES[nom].libelle, /^1880/);
 });

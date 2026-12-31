@@ -2214,7 +2214,7 @@ scène ; aucun nom de Bordeaux dans le moteur. **Marseille ne change pas** : san
   voient, dans la limite du cran (32 / 20 / 12 / 6). La rue où l'on est vit, les autres ne coûtent rien. Bordeaux : 25 trajets
   dans les cinq quartiers, environ 370 habitants. Costumes : les silhouettes de Marseille (#493), décision du porteur du 22/12
   (#549), à remplacer dès qu'une source bordelaise datée est trouvée.
-- **Circuits** (`vie.circuits`) : `{ id, forme, points, largeur, vitesse, nombre }`, `forme` parmi `fiacre`, `charrette`, `gabare`
+- **Circuits** (`vie.circuits`) : `{ id, forme, points, largeur, vitesse, nombre }`, `forme` parmi `fiacre`, `charrette`, `omnibus` (#757), `gabare`
   et `voilier` (`FORMES_CIRCUIT`). Le véhicule suit la ligne à droite, fait demi-tour au bout et revient de l'autre côté, à
   `largeur` m. Au plus 10 / 7 / 4 / 2 à la fois selon le cran, les plus proches. Bordeaux : 9 circuits à terre (fiacres sur les
   quais, le pont, l'esplanade, La Bastide et Saint-André ; charrettes de barriques aux Chartrons, aux Salinières et à la Monnaie),
@@ -4594,6 +4594,43 @@ d'époque). La coque reste dans l'eau et à plus de 1,5 m des piles sous dix pon
 1880. Cinq noms n'ont pas été trouvés : ces voies n'ont ni nom ni plaque. Huit lieux de voyage rapide, au moins un par quartier.
 Tests : `tests/ligne.test.js`, `tests/terrain.test.js`, `tests/vehicule-scene.test.js`, `tests/paris.test.js`. Manifeste **0.151.0**. Socle et librairie : rien.
 
+### La veille de la fête : drapeaux, omnibus, passants (#757)
+
+- **Drapeaux et lanternes** (`outils/blender/fete.py`, places dans `FETE` de `paris.py`) : 396 drapeaux aux façades, tirés maison par maison (80 % des maisons de
+  l'île, 30 % de la rive droite : tout le monde ne pavoise pas) ; deux rangs de mâts sur le parvis ; guirlandes de lanternes en papier entre les mâts et entre les candélabres
+  du Pont Neuf. **Aucun aux Tuileries, au Champ-de-Mars ni sur un monument**, vérifié par un test. Ils ne bougent pas.
+- **Rue** : 16 caisses de livres aux parapets de l'île, 4 fontaines Wallace, 3 bateaux-lavoirs (deux contre l'île, un en face des Tuileries), à plus de 12 m de la route du bateau.
+- **Omnibus à impériale** : forme générique `omnibus` de `vie.circuits`, à trois chevaux de front, cocher et deux voyageurs sur le toit. Trois lignes : boulevard du Palais, pont au
+  Change, avenue Victoria. Fiacres et une charrette ailleurs. On les contourne comme les autres (`emprise`).
+- **Passants** : 58 trajets dans les quatre quartiers, costumes de 1880 déjà dans le jeu ; aucun sur un départ, un emplacement, un lieu ou un arrêt du bateau.
+- **Vue au loin** : ni tour Eiffel, ni Sacré-Cœur (test). Aucune silhouette nouvelle : la spécification n'en donne pas.
+- **Mouvements réduits** : passants et attelages immobiles, pas de mouettes (règles de `src/logique/vie.js`).
+- **Plausible, sans source** : place et nombre des drapeaux, mâts, lanternes, caisses, fontaines et bateaux-lavoirs ; forme et couleur de l'omnibus, tracé de ses lignes.
+
+**Faire de la place à la foule.** Quatre réglages génériques ; une ville qui ne les écrit pas ne change pas :
+
+| Réglage | Effet | Paris |
+|---|---|---|
+| `dalles.<cran>.triangles` du plan | enveloppe de la ville, au plus celle du cran (190 000) | 110 000 en « basse » |
+| `dalles.<cran>.proche` du plan | distance où un carreau est toujours en détail (80 à 150 m) | 100 m |
+| `vie.porteeVehicules` | au-delà, les attelages ne sont pas dessinés | 160 m |
+| décor hors de la ville | un mur qui tourne le dos à toute la ville n'est pas construit (`cote_vu()` de `ville.py`) : aucune image ne change | - |
+
+**Pire vue** en « basse », 812 × 375, 12 directions par lieu, foule comprise :
+
+| Lieu | Avant #757 | Foule, sans ces réglages | Avec |
+|---|---|---|---|
+| Face à Notre-Dame | 156 appels, 268 k triangles | 184 et 299 k | 149 et 239 k |
+| Place de l'Hôtel de Ville | 152 et 254 k | 188 et 290 k | 148 et 218 k |
+| Départ du niveau 2 | 141 et 246 k | 189 et 286 k | 165 et 237 k |
+| Au milieu des blocs | 151 et 247 k | 188 et 284 k | 155 et 215 k |
+| Jardin des Tuileries | non remesuré | 123 et 233 k | 100 et 202 k |
+
+28 à 30 images par seconde (plafond de 30). En 375 × 812, 202 k triangles et 117 appels au plus.
+**Trajet en bateau** : de l'Hôtel de Ville aux Tuileries, 141 appels et 251 k triangles avant #757, 146 et 230 k après ; des Tuileries au Champ-de-Mars, 96 et 151 k. Poids : `q1` 7,83 Mo détaillé et 2,44 Mo allégé, `q2` 4,10 et 1,34, `q3` 7,75 et 2,66, `q4` 2,78 et 1,71.
+Tests : `tests/paris.test.js`, `tests/attelage.test.js`, `tests/qualite.test.js`, `tests/vie.test.js`, et la foule de `tests/foule-villes.test.js`. Manifeste **0.155.0**. Socle et
+librairie : rien.
+
 ### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
 
 Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version (0.145.0 comprise). Manifeste **0.146.0**.
@@ -4607,4 +4644,4 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
 - **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
 - **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
   et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
-- **Reste, avant de retirer `enPreparation`** : foule (#757), missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), trois niveaux (#757 à #760).
+- **Reste, avant de retirer `enPreparation`** : missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), trois niveaux (#758 à #760).

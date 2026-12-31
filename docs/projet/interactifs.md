@@ -2063,6 +2063,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Paris, juillet 1880, partie 7/10 (#756) : bateau à quatre arrêts, carte, plaques, voyage rapide** : `traction: "vapeur"` d'une ligne, `dureeMax` et `lou` (phrases du
   compagnon à bord) ; `dessous` d'un pont, sous lequel la caméra passe avec le bateau ; véhicule à quai au départ du niveau. Noms de rues de 1880 sourcés, cinq laissés vides.
   Manifeste 0.151.0. **Socle : rien.**
+- **Paris, juillet 1880, partie 8/10 (#757) : veille de la fête, passants et omnibus** : drapeaux et lanternes sur l'île surtout, aucun aux ruines ; forme générique `omnibus` de
+  `vie.circuits` ; bateaux-lavoirs, fontaines Wallace, caisses de livres. Réglages génériques du plan pour tenir le budget d'un téléphone : `dalles` et `vie.porteeVehicules`. Pire vue en
+  « basse » : 239 k triangles, foule comprise (268 k avant). Manifeste 0.155.0. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**

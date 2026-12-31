@@ -135,8 +135,9 @@ def contour_simple(poly, tolerance):
     return e[::-1] if aire > 0 else e
 
 
-def immeuble(v, lots, cle, poly, bas, haut, graine, detail, teinte=1.0, cheminees=True):
-    """Dessine un immeuble. `v` : le module ville.py ; `poly` : emprise d'aire négative ; `bas` : sol, `haut` : corniche (m)."""
+def immeuble(v, lots, cle, poly, bas, haut, graine, detail, teinte=1.0, cheminees=True, vu=None):
+    """Dessine un immeuble. `v` : le module ville.py ; `poly` : emprise d'aire négative ; `bas` : sol, `haut` : corniche (m) ;
+    `vu(poly, k)` : faux pour un côté que personne ne verra."""
     facade = v.rgb(v.FACADES[graine % len(v.FACADES)], (0.95 + (graine % 7) / 70) * teinte)
     brisis = v.rgb(ARDOISE[graine % 3], 1.15 * teinte)
     zinc = v.rgb(ZINC[graine // 3 % 4], teinte)
@@ -162,6 +163,8 @@ def immeuble(v, lots, cle, poly, bas, haut, graine, detail, teinte=1.0, cheminee
     lignes = bandes(haut - bas)
     ech = (haut - bas) / sum(b - a for a, b in lignes)
     for k in range(n):
+        if vu and not vu(poly, k):
+            continue
         if detail:
             y0 = bas
             for v0, v1 in lignes:
