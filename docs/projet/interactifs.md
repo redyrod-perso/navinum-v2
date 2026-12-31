@@ -1985,6 +1985,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Contourner les passants et les attelages (#784)** : le joueur, Lou et la marche automatique glissent autour des passants, fiacres et charrettes affichés ; un
   mobile qui arrive sur le joueur l'écarte de côté, et sans place il est traversé (`src/logique/mobiles.js` du jeu). Tests de toutes les villes, « Recette d'une
   ville » dans le README du jeu. Manifeste 0.137.0. **Socle : rien.**
+  Depuis #837, un passant qui va de travers n'emmène plus le joueur avec lui, et la marche automatique (Lou comprise) poussée derrière un coin de mur revient
+  sur son chemin ; chaque marche des missions est testée à 30 instants de la foule (`tests/foule-instants*.test.js`). Manifeste 0.161.0. **Socle : rien.**
 - **Carnet de l'équipe (#770)** : un objet de mission trouvé par un joueur entre dans le carnet de tous, avec « Trouvé par Léa » à sa couleur, pour toute la
   partie (`trouves` dans l'état partagé ; après elle, « Trouvé par ton équipe », sans nom gardé). Il reste à ramasser dans la scène des autres, sans
   doublon. +5 XP au premier qui le trouve (`objet.trouve`), jugé par le serveur. Tests : `tests/carnet-equipe.test.js`,
