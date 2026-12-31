@@ -83,7 +83,7 @@ class RendezVousType extends AbstractType
             ->add('ouverture', IntegerType::class, [
                 'label' => 'Ouvrir la partie avant l\'heure (minutes)',
                 'attr' => ['min' => 0, 'max' => RendezVous::OUVERTURE_MAX],
-                'help' => 'Le premier visiteur arrivé devient l\'hôte et lance la partie. Sans joueur 15 minutes après l\'heure, elle est fermée.',
+                'help' => 'Le premier visiteur arrivé devient l\'hôte et lance la partie. Sans joueur 15 minutes après l\'heure, elle est fermée. Rejoindre demande un compte qui se montre aux autres (réglage du profil) : un rendez-vous sert donc surtout en ligne. Sur une borne, un badge ou un simple pseudo montre l\'annonce, sans bouton « Rejoindre ».',
             ])
             ->add('places', IntegerType::class, [
                 'label' => 'Places',

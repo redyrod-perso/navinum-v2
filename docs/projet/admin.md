@@ -290,6 +290,8 @@
   (0 à 60 min, 10 par défaut), places (de 2 au maximum du jeu dans cette étape ; vide : ce maximum), compte à rebours sur
   le portail (décoché, l'annonce reste, sans le temps restant), actif. La liste montre le prochain rendez-vous. Ce que voit le
   visiteur : `portail.md`, « Rendez-vous programmés sur le chemin ».
+  - **Surtout en ligne** : rejoindre demande un compte qui se montre aux autres ; sur une borne, un badge ou un simple pseudo n'a que
+    l'annonce, sans « Rejoindre ». Le formulaire le dit.
   - **Jour d'ouverture** = jour où une exposition qui contient l'étape est en cours (dates de l'exposition), quelle que soit
     la répétition : Navinum ne connaît pas les jours de fermeture du musée. « Une fois » un jour sans exposition est refusé.
   - Retirer l'étape de son parcours supprime ses rendez-vous. Ce que fait le serveur à l'heure dite : `interactifs.md`,
