@@ -40,6 +40,17 @@ export function niveauxDifferents(voyages) {
     return new Set(voyages.map((v) => v.map(contenu).join('\n'))).size > 1;
 }
 
+/**
+ * Niveaux à proposer dans ce voyage (`proposes` : `api.difficultes.proposes()`) : un niveau optionnel (#760) que le musée a coché sans que
+ * le contenu le prévoie (ni mission à ce niveau, ni départ dans une des scènes) ne l'est pas. `voyages` : id → voyage à ce niveau.
+ */
+export function niveauxDuVoyage(proposes, voyages) {
+    const prevu = (n) => !n.optionnel || (voyages.get(n.id) ?? []).some((d) => d.missions.length || d.scene.niveaux?.some((e) => e.id === n.id));
+    const niveaux = proposes.niveaux.filter(prevu);
+    if (!niveaux.length || niveaux.length === proposes.niveaux.length) return proposes;
+    return { niveaux, defaut: niveauDeDepart({ niveaux, defaut: proposes.defaut }), choix: niveaux.length > 1 };
+}
+
 /** Niveau coché à l'ouverture : le dernier joué s'il est dans `niveaux` (proposés et ouverts), sinon celui du musée, sinon le premier. */
 export function niveauDeDepart({ niveaux, defaut }, dernier = null) {
     return [dernier, defaut].find((id) => niveaux.some((n) => n.id === id)) ?? niveaux[0]?.id ?? defaut;

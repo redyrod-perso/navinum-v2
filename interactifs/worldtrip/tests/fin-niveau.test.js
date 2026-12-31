@@ -23,7 +23,9 @@ const { choixDuNiveau } = await import('../src/ecrans/niveaux.js');
 const { ouvrirCarnet } = await import('../src/ecrans/interactions.js');
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-const { niveaux: declares, defaut } = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes;
+const { niveaux: tousDeclares, defaut } = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes;
+/** Niveaux de toute ville ; les optionnels (#760) ne sont proposés que là où le musée les coche. */
+const declares = tousDeclares.filter((n) => !n.optionnel);
 
 /** Missions du jeu de données : [{ scene, missions: [{ id, titre, niveaux }] }]. */
 const villes = ['voyages-test', 'worldtrip'].map((j) => lire(`../../../data/jeux/${j}/jeu.yaml`)).join('\n').split(/^ *- scene: /m).slice(1).map((bloc) => ({
@@ -399,4 +401,34 @@ test('carnet : une ligne par niveau de la ville, missions réussies de l’autre
     assert.ok(app.textContent.includes(`${second.nom} 0/${apres.length} · ton niveau`));
     assert.match(app.textContent, /Choses apprises/);
     fermerPanneau();
+});
+
+test('troisième niveau (#760) : invisible dans une ville qui en a deux ; ailleurs, il s’ouvre après le deuxième, seul comme en équipe', () => {
+    const [un, deux, trois] = tousDeclares;
+    assert.deepEqual([tousDeclares.length, trois.optionnel, trois.id], [3, true, 'troisieme']);
+    // Placement en ligne : rien de réglé, donc deux niveaux proposés sur trois déclarés
+    for (const ville of villes.filter((v) => v.missions.some((m) => m.niveaux.length) && !v.missions.some((m) => m.niveaux.includes(trois.id)))) {
+        const niveaux = { declares: tousDeclares, proposes: { niveaux: declares, defaut }, voyages: new Map(tousDeclares.map((n) => [n.id, [destination(ville, n.id)]])) };
+        const toutes = ville.missions.map((m) => m.id);
+        assert.equal(niveauSuivant(niveaux, un.id, 0).id, deux.id, ville.scene);
+        assert.equal(niveauSuivant(niveaux, deux.id, 0), null, `${ville.scene} : le voyage finit au deuxième`);
+        assert.equal(niveauALArrivee(niveaux, deux.id, 0, toutes), deux.id);
+        assert.ok(!niveauxFinis(niveaux, 0, toutes).includes(trois.id), ville.scene);
+    }
+    // Ville à trois niveaux, deux missions à chacun
+    const missions = tousDeclares.flatMap((n) => [1, 2].map((k) => ({ id: `${n.id}-${k}`, titre: `M${k}`, niveaux: [n.id] })));
+    const ville = { scene: 'trois', missions };
+    const niveaux = { declares: tousDeclares, proposes: { niveaux: tousDeclares, defaut }, voyages: new Map(tousDeclares.map((n) => [n.id, [destination(ville, n.id)]])) };
+    const faites = (n) => missions.slice(0, n).map((m) => m.id);
+    const ouverts = (options) => tousDeclares.filter((n) => !verrouDuNiveau(niveaux, n.id, 0, options)).length;
+    assert.deepEqual([0, 1, 2, 3, 4, 6].map((n) => ouverts({ reussies: faites(n) })), [1, 1, 2, 2, 3, 3]);
+    assert.deepEqual([0, 2, 4, 6].map((n) => niveauALArrivee(niveaux, null, 0, faites(n))), [un.id, deux.id, trois.id, trois.id]);
+    assert.deepEqual([un, deux, trois].map((n) => niveauSuivant(niveaux, n.id, 0)?.id ?? null), [deux.id, trois.id, null]);
+    assert.match(verrouDuNiveau(niveaux, trois.id, 0, { reussies: faites(3) }), new RegExp(`^Termine d’abord ${nomCourt(deux.nom)} \\(1/2 missions\\)$`));
+    // Majorité de l'équipe, niveau par niveau
+    const [a, b] = [[un.id], [un.id, deux.id]];
+    assert.deepEqual([[[], a, b], [a, a, b], [a, b, b], [b, b, b]].map((equipe) => ouverts({ equipe })), [2, 2, 3, 3]);
+    // Carnet : les niveaux d'avant à relire, celui d'après annoncé
+    const carnet = missionsDuCarnet([destination(ville, deux.id)], { reussies: faites(3).map((id) => ({ id, i: 0, e: [] })), enCours: null }, { ...niveaux, actuel: deux.id });
+    assert.deepEqual(carnet.destinations[0].niveaux.map((n) => [n.id, n.faites, n.total, n.joue]), [[un.id, 2, 2, false], [deux.id, 1, 2, true], [trois.id, 0, 2, false]]);
 });

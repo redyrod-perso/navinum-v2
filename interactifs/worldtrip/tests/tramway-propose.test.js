@@ -94,7 +94,7 @@ test('refus en marchant, puis à la descente : tout mène au vrai but, et le tra
 });
 
 test('direction et nombre d’arrêts : dans les deux sens, sur la ligne desservie au niveau joué, comme le trajet les montre', () => {
-    for (const [scene, plan] of Object.entries(SCENES)) for (const niveau of NIVEAUX) {
+    for (const [scene, plan] of Object.entries(SCENES)) for (const niveau of [...NIVEAUX, 'troisieme']) {
         const ligne = lireVehicule(plan, { niveau });
         if (!ligne) continue;
         const arrets = ligne.embarcaderes;
@@ -242,6 +242,8 @@ test('toutes les villes : où le véhicule est proposé, sur les vrais chemins ;
         'marseille decouverte': ['passeur-de-1880-decouverte|1'],
         'bordeaux decouverte': vus['bordeaux decouverte'],
         'nantes explorateur': ['offre|boite-de-sardines', 'offre|visages-de-pierre'],
+        // Au Champ-de-Mars, les monuments restants sont sur une autre rive : le bateau, seul chemin (#759)
+        'paris troisieme': ['offre|ville-brulee', 'offre|tour-introuvable', 'monument|8'],
     });
     assert.ok(vus['bordeaux decouverte'].every((c) => /premier-tramway-decouverte/.test(c)), 'Bordeaux : la mission déjà réglée, rien de plus');
 });

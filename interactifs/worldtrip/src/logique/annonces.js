@@ -3,7 +3,7 @@
  * proposée et les notifications d'équipe. Leur file d'attente, dans l'ordre, est celle des avis (src/logique/avis.js). Affichage :
  * src/ecrans/annonces.js et src/ecrans/missions.js. Rien de propre à une ville : tout vient de la configuration.
  */
-import { apportDeLaNouvelle } from './objectif.js';
+import { apportDeLaNouvelle, dansLaPhrase } from './objectif.js';
 
 /** Temps d'affichage du bandeau « Nouvelle mission » (ms). */
 export const DUREE_BANDEAU = 4000;
@@ -27,6 +27,10 @@ export function suiteDeLaMission(objectif, { derniere = false, photo = false } =
     }
     if (objectif.type === 'offre') {
         return { etiquette: 'Prochaine mission', titre: objectif.mission.titre, texte: `Va voir ${nomEtMetier((objectif.but ?? objectif.cible).donnees)}${lieu}` };
+    }
+    if (objectif.pour) { // un monument à découvrir en allant voir le personnage suivant (#759)
+        const { mission, pnj } = objectif.pour;
+        return { etiquette: 'Prochaine mission', titre: mission.titre, texte: `Va voir ${nomEtMetier(pnj)}. En chemin : ${dansLaPhrase(objectif.cible.donnees.nom)}` };
     }
     return { etiquette: 'Et maintenant ?', titre: objectif.action, texte: lieu.replace(' · ', '') };
 }

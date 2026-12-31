@@ -4,7 +4,7 @@
  */
 import { decouvertsDe } from './carnet.js';
 import { RAYON_DECOUVERTE } from './carte.js';
-import { marquesDeMission } from './missions.js';
+import { marquesDeMission, personnageDeLEtape } from './missions.js';
 import { monumentsDuCarnet } from './monuments.js';
 import { distance, texteDistance } from './proximite.js';
 import { quartierDe } from './quartiers.js';
@@ -103,7 +103,7 @@ const quiTient = (...phrases) => phrases.find((p) => p && p.length <= LIGNE_MAX)
 function objectifDeLEtape(destination, mission, rang, marques) {
     const etape = mission.etapes[rang];
     const pointDe = (id) => destination.points.find((p) => p.id === id);
-    const chez = pointDe(etape.point)?.type === 'pnj' ? pointDe(etape.point) : pointDe(mission.pnj);
+    const chez = pointDe(personnageDeLEtape(mission, rang));
     const commun = { cle: `${mission.id}|${rang}`, repere: 'cible' };
     if (marques.recherche) {
         const { lieu } = marques.recherche;
@@ -143,18 +143,32 @@ export function missionConseillee(destination, offres, { quartiers = [], fermes 
     return libres.find(ouvert) ?? libres[0] ?? null;
 }
 
+/** Objectif « découvre ce monument », sans sa clé. */
+const decouvrir = (m) => ({
+    type: 'monument', repere: 'monument',
+    action: quiTient(`Découvre ${but(m)}`, `Découvre ${dansLaPhrase(m.nom)}`, `Découvre un monument · ${m.lieuNom}`),
+    cible: { ...endroit('monument', 'monument', m, nomDuRepere(m)), monument: m.id },
+});
+
+/** Premier monument `enChemin` de la mission (dans l'ordre de la configuration) dont la page reste à découvrir, hors quartier fermé ; ou null. */
+function monumentEnChemin({ enChemin = [] }, restants, { quartiers, fermes }) {
+    const ouverts = restants.filter((m) => !fermes.some((f) => f.id === quartierDe(quartiers, m)));
+    return enChemin.map((lieu) => ouverts.find((m) => m.lieu === lieu)).find(Boolean) ?? null;
+}
+
 /**
  * Objectif courant, dans l'ordre : l'étape en cours, la prochaine mission conseillée, les monuments restants (#685), le niveau
  * suivant (#684), le départ vers la destination suivante ; sinon une phrase qui le dit : la ligne n'est jamais vide.
  * - `suivi` : missions réussies et en cours (de l'équipe à plusieurs, suiviDesOffres()) ; `marques` : marquesDeMission() ;
  * - `monument` : choisirMonument(), ou null ; `suivant` : { nom, verrou } du niveau à proposer, ou null, `leader` : ce joueur peut le lancer ;
+ * - `restants` : monumentsRestants() ; ceux que la mission conseillée veut voir découverts en chemin (`enChemin`, #759) passent avant son personnage ;
  * - `lieux` : lieux de la carte (ils disent où est la cible) ; `objets` : objets restant à trouver.
  * Rend { type, cle (change quand il faut faire autre chose : jamais pour un pas de plus), action, texte (l'action, et où si la ligne le
- * permet), lieu? (nom du lieu de la carte où elle se passe), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang?, examine? (nom de
+ * permet), lieu? (nom du lieu de la carte où elle se passe), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang?, pour? (mission dont ce monument est sur le chemin), examine? (nom de
  * l'objet à examiner, déjà dans le carnet) }.
  */
 export function objectifCourant({
-    destination, suivi, marques, monument = null, suivant = null, leader = true, lieux = [], objets = 0, quartiers = [], fermes = [],
+    destination, suivi, marques, monument = null, restants = [], suivant = null, leader = true, lieux = [], objets = 0, quartiers = [], fermes = [],
 }) {
     const rendre = (o) => ({ ...o, ...ligneDe(o, lieux) });
     const enCours = suivi.enCours ? (destination.missions ?? []).find((m) => m.id === suivi.enCours.id) : null;
@@ -165,15 +179,14 @@ export function objectifCourant({
     const mission = missionConseillee(destination, marques.offres, { quartiers, fermes, reussies: suivi.reussies.map((r) => r.id) });
     if (mission) {
         const cible = destination.points.find((p) => p.id === mission.pnj);
+        const enChemin = monumentEnChemin(mission, restants, { quartiers, fermes });
+        if (enChemin) return rendre({ ...decouvrir(enChemin), cle: `chemin|${mission.id}|${enChemin.id}`, pour: { mission, pnj: cible.donnees } });
         return rendre({ type: 'offre', cle: `offre|${mission.id}`, repere: 'offre', action: `Va voir ${dansLaPhrase(cible.donnees.nom)}`, cible, mission });
     }
     if (monument) {
         const m = monument.monument;
-        return rendre({
-            type: 'monument', cle: `monument|${monument.reste}`, repere: 'monument',
-            action: m ? quiTient(`Découvre ${but(m)}`, `Découvre ${dansLaPhrase(m.nom)}`, `Découvre un monument · ${m.lieuNom}`) : 'Il reste des monuments dans un quartier fermé',
-            cible: m ? { ...endroit('monument', 'monument', m, nomDuRepere(m)), monument: m.id } : null,
-        });
+        const cle = `monument|${monument.reste}`;
+        return rendre(m ? { ...decouvrir(m), cle } : { type: 'monument', cle, repere: 'monument', action: 'Il reste des monuments dans un quartier fermé', cible: null });
     }
     if (suivant?.verrou) { // à plusieurs (#697) : pas assez de joueurs ont fini ce niveau
         return rendre({ type: 'ferme', cle: `ferme|${suivant.nom}`, repere: null, action: 'Niveau terminé, le suivant est encore fermé', cible: null, note: `${suivant.verrou}.` });
@@ -200,7 +213,7 @@ function ligneDe({ action, cible, type }, lieux) {
 /** Véhicule conseillé (#811) : marcher reste possible. */
 export const NOTE_VEHICULE = 'Tu peux aussi y aller à pied.';
 /** Où descendre (#830), s'il y a plusieurs arrêts, puis cette note. */
-const noteDuVehicule = ({ descente }) => `${descente ? `Descends ${descente}. ` : ''}${NOTE_VEHICULE}`;
+const noteDuVehicule = ({ descente, sansChemin }) => `${descente ? `Descends ${descente}. ` : ''}${sansChemin ? '' : NOTE_VEHICULE}`.trim();
 
 /**
  * Ce que montre la ligne « À faire » dépliée : { titre, note, liste: [{ texte, etat: 'faite' | 'en-cours' | 'suivante' }] }. Mission en
@@ -217,12 +230,12 @@ export function detailDeLObjectif(objectif, destination, suivi, monument = null,
         };
     }
     const reussies = suivi.reussies.map((r) => r.id);
-    const etat = (m) => (reussies.includes(m.id) ? 'faite' : m.id === objectif.mission?.id ? 'en-cours' : 'suivante');
+    const etat = (m) => (reussies.includes(m.id) ? 'faite' : m.id === (objectif.mission ?? objectif.pour?.mission)?.id ? 'en-cours' : 'suivante');
     const nomDuPnj = (m) => destination.points.find((p) => p.id === m.pnj)?.donnees.nom ?? '';
     return {
-        titre: objectif.type === 'offre' ? 'Prochaine mission' : objectif.action,
-        note: objectif.vehicule ? noteDuVehicule(objectif.vehicule) : { offre: 'Tu peux aussi parler à un autre personnage.', monument: texteObjectif(monument), ferme: objectif.note }[objectif.type] ?? '',
-        liste: objectif.type === 'offre' ? destination.missions.map((m) => ({ texte: `${m.titre}, avec ${dansLaPhrase(nomDuPnj(m))}`, etat: etat(m) })) : [],
+        titre: objectif.type === 'offre' ? 'Prochaine mission' : objectif.action, // un monument en chemin : lui d'abord, puis les missions
+        note: objectif.vehicule ? noteDuVehicule(objectif.vehicule) : { offre: 'Tu peux aussi parler à un autre personnage.', monument: objectif.pour ? `En chemin vers ${dansLaPhrase(objectif.pour.pnj.nom)}, pour ta prochaine mission.` : texteObjectif(monument), ferme: objectif.note }[objectif.type] ?? '',
+        liste: objectif.type === 'offre' || objectif.pour ? destination.missions.map((m) => ({ texte: `${m.titre}${/[?!…]$/.test(m.titre) ? ' Avec' : ', avec'} ${dansLaPhrase(nomDuPnj(m))}`, etat: etat(m) })) : [],
     };
 }
 

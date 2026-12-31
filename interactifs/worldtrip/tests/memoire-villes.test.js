@@ -14,7 +14,7 @@ import { missionsDuVoyage, tailleJson } from '../src/logique/missions.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
+const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
 const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
 // Les villes du portail et les deux petits voyages des tests

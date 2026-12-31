@@ -11,7 +11,7 @@ import { lireVoyage } from '../src/logique/voyage.js';
 import { NIVEAUX, SCENES, configs, lire, parcours, partie } from './aide-parcours.js';
 
 test('le jeu de données a toutes les grandes villes, à tous les niveaux', () => {
-    for (const ville of ['bordeaux', 'la-rochelle', 'marseille', 'nantes']) for (const n of NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);
+    for (const ville of ['bordeaux', 'la-rochelle', 'marseille', 'nantes', 'paris']) for (const n of ville === 'paris' ? [...NIVEAUX, 'troisieme'] : NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);
 });
 
 for (const { nom, d, equipe, niveau } of parcours) {
@@ -28,7 +28,7 @@ for (const { nom, d, equipe, niveau } of parcours) {
             assert.notEqual(o.cle, avant, `bloqué sur « ${o.texte} »`);
             avant = o.cle;
             const detail = detailDeLObjectif(o, d, p.suivi, null);
-            assert.ok(detail.titre && detail.liste.filter((l) => l.etat === 'en-cours').length === (o.mission ? 1 : 0));
+            assert.ok(detail.titre && detail.liste.filter((l) => l.etat === 'en-cours').length === (o.mission || o.pour ? 1 : 0));
             const parole = paroleDeLObjectif(o);
             if (parole) assert.ok(REPLIQUES[parole.situation], parole.situation);
             if (['libre', 'sortie'].includes(o.type)) break;

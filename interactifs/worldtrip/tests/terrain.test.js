@@ -216,7 +216,7 @@ test('pieds sur le sol dessiné, à tous les crans : le monde n’a qu’un sol,
     for (let x = 10; x <= 20; x += 0.5) assert.equal(hauteurAffichee(relief, x, 4), hauteurSol(relief, x, 4), 'bord de l’eau : le quai');
 });
 
-for (const ville of ['bordeaux', 'marseille', 'nantes']) {
+for (const ville of ['bordeaux', 'marseille', 'nantes', 'paris']) {
     const plan = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url)));
     const terrains = terrainsDe(plan);
     test(`${ville} : le sol dessiné est praticable, sans marche que le sol lissé n’a pas`, { skip: !terrains && 'terrains non générés' }, () => {

@@ -7,8 +7,8 @@
  * plan de la scène (nombre de monuments, médaille) y est pris, jamais recopié. Une scène sans texte ici n'a pas de version : elle montre
  * la fiche commune, sans rien d'une autre ville.
  *
- * Images : public/fiche/<scène>-<sujet>.webp, prises dans le jeu (outils/vues) ; provisoires pour Marseille, Bordeaux et Nantes en attendant #707. `sujets` : [affiche, étape 1, étape 2, arrivée (facultative)] ; celles
- * des étapes servent aussi aux niveaux 1 et 2.
+ * Images : public/fiche/<scène>-<sujet>.webp, prises dans le jeu (outils/vues) ; provisoires pour Marseille, Bordeaux et Nantes en attendant #707. `sujets` : [affiche, une par étape, arrivée (facultative)] ; celles
+ * des étapes servent aussi aux niveaux 1, 2 et 3.
  */
 import { lireMonuments, medailleDuPlan } from '../src/logique/monuments.js';
 import { planDuNiveau } from '../src/logique/niveaux.js';
@@ -19,7 +19,8 @@ const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept'
 /** « Neuf monuments » ; en chiffres au-delà de douze. */
 export const compterMonuments = (n) => `${NOMBRES[n] ?? n} monument${n > 1 ? 's' : ''}`;
 
-/** `etapes` : une par niveau, [titre, texte] ; `du` : d'où à où vont les monuments ; `niveaux` : une phrase par niveau. */
+/** `sousTitre` (facultatif, sinon « vers 1880 ») ; `etapes` : une par niveau, [titre, texte] ; `du` : d'où à où vont les monuments ; `niveaux` : une phrase par niveau, autant que la ville en a (#760) ;
+ * `noms` et `durees` (facultatifs) : ceux de ses niveaux à la place de ceux du manifeste, null pour les garder. */
 export const TEXTES = {
     bordeaux: {
         affiche: 'La Garonne dessine un croissant devant la ville : on l\'appelle le port de la Lune. Sur les quais, on roule des barriques, et un tramway tout neuf vient d\'arriver.',
@@ -66,6 +67,23 @@ export const TEXTES = {
             'Les deux tours du port, vues du cours Richard'],
         sujets: ['vieux-port', 'mathurin', 'hotel-de-ville', 'arrivee'],
     },
+    paris: { // textes validés le 28/12/2026 (#749), noms et durées de ses trois niveaux compris
+        sousTitre: 'juillet 1880',
+        affiche: 'Demain, c\'est le tout premier 14 juillet ! On accroche les drapeaux, entre des tours très anciennes, un chantier géant et un palais en ruine. Mais qu\'est-il arrivé à cette ville ?',
+        etapes: [
+            ['Les secrets de l\'île', 'Félix, le bouquiniste, prépare la fête. Augustine, la marchande de fleurs, te met au défi : sauras-tu séparer le vieux du neuf ?'],
+            ['La ville qui se refait', 'Baptiste, le tailleur de pierre, cherche les rues disparues. Ernest, le chiffonnier, garde ce que les autres jettent.'],
+            ['Au fil de la Seine', 'Eugénie te raconte la guerre civile de 1871. Et Lou cherche une tour en fer, que personne n\'a jamais vue…'],
+        ],
+        du: 'de Notre-Dame au Trocadéro',
+        noms: ['1 · L\'île de la Cité', '2 · La ville qui se refait', '3 · Au fil de la Seine'],
+        durees: ['environ 15 min', 'environ 15 min', 'environ 15 à 20 min'],
+        niveaux: ['Du Pont Neuf à Notre-Dame, avec un bouquiniste et une marchande de fleurs.', 'De l\'Hôtel de Ville au Châtelet, avec un tailleur de pierre et un chiffonnier.',
+            'En bateau à vapeur, des Tuileries au Champ-de-Mars.'],
+        images: ['Notre-Dame et le parvis couvert de drapeaux', 'Félix, au Pont Neuf', 'L\'Hôtel de Ville derrière ses échafaudages', 'Le bateau rouge devant les ruines des Tuileries',
+            'Le palais du Trocadéro, vu du Champ-de-Mars'],
+        sujets: ['notre-dame', 'felix', 'hotel-de-ville', 'bateau', 'arrivee'],
+    },
     marche: {
         affiche: 'Le marché va bientôt ouvrir, au bord de la mer. Rosa a besoin d\'un coup de main derrière son étal.',
         images: ['Le marché, au bord de la mer'],
@@ -78,23 +96,26 @@ export const TEXTES = {
     },
 };
 
-/** Fiche d'une scène : `plan`, `textes` (TEXTES) et `niveaux` (identifiants, dans l'ordre : le dernier est toute la ville). */
-export function ficheDeLaScene(plan, textes, niveaux) {
+/** Fiche d'une scène : `plan`, `textes` (TEXTES) et `declares` (identifiants du manifeste, dans l'ordre) : la ville a les premiers, un par phrase. */
+export function ficheDeLaScene(plan, textes, declares) {
+    const niveaux = declares.slice(0, textes.niveaux?.length);
     const image = (rang) => ({ fichier: `fiche/${plan.id}-${textes.sujets[rang]}.webp`, texteAlternatif: textes.images[rang] });
     const fiche = { texte: `${textes.affiche}\n${BUT}`, image: image(0) };
     if (!textes.etapes) return fiche;
     const complet = planDuNiveau(plan, niveaux.at(-1));
     return {
-        sousTitre: 'vers 1880',
+        sousTitre: textes.sousTitre ?? 'vers 1880',
         ...fiche,
         etapes: textes.etapes.map(([titre, texte], i) => ({ titre, texte, image: image(i + 1), niveau: niveaux[i], ...(i ? { apres: niveaux[i - 1] } : {}) })),
         arrivee: {
             titre: 'Ton carnet complet',
             texte: `${compterMonuments(lireMonuments(complet).length)}, ${textes.du}, et la médaille « ${medailleDuPlan(complet)} ».`,
             niveau: niveaux.at(-1),
-            ...(textes.sujets[3] ? { image: image(3) } : {}),
+            ...(textes.sujets[textes.etapes.length + 1] ? { image: image(textes.etapes.length + 1) } : {}),
         },
-        niveaux: Object.fromEntries(textes.niveaux.map((texte, i) => [niveaux[i], { texte, image: image(i + 1) }])),
+        niveaux: Object.fromEntries(textes.niveaux.map((texte, i) => [niveaux[i], {
+            ...(textes.noms?.[i] ? { nom: textes.noms[i] } : {}), ...(textes.durees?.[i] ? { duree: textes.durees[i] } : {}), texte, image: image(i + 1),
+        }])),
     };
 }
 

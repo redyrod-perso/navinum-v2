@@ -11,7 +11,10 @@
 - Dessiné ici (#753) : le marché aux fleurs, la caisse du bouquiniste et les candélabres du Pont Neuf.
 - Rive droite et parvis (#754) : Hôtel de Ville en chantier, tour Saint-Jacques, place du Châtelet, Hôtel-Dieu ; blocs de pierre du chantier : ici.
 - Tuileries (#755) : ruines, jardin, pavillons de Flore et de Marsan, arc du Carrousel, palais d'Orsay ; becs de gaz devant la palissade : ici.
-- À venir : bateau (#756), vie (#757), Champ-de-Mars et Trocadéro (#758).
+- Veille de la fête (#757) : drapeaux et lanternes, sur l'île surtout, jamais aux ruines ; caisses de livres, fontaines Wallace, bateaux-lavoirs : fete.py,
+  places dans FETE. Les passants et les omnibus sont dans src/scenes/paris/plan.json (`vie`).
+- Champ-de-Mars (#758) : palais et colline du Trocadéro, École militaire, jardin des deux lacs : monuments/ ; rangs d'arbres : `arbres` de 1880.json.
+- Horizon (#836) : Panthéon et hôtel des Invalides, monuments/, avec leurs silhouettes ; `horizon.vides` leur laisse la place.
 """
 import math
 import os
@@ -24,6 +27,7 @@ import villes  # noqa: E402
 
 villes.choisir('paris')
 import terrain  # noqa: E402
+import fete  # noqa: E402
 from ville import D, PONTS, Pieces, charrette, degage, lancer, plaques_de_rue, polygone_obstacle, reverbere, rgb, sol  # noqa: E402
 
 BOIS, BOIS_SOMBRE, TERRE, VERT, TOILE = '#8a6440', '#6b4a2e', '#b5653c', '#5d8040', '#e6dcc4'
@@ -42,6 +46,18 @@ BLOCS = {'monument': 'hotel-de-ville', 'u': (2.0, 140.0, 6.2), 'v': (-33.0, -10.
 PIERRES = ('#d2c6aa', '#c2b496', '#dad0b8', '#b3a88e')
 # Becs de gaz de la rue ouverte devant les ruines (photographie de Godefroy) : v dans le repère du monument, u de l'un à l'autre
 BECS = {'monument': 'ruines-des-tuileries', 'v': -28.0, 'u': (-135.0, -105.0, -78.0, -46.0, -14.0, 14.0, 46.0, 78.0, 105.0, 135.0)}
+# La veille de la fête (#757). Aucune source ne donne ces places : dessin plausible.
+FETE = {
+    # Part des maisons qui pavoisent, par quartier ; ni les Tuileries, ni le Champ-de-Mars
+    'facades': (('q1', 0.8), ('q2', 0.3)),
+    # Deux rangs de mâts qui mènent à la façade de Notre-Dame, dans le repère du monument : v de chaque rang, u de chaque mât
+    'mats': {'monument': 'notre-dame', 'v': (-25.0, 25.0), 'u': (-152.0, -140.0, -128.0, -116.0, -104.0, -92.0)},
+    # Caisses de livres au parapet : (de, vers, recul depuis le bord de l'eau, première, dernière, pas), en m
+    'livres': (((-546, -368), (-421, -205), 1.3, 8.0, 74.0, 5.5), ((-485, -424), (-419, -408), 1.3, 6.0, 40.0, 5.5)),
+    'fontaines': ((-92.0, -20.0), (-541.0, -398.0), (-66.0, -480.0), (150.0, -451.0)),
+    # Bateaux-lavoirs le long d'un quai : (de, vers, place entre les deux), l'eau à gauche en allant de l'un à l'autre
+    'lavoirs': (((-421, -205), (-546, -368), 0.42), ((-346, -391), (-286, -373), 0.45), ((-1577.8, -792.0), (-1510.5, -745.5), 0.5)),
+}
 CANDELABRES = 5.5                          # m entre l'axe d'une demi-lune et son candélabre
 
 
@@ -206,11 +222,82 @@ def becs_de_gaz(lots, obstacles):
     return len(BECS['u'])
 
 
+def lavoirs(lots, detail):
+    for (ax, az), (bx, bz), t in FETE['lavoirs']:
+        lg = math.hypot(bx - ax, bz - az)
+        ux, uz = (bx - ax) / lg, (bz - az) / lg
+        recul = fete.LAVOIR[1] / 2 + 1.2
+        x, z = ax + (bx - ax) * t + uz * recul, az + (bz - az) * t - ux * recul
+        lots.poser('bateau-lavoir', lambda g: fete.bateau_lavoir(g, detail), x, 0, z, math.atan2(ux, uz))
+    return len(FETE['lavoirs'])
+
+
+def pavois(lots, obstacles):
+    """Drapeaux aux façades, mâts du parvis et leurs guirlandes, guirlandes du Pont Neuf d'un candélabre à l'autre."""
+    drapeaux = fete.drapeaux_aux_facades(lots, FETE['facades'])
+    lanternes, mats = 0, 0
+    m = next(m for m in D['monuments'] if m['id'] == FETE['mats']['monument'])
+    (cx, cz), (ux, uz) = m['repere']['centre'], m['repere']['axe']
+    for v in FETE['mats']['v']:
+        avant = None
+        for u in FETE['mats']['u']:
+            x, z = cx + ux * u - uz * v, cz + uz * u + ux * v
+            if not fete.libre(x, z, 1.0):
+                avant = None
+                continue
+            y = sol(x, z)
+            lots.poser('mat-pavoise', fete.mat_pavoise, x, y, z, -math.atan2(uz, ux) + (math.pi if v < 0 else 0))
+            obstacles.append({'nom': f'mat-{mats}', 'cercle': {'x': round(x, 2), 'z': round(z, 2), 'r': 0.24},
+                              'min': [round(x - 0.24, 2), 0, round(z - 0.24, 2)], 'max': [round(x + 0.24, 2), 7.5, round(z + 0.24, 2)]})
+            mats += 1
+            if avant:
+                lanternes += fete.guirlande(lots, avant, (x, y + 5.2, z))
+            avant = (x, y + 5.2, z)
+    for pont in PONTS:
+        axes = [t + CANDELABRES for t in pont.get('refuges', {}).get('t', []) if t + CANDELABRES < pont.get('ferme', 1e9)]
+        for cote in (-1, 1):
+            hauts = [(p[0], terrain.niveau_tablier(pont, t) + 3.5, p[1]) for t in axes for p in [terrain.point_pont(pont, t, cote * (pont['largeur'] / 2 - 0.35))]]
+            for p, q in zip(hauts, hauts[1:]):
+                lanternes += fete.guirlande(lots, p, q, 0.8)
+    return f'{drapeaux} drapeaux aux façades, {mats} mâts, {lanternes} lanternes'
+
+
+def rue(lots, obstacles):
+    """Caisses de livres au bord des quais et fontaines Wallace."""
+    livres = fontaines = place = 0
+    for (ax, az), (bx, bz), recul, debut, fin, pas in FETE['livres']:
+        lg = math.hypot(bx - ax, bz - az)
+        ux, uz = (bx - ax) / lg, (bz - az) / lg
+        cote = 1 if sol(ax + ux * debut - uz * 3, az + uz * debut + ux * 3) > 3 and not terrain.dans(ax + ux * debut - uz * 3, az + uz * debut + ux * 3, max(D['bassin'], key=len)) else -1
+        t = debut
+        while t <= fin:
+            x, z = ax + ux * t - cote * uz * recul, az + uz * t + cote * ux * recul
+            t += pas
+            place += 1
+            if place % 5 == 4 or not degage(x, z, 1.5):                        # une place vide de temps en temps
+                continue
+            # Le bac s'ouvre vers la rue : son +x tourne le dos à l'eau
+            angle = math.atan2(ux, uz) if cote < 0 else math.atan2(-ux, -uz)
+            g = livres % 3
+            poser(lots, obstacles, f'livres-{livres}', (f'caisse-legere-{g}', lambda geo, k=g: fete.caisse_de_livres(geo, k)), x, z, angle, (0.95, 2.05), 1.6)
+            livres += 1
+    for x, z in FETE['fontaines']:
+        if not fete.libre(x, z, 0.8):
+            print(f'  fontaine Wallace impossible en {x}, {z}')
+            continue
+        lots.poser('fontaine-wallace', fete.fontaine_wallace, x, sol(x, z), z)
+        obstacles.append({'nom': f'fontaine-{fontaines}', 'cercle': {'x': x, 'z': z, 'r': 0.48}, 'min': [round(x - 0.48, 2), 0, round(z - 0.48, 2)],
+                          'max': [round(x + 0.48, 2), 2.7, round(z + 0.48, 2)]})
+        fontaines += 1
+    return f'{livres} caisses de livres, {fontaines} fontaines'
+
+
 def habiller(lots, obstacles, detail):
     if not detail:
-        return '0 étal'
+        return f'0 étal, {lavoirs(lots, False)} bateaux-lavoirs'
     poteaux = plaques_de_rue(lots, obstacles)
-    return f'{poteaux} poteaux de plaques, {marche(lots, obstacles)} étals de fleurs, {pont_neuf(lots, obstacles)} candélabres, {blocs(lots, obstacles)} tas de blocs, {becs_de_gaz(lots, obstacles)} becs de gaz'
+    return f'{poteaux} poteaux de plaques, {marche(lots, obstacles)} étals de fleurs, {pont_neuf(lots, obstacles)} candélabres, {blocs(lots, obstacles)} tas de blocs, {becs_de_gaz(lots, obstacles)} becs de gaz, ' \
+        f'{pavois(lots, obstacles)}, {rue(lots, obstacles)}, {lavoirs(lots, True)} bateaux-lavoirs'
 
 
 lancer(habiller)

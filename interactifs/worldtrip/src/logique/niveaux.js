@@ -14,6 +14,9 @@
  * du sien, et sa page dit « Vu depuis le quai des Belges » (`depuis`, facultatif). `vue.lieu` est un lieu réservé à ces
  * niveaux : ailleurs, la découverte se fait sur place ; une page gagnée à un niveau reste acquise aux autres.
  *
+ * Départ d'un niveau (#760), facultatif : `niveaux: [{ id, depart: { x, z, angle }, texte }]` à la racine du plan ; sans lui, le départ de la
+ * ville sert à tous les niveaux. `texte` : la phrase d'arrivée lue par les lecteurs d'écran, si celle de la ville dit un autre endroit.
+ *
  * Le plan complet reste celui de la 3D (les quartiers voisins se voient au loin) et de la mémoire (rang des lieux).
  */
 import { lireLieux } from './carte.js';
@@ -30,6 +33,12 @@ export function estDuNiveau(element, niveau) {
     return niveau === null || !niveaux.length || niveaux.includes(niveau);
 }
 
+/** Le plan, avec le départ et la phrase d'arrivée du `niveau` s'il a les siens. */
+const planALArrivee = (plan, niveau) => {
+    const { depart, texte } = liste(plan.niveaux).find((n) => n.id === niveau) ?? {};
+    return { ...plan, ...(depart ? { depart } : {}), ...(texte ? { texte } : {}) };
+};
+
 /** Monument du plan au `niveau` : à son lieu, ou à celui de sa `vue` ; `aussi` : les autres lieux qui valent découverte. */
 function monumentDuNiveau(monument, niveau) {
     const vue = objet(monument.vue);
@@ -40,14 +49,14 @@ function monumentDuNiveau(monument, niveau) {
 
 /**
  * Plan de la scène réduit au `niveau` : même forme que le plan (lireLieux(), lireMonuments(), lireQuartiers(),
- * lireVehicule(), lieuxDeLaCarte() le lisent comme lui). Un ferry-boat qui n'a plus ses deux embarcadères disparaît.
+ * lireVehicule(), lieuxDeLaCarte() le lisent comme lui), `depart` compris. Un ferry-boat qui n'a plus ses deux embarcadères disparaît.
  */
 export function planDuNiveau(plan, niveau = null) {
     const quartiers = lireQuartiers(plan);
     const absents = new Set(quartiers.filter((q) => !estDuNiveau(q, niveau)).map((q) => q.id));
     const garder = (element, position = element) => estDuNiveau(element, niveau)
         && !(absents.size && position && absents.has(quartierDe(quartiers, position)));
-    const reduit = { ...plan };
+    const reduit = planALArrivee(plan, niveau);
     for (const champ of ['lieux', 'reperes', 'emplacements']) {
         if (Array.isArray(plan[champ])) reduit[champ] = plan[champ].filter((e) => garder(e));
     }
@@ -74,7 +83,8 @@ export function planDuNiveau(plan, niveau = null) {
  */
 export function quartiersHorsNiveau(plan, niveau = null, proposes = []) {
     const quartiers = lireQuartiers(plan);
-    const duDepart = plan.depart ? quartierDe(quartiers, plan.depart) : null;
+    const { depart } = planALArrivee(plan, niveau);
+    const duDepart = depart ? quartierDe(quartiers, depart) : null;
     return quartiers.filter((q) => q.id !== duDepart && !estDuNiveau(q, niveau))
         .map((q) => ({ id: q.id, nom: q.nom, niveau: proposes.find((n) => estDuNiveau(q, n.id))?.nom ?? null }));
 }

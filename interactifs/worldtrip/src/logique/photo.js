@@ -43,8 +43,8 @@ const TEXTE_MAX = 120;
  * Réglage de la photo d'une destination : { ville, annee, sequence (le photographe avant la photo), textes (ceux qui remplacent
  * ceux du jeu), telechargerSurPoste (« Télécharger » aussi sur un appareil partagé) } ou null (pas de photo). `config` : `destinations[].photo` de la
  * configuration ; un champ vide prend la valeur de la scène (`photo` du plan). Sans ville ou sans année, pas de photo : les
- * costumes n'ont de sens que dans une ville de cette époque. `fonds` (plan seulement, #724) : { <emplacement>: { x, z } }, ce que la
- * photo d'une mission finie là doit montrer derrière le groupe.
+ * costumes n'ont de sens que dans une ville de cette époque. `fonds` (plan seulement, #724) : { <emplacement>: { x, z, lieu? } }, ce que la
+ * photo d'une mission finie là doit montrer derrière le groupe ; `lieu` : le lieu de la carte à écrire sous la photo (#759), sinon le plus proche.
  */
 export function lirePhoto(config, plan) {
     const c = config && typeof config === 'object' && !Array.isArray(config) ? config : {};
@@ -60,8 +60,10 @@ export function lirePhoto(config, plan) {
 /** Au-delà (m), le lieu nommé le plus proche n'est plus celui de la photo. */
 const PORTEE_LIEU = 120;
 
-/** Textes du carton : { lieu (le lieu nommé le plus proche, ou ''), legende: « Ville, 1880 » }. */
-export function texteDuCarton({ ville, annee }, lieux, position) {
+/** Textes du carton : { lieu (celui du fond voulu, `vise`, sinon le lieu nommé le plus proche, ou ''), legende: « Ville, 1880 » }. */
+export function texteDuCarton({ ville, annee }, lieux, position, vise = null) {
+    const voulu = vise && lieux.find((l) => l.id === vise);
+    if (voulu) return { lieu: voulu.nom, legende: `${ville}, ${annee}` };
     let proche = null;
     let d = PORTEE_LIEU;
     for (const l of lieux) {

@@ -271,5 +271,6 @@ if __name__ == '__main__':
     source = os.path.relpath(villes.chemin(VILLE, '1880.json'), JEU)
     with open(PLAQUES, 'w') as f:
         f.write(plaques_en_texte('Plaques de rue des carrefours (#492), écrites par outils/ign/carte.py à partir des rues'
-                   f' de 1880 ({source}) : {{ x, z, noms, vers }} ; `vers` : directions de chaque rue (degrés, 0 au sud, 90 à l\'est). Noms provisoires (à valider par le musée).', liste))
+                   f' de 1880 ({source}) : {{ x, z, noms, vers }} ; `vers` : directions de chaque rue (degrés, 0 au sud, 90 à l\'est).'
+                   + (' Noms provisoires (à valider par le musée).' if any(r['provisoire'] for r in donnees.get('rues', [])) else ''), liste))
     print(f'{len(liste)} carrefours → {os.path.relpath(PLAQUES, JEU)}')

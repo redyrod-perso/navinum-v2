@@ -5,6 +5,7 @@
  *
  * Les vues d'une ville sont dans `outils/vues/<scène>.json` : { parcours (libellé au portail), vues: [{ nom, joueur: [x, z], oeil, cible, champ?, niveau?, attente? (s) }] }.
  * `joueur` : où le poser, hors champ (son quartier et ses voisins se chargent) ; `oeil` et `cible` : [x, hauteur au-dessus du sol du joueur, z] ;
+ * `bord` : { de, vers (embarcadères), secondes } montre le véhicule arrêté à cet instant de sa traversée ;
  * `debout` : { oeil, cible, champ } qui remplacent ceux de l'image couchée ; `champ` : angle de vue vertical, en radians (0,8). Chaque vue sort deux fois : `<scène>-<nom>.png` (1 600 × 1 000) et
  * `<scène>-<nom>-debout.png` (1 000 × 1 600). Heure et lumière : celles de la ville par défaut. À convertir ensuite, par exemple :
  *   python3 -c "from PIL import Image; Image.open('/tmp/vues/<scène>-<nom>.png').convert('RGB').save('public/fiche/<scène>-<nom>.webp', quality=82, method=6)"
@@ -15,6 +16,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 
+import { lireVehicule, traversee } from '../../src/logique/ferry.js';
+
 const { chromium } = createRequire(new URL('../../../../tests/parties/', import.meta.url))('playwright');
 const { values: o, positionals: [scene] } = parseArgs({
     allowPositionals: true,
@@ -22,6 +25,8 @@ const { values: o, positionals: [scene] } = parseArgs({
 });
 const NAVINUM = process.env.NAVINUM_URL ?? 'http://localhost:8002';
 const { parcours, vues } = JSON.parse(readFileSync(new URL(`${scene}.json`, import.meta.url)));
+const plan = JSON.parse(readFileSync(new URL(`../../src/scenes/${scene}/plan.json`, import.meta.url)));
+const trajet = ({ bord, niveau = 'explorateur' }) => (bord ? { tr: traversee(lireVehicule(plan, { niveau }), bord.de, bord.vers), ms: bord.secondes * 1000 } : null);
 const FORMATS = [['', 1600, 1000], ['-debout', 1000, 1600]];
 mkdirSync(o.sortie, { recursive: true });
 
@@ -48,13 +53,16 @@ async function prendre(navigateur, niveau, [suffixe, width, height]) {
     await page.evaluate(() => window.worldtrip.jeu.monde.passerTour());
     await page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}dialog::backdrop{display:none}' });
     for (const vue of vues.filter((v) => (v.niveau ?? 'explorateur') === niveau && v.nom.includes(o.vue))) {
-        await page.evaluate(({ joueur: [x, z], oeil, cible, champ = 0.8 }) => {
+        await page.evaluate(({ joueur: [x, z], oeil, cible, champ = 0.8, trajet }) => {
             const { monde } = window.worldtrip.jeu;
             const { scene: s } = monde;
             monde.teleporter({ x, z, angle: 0 });
             if (window.__vue) s.onBeforeCameraRenderObservable.remove(window.__vue);
+            const debut = () => performance.now() - trajet.ms;
+            if (trajet) monde.traverser(trajet.tr, null, { debut: debut(), passager: false });
             window.__vue = s.onBeforeCameraRenderObservable.add((c) => {
                 if (c !== s.activeCamera) return;
+                if (trajet) monde.recalerTraversee(debut());
                 const y = monde.etat.y ?? 0; // relu à chaque image : le sol du joueur change quand son quartier est chargé
                 c.fov = champ;
                 c.position.set(oeil[0], y + oeil[1], oeil[2]);
@@ -63,7 +71,7 @@ async function prendre(navigateur, niveau, [suffixe, width, height]) {
                 c.getViewMatrix(true);
                 s.updateTransformMatrix(true);
             });
-        }, { ...vue, ...(suffixe ? vue.debout : {}) });
+        }, { ...vue, ...(suffixe ? vue.debout : {}), trajet: trajet(vue) });
         await page.waitForTimeout(800);
         await page.waitForFunction(() => !window.worldtrip.jeu.quartierAttendu, null, { timeout: 20000 });
         await page.waitForTimeout(((suffixe && vue.debout?.attente) || vue.attente || 3.5) * 1000); // les passants marchent : `attente` (s) choisit l'instant

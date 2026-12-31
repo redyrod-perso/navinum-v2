@@ -1562,3 +1562,504 @@ parcours:
                         - La table existait-elle en 1628 ?
                         - Un spécialiste peut dater un meuble.
                       explication: "Aujourd'hui, on le sait : une étude de 2014 date la table de la seconde moitié du XVIIe siècle, donc d'après le siège. Jean Guiton a bien été maire. Le coup de poignard dans cette table est une légende."
+
+  # Paris, 13 juillet 1880 (#759) : la cinquième scène, trois niveaux de deux missions, chacun avec son départ (#760), en suivant la Seine. Textes validés par le porteur
+  # le 28/12/2026 (#749) : ne pas les changer sans lui ; sources de chaque fait : #749, premier et deuxième commentaires. Personnages, affiche, carnet, lettre et plan
+  # inventés. `ton: sobre` : la mission sur la Commune. Missions `vieilles-rues` : Baptiste la donne, Ernest la termine. Identifiants à ne plus changer.
+  paris-1880:
+    libelle: Paris, juillet 1880
+    image: '@image:carte-du-monde'
+    ordre: 5
+    expositions: ['@exposition:villes-de-1880']
+    interactifs:
+      - interactif: '@interactif:worldtrip'
+        ordre: 1
+        scene:
+          sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
+          couleur: '#8a93a6'
+          objets:
+            - { image: '@image:scene-barrique', taille: 0.8, animation: aucune }
+        config:
+          bandeau: true
+          niveauxProposes: [decouverte, explorateur, troisieme]
+          destinations:
+            - scene: paris
+              titre: Paris, juillet 1880
+              accueil: "Bienvenue à Paris ! Nous sommes le mardi 13 juillet 1880. Demain, la ville fête le 14 juillet, et partout on sort les drapeaux. Mais regarde bien : certains monuments sont neufs, d'autres sont en ruine. Parle aux habitants : ils ont besoin de toi."
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: paris/pont-neuf
+                portrait: ''
+                texte: "<p><strong>Bienvenue à Paris, en juillet 1880 !</strong></p><p>Je suis {personnage}, bouquiniste au bord de la Seine. Demain, c'est la fête, et toute la ville se prépare. Toi, tu es un voyageur venu la découvrir.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: 'En bas : un segment par mission'}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
+              photo: {active: true, ville: Paris, annee: juillet 1880}
+              pnj:
+                - emplacement: paris/pont-neuf
+                  nom: Félix
+                  metier: bouquiniste au Pont Neuf
+                  apparence: officier
+                  replique: "Je vends de vieux livres sur le Pont Neuf. Mais aujourd'hui, tout le monde me demande des drapeaux !"
+                  choix:
+                    - "Tu en as encore ?"
+                    - "Où sont tes livres ?"
+                  reponses:
+                    - "Plus un seul ! Même les magasins n'en ont plus. Heureusement, j'ai gardé le mien."
+                    - "Juste là, dans ma caisse en bois. Chaque soir, je la remporte chez moi. C'est lourd, les histoires !"
+                - emplacement: paris/parvis-marche
+                  nom: Augustine
+                  metier: marchande de fleurs
+                  apparence: marchande1880
+                  replique: "Le marché, c'est le mercredi et le samedi. Demain, c'est mercredi, et c'est la fête : je prépare des montagnes de bouquets !"
+                  choix:
+                    - "Quelles couleurs veux-tu ?"
+                    - "Tu connais bien le quartier ?"
+                  reponses:
+                    - "Du bleu, du blanc et du rouge, bien sûr ! Demain, on ne me demandera que ça."
+                    - "Comme ma poche ! Mais méfie-toi : ici, ce qui a l'air vieux est parfois tout neuf."
+                - emplacement: paris/jardin-des-tuileries
+                  niveaux: [troisieme]
+                  nom: Eugénie
+                  metier: blanchisseuse
+                  apparence: ouvriere1880
+                  replique: "Je lave le linge sur un bateau amarré au quai. Chaque jour, je passe devant ces murs brûlés."
+                  choix:
+                    - "Que s'est-il passé ici ?"
+                    - "Peut-on entrer dans les ruines ?"
+                  reponses:
+                    - "Une guerre entre Français, il y a neuf ans. Si tu veux, je te la raconte."
+                    - "Non, c'est fermé. Mais du jardin, on les voit très bien."
+                - emplacement: paris/hotel-de-ville
+                  niveaux: [explorateur, troisieme]
+                  nom: Baptiste
+                  metier: tailleur de pierre
+                  apparence: portefaix
+                  replique: "Attention à tes pieds ! Il y a des blocs de pierre partout. Nous refaisons l'Hôtel de Ville."
+                  choix:
+                    - "Que lui est-il arrivé ?"
+                    - "Bon courage, Baptiste !"
+                  reponses:
+                    - "Il a brûlé en 1871. Les murs étaient trop abîmés, alors on a tout reconstruit."
+                    - "Merci ! Et ne passe pas sous les échafaudages."
+                - emplacement: paris/place-du-chatelet
+                  niveaux: [explorateur, troisieme]
+                  nom: Ernest
+                  metier: chiffonnier
+                  apparence: cordier
+                  replique: "Vieux papiers, vieux chiffons : je ramasse ce que les autres jettent, et je le revends."
+                  choix:
+                    - "Tu trouves des trésors ?"
+                    - "À quoi sert ton grand panier ?"
+                  reponses:
+                    - "Parfois ! Ce matin, j'ai trouvé un vieux plan de l'île. Je l'ai posé juste à côté."
+                    - "C'est ma hotte. Je la porte sur le dos. Le soir, elle est pleine, et moi, je suis fatigué !"
+                - emplacement: paris/champ-de-mars
+                  niveaux: [troisieme]
+                  nom: Léon
+                  metier: employé des bateaux à vapeur
+                  apparence: passeur
+                  replique: "Champ-de-Mars, tout le monde descend ! Dix centimes le voyage. Demain, jour de fête, ce sera vingt."
+                  choix:
+                    - "Pourquoi est-ce si vide ?"
+                    - "Il va vite, ton bateau ?"
+                  reponses:
+                    - "Les soldats de l'École militaire s'exercent ici. Sans eux, il n'y a que du sable et du vent !"
+                    - "Plus vite que toi à pied, et sans salir tes chaussures !"
+              objets:
+                - emplacement: paris/pont-neuf-caisse
+                  nom: Affiche de la fête
+                  texte: "Une grande feuille, avec les mots de la nouvelle loi : « La République adopte le 14 juillet comme jour de fête nationale annuelle. » La loi a une semaine. Demain, il y aura des drapeaux le jour et des lumières la nuit. L'armée défilera à Longchamp."
+                  forme: feuilles
+                - emplacement: paris/notre-dame-tour
+                  nom: Carnet du tailleur de pierre
+                  texte: "Un ouvrier a noté ses travaux à Notre-Dame, entre 1845 et 1864. « Refait les 28 rois de la façade : les anciens ont été cassés pendant la Révolution. Posé des monstres de pierre en haut des tours. L'architecte, M. Viollet-le-Duc, les a imaginés. »"
+                  forme: registre
+                - emplacement: paris/ruines-des-tuileries
+                  niveaux: [troisieme]
+                  nom: Lettre du frère d'Eugénie
+                  texte: "« Ma chère Eugénie, je suis vivant. On m'a envoyé sur une île, de l'autre côté du monde. Nous voulions une ville plus juste. Mais il y a eu des morts et du malheur des deux côtés. J'espère rentrer un jour. Ton frère, Antoine. » Cette lettre est imaginée. Des milliers de vraies familles ont vécu cette séparation."
+                  forme: feuilles
+                - emplacement: paris/place-du-chatelet-fontaine
+                  niveaux: [explorateur, troisieme]
+                  nom: Vieux plan de l'île
+                  texte: "Ce plan montre l'île de la Cité avant les grands travaux. Entre le palais de Justice et Notre-Dame, les rues sont étroites et les maisons se touchent. On compte aussi beaucoup de petites églises. Presque tout cela a disparu."
+                  forme: plan
+                - emplacement: paris/quai-de-gesvres
+                  niveaux: [explorateur, troisieme]
+                  nom: Hotte de chiffonnier
+                  texte: "Un grand panier que l'on porte sur le dos. Le chiffonnier y met les papiers et les chiffons jetés dans la rue. En 1880, il n'y a pas encore de poubelles : elles arrivent quelques années plus tard, avec un préfet qui s'appelle… Eugène Poubelle !"
+                  forme: panier
+              missions:
+                - id: premiere-fete
+                  niveaux: [decouverte]
+                  pnj: paris/pont-neuf
+                  titre: La première fête
+                  introduction: "Demain, c'est le 14 juillet ! Tout le monde accroche des drapeaux, mais beaucoup de gens ne savent pas pourquoi. Aide-moi à leur expliquer."
+                  conclusion: "Bravo ! Grâce à toi, je saurai quoi répondre demain. Va voir Augustine, au marché aux fleurs. Elle dit que Notre-Dame a un secret, et qu'il est tout en haut."
+                  etapes:
+                    - type: dialogue
+                      consigne: "Réponds à la question de Félix"
+                      replique: "Des drapeaux partout ! Et la grande tour en fer, elle est où ?"
+                      texte: "Pourquoi accroche-t-on des drapeaux, cette année ?"
+                      choix:
+                        - texte: "Un roi vient nous rendre visite"
+                          reaction: "Un roi ? La France n'en a plus !"
+                        - texte: "Le 14 juillet devient la fête du pays"
+                          reaction: "Hmm… et depuis quand, à ton avis ?"
+                        - texte: "C'est la fin des travaux de Notre-Dame"
+                          reaction: "Ces travaux sont finis depuis longtemps !"
+                      solution: ['2']
+                      indices:
+                        - "Demain, c'est une date que tu connais."
+                        - "On fait encore cette fête aujourd'hui."
+                        - "C'est une fête pour toute la France."
+                      explication: "La loi date du 6 juillet 1880 : le 14 juillet devient la fête nationale. C'est la toute première fois ! Tout le monde n'est pas d'accord : ceux qui voudraient le retour d'un roi n'accrochent pas de drapeau."
+                    - type: collecte
+                      consigne: "Trouve l'affiche de Félix, sur le Pont Neuf"
+                      aChercher: l'affiche de la fête
+                      ouChercher: paris/pont-neuf-caisse
+                      replique: "Un pont ? Avec de l'eau dessous ? Je marcherai bien au milieu."
+                      texte: "Tu as trouvé mon affiche ? Je veux relire la loi."
+                      reaction: "Ça ne parle pas de la fête !"
+                      solution: [paris/pont-neuf-caisse]
+                      indices:
+                        - "Elle est tout près de Félix."
+                        - "Cherche à côté de sa caisse de livres."
+                        - "C'est une grande feuille."
+                      explication: "La loi a une semaine, et la fête est demain. Il a fallu faire vite ! Dans beaucoup de quartiers, des habitants se sont réunis pour tout préparer."
+                    - type: quiz
+                      consigne: "Relis l'affiche, puis réponds à Félix"
+                      replique: "Moi, je fête surtout les gâteaux."
+                      texte: "Il s'est passé des choses importantes un 14 juillet. Que dit la loi : que fête-t-on ?"
+                      choix:
+                        - texte: "La prise de la Bastille, en 1789"
+                          reaction: "Beaucoup de gens le pensent. Mais est-ce écrit sur l'affiche ?"
+                        - texte: "La grande fête de 1790"
+                          reaction: "Certains y pensent aussi. Mais est-ce écrit sur l'affiche ?"
+                        - texte: "La loi ne le dit pas"
+                          reaction: "Hmm… relis-la bien. Elle est courte !"
+                      solution: ['3']
+                      indices:
+                        - "Relis la fiche de l'affiche."
+                        - "Cherche une année dans la phrase de la loi."
+                        - "Il n'y en a pas !"
+                      explication: "En 1789, des Parisiens prennent la Bastille, une prison du roi. En 1790, une grande fête réunit les Français au Champ-de-Mars. Les députés n'étaient pas tous d'accord. Alors la loi donne le jour, sans l'année : chacun peut penser à l'un, à l'autre, ou aux deux."
+                - id: vrai-ou-faux-moyen-age
+                  niveaux: [decouverte]
+                  pnj: paris/parvis-marche
+                  titre: Vrai ou faux Moyen Âge ?
+                  enChemin: [paris/tour-de-l-horloge, paris/palais-de-justice, paris/hotel-dieu]
+                  introduction: "Tout le monde croit que l'île a mille ans. C'est vrai… et c'est faux ! Regarde bien les monuments et dis-moi ce qui est vieux, et ce qui est neuf."
+                  conclusion: "Tu as l'œil ! Un monument, c'est comme un bouquet : on enlève, on ajoute, on remplace. De l'autre côté de l'eau, la ville a encore d'autres secrets. Mais d'abord, ne bouge plus : voilà le photographe !"
+                  etapes:
+                    - type: quiz
+                      consigne: "Réponds à la question d'Augustine"
+                      replique: "On en vient ! Je suis restée bien au milieu."
+                      texte: "Première question ! Quel est le plus vieux pont de Paris ?"
+                      choix:
+                        - texte: "Le Pont Neuf"
+                          reaction: "Avec un nom pareil ? Tu en es sûr ?"
+                        - texte: "Le pont Notre-Dame"
+                          reaction: "Son nom est ancien, mais on l'a refait il y a moins de trente ans !"
+                        - texte: "Le pont au Change"
+                          reaction: "Celui-là a été refait il y a vingt ans !"
+                      solution: ['1']
+                      indices:
+                        - "Lis la page du pont dans ton carnet."
+                        - "Les autres ponts de l'île ont été refaits."
+                        - "Un nom peut tromper !"
+                      explication: "Le Pont Neuf est fini en 1607. Il était neuf… à cette époque ! Son nom est resté. Les autres ponts ont été refaits, et lui est devenu le plus vieux de tous."
+                    - type: quiz
+                      consigne: "Approche-toi de Notre-Dame, puis réponds à Augustine"
+                      aVoir: paris/notre-dame
+                      replique: "Une pointe tout en haut ! Ce n'est pas ma tour en fer… Dommage."
+                      texte: "Tu vois la grande flèche, au milieu du toit ? Quel âge a-t-elle, en 1880 ?"
+                      choix:
+                        - texte: "Plus de 700 ans, comme l'église"
+                          reaction: "L'église, oui. Mais la flèche ?"
+                        - texte: "Environ 100 ans"
+                          reaction: "Il y a cent ans, l'ancienne était en bien mauvais état !"
+                        - texte: "21 ans"
+                          reaction: "Hmm… si jeune ? Qu'as-tu lu dans ton carnet ?"
+                      solution: ['3']
+                      indices:
+                        - "Lis la page de Notre-Dame dans ton carnet."
+                        - "La flèche est de 1859."
+                        - "Compte de 1859 à 1880."
+                      explication: "La première flèche était trop abîmée : on l'a démontée à la fin du XVIIIe siècle. Celle-ci date de 1859. Elle a brûlé en 2019, et on l'a refaite presque pareille. L'histoire recommence !"
+                    - type: collecte
+                      consigne: "Rapporte à Augustine le carnet oublié au pied de Notre-Dame"
+                      aChercher: le carnet du tailleur de pierre
+                      ouChercher: paris/notre-dame-tour
+                      replique: "Un carnet ? Comme le tien ! J'espère qu'il y a des dessins."
+                      texte: "As-tu trouvé le carnet de l'ouvrier ?"
+                      reaction: "Joli, mais ça ne parle pas de pierres."
+                      solution: [paris/notre-dame-tour]
+                      indices:
+                        - "Il parle de Notre-Dame : il n'est pas loin d'elle."
+                        - "Cherche devant la grande façade."
+                        - "C'est un gros carnet, posé au pied d'une tour."
+                      explication: "Au début du XIXe siècle, Notre-Dame est en mauvais état. Des ouvriers la réparent pendant près de vingt ans. Leur architecte, Viollet-le-Duc, ajoute aussi des choses à lui : les monstres du haut des tours n'existaient pas au Moyen Âge !"
+                    - type: dialogue
+                      consigne: "Regarde les rois de la façade, puis réponds à Augustine"
+                      replique: "Vingt-huit rois en rang ! Personne ne bouge."
+                      texte: "Les 28 rois de la façade sont tout neufs. Qu'est-il arrivé aux anciens ?"
+                      choix:
+                        - texte: "On les a cassés pendant la Révolution"
+                          reaction: "Hmm… et qui voulait-on faire disparaître ?"
+                        - texte: "Le vent les a fait tomber"
+                          reaction: "Il aurait fallu une sacrée tempête !"
+                        - texte: "On les a vendus à un musée"
+                          reaction: "Pas en 1793, en tout cas !"
+                      solution: ['1']
+                      indices:
+                        - "Relis le carnet de l'ouvrier."
+                        - "En ce temps-là, on ne voulait plus de roi."
+                        - "On les a pris pour des rois de France."
+                      explication: "On croyait voir des rois de France. En fait, ce sont les rois de Juda, un royaume de la Bible ! En 1977, des ouvriers ont retrouvé 21 têtes par hasard, sous terre, à Paris. Tu peux les voir au musée de Cluny."
+                - id: vieilles-rues
+                  niveaux: [explorateur]
+                  pnj: paris/hotel-de-ville
+                  titre: Où sont passées les vieilles rues ?
+                  introduction: "Je taille des pierres pour la ville nouvelle. Mais avant, il y avait une autre ville. Aide-moi à la retrouver ! Réponds à ma question, puis va voir Ernest, place du Châtelet."
+                  conclusion: "Baptiste bâtit la ville nouvelle, et moi, je ramasse les morceaux de l'ancienne. On fait une bonne équipe ! Tu as encore un moment ? J'ai du travail pour toi."
+                  etapes:
+                    - type: dialogue
+                      consigne: "Réponds à la question de Baptiste"
+                      replique: "Quel grand chantier ! Est-ce qu'on y fabrique ma tour en fer ?"
+                      texte: "Tu as vu la grande place devant Notre-Dame. Qu'y avait-il là, il y a trente ans ?"
+                      choix:
+                        - texte: "Un lac"
+                          reaction: "De l'eau, il y en a déjà tout autour !"
+                        - texte: "Des rues étroites et des maisons"
+                          reaction: "Hmm… et où sont-elles passées ?"
+                        - texte: "Un champ de blé"
+                          reaction: "Au milieu de Paris ? Pas de mon temps !"
+                      solution: ['2']
+                      indices:
+                        - "L'île était l'un des plus vieux quartiers."
+                        - "Beaucoup de gens y habitaient."
+                        - "Les murs étaient serrés les uns contre les autres."
+                      explication: "Dans les années 1850 et 1860, l'empereur Napoléon III et le préfet Haussmann transforment Paris. Sur l'île, presque tout le quartier entre le palais de Justice et Notre-Dame est démoli."
+                    - type: quiz
+                      emplacement: paris/place-du-chatelet
+                      consigne: "Va voir la tour Saint-Jacques, puis réponds à Ernest"
+                      aVoir: paris/tour-saint-jacques
+                      replique: "Une grande tour ! Mais elle est en pierre. Raté, encore."
+                      texte: "C'est Baptiste qui t'envoie ? Alors, une question ! Tu as vu la tour, toute seule dans son jardin. À quoi servait-elle ?"
+                      choix:
+                        - texte: "C'était le clocher d'une église"
+                          reaction: "Hmm… et l'église, tu la vois ?"
+                        - texte: "C'était la tour d'un château"
+                          reaction: "Regarde les statues : ce n'est pas la maison d'un seigneur."
+                        - texte: "C'était un phare pour les bateaux"
+                          reaction: "Pour les bateaux de la Seine ? Ils seraient bien gâtés !"
+                      solution: ['1']
+                      indices:
+                        - "Lis la page de la tour dans ton carnet."
+                        - "On y sonnait les cloches."
+                        - "Il manque un grand bâtiment à côté d'elle."
+                      explication: "L'église Saint-Jacques a été vendue pendant la Révolution, puis démolie pour ses pierres. Il ne reste que son clocher. Parfois, une ville garde juste un morceau de son histoire."
+                    - type: collecte
+                      emplacement: paris/place-du-chatelet
+                      consigne: "Montre à Ernest le vieux plan de l'île"
+                      aChercher: le vieux plan de l'île
+                      ouChercher: paris/place-du-chatelet-fontaine
+                      replique: "Un monsieur avec un panier sur le dos ! Il trouve sûrement des trésors."
+                      texte: "J'ai posé un vieux plan par ici. Tu le vois ?"
+                      reaction: "Ça, ce n'est pas un plan !"
+                      solution: [paris/place-du-chatelet-fontaine]
+                      indices:
+                        - "Il est tout près d'Ernest."
+                        - "Cherche autour de lui, sur la place."
+                        - "C'est un plan déroulé."
+                      explication: "Compare le plan avec l'île d'aujourd'hui. Des centaines de maisons et beaucoup de petites églises ont disparu. À la place, on a bâti un hôpital, une caserne et un tribunal."
+                    - type: quiz
+                      emplacement: paris/place-du-chatelet
+                      consigne: "Relis le plan, puis réponds à Ernest"
+                      replique: "Et les gens ? On ne plie pas une maison dans une valise !"
+                      texte: "Les rues sont plus larges, l'air est meilleur. Mais qu'est-il arrivé aux habitants de l'île ?"
+                      choix:
+                        - texte: "Des milliers ont dû partir"
+                          reaction: "Hmm… et où sont-ils allés, à ton avis ?"
+                        - texte: "Ils ont eu une maison neuve sur place"
+                          reaction: "Regarde autour de Notre-Dame : tu vois des maisons neuves, toi ?"
+                        - texte: "Personne n'habitait là"
+                          reaction: "Regarde le plan : les maisons se touchent !"
+                      solution: ['1']
+                      indices:
+                        - "Il y a maintenant un hôpital et une caserne à la place des maisons."
+                        - "Dans les quartiers neufs, les loyers sont chers."
+                        - "Presque plus personne n'habite l'île."
+                      explication: "Les grands travaux ont donné à Paris de l'air, de l'eau, des égouts et de larges rues. Mais des milliers d'habitants ont perdu leur logement, et les plus pauvres ont souvent dû partir plus loin. Les deux sont vrais en même temps."
+                - id: rien-ne-se-perd
+                  niveaux: [explorateur]
+                  pnj: paris/place-du-chatelet
+                  titre: Rien ne se perd
+                  introduction: "Les gens jettent, moi, je ramasse. Tu crois que ça ne vaut rien ? Viens, je vais te montrer mon métier."
+                  conclusion: "Tu ferais un bon chiffonnier ! Descends donc au ponton : le bateau rouge t'emmènera loin sur le fleuve. Mais d'abord, voilà le photographe !"
+                  etapes:
+                    - type: dialogue
+                      consigne: "Réponds à la question d'Ernest"
+                      replique: "Moi, je garde tout. On ne sait jamais !"
+                      texte: "À ton avis, que fabrique-t-on avec mes vieux chiffons ?"
+                      choix:
+                        - texte: "Des drapeaux pour demain"
+                          reaction: "Avec mes chiffons troués ? Ils auraient une drôle d'allure !"
+                        - texte: "Du papier"
+                          reaction: "Hmm… pense aux livres de Félix."
+                        - texte: "De la soupe"
+                          reaction: "Je ne te laisse pas faire la cuisine !"
+                      solution: ['2']
+                      indices:
+                        - "On peut écrire dessus."
+                        - "Les journaux en ont besoin tous les jours."
+                        - "Les livres de Félix en sont pleins."
+                      explication: "Pendant longtemps, on a fait le papier avec de vieux chiffons. On les réduisait en bouillie, puis on étalait la bouillie en feuilles. Plus tard, le bois les a remplacés."
+                    - type: collecte
+                      consigne: "Rapporte à Ernest sa hotte"
+                      aChercher: la hotte
+                      ouChercher: paris/quai-de-gesvres
+                      replique: "Un panier plus grand que moi !"
+                      texte: "Où ai-je laissé ma hotte ? Sans elle, je ne peux rien porter."
+                      reaction: "Je ne vais pas mettre ça sur mon dos !"
+                      solution: [paris/quai-de-gesvres]
+                      indices:
+                        - "Il l'a posée près d'ici."
+                        - "Cherche du côté du quai."
+                        - "C'est un grand panier."
+                      explication: "Le chiffonnier trie ce qu'il ramasse et le revend : les chiffons pour le papier, le vieux papier pour le carton, les os pour la colle."
+                    - type: quiz
+                      consigne: "Relis la fiche de la hotte, puis réponds à Ernest"
+                      replique: "Et moi qui cherchais une poubelle !"
+                      texte: "En 1880, où les Parisiens mettent-ils ce qu'ils jettent ?"
+                      choix:
+                        - texte: "Dans une poubelle"
+                          reaction: "Une quoi ? Je n'ai jamais entendu ce mot !"
+                        - texte: "Dans la rue"
+                          reaction: "Hmm… regarde où je travaille."
+                        - texte: "Dans la Seine, c'est obligatoire"
+                          reaction: "Obligatoire ? Heureusement que non !"
+                      solution: ['2']
+                      indices:
+                        - "Lis la fiche de la hotte."
+                        - "Ernest les ramasse chaque jour."
+                        - "Les poubelles n'existent pas encore."
+                      explication: "Quelques années plus tard, un préfet oblige les Parisiens à utiliser des boîtes à ordures. Il s'appelle Eugène Poubelle, et son nom est resté ! Pour les chiffonniers, c'est une mauvaise nouvelle : leur travail devient plus difficile."
+                - id: ville-brulee
+                  niveaux: [troisieme]
+                  ton: sobre
+                  pnj: paris/jardin-des-tuileries
+                  titre: La ville brûlée
+                  introduction: "Ce que je vais te raconter est grave. En 1870, la France perd une guerre, et Paris a faim. En 1871, des Parisiens refusent d'obéir au gouvernement. Ils élisent leur propre conseil : la Commune. Alors le gouvernement envoie l'armée. Des Français se battent contre des Français."
+                  conclusion: "Merci de m'avoir écoutée. On peut raconter cette histoire sans choisir un camp, mais il ne faut oublier personne. Le bateau est au ponton : il descend le fleuve jusqu'au Champ-de-Mars."
+                  etapes:
+                    - type: dialogue
+                      consigne: "Approche-toi des ruines, puis réponds à Eugénie"
+                      aVoir: paris/ruines-des-tuileries
+                      replique: "Je reste à côté de toi."
+                      texte: "Ce palais était celui des rois et des empereurs. Pourquoi est-il en ruine ?"
+                      choix:
+                        - texte: "La foudre est tombée dessus"
+                          reaction: "Non. Ce n'était pas un accident."
+                        - texte: "Personne ne l'a entretenu"
+                          reaction: "Non. Le feu l'a détruit très vite."
+                        - texte: "Il a brûlé pendant la guerre civile"
+                          reaction: "Sais-tu qui a mis le feu ?"
+                      solution: ['3']
+                      indices:
+                        - "Regarde les murs noircis."
+                        - "Lis la page des Tuileries dans ton carnet."
+                        - "C'était en mai 1871."
+                      explication: "En mai 1871, l'armée entre dans Paris. Des communards, les partisans de la Commune, mettent le feu à plusieurs grands bâtiments : les Tuileries, l'Hôtel de Ville, une partie du palais de Justice. Une guerre entre les habitants d'un même pays s'appelle une guerre civile."
+                    - type: collecte
+                      consigne: "Rapporte à Eugénie la lettre perdue dans le jardin"
+                      aChercher: la lettre du frère d'Eugénie
+                      ouChercher: paris/ruines-des-tuileries
+                      replique: "Cherchons-la ensemble."
+                      texte: "As-tu retrouvé la lettre d'Antoine ?"
+                      reaction: "Ce n'est pas sa lettre. Cherche encore, s'il te plaît."
+                      solution: [paris/ruines-des-tuileries]
+                      indices:
+                        - "Elle l'a perdue en regardant les ruines."
+                        - "Cherche dans le jardin, devant les murs brûlés."
+                        - "Ce sont des feuilles pliées."
+                      explication: "Après la Commune, des milliers de prisonniers passent devant des juges. Beaucoup sont envoyés en Nouvelle-Calédonie, dans l'océan Pacifique. Antoine est un personnage imaginé : dans notre histoire, il rentre à l'automne 1879, comme environ 2 000 autres."
+                    - type: quiz
+                      consigne: "Réponds à la question d'Eugénie"
+                      replique: "Est-ce qu'on sait combien ils étaient ?"
+                      texte: "La dernière semaine de mai 1871 s'appelle la Semaine sanglante. Combien de personnes sont mortes ?"
+                      choix:
+                        - texte: "Quelques dizaines"
+                          reaction: "Non. Beaucoup plus, hélas."
+                        - texte: "Des milliers, sans nombre exact"
+                          reaction: "Pourquoi ne le sait-on pas exactement ?"
+                        - texte: "On les a tous comptés"
+                          reaction: "Non. Il n'existe pas de liste complète."
+                      solution: ['2']
+                      indices:
+                        - "Toute la ville a été touchée."
+                        - "Personne n'a fait de liste complète."
+                        - "Les historiens cherchent encore."
+                      explication: "Les historiens comptent de 6 000 à 20 000 morts, et ils ne sont pas d'accord. L'armée a tué la plupart d'entre eux, souvent après les combats et sans vrai procès. Des communards ont aussi tué une centaine de prisonniers. Chaque nombre, c'est quelqu'un que l'on attendait à la maison."
+                    - type: dialogue
+                      consigne: "Réponds à la dernière question d'Eugénie"
+                      replique: "C'est un mot difficile. Mais il a l'air important."
+                      texte: "Il y a deux jours, une nouvelle loi a donné l'amnistie. Qu'est-ce que cela veut dire ?"
+                      choix:
+                        - texte: "On efface les condamnations"
+                          reaction: "Et que peuvent faire ceux qui étaient loin ?"
+                        - texte: "On juge tout le monde une deuxième fois"
+                          reaction: "Non. C'est le contraire d'un nouveau procès."
+                        - texte: "On donne une médaille aux soldats"
+                          reaction: "Non. Cette loi parle des condamnés."
+                      solution: ['1']
+                      indices:
+                        - "Beaucoup de condamnés vivent encore très loin."
+                        - "Leurs familles attendent cette loi."
+                        - "Grâce à elle, ils peuvent rentrer."
+                      explication: "Une première loi, en mars 1879, pardonne à une partie des condamnés. Celle du 11 juillet 1880 permet aux derniers de rentrer. L'amnistie efface la peine. Elle n'efface pas les souvenirs : aujourd'hui encore, on étudie la Commune et on en discute."
+                - id: tour-introuvable
+                  niveaux: [troisieme]
+                  pnj: paris/champ-de-mars
+                  titre: La tour introuvable
+                  introduction: "Tout le monde est descendu, sauf ton amie, qui regarde partout. Elle a perdu quelque chose ?"
+                  conclusion: "Une ville, ce n'est jamais fini ! On perd des rues, on gagne des places, et un jour, qui sait, on bâtira quelque chose que personne n'imagine. Allez, souriez : le photographe est prêt !"
+                  etapes:
+                    - type: quiz
+                      consigne: "Regarde le Trocadéro, puis réponds à Léon"
+                      aVoir: paris/champ-de-mars
+                      replique: "Deux grandes tours ! Mais pas en fer. Raté, toujours raté."
+                      texte: "Ce palais, de l'autre côté de l'eau, n'a que deux ans. Pour quoi l'a-t-on construit ?"
+                      choix:
+                        - texte: "Pour loger un roi"
+                          reaction: "Un roi ? Demain, on fête la République !"
+                        - texte: "Pour l'Exposition universelle"
+                          reaction: "Hmm… des visiteurs sont venus du monde entier."
+                        - texte: "Pour surveiller les bateaux"
+                          reaction: "Je conduis bien, pourtant !"
+                      solution: ['2']
+                      indices:
+                        - "Lis la page du Trocadéro dans ton carnet."
+                        - "C'était en 1878."
+                        - "Le monde entier était invité."
+                      explication: "En 1878, l'Exposition universelle montre à Paris les inventions et les arts de nombreux pays. Elle occupait le Champ-de-Mars, ici même. Le palais devait être provisoire, mais on l'a gardé."
+                    - type: quiz
+                      consigne: "Aide Lou à répondre à Léon"
+                      replique: "C'est ici, j'en suis sûre ! Une tour en fer, immense ! Mais… où est-elle ?"
+                      texte: "Ton amie cherche une grande tour en fer ? Je connais tout le fleuve, et je n'en ai jamais vu. Que lui réponds-tu ?"
+                      choix:
+                        - texte: "On l'a démontée après l'Exposition de 1878"
+                          reaction: "J'y étais, à l'Exposition : pas de tour en fer !"
+                        - texte: "Elle est cachée derrière le Trocadéro"
+                          reaction: "Le Trocadéro a deux tours, mais elles ne sont pas en fer !"
+                        - texte: "Elle n'est pas encore construite"
+                          reaction: "Pas encore ? Vous êtes de drôles de voyageurs, tous les deux !"
+                      solution: ['3']
+                      indices:
+                        - "Nous sommes en 1880."
+                        - "Lou voyage dans le temps, comme toi."
+                        - "La tour Eiffel ouvre en 1889."
+                      explication: "Lou a neuf ans d'avance ! La tour Eiffel sera construite juste ici, de 1887 à 1889, pour une autre Exposition universelle. Son premier dessin date de 1884 : en 1880, personne ne peut la connaître. Tu te tiens là où elle poussera."

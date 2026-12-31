@@ -50,6 +50,8 @@ const choixParmi = (title, valeurs, libelles, extra = {}) => ({
  * ville (#697, src/logique/fin-niveau.js). Les identifiants ne changent pas (mémoire des joueurs, règles d'XP et de médailles). Textes montrés au musée (fiche de
  * l'interactif) et au joueur. Les mêmes pour toutes les villes : aucune n'y est nommée. Au joueur, la phrase de sa ville (outils/fiches.js) et
  * le contenu réel (src/logique/programme.js) remplacent `description` et `details` (#706).
+ * Troisième niveau (#760) : `optionnel`, proposé seulement par les étapes qui le cochent, pour une ville qui le prévoit (`niveaux` de son plan).
+ * Une ville peut donner à un niveau son nom et sa durée (outils/fiches.js, `noms` et `durees`).
  * Durées : calculées (#575, #697 ; méthode dans le README, « Recette des niveaux et durées »), à confirmer avec de vrais visiteurs.
  */
 export const DIFFICULTES = {
@@ -79,6 +81,17 @@ export const DIFFICULTES = {
                 'Médaille : celle de la ville',
             ],
         },
+        {
+            id: 'troisieme',
+            nom: '3 · La suite du voyage',
+            description: 'De nouveaux quartiers et de nouvelles missions, pour aller plus loin dans la ville.',
+            duree: 'environ 15 à 20 min',
+            details: [
+                'Seulement dans les villes qui l’ont prévu : ailleurs, ne pas le cocher',
+                'Il s’ouvre, ville par ville, quand les missions du niveau 2 sont réussies',
+            ],
+            optionnel: true,
+        },
     ],
     defaut: 'decouverte',
     champs: { proposes: 'niveauxProposes', defaut: 'niveauParDefaut' },
@@ -87,7 +100,7 @@ export const DIFFICULTES = {
 /** Niveaux d'un élément de la configuration : cases à cocher dans l'admin (liste à valeurs uniques), vide : tous. */
 const niveaux = (quoi) => ({
     title: 'Niveaux de difficulté',
-    description: `Les niveaux où ${quoi}. Rien de coché : tous les niveaux.`,
+    description: `Les niveaux où ${quoi}. Rien de coché : tous les niveaux. Le niveau 3 n’existe que dans les villes qui l’ont prévu.`,
     type: 'array',
     uniqueItems: true,
     items: { type: 'string', enum: DIFFICULTES.niveaux.map((n) => n.id), options: { enum_titles: DIFFICULTES.niveaux.map((n) => n.nom) } },
@@ -535,6 +548,16 @@ const mission = () => ({
             type: 'boolean',
             format: 'checkbox',
             default: false,
+        },
+        enChemin: {
+            title: 'Monuments à découvrir en chemin (facultatif)',
+            description: 'Avant d\'aller voir le personnage qui confie cette mission : la ligne « À faire », la flèche et le compagnon mènent d\'abord à ces lieux, dans cet '
+                + 'ordre, tant que leur page n\'est pas dans le carnet. Pour faire suivre un parcours sans revenir sur ses pas. Le joueur peut toujours aller droit au personnage.',
+            type: 'array',
+            format: 'table',
+            maxItems: BORNES_MISSIONS.enChemin,
+            default: [],
+            items: lieuxTous('Lieu', 'Un lieu de la carte de cette destination qui a sa page dans le carnet.'),
         },
         signalerObjet: {
             title: 'Signaler l\'objet de la première étape',

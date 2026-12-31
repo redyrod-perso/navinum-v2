@@ -21,14 +21,18 @@ const FICHE = manifeste.configSchema['x-navinum'].fiche;
 const SCENES = Object.fromEntries(readdirSync(ici('../src/scenes/'), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(readFileSync(ici(`../src/scenes/${d.name}/plan.json`)))]));
 const CONFIGS = Object.values(parse(readFileSync(ici('../../../data/jeux/worldtrip/jeu.yaml'), 'utf8')).parcours).map((p) => p.interactifs[0].config);
-const NIVEAUX = DIFFICULTES.niveaux.map((n) => n.id);
+const TOUS = DIFFICULTES.niveaux.map((n) => n.id);
+/** Niveaux de toute ville, sans les optionnels (#760). */
+const NIVEAUX = DIFFICULTES.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
 const [UN, DEUX] = NIVEAUX;
+/** Niveaux d'une ville : ceux que son étape propose, le troisième compris (#760). */
+const niveauxDeLaVille = (ville) => ville.config.niveauxProposes ?? NIVEAUX;
 
 /** Niveaux d'une configuration, comme lireLesNiveaux() (src/main.js). */
-const niveauxDe = (config, scenes, proposes = NIVEAUX) => ({
+const niveauxDe = (config, scenes, proposes = config.niveauxProposes ?? NIVEAUX) => ({
     declares: DIFFICULTES.niveaux,
     proposes: { niveaux: proposes.map((id) => ({ id })) },
-    voyages: new Map(NIVEAUX.map((niveau) => [niveau, lireVoyage(config, scenes, { parDefaut: Object.keys(scenes)[0], niveau })])),
+    voyages: new Map(proposes.map((niveau) => [niveau, lireVoyage(config, scenes, { parDefaut: Object.keys(scenes)[0], niveau })])),
 });
 const VILLES = CONFIGS.filter((c) => c.destinations.length === 1).map((config) => ({
     id: config.destinations[0].scene, config, plan: SCENES[config.destinations[0].scene], niveaux: niveauxDe(config, SCENES),
@@ -36,28 +40,31 @@ const VILLES = CONFIGS.filter((c) => c.destinations.length === 1).map((config) =
 const GRANDES = VILLES.filter((v) => TEXTES[v.id].etapes);
 
 /** Noms propres d'une ville : son titre (« Le marché » et « Le village » sont des noms communs), ses personnages, ses monuments, ses médailles. */
+const EPOQUE = /(?: vers|, juillet) \d+$/;
 const nomsDe = ({ id, plan, config, niveaux }) => new Set([
-    id, / vers \d+$/.test(plan.titre) && plan.titre.replace(/ vers \d+$/, ''), ...config.destinations[0].pnj.map((p) => p.nom),
-    ...lireMonuments(plan).map((m) => m.nom), ...NIVEAUX.map((n) => medailleDuPlan(niveaux.voyages.get(n)[0].plan)),
+    id, EPOQUE.test(plan.titre) && plan.titre.replace(EPOQUE, ''), ...config.destinations[0].pnj.map((p) => p.nom),
+    ...lireMonuments(plan).map((m) => m.nom), ...[...niveaux.voyages.values()].map(([d]) => medailleDuPlan(d.plan)),
 ].filter(Boolean));
-const contient = (texte, nom) => new RegExp(`(?<![\\p{L}])${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u').test(texte);
+// « Notre-Dame-de-la-Garde » n'est pas « Notre-Dame » : le nom s'arrête à un trait d'union aussi
+const contient = (texte, nom) => new RegExp(`(?<![\\p{L}])${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}]|-\\p{L})`, 'u').test(texte);
 /** Noms des autres villes présents dans `texte`. */
 const intrus = (texte, ville, villes) => {
     const siens = nomsDe(ville);
     return villes.filter((v) => v !== ville).flatMap((v) => [...nomsDe(v)]).filter((nom) => !siens.has(nom) && contient(texte, nom));
 };
-const programmes = ({ niveaux }) => NIVEAUX.map((id) => programmeDuNiveau(niveaux, id, 0));
+const programmes = (ville) => niveauxDeLaVille(ville).map((id) => programmeDuNiveau(ville.niveaux, id, 0));
 const partie = (programme, motif) => programme.find((p) => motif.test(p.titre));
 
 /** Ce qui vaut pour toute ville, réelle ou inventée. */
 function verifier(ville, fiche, villes) {
     const texte = JSON.stringify([fiche, programmes(ville)]);
     assert.deepEqual(intrus(texte, ville, villes), [], `${ville.id} : noms d'une autre ville`);
-    const complet = lireMonuments(planDuNiveau(ville.plan, DEUX));
+    const dernier = niveauxDeLaVille(ville).at(-1);
+    const complet = lireMonuments(planDuNiveau(ville.plan, dernier));
     assert.ok(fiche.arrivee.texte.startsWith(`${compterMonuments(complet.length)}, `), fiche.arrivee.texte);
-    assert.ok(fiche.arrivee.texte.includes(`« ${medailleDuPlan(planDuNiveau(ville.plan, DEUX))} »`));
+    assert.ok(fiche.arrivee.texte.includes(`« ${medailleDuPlan(planDuNiveau(ville.plan, dernier))} »`));
     programmes(ville).forEach((programme, i) => {
-        const voyage = ville.niveaux.voyages.get(NIVEAUX[i])[0];
+        const voyage = ville.niveaux.voyages.get(niveauxDeLaVille(ville)[i])[0];
         const missions = partie(programme, /^\d+ missions?$/);
         assert.equal(parseInt(missions.titre, 10), voyage.missions.length);
         voyage.missions.forEach((m, k) => assert.ok(missions.lignes[k].includes(`« ${m.titre} »`)));
@@ -87,20 +94,20 @@ for (const ville of GRANDES) {
     const fiche = FICHE.versions[ville.id];
     test(`${ville.id} : nombres, médailles, missions et personnages égaux au contenu réel`, () => {
         verifier(ville, fiche, VILLES);
-        assert.deepEqual(fiche.etapes.map((e) => [e.niveau, e.apres ?? null]), [[UN, null], [DEUX, UN]]);
+        assert.deepEqual(fiche.etapes.map((e) => [e.niveau, e.apres ?? null]), niveauxDeLaVille(ville).map((n, i, tous) => [n, tous[i - 1] ?? null]));
         const tous = new Set(ville.config.destinations[0].pnj.map((p) => p.nom));
-        fiche.etapes.forEach((etape, i) => {
-            const presents = ville.niveaux.voyages.get(NIVEAUX[i])[0].points.map((p) => p.donnees?.nom);
+        fiche.etapes.forEach((etape) => {
+            const presents = ville.niveaux.voyages.get(etape.niveau)[0].points.map((p) => p.donnees?.nom);
             const cites = [...tous].filter((nom) => contient(`${etape.titre} ${etape.texte}`, nom));
             assert.ok(cites.length, 'au moins un habitant');
-            for (const nom of cites) assert.ok(presents.includes(nom), `${nom} n'est pas au niveau ${NIVEAUX[i]}`);
+            for (const nom of cites) assert.ok(presents.includes(nom), `${nom} n'est pas au niveau ${etape.niveau}`);
         });
     });
 }
 
 test('manifeste à jour des plans ; une scène sans texte n’a pas de version', () => {
     const plans = Object.values(SCENES);
-    assert.deepEqual(fiches(plans, NIVEAUX).versions, FICHE.versions, 'relancer node outils/schema.js');
+    assert.deepEqual(fiches(plans, TOUS).versions, FICHE.versions, 'relancer node outils/schema.js');
     assert.deepEqual(fiches([{ ...SCENES.bordeaux, id: 'ailleurs' }], NIVEAUX).versions, {});
     assert.deepEqual([compterMonuments(0), compterMonuments(1), compterMonuments(9), compterMonuments(13)], ['Zéro monument', 'Un monument', 'Neuf monuments', '13 monuments']);
 });
@@ -159,4 +166,23 @@ test('mémoire : niveaux finis de chaque ville, répétés pour le portail ; per
     const recommencee = memoireAEcrire({ ...vide, voyage: voyage(b), autresVilles });
     assert.deepEqual(recommencee.niveauxFinis, { [a.id]: [UN] });
     assert.equal(memoireAEcrire({ ...vide, voyage: voyage(b) }).niveauxFinis, undefined, 'rien de fini : pas de clé');
+});
+
+test('ville à trois niveaux (#760) : trois étapes qui s’ouvrent l’une après l’autre, noms et durées à elle ; les autres villes en gardent deux', () => {
+    const [, , TROIS] = TOUS;
+    const plan = { ...nommer(PLAN), medailles: [{ nom: 'Fin du voyage', niveaux: [TROIS] }] };
+    const textes = {
+        ...NOUVEAUX, etapes: [...NOUVEAUX.etapes, ['Le pont', 'Ursule attend.']], niveaux: [...NOUVEAUX.niveaux, 'Après le pont.'],
+        noms: ['1 · La tour', null, '3 · Le pont'], durees: [null, null, 'environ 10 min'], images: ['A', 'B', 'C', 'D', 'E'], sujets: ['a', 'b', 'c', 'd', 'e'],
+    };
+    const fiche = ficheDeLaScene(plan, textes, TOUS);
+    assert.deepEqual(fiche.etapes.map((e) => [e.niveau, e.apres ?? null]), [[UN, null], [DEUX, UN], [TROIS, DEUX]]);
+    assert.deepEqual([fiche.arrivee.niveau, fiche.arrivee.image.fichier], [TROIS, 'fiche/cite-e.webp']);
+    assert.match(fiche.arrivee.texte, /Fin du voyage/);
+    assert.deepEqual(Object.entries(fiche.niveaux).map(([id, n]) => [id, n.nom ?? null, n.duree ?? null, n.image.fichier]), [
+        [UN, '1 · La tour', null, 'fiche/cite-b.webp'], [DEUX, null, null, 'fiche/cite-c.webp'], [TROIS, '3 · Le pont', 'environ 10 min', 'fiche/cite-d.webp'],
+    ]);
+    for (const v of GRANDES) assert.deepEqual(Object.keys(FICHE.versions[v.id].niveaux), v.id === 'paris' ? TOUS : [UN, DEUX], v.id);
+    assert.deepEqual([FICHE.versions.paris.sousTitre, FICHE.versions.marseille.sousTitre], ['juillet 1880', 'vers 1880']);
+    assert.deepEqual(Object.values(FICHE.versions.paris.niveaux).map((n) => n.nom), ['1 · L\'île de la Cité', '2 · La ville qui se refait', '3 · Au fil de la Seine']);
 });

@@ -11,7 +11,7 @@ import { DIFFICULTES } from '../outils/schema.js';
 import { decouvrir, lireMemoire, memoireAEcrire, OPTIONS_PAR_DEFAUT } from '../src/logique/carnet.js';
 import { RAYON_DECOUVERTE, lieuxDeLaCarte, lireLieux } from '../src/logique/carte.js';
 import { lireVehicule } from '../src/logique/ferry.js';
-import { BORNES_MISSIONS, cleEpreuve } from '../src/logique/missions.js';
+import { BORNES_MISSIONS, cleEpreuve, lieuDeLEtape, personnageDeLEtape } from '../src/logique/missions.js';
 import { lireMonuments, monumentsDuCarnet, pagesNouvelles } from '../src/logique/monuments.js';
 import { contenuDuNiveau, estDuNiveau, planDuNiveau, quartiersHorsNiveau } from '../src/logique/niveaux.js';
 import { distance } from '../src/logique/proximite.js';
@@ -182,10 +182,11 @@ test('carnet : une page gagnée à un niveau le reste à l’autre ; pas de page
     assert.deepEqual(pagesNouvelles(carnet, court[0], ['place']).evenement, { type: 'essai.complet', donnees: { scene: 'essai', decouverts: 2, total: 2 } });
 });
 
-test('manifeste : deux niveaux déclarés, « niveaux » des personnages, objets et missions pris dans leurs identifiants', () => {
+test('manifeste : deux niveaux partout et un troisième optionnel (#760), « niveaux » des personnages, objets et missions pris dans leurs identifiants', () => {
     const schema = manifeste.configSchema;
     assert.deepEqual(schema['x-navinum'].difficultes, DIFFICULTES);
-    assert.deepEqual(NIVEAUX, ['decouverte', 'explorateur']);
+    assert.deepEqual(NIVEAUX, ['decouverte', 'explorateur', 'troisieme']);
+    assert.deepEqual(DIFFICULTES.niveaux.map((n) => Boolean(n.optionnel)), [false, false, true]);
     assert.equal(DIFFICULTES.defaut, 'decouverte');
     // Bornes de App\Partie\Difficultes (l'import refuserait le manifeste)
     for (const n of DIFFICULTES.niveaux) {
@@ -213,8 +214,40 @@ test('plans : tout « niveaux » (et la desserte d’une ligne) est un niveau du
             return cle === 'desserte' ? Object.keys(v) : cites(v);
         });
     };
-    for (const plan of Object.values(SCENES)) for (const n of cites(plan)) assert.ok(NIVEAUX.includes(n), `${plan.id} : ${n}`);
+    // À la racine d'un plan, `niveaux` : les départs propres à un niveau (#760)
+    const tous = ({ niveaux = [], ...plan }) => [...ids(niveaux), ...cites(plan)];
+    for (const plan of Object.values(SCENES)) for (const n of tous(plan)) assert.ok(NIVEAUX.includes(n), `${plan.id} : ${n}`);
     assert.ok(cites(SCENES.marseille).length > 0);
+});
+
+test('départ par niveau (#760) : le sien, sinon celui de la ville ; son quartier reste ouvert', () => {
+    const plan = { ...PLAN, texte: 'Sur la place.', niveaux: [{ id: 'long', depart: { x: -100, z: 3, angle: 1 }, texte: 'Près de la tour.' }] };
+    const [court, long] = ['court', 'long'].map((n) => planDuNiveau(plan, n));
+    assert.deepEqual([court.depart, court.texte], [PLAN.depart, 'Sur la place.']);
+    assert.deepEqual([long.depart, long.texte], [plan.niveaux[0].depart, 'Près de la tour.']);
+    assert.deepEqual(planDuNiveau(plan).depart, PLAN.depart, 'sans niveau');
+    assert.deepEqual(planDuNiveau({ ...plan, niveaux: [{ id: 'long' }] }, 'long').depart, PLAN.depart, 'niveau sans départ à lui');
+    // Départ dans un quartier absent du niveau (plan mal fait) : jamais barré sous les pieds du joueur
+    const ailleurs = { ...plan, niveaux: [{ id: 'court', depart: { x: -100, z: 3, angle: 1 } }] };
+    assert.deepEqual([ids(quartiersHorsNiveau(plan, 'court')), ids(quartiersHorsNiveau(ailleurs, 'court'))], [['ouest'], []]);
+    // Les villes sans `niveaux` : un seul départ
+    for (const scene of Object.values(SCENES).filter((s) => !s.niveaux)) {
+        for (const n of NIVEAUX) assert.deepEqual(planDuNiveau(scene, n).depart, scene.depart, `${scene.id} ${n}`);
+    }
+});
+
+test('mission finie chez un autre personnage (#760) : il conclut, et l’on n’est jamais renvoyé à celui qui l’a confiée', () => {
+    const d = {
+        ...DESTINATION,
+        pnj: [{ emplacement: 'essai/a', nom: 'Ana' }, { emplacement: 'essai/b', nom: 'Léo' }],
+        objets: [{ emplacement: 'essai/c', nom: 'Le plan', forme: 'plan' }],
+        missions: [mission('ailleurs', { etapes: [etape, { ...etape, emplacement: 'essai/b' }, { ...etape, emplacement: 'essai/c' }] }), mission('objet', { etapes: [etape, { ...etape, emplacement: 'essai/c' }] })],
+    };
+    const [{ missions: [ailleurs, objet] }] = lireVoyage({ destinations: [d] }, { essai: PLAN }, { parDefaut: 'essai', niveau: 'long' });
+    assert.deepEqual([0, 1, 2].map((rang) => personnageDeLEtape(ailleurs, rang)), ['a', 'b', 'b']);
+    assert.equal(lieuDeLEtape(ailleurs, 2, ['c']), 'b', 'objet déjà dans le carnet : chez le dernier personnage rencontré');
+    assert.deepEqual([0, 1].map((rang) => personnageDeLEtape(objet, rang)), ['a', 'a'], 'un seul personnage : le sien');
+    assert.equal(lieuDeLEtape(objet, 1, ['c']), 'a');
 });
 
 const DEFAUT = manifeste.configSchema.properties.destinations.default[0];

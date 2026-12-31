@@ -8041,8 +8041,8 @@ const idsDe = ({ niveaux, defaut, choix }) => [niveaux.map((n) => n.id), defaut,
 test('difficultes.declaration : manifeste complété, null sans niveaux, avant le chargement ou si elle est invalide', async () => {
     const api = await apiNiveaux({ config: {} });
     const d = api.difficultes.declaration();
-    assert.deepEqual(d.niveaux[0], { id: 'n1', nom: 'Niveau 1', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles'], image: null });
-    assert.deepEqual(d.niveaux[1], { id: 'n2', nom: 'Niveau 2', description: '', duree: '', details: [], image: null });
+    assert.deepEqual(d.niveaux[0], { id: 'n1', nom: 'Niveau 1', description: 'Pour commencer.', duree: '20 min', details: ['Deux salles'], optionnel: false, image: null });
+    assert.deepEqual(d.niveaux[1], { id: 'n2', nom: 'Niveau 2', description: '', duree: '', details: [], optionnel: false, image: null });
     assert.deepEqual([d.defaut, d.champs], ['n2', { proposes: 'niveauxProposes', defaut: 'niveauParDefaut' }]);
     assert.equal((await apiNiveaux({ manifeste: manifesteNiveaux({ defaut: undefined }), config: {} })).difficultes.declaration().defaut, 'n1', 'le premier si absent');
 
@@ -8069,6 +8069,26 @@ test('difficultes : phrase et image de l’étape lancée (#706), à la place de
     assert.deepEqual(niveaux.map((n) => [n.description, n.image]), [['Autour du port.', image], ['', null], ['', null]]);
     assert.equal(api.contexte.niveaux.n1.texte, 'Autour du port.');
     assert.equal(api.configuration.manifest.configSchema['x-navinum'].difficultes.niveaux[0].description, 'Pour commencer.', 'manifeste intact');
+});
+
+test('difficultes : nom et durée du contenu joué (#760), à la place de ceux du manifeste', async () => {
+    const api = await apiNiveaux({ config: {}, niveaux: { n1: { texte: null, image: null, nom: 'Le port', duree: '15 min' }, n2: { texte: 'x', image: null } } });
+    assert.deepEqual(api.difficultes.proposes().niveaux.map((n) => [n.nom, n.duree]).slice(0, 2), [['Le port', '15 min'], ['Niveau 2', '']]);
+});
+
+test('difficultes : un niveau optionnel (#760) seulement là où la configuration le nomme, jamais par défaut', async () => {
+    const [n1, n2, n3] = manifesteNiveaux().configSchema['x-navinum'].difficultes.niveaux;
+    const manifeste = manifesteNiveaux({ niveaux: [n1, n2, { ...n3, optionnel: true }] });
+    const proposes = async (config) => idsDe((await apiNiveaux({ config, manifeste })).difficultes.proposes());
+    for (const config of [{}, { niveauxProposes: ['retire'] }, { niveauxProposes: ['n1', 'n2'] }]) {
+        assert.deepEqual(await proposes(config), [['n1', 'n2'], 'n2', true], JSON.stringify(config));
+    }
+    assert.deepEqual(await proposes({ niveauxProposes: ['n1', 'n2', 'n3'] }), [['n1', 'n2', 'n3'], 'n2', true]);
+    const { difficultes } = await apiNiveaux({ config: {}, manifeste });
+    assert.equal(difficultes.valide('n3'), false);
+    assert.equal(difficultes.declaration().niveaux[2].optionnel, true, 'toujours déclaré');
+    const casse = await apiNiveaux({ config: {}, manifeste: manifesteNiveaux({ niveaux: [n1, { ...n2, optionnel: true }, n3] }) });
+    assert.equal(avecAvertissements(() => casse.difficultes.declaration()).resultat, null, 'niveau par défaut optionnel : refusé comme à l’import');
 });
 
 test('difficultes.proposes : filtré par la configuration du lancement, défaut du placement, choix', async () => {

@@ -21,9 +21,9 @@ export function guiderDansLesVilles(choisie) {
             const fixes = obstaclesAuSol([...plan.obstacles, ...(terrains?.obstacles ?? []), ...obstaclesDesPostes(lireVie(plan)), ...(terrains ? [{ nom: 'mer', mer: terrains.relief }] : [])]);
             const trajets = trajetsDe({ d, niveau });
             assert.ok(trajets.length > 0);
-            let de = d.scene.depart; // puis là où le trajet d'avant l'a laissé
+            let de = d.plan.depart; // puis là où le trajet d'avant l'a laissé
             const sansChemin = [];
-            for (const { objectif: o, fermes } of trajets) {
+            for (const [i, { objectif: o, fermes, vehicule }] of trajets.entries()) {
                 const obstacles = indexer([...fixes, ...obstaclesFermes(lireQuartiers(plan), fermes)]);
                 const suivi = suiviDirection();
                 const quoi = `${o.cle} depuis ${de.x},${de.z}`;
@@ -46,7 +46,8 @@ export function guiderDansLesVilles(choisie) {
                 assert.ok(!dites.some((x) => x.situation === 'detour'), `« on s’éloigne » : ${quoi}`);
                 if (etat === 'sans') sansChemin.push(quoi);
                 else assert.ok(distance(p, o.cible) <= 2.5, `pas arrivé : ${quoi}, reste ${distance(p, o.cible)} m`);
-                de = etat === 'sans' ? { x: o.cible.x, z: o.cible.z } : { x: p.x, z: p.z }; // sans chemin à pied, il y va en véhicule
+                if (vehicule) de = trajets[i + 1].de; // il monte à bord : le trajet suivant part de l'arrêt où il descend
+                else de = etat === 'sans' ? { x: o.cible.x, z: o.cible.z } : { x: p.x, z: p.z }; // sans chemin à pied, il y va en véhicule
             }
             assert.deepEqual(sansChemin, []);
         });

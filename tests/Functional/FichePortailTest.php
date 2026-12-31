@@ -270,6 +270,39 @@ final class FichePortailTest extends WebTestCase
         $this->assertSame(['niveaux' => ['complet' => ['texte' => 'Partout.']]], $this->etape()->getFiche());
     }
 
+    /** #760 : troisième niveau optionnel, nom et durée d'un niveau propres au contenu de l'étape, au lancement du jeu et dans l'admin. */
+    public function testNiveauOptionnelEtNomDuContenu(): void
+    {
+        $this->livrer(['etapes' => [], 'champ' => 'themes.libelle', 'versions' => ['Thème de test' => ['niveaux' => ['facile' => ['nom' => 'Le port', 'duree' => '15 min'], 'suite' => ['nom' => 'La mer']]]]]);
+        $schema = json_decode((string) $this->jeu()->getVariable(), true);
+        $schema['x-navinum']['difficultes'] = ['niveaux' => [['id' => 'facile', 'nom' => 'Facile', 'duree' => '1 h'], ['id' => 'complet', 'nom' => 'Complet'], ['id' => 'suite', 'nom' => 'Suite', 'optionnel' => true]]];
+        $this->jeu()->setVariable(json_encode($schema));
+        $this->em()->flush();
+
+        $this->client->request('POST', '/api/portail/etapes/'.$this->etape->getId().'/lancer');
+        parse_str((string) parse_url(json_decode((string) $this->client->getResponse()->getContent(), true)['url'], \PHP_URL_QUERY), $adresse);
+        $this->client->request('GET', '/api/launch/'.$adresse['nv']);
+        $niveaux = json_decode((string) $this->client->getResponse()->getContent(), true)['niveaux'];
+        $this->assertSame(['texte' => null, 'image' => null, 'nom' => 'Le port', 'duree' => '15 min'], $niveaux['facile']);
+        $this->assertArrayNotHasKey('complet', $niveaux);
+
+        $this->login($this->client);
+        $base = '/admin/parcours/'.$this->etape->getParcours()->getId().'/interactifs/'.$this->etape->getId();
+        $champs = fn (): array => $this->client->request('GET', $base.'/fiche')->filter('textarea[id^=fiche_niveaux_]')->extract(['id']);
+        $this->assertSame(['fiche_niveaux_facile_texte', 'fiche_niveaux_complet_texte'], $champs(), 'niveau non proposé : rien à en dire');
+        $this->assertStringContainsString('Phrase du niveau « Le port »', $this->client->getCrawler()->filter('#fiche-form')->text());
+        $this->client->request('GET', $base.'/config');
+        $page = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('Le port', $page);
+        $this->assertStringContainsString('La mer', $page, 'à cocher par le musée');
+
+        $this->etape()->setConfig(['niveauxProposes' => ['facile', 'complet', 'suite']] + $this->etape()->getConfig());
+        $this->em()->flush();
+        $this->assertContains('fiche_niveaux_suite_texte', $champs());
+        // Fiche de l'interactif : les noms déclarés, et ce qui est optionnel
+        $this->assertStringContainsString('Seulement dans les étapes qui le proposent', $this->client->request('GET', '/admin/interactifs/'.$this->jeu()->getId().'/edit')->filter('#niveaux-difficulte')->text());
+    }
+
     public function testPageDuPortail(): void
     {
         $this->livrer(['etapes' => [['titre' => 'Un & deux', 'texte' => 'a < b', 'image' => ['fichier' => 'logo.jpg']]] + self::LIVREE['etapes']] + self::LIVREE);
