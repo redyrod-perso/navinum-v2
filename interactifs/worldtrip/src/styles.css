@@ -1341,6 +1341,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-panneau--etape > .wt-panneau__corps { flex: 1; display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr; gap: var(--nv-esp-3); overflow: hidden; }
     .wt-panneau--etape > .wt-panneau__corps:has(.wt-etape__choix:empty) { grid-template-columns: 1fr auto; } /* réussie : l'explication prend la place */
     .wt-etape__textes, .wt-etape__commandes { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+    .wt-etape__commandes > .wt-panneau__actions { flex-direction: column; align-items: flex-start; } /* « Jouer » et « Passer » (#850) : la place aux textes */
     .wt-etape__choix--objets { grid-template-columns: 1fr; }
     .wt-panneau--etape .wt-parole { grid-template-columns: 40px minmax(0, 1fr); gap: var(--nv-esp-2); }
     .wt-panneau--etape .wt-parole__visage { width: 40px; height: 40px; }

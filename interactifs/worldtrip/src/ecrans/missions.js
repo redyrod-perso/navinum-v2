@@ -215,7 +215,9 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             console.warn(e);
             occupe(false);
             boutonPasser.hidden = false;
-            if (!fini) statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Le jeu ne s’ouvre pas (connexion ?). Réessaie, ou passe cette étape.'));
+            if (fini) return;
+            statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Le jeu ne s’ouvre pas (connexion ?). Réessaie, ou passe cette étape.'));
+            montrerStatut();
             return;
         }
         occupe(false);
@@ -248,6 +250,7 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             occupe(false);
             const encore = el('button', { type: 'button', class: 'nv-bouton', onclick: () => regler(envoyer) }, 'Renvoyer');
             statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Résultat non envoyé (connexion ?). Tu n’as pas à rejouer.'), encore);
+            montrerStatut();
             encore.focus();
         }
     }
