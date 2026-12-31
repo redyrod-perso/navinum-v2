@@ -21,7 +21,9 @@ const FICHE = manifeste.configSchema['x-navinum'].fiche;
 const SCENES = Object.fromEntries(readdirSync(ici('../src/scenes/'), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(readFileSync(ici(`../src/scenes/${d.name}/plan.json`)))]));
 const CONFIGS = Object.values(parse(readFileSync(ici('../../../data/jeux/worldtrip/jeu.yaml'), 'utf8')).parcours).map((p) => p.interactifs[0].config);
-const NIVEAUX = DIFFICULTES.niveaux.map((n) => n.id);
+const TOUS = DIFFICULTES.niveaux.map((n) => n.id);
+/** Niveaux de toute ville, sans les optionnels (#760). */
+const NIVEAUX = DIFFICULTES.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
 const [UN, DEUX] = NIVEAUX;
 
 /** Niveaux d'une configuration, comme lireLesNiveaux() (src/main.js). */
@@ -100,7 +102,7 @@ for (const ville of GRANDES) {
 
 test('manifeste à jour des plans ; une scène sans texte n’a pas de version', () => {
     const plans = Object.values(SCENES);
-    assert.deepEqual(fiches(plans, NIVEAUX).versions, FICHE.versions, 'relancer node outils/schema.js');
+    assert.deepEqual(fiches(plans, TOUS).versions, FICHE.versions, 'relancer node outils/schema.js');
     assert.deepEqual(fiches([{ ...SCENES.bordeaux, id: 'ailleurs' }], NIVEAUX).versions, {});
     assert.deepEqual([compterMonuments(0), compterMonuments(1), compterMonuments(9), compterMonuments(13)], ['Zéro monument', 'Un monument', 'Neuf monuments', '13 monuments']);
 });
@@ -159,4 +161,21 @@ test('mémoire : niveaux finis de chaque ville, répétés pour le portail ; per
     const recommencee = memoireAEcrire({ ...vide, voyage: voyage(b), autresVilles });
     assert.deepEqual(recommencee.niveauxFinis, { [a.id]: [UN] });
     assert.equal(memoireAEcrire({ ...vide, voyage: voyage(b) }).niveauxFinis, undefined, 'rien de fini : pas de clé');
+});
+
+test('ville à trois niveaux (#760) : trois étapes qui s’ouvrent l’une après l’autre, noms et durées à elle ; les autres villes en gardent deux', () => {
+    const [, , TROIS] = TOUS;
+    const plan = { ...nommer(PLAN), medailles: [{ nom: 'Fin du voyage', niveaux: [TROIS] }] };
+    const textes = {
+        ...NOUVEAUX, etapes: [...NOUVEAUX.etapes, ['Le pont', 'Ursule attend.']], niveaux: [...NOUVEAUX.niveaux, 'Après le pont.'],
+        noms: ['1 · La tour', null, '3 · Le pont'], durees: [null, null, 'environ 10 min'], images: ['A', 'B', 'C', 'D', 'E'], sujets: ['a', 'b', 'c', 'd', 'e'],
+    };
+    const fiche = ficheDeLaScene(plan, textes, TOUS);
+    assert.deepEqual(fiche.etapes.map((e) => [e.niveau, e.apres ?? null]), [[UN, null], [DEUX, UN], [TROIS, DEUX]]);
+    assert.deepEqual([fiche.arrivee.niveau, fiche.arrivee.image.fichier], [TROIS, 'fiche/cite-e.webp']);
+    assert.match(fiche.arrivee.texte, /Fin du voyage/);
+    assert.deepEqual(Object.entries(fiche.niveaux).map(([id, n]) => [id, n.nom ?? null, n.duree ?? null, n.image.fichier]), [
+        [UN, '1 · La tour', null, 'fiche/cite-b.webp'], [DEUX, null, null, 'fiche/cite-c.webp'], [TROIS, '3 · Le pont', 'environ 10 min', 'fiche/cite-d.webp'],
+    ]);
+    for (const { id } of GRANDES) assert.deepEqual(Object.keys(FICHE.versions[id].niveaux), [UN, DEUX], id);
 });

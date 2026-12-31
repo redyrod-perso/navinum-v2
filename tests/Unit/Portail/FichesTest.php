@@ -93,7 +93,7 @@ final class FichesTest extends TestCase
     {
         $image = ['fichier' => 'fiche/a.webp'];
         $etape = ['titre' => 'x', 'texte' => 'x'];
-        $fiche = ['etapes' => [['niveau' => 'facile'] + $etape, ['niveau' => 'complet', 'apres' => 'facile'] + $etape], 'niveaux' => ['facile' => ['texte' => 'Court.', 'image' => $image], 'complet' => []]];
+        $fiche = ['etapes' => [['niveau' => 'facile'] + $etape, ['niveau' => 'complet', 'apres' => 'facile'] + $etape], 'niveaux' => ['facile' => ['nom' => 'Le port', 'duree' => '15 min', 'texte' => 'Court.', 'image' => $image], 'complet' => []]];
         $this->assertSame([], ConfigSchema::erreursDuSchema(self::schema($fiche + ['champ' => 'theme', 'versions' => ['mer' => $fiche]], true)));
         foreach ([
             'x-navinum.fiche.etapes[0].apres : L\'« id »' => ['etapes' => [['apres' => 'expert'] + $etape]],
@@ -102,7 +102,9 @@ final class FichesTest extends TestCase
             'x-navinum.fiche.niveaux : Un objet' => ['niveaux' => 'x'],
             'x-navinum.fiche.niveaux.facile : Un objet' => ['niveaux' => ['facile' => 'x']],
             'x-navinum.fiche.niveaux.facile.texte : Un texte de 200' => ['niveaux' => ['facile' => ['texte' => str_repeat('a', 201)]]],
-            'x-navinum.fiche.niveaux.facile.nom : Clé inconnue' => ['niveaux' => ['facile' => ['nom' => 'x']]],
+            'x-navinum.fiche.niveaux.facile.details : Clé inconnue' => ['niveaux' => ['facile' => ['details' => 'x']]],
+            'x-navinum.fiche.niveaux.facile.nom : Un texte de 40' => ['niveaux' => ['facile' => ['nom' => str_repeat('a', 41)]]],
+            'x-navinum.fiche.niveaux.facile.duree : Un texte de 30' => ['niveaux' => ['facile' => ['duree' => str_repeat('a', 31)]]],
             'x-navinum.fiche.versions.mer.niveaux.facile.image.fichier' => ['champ' => 'theme', 'versions' => ['mer' => ['niveaux' => ['facile' => ['image' => ['fichier' => '../a.webp']]]]]],
         ] as $message => $refusee) {
             $this->assertStringContainsString($message, implode(' ; ', Fiches::erreursDuSchema(self::schema($refusee, true))));

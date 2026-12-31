@@ -18,7 +18,7 @@ const { ouvrirEtape, ouvrirMission, ouvrirReussite } = await import('../src/ecra
 const { ouvrirFiche } = await import('../src/ecrans/interactions.js');
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
+const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
 const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
 const configs = Object.values(parse(lire('../../../data/jeux/worldtrip/jeu.yaml')).parcours).map((p) => p.interactifs[0].config);

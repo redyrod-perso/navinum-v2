@@ -200,7 +200,7 @@ test('La Rochelle : huit monuments, chacun sur son propre lieu ; au premier nive
 
 test('manifeste : un événement par ville, une médaille unique par ville et par niveau de difficulté', () => {
     const { regles, medailles } = manifeste.gamification;
-    const { niveaux } = manifeste.configSchema['x-navinum'].difficultes;
+    const niveaux = manifeste.configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel);
     const villes = Object.values(SCENES).filter((plan) => lireMonuments(plan).length);
     assert.deepEqual(villes.map((v) => v.id), ['marseille', 'bordeaux', 'nantes', 'la-rochelle']);
     const evenements = villes.map(evenementDuPlan);

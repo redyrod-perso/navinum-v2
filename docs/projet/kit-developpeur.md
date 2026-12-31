@@ -2193,13 +2193,16 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     accent, chiffres et tirets, 30 caractères au plus, unique) et `nom` (40) obligatoires ; `description` (200),
     `duree` (texte libre, 30) et `details` (8 lignes au plus, 160 chacune) facultatifs. L'`id` ne change plus une fois
     publié : les réglages des placements s'y rapportent ; les textes, eux, se corrigent librement.
+  - `optionnel: true` (#760) : niveau proposé seulement aux étapes qui le cochent, quand un seul des contenus du jeu l'a
+    (ex. une ville à trois niveaux). À employer aussi pour **ajouter un niveau à un jeu déjà en ligne** : les étapes existantes
+    ne changent pas. Jamais le niveau par défaut. Écrire ses textes sans nommer le contenu : ils servent à tous.
   - `defaut` : l'`id` du niveau par défaut (le premier si absent).
   - `champs` (facultatif) : noms des deux champs de configuration réservés (voir « Réglages communs et noms réservés »),
     à changer seulement si le jeu emploie déjà l'un d'eux. `difficultes` n'est pas réservé (champ de la malle à ranger).
   - Le musée règle ces deux champs dans l'onglet Général (cases à cocher et liste, libellés : les `nom`), fournis par
     Navinum : ne pas les déclarer dans `properties`. Un défaut hors des niveaux proposés est refusé à l'enregistrement.
     `description`, `duree` et `details` s'affichent sur la fiche de l'interactif : les écrire pour le musée.
-  - Dans la configuration d'un placement, `niveauxProposes` ne garde que les niveaux connus (aucun : tous sont proposés)
+  - Dans la configuration d'un placement, `niveauxProposes` ne garde que les niveaux connus (aucun : tous sont proposés, sauf les optionnels)
     et un `niveauParDefaut` qui n'est pas proposé laisse la place au premier niveau proposé.
   - Déclaration invalide : import refusé, avec l'endroit de l'erreur (`x-navinum.difficultes.niveaux[1].id : …`).
   - **À plusieurs** (#571), l'état de la partie rendu par le serveur porte `difficulte: { id, figee }` : au départ, le
@@ -2327,7 +2330,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     `versions` donne une fiche par valeur. Ce qu'une version ne dit pas vient de la fiche commune ; ses `etapes` remplacent toute la liste.
     Une étape de parcours qui réunit plusieurs contenus montre la fiche commune.
   - **Niveaux de difficulté** (#706, si le jeu en déclare) : `niveaux` donne une phrase (200 caractères) et une image par niveau, pour le
-    contenu joué ; `api.difficultes.declaration()` et `proposes()` les rendent dans `description` et `image`. Sur une étape ou
+    contenu joué, et s'il le faut son `nom` (40) et sa `duree` (30, #760) ; `api.difficultes.declaration()` et `proposes()` les rendent dans
+    `description`, `image`, `nom` et `duree`. Sur une étape ou
     l'arrivée, `niveau` la retire si le musée ne propose pas ce niveau, et `apres` y affiche « S'ouvre quand le niveau N est fini »
     (N : rang de ce niveau dans la déclaration). Un identifiant inconnu : import refusé.
   - **Retirer « S'ouvre quand… »** : garder `niveauxFinis: { "bordeaux": ["facile"] }` dans `api.memoire` (clé : la valeur du `champ`, `""`

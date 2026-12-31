@@ -179,6 +179,9 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 - **Couleur de l'eau** : `couleur_eau` de `ign/villes.py` dans les modèles, `couleurs.eau` et `eauPropre` du plan dans le jeu.
 - **Bateaux** : écart entre les barques, nombre de voiliers, zone de mouillage, cap le long de la rive.
 
+**Trois niveaux dans une ville** (#760) : départs dans `niveaux` du plan, quartiers et missions du niveau `troisieme`, `noms` et `durees` dans `fiches.js`, puis cocher le
+niveau dans l'étape. Voir « Trois niveaux, un départ par niveau » dans le README du jeu.
+
 **Une ville de plus** : une entrée dans `ign/villes.py`, `quartiers.json` et `1880.json` à la main dans
 `ign/<ville>/`, un lanceur `blender/<ville>.py` (copie de `bordeaux.py`), `src/scenes/<ville>/plan.json` avec
 `"enPreparation": true` (la scène s'ouvre par `?scene=<ville>` sans être proposée dans l'admin) et une ligne dans

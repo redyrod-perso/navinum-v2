@@ -136,6 +136,12 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
         const etapes = etapes0.map((e, k) => lireEtape(e, k + 1, { pointDe, pnjMission: pnj, objets, lieuDe, aVoirDe, signaler: ici }));
         const erreur = etapes.find((e) => typeof e === 'string');
         if (erreur) return ici(erreur);
+        // Qui parle à chaque étape (#760) : le dernier personnage chez qui la mission s'est jouée ; écrit seulement si ce n'est pas celui qui l'a confiée
+        let chez = pnj.id;
+        for (const e of etapes) {
+            if (points.some((p) => p.id === e.point && p.type === 'pnj')) chez = e.point;
+            if (chez !== pnj.id) e.chez = chez;
+        }
         ids.add(m.id);
         missions.push({
             id: m.id,
@@ -171,12 +177,18 @@ export function etapeDeLaPartie(mission, etat) {
 }
 
 /**
+ * Personnage (son point) de l'étape `rang` : celui avec qui elle se joue, sinon le dernier rencontré dans la mission (#760). Le joueur
+ * n'est jamais renvoyé à celui qui a confié la mission ; à la dernière étape, c'est lui qui conclut.
+ */
+export const personnageDeLEtape = (mission, rang) => mission.etapes[rang]?.chez ?? mission.pnj;
+
+/**
  * Point où se joue l'étape `rang` : celui de la configuration, sauf un objet déjà mis dans le carnet (il a quitté la
- * scène) : l'étape se joue alors avec le PNJ de la mission.
+ * scène) : l'étape se joue alors avec le personnage de l'étape.
  */
 export function lieuDeLEtape(mission, rang, ramasses = []) {
     const { point } = mission.etapes[rang];
-    return ramasses.includes(point) ? mission.pnj : point;
+    return ramasses.includes(point) ? personnageDeLEtape(mission, rang) : point;
 }
 
 /**

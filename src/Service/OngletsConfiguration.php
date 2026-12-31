@@ -62,9 +62,11 @@ final class OngletsConfiguration
         if (null !== ($difficultes = Difficultes::declaration($schema))) {
             $ids = array_column($difficultes['niveaux'], 'id');
             $noms = array_column($difficultes['niveaux'], 'nom');
+            $optionnels = array_column(array_filter($difficultes['niveaux'], static fn (array $n): bool => $n['optionnel']), 'nom');
             // Liste à valeurs uniques prises dans un `enum` : json-editor l'affiche en cases à cocher
-            $socle[$difficultes['champs']['proposes']] = ['title' => 'Niveaux de difficulté proposés', 'description' => 'Niveaux que le joueur peut choisir (au moins un). Avec un seul niveau, il n’a pas de choix à faire.',
-                'type' => 'array', 'items' => ['type' => 'string', 'enum' => $ids, 'options' => ['enum_titles' => $noms]], 'uniqueItems' => true, 'minItems' => 1, 'default' => $ids];
+            $socle[$difficultes['champs']['proposes']] = ['title' => 'Niveaux de difficulté proposés', 'description' => 'Niveaux que le joueur peut choisir (au moins un). Avec un seul niveau, il n’a pas de choix à faire.'
+                .([] === $optionnels ? '' : ' À cocher seulement si le contenu choisi le prévoit : '.implode(', ', $optionnels).'.'),
+                'type' => 'array', 'items' => ['type' => 'string', 'enum' => $ids, 'options' => ['enum_titles' => $noms]], 'uniqueItems' => true, 'minItems' => 1, 'default' => Difficultes::proposesSansReglage($difficultes)];
             $socle[$difficultes['champs']['defaut']] = ['title' => 'Niveau par défaut', 'description' => 'Niveau choisi d’avance, parmi les niveaux proposés.',
                 'type' => 'string', 'enum' => $ids, 'options' => ['enum_titles' => $noms], 'default' => $difficultes['defaut']];
         }

@@ -25,9 +25,9 @@ class DifficultesTest extends TestCase
     {
         $this->assertSame([
             'niveaux' => [
-                ['id' => 'balade', 'nom' => 'Balade', 'description' => 'Pour les familles.', 'duree' => 'environ 20 min', 'details' => ['Deux salles', 'Des indices en plus']],
-                ['id' => 'enquete', 'nom' => 'Enquête', 'description' => '', 'duree' => '', 'details' => []],
-                ['id' => '3', 'nom' => 'Expert', 'description' => '', 'duree' => '', 'details' => []],
+                ['id' => 'balade', 'nom' => 'Balade', 'description' => 'Pour les familles.', 'duree' => 'environ 20 min', 'details' => ['Deux salles', 'Des indices en plus'], 'optionnel' => false],
+                ['id' => 'enquete', 'nom' => 'Enquête', 'description' => '', 'duree' => '', 'details' => [], 'optionnel' => false],
+                ['id' => '3', 'nom' => 'Expert', 'description' => '', 'duree' => '', 'details' => [], 'optionnel' => false],
             ],
             'defaut' => 'balade',
             'champs' => ['proposes' => 'niveauxProposes', 'defaut' => 'niveauParDefaut'],
@@ -120,6 +120,9 @@ class DifficultesTest extends TestCase
         yield 'neuf détails' => [$n(['details' => array_fill(0, 9, 'x')]), ['.niveaux[0].details :']];
         yield 'détail trop long et détail vide' => [$n(['details' => ['ok', str_repeat('é', 161), '']]), ['.niveaux[0].details[1] :', '.niveaux[0].details[2] :']];
         yield 'défaut hors liste' => [$n([]) + ['defaut' => 'c'], ['.defaut :']];
+        yield 'optionnel en texte' => [$n(['optionnel' => 'oui']), ['.niveaux[0].optionnel :']];
+        yield 'défaut optionnel' => [$n(['optionnel' => true]) + ['defaut' => 'a'], ['.defaut : le niveau par défaut ne peut pas être optionnel']];
+        yield 'premier niveau optionnel, sans défaut' => [$n(['optionnel' => true]), ['.defaut :']];
         yield 'défaut null' => [$n([]) + ['defaut' => null], ['.defaut :']];
         yield 'champs en liste' => [$n([]) + ['champs' => ['niveaux']], ['.champs :']];
         yield 'champ au nom invalide' => [$n([]) + ['champs' => ['proposes' => 'mes niveaux', 'defaut' => '']], ['.champs.proposes :', '.champs.defaut :']];
@@ -171,6 +174,26 @@ class DifficultesTest extends TestCase
         $renomme = Difficultes::declaration(self::schema(['niveaux' => self::NIVEAUX, 'champs' => ['proposes' => 'choix', 'defaut' => 'conseil']]));
         $this->assertSame(['enquete', '3'], Difficultes::proposes(['choix' => ['enquete', '3'], 'niveauxProposes' => ['balade']], $renomme));
         $this->assertSame('3', Difficultes::defaut(['choix' => ['enquete', '3'], 'conseil' => '3'], $renomme));
+    }
+
+    /** #760 : un niveau ajouté à un jeu déjà en ligne n'apparaît que là où la configuration le nomme. */
+    public function testNiveauOptionnelProposeSeulementOuIlEstNomme(): void
+    {
+        $niveaux = self::NIVEAUX;
+        $niveaux[2]['optionnel'] = true;
+        $schema = self::schema(['niveaux' => $niveaux]);
+        $this->assertSame([], Difficultes::erreurs($schema));
+        $d = Difficultes::declaration($schema);
+
+        foreach ([[], ['niveauxProposes' => null], ['niveauxProposes' => []], ['niveauxProposes' => ['inconnu']], ['niveauxProposes' => ['balade', 'enquete']]] as $config) {
+            $this->assertSame(['balade', 'enquete'], Difficultes::proposes($config, $d), (string) json_encode($config));
+            $this->assertFalse(Difficultes::valide('3', $config, $d));
+            $this->assertSame('balade', Difficultes::defaut(['niveauParDefaut' => '3'] + $config, $d));
+        }
+        $this->assertSame(['balade', 'enquete', '3'], Difficultes::proposes(['niveauxProposes' => ['3', 'enquete', 'balade']], $d));
+        $this->assertSame('3', Difficultes::defaut(['niveauxProposes' => ['balade', '3'], 'niveauParDefaut' => '3'], $d));
+        $this->assertTrue(Difficultes::defautNonPropose(['niveauParDefaut' => '3'], $d), 'réglage à corriger : il n\'est pas proposé');
+        $this->assertFalse(Difficultes::defautNonPropose([], $d));
     }
 
     public function testDefautNonPropose(): void

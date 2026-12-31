@@ -14,7 +14,7 @@ import { avecVehicule, suiviVehicule } from '../src/logique/vehicule-conseille.j
 import { lireVoyage } from '../src/logique/voyage.js';
 
 export const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-export const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
+export const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
 export const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
 const jeu = parse(lire('../../../data/jeux/worldtrip/jeu.yaml'));

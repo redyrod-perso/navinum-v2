@@ -102,7 +102,8 @@
   retirent sur la page de l'interactif. Tant que rien n'est enregistré, la configuration en base ne change pas.
 - **Niveaux de difficulté (#570)** : si le jeu déclare `x-navinum.difficultes`, l'onglet Général a deux réglages,
   pour l'interactif comme pour chaque étape (seuls les écarts sont enregistrés) : « Niveaux de difficulté proposés »
-  (cases à cocher, au moins une ; tous par défaut) et « Niveau par défaut » (liste ; celui du manifeste par défaut).
+  (cases à cocher, au moins une ; tous par défaut, sauf ceux que le jeu déclare optionnels, à cocher seulement si le contenu
+  choisi les prévoit, #760 ; noms du contenu de l'étape si la fiche du jeu en donne) et « Niveau par défaut » (liste ; celui du manifeste par défaut).
   Le niveau par défaut doit être parmi les niveaux proposés, valeurs reprises comprises : sinon « « Niveau par
   défaut » : choisissez un des niveaux proposés. » (`OngletsConfiguration::erreursDesReglagesCommuns`, aussi au
   chargement d'un jeu de données). Un seul niveau proposé : le joueur n'a pas de choix à faire. La **fiche** de

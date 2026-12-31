@@ -4430,8 +4430,8 @@ Origine : le parvis de Notre-Dame. Ville et ponts de 1880 depuis la partie 2 (#7
   arrivant du parvis. Trois autres ambiances dans le plan.
 - **Marseille, Bordeaux, Nantes et La Rochelle** reconstruites : fichiers identiques à l'octet près.
 
-**Trois niveaux prévus**, calculés sur le vrai terrain (`node outils/ign/trajets.mjs paris`, emplacements et ordre dans `outils/ign/paris/niveaux.json`). Le jeu ne
-connaît encore que deux niveaux et un départ par ville (#760) : le plan garde le départ du niveau 1, et les trois autres quartiers sont au niveau 2 en attendant.
+**Trois niveaux prévus**, calculés sur le vrai terrain (`node outils/ign/trajets.mjs paris`, emplacements et ordre dans `outils/ign/paris/niveaux.json`). Le
+plan donne le départ de chacun (#760, voir « Trois niveaux, un départ par niveau »).
 
 | Niveau | Départ | À pied | Durée estimée | Déjà parcouru dans le niveau | Aux niveaux d'avant | Plus long retour |
 |---|---|---|---|---|---|---|
@@ -4658,6 +4658,21 @@ La place est **vide et sablée**, comme en 1880 : l'école militaire au fond, un
 28 à 30 images par seconde (plafond de 30) ; « haute » en 1280 × 720 : 60, 161 appels et 244 k triangles au plus. Bateau des Tuileries au Champ-de-Mars : 99 appels, 149 k triangles, 27 images par seconde au
 minimum. Poids : `q4` 5,11 Mo détaillé et 3,03 Mo allégé (2,78 et 1,71 avant). Tests : `tests/paris.test.js`. Manifeste **0.156.0**. Socle et librairie : rien.
 
+### Trois niveaux, un départ par niveau (#760)
+
+Rien ici n'est propre à Paris : une ville s'en sert en remplissant son plan, ses missions et sa fiche. Sans ces données, tout reste comme avant.
+
+- **Troisième niveau** : `troisieme`, déclaré `optionnel: true` (`outils/schema.js`). Il n'apparaît que si l'étape le coche **et** qu'une ville du voyage a du contenu pour lui
+  (`niveauxDuVoyage()`, `src/logique/choix-niveau.js`). Marseille, Bordeaux, Nantes et La Rochelle montrent toujours deux niveaux, étapes déjà en ligne comprises.
+- **Départ d'un niveau** : `"niveaux": [{ "id": "explorateur", "depart": { x, z, angle }, "texte": "…" }]` à la racine du plan. Facultatif : sinon, `depart` de la ville.
+  `texte` est la phrase d'arrivée dans ce niveau. Le véhicule à quai, le tour d'arrivée, Lou et les rangs d'une équipe partent de là.
+- **Quartiers** : `niveaux` d'un quartier dit où il est ouvert ; ceux d'un niveau suivant restent fermés. À Paris, l'Hôtel de Ville s'ouvre au niveau 2, les Tuileries et le
+  Champ-de-Mars au niveau 3, avec le bateau (`desserte`).
+- **Verrou** : chaque niveau s'ouvre quand le précédent est fini, seul comme en équipe (majorité).
+- **Nom, durée, phrase et image d'un niveau** : `niveaux` de la version de la ville dans `outils/fiches.js` (`noms`, `durees` facultatifs).
+- **Finir chez quelqu'un d'autre** : `chez: "<personnage>"` sur une étape. Il dit la conclusion, le joueur ne revient pas voir celui qui a donné la mission.
+- **Tests** : `tests/niveaux.test.js`, `choix-niveau`, `fin-niveau`, `paris`. Manifeste **0.158.0**, librairie 0.122.0.
+
 ### Le Panthéon et les Invalides (#836)
 
 Deux monuments de l'horizon, hors de ce qu'on visite : des décors, sans obstacle, sans page dans le carnet ni mission.
@@ -4710,4 +4725,4 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
 - **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
 - **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
   et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
-- **Reste, avant de retirer `enPreparation`** : missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), trois niveaux (#758 à #760).
+- **Reste, avant de retirer `enPreparation`** : missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), fiche et noms des niveaux (#759).

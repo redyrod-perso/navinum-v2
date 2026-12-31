@@ -613,6 +613,18 @@ test('le vrai chemin (#779) sur les trajets prévus : on arrive en suivant la fl
     }
 });
 
+test('le plan suit niveaux.json : départ, quartiers ouverts et bateau de chaque niveau (#760)', () => {
+    const attendus = { decouverte: [['q1'], false], explorateur: [['q1', 'q2'], false], troisieme: [['q1', 'q2', 'q3', 'q4'], true] };
+    assert.deepEqual(niveaux.niveaux.map((n) => n.id), Object.keys(attendus));
+    for (const { id, depart: d } of niveaux.niveaux) {
+        const reduit = planDuNiveau(plan, id);
+        assert.deepEqual(reduit.depart, d, id);
+        assert.deepEqual([reduit.quartiers.map((q) => q.id), Boolean(lireVehicule(reduit, { niveau: id }))], attendus[id], id);
+        assert.ok(reduit.quartiers.some((q) => q.id === quartierDe(plan.quartiers, d)), `${id} : départ dans un quartier fermé`);
+    }
+    assert.equal(new Set(niveaux.niveaux.map((n) => planDuNiveau(plan, n.id).texte)).size, 3, 'la phrase d\'arrivée dit le bon endroit');
+});
+
 test('trois départs dégagés, tour de drone compris ; celui du plan est celui du premier niveau (#760)', { skip: absent }, () => {
     const { x, z, angle } = niveaux.niveaux[0].depart;
     assert.deepEqual({ x, z, angle }, depart);
@@ -701,10 +713,9 @@ print(json.dumps(all(terrain.rangee(xs, z, b) == [terrain.dans(x, z, b) for x in
 
 const ligne = lireVehicule(plan);
 
-test('bateau : quatre arrêts dans l\'ordre du fleuve, un par quai bas ; absent du premier niveau ; durées de niveaux.json', { skip: absent }, () => {
+test('bateau : quatre arrêts dans l\'ordre du fleuve, un par quai bas ; durées de niveaux.json', { skip: absent }, () => {
     assert.deepEqual(ligne.embarcaderes.map((e) => e.id), ['cite', 'hotel-de-ville', 'tuileries', 'champ-de-mars']);
     assert.equal(ligne.forme, 'vapeur');
-    assert.equal(lireVehicule(planDuNiveau(plan, 'decouverte'), { niveau: 'decouverte' }), null);
     for (const e of ligne.embarcaderes) {
         assert.ok(libre(e.passeur.x, e.passeur.z, RAYON, terrain.obstacles) && libre(e.arrivee.x, e.arrivee.z, 0.7, terrain.obstacles), `${e.id} : à l'étroit`);
         assert.ok(Math.abs(hauteurSol(terrain.relief, e.passeur.x, e.passeur.z) - 1.8) < 0.05, `${e.id} : sur le quai bas`);

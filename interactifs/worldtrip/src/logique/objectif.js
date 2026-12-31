@@ -4,7 +4,7 @@
  */
 import { decouvertsDe } from './carnet.js';
 import { RAYON_DECOUVERTE } from './carte.js';
-import { marquesDeMission } from './missions.js';
+import { marquesDeMission, personnageDeLEtape } from './missions.js';
 import { monumentsDuCarnet } from './monuments.js';
 import { distance, texteDistance } from './proximite.js';
 import { quartierDe } from './quartiers.js';
@@ -103,7 +103,7 @@ const quiTient = (...phrases) => phrases.find((p) => p && p.length <= LIGNE_MAX)
 function objectifDeLEtape(destination, mission, rang, marques) {
     const etape = mission.etapes[rang];
     const pointDe = (id) => destination.points.find((p) => p.id === id);
-    const chez = pointDe(etape.point)?.type === 'pnj' ? pointDe(etape.point) : pointDe(mission.pnj);
+    const chez = pointDe(personnageDeLEtape(mission, rang));
     const commun = { cle: `${mission.id}|${rang}`, repere: 'cible' };
     if (marques.recherche) {
         const { lieu } = marques.recherche;

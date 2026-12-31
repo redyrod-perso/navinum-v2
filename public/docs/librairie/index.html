@@ -995,6 +995,9 @@ api.difficultes.valide(memoire.niveau);                 // niveau encore propos�
 api.difficultes.declaration();                          // { niveaux, defaut, champs } du manifeste, ou null
 </code></pre>
 <ul>
+<li><strong>Niveau optionnel</strong> (0.122.0, #760) : déclaré avec <code>optionnel: true</code>, un niveau n'est proposé que si l'étape le coche. Sans réglage,
+<code>proposes()</code> rend tous les autres. Utile quand un seul des contenus du jeu a un niveau de plus.</li>
+<li><strong>Nom et durée de l'étape</strong> (0.122.0, #760) : <code>nom</code> et <code>duree</code> sont ceux que la fiche du jeu donne pour ce contenu, sinon ceux de la déclaration.</li>
 <li><strong>Phrase et image de l'étape</strong> (0.116.0, #706) : <code>description</code> est la phrase du musée pour cette étape, sinon celle que la fiche du jeu
 donne pour ce contenu (<code>x-navinum.fiche.niveaux</code>), sinon celle de la déclaration ; <code>image</code> <code>{ adresse, texteAlternatif }</code> ou null.</li>
 <li><strong>Niveaux finis</strong> (0.116.0, #706) : un jeu dont les niveaux se suivent range <code>niveauxFinis</code> dans son état <code>api.memoire</code>, au premier rang :

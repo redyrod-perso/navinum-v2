@@ -14,7 +14,7 @@ import { choisirMonument, dansLaPhrase, deQui, lieuObtenu, monumentsRestants, no
 import { decalageEtiquette, placeLibre, texteRepere } from '../src/logique/vue.js';
 
 const lire = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
-const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.map((n) => n.id);
+const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['x-navinum'].difficultes.niveaux.filter((n) => !n.optionnel).map((n) => n.id);
 const villes = readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
     .map((d) => JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))).filter((p) => p.monuments?.length);
 const destination = (scene, niveau) => ({ rang: 0, titre: scene.id, scene, plan: planDuNiveau(scene, niveau), points: [], missions: [] });
