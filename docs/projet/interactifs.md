@@ -1852,6 +1852,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   dans `ordonnance.py`. Rien dans le moteur du jeu. Manifeste 0.44.0. **Socle : rien.**
 - **Porte de Bourgogne (#829)** : au pied du pont de pierre, l'arc de 1750-1755 remplace l'immeuble que la chaîne dessinait à sa place ; on passe dessous,
   la caméra aussi (`voutes`). Script `porte_de_bourgogne.py`, mêmes données et mêmes règles. Manifeste 0.154.0. **Socle : rien.**
+- **Porte Saint-Pierre de Nantes (#832)** : le logis d'évêque posé sur la porte de ville, encore pris dans l'évêché en 1880 (on ne passe pas dessous), remplace
+  l'immeuble dessiné à sa place ; la tour LU (1909) et la ruine de la porte Sauvetout sont retirées. Script `porte_saint_pierre.py`. Manifeste 0.160.0. **Socle : rien.**
 - **Lot 8, partie 4/8 (#554) : monuments de Bordeaux faits à la main (2)** : porte de la Grosse Cloche (on passe dessous),
   flèche Saint-Michel (114 m), gare d'Orléans, tour Pey-Berland et cathédrale Saint-André ; architecture gothique partagée
   dans `outils/blender/monuments/gothique.py`. **Silhouettes** : un monument marqué `silhouette` dans `1880.json` a sa

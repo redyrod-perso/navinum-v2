@@ -44,6 +44,13 @@
     "wp-clisson": {"titre": "Cours Olivier-de-Clisson", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Cours_Olivier-de-Clisson", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "wp-dubois": {"titre": "Rue Paul-Dubois (Nantes)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Rue_Paul-Dubois_(Nantes)", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "wp-peignon": {"titre": "Impasse Joseph-Peignon", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Impasse_Joseph-Peignon", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "porte-wp": {"titre": "Porte Saint-Pierre (Nantes)", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#832)", "lien": "https://fr.wikipedia.org/wiki/Porte_Saint-Pierre_(Nantes)", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "porte-karl": {"titre": "Nantes, face latérale de la cathédrale Saint-Pierre sur la place Louis XVI (France-Album, dessin d’A. Karl)", "auteur": "BnF, Gallica", "date": "1893-1894", "lien": "https://commons.wikimedia.org/wiki/File:France-Album_-_fascicules_9-24_-_dessins_originaux_A._Karl._-_btv1b10336505m_(422_of_600).jpg", "licence": "Domaine public (référence seulement, aucune image copiée)"},
+    "porte-1833": {"titre": "Cours Saint-Pierre, à Nantes (lithographie)", "auteur": "Rijksmuseum", "date": "entre 1833 et 1835", "lien": "https://commons.wikimedia.org/wiki/File:Gezicht_op_de_Cours_Saint-Pierre_en_Saint-André_te_Nantes,_RP-P-1905-3506.jpg", "licence": "CC0 (référence seulement, aucune image copiée)"},
+    "porte-photo": {"titre": "Porte Saint-Pierre, côté place", "auteur": "Selbymay, Wikimedia Commons", "date": "28 mai 2012", "lien": "https://commons.wikimedia.org/wiki/File:Nantes_-_Porte_Saint-Pierre_02.jpg", "licence": "CC BY-SA 3.0 (référence seulement, aucune image copiée)"},
+    "porte-photo-sud": {"titre": "Porte Saint-Pierre, tourelle d’escalier et côté ville", "auteur": "Ab2804 et Llann Wé², Wikimedia Commons", "date": "2007 et 2011", "lien": "https://commons.wikimedia.org/wiki/File:Porte_Saint-Pierre_à_Nantes.JPG", "licence": "CC BY-SA 3.0 et 4.0 (référence seulement, aucune image copiée)"},
+    "sauvetout-wp": {"titre": "Porte Sauvetout", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#832)", "lien": "https://fr.wikipedia.org/wiki/Porte_Sauvetout", "licence": "CC BY-SA 4.0 (faits seulement)"},
+    "lieu-unique-wp": {"titre": "Le Lieu unique", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#832)", "lien": "https://fr.wikipedia.org/wiki/Le_Lieu_unique", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "wp-veil": {"titre": "Rue Gaston-Veil", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Rue_Gaston-Veil", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "wp-tremperie": {"titre": "Allée de la Tremperie", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/All%C3%A9e_de_la_Tremperie", "licence": "CC BY-SA 4.0 (faits seulement)"},
     "wp-kennedy": {"titre": "Cours John-Kennedy", "auteur": "Wikipédia", "date": "consulté en décembre 2026 (#663)", "lien": "https://fr.wikipedia.org/wiki/Cours_John-Kennedy", "licence": "CC BY-SA 4.0 (faits seulement)"},
@@ -108,7 +115,12 @@
     {"id": "abords-de-la-gare", "raison": "Petits immeubles d'après 1943 sur le passage de la voie ferrée, devant la gare de la Bourse de la carte de l'état-major.", "sources": ["ign", "etat-major"], "zone": [[-190, 140], [-150, 140], [-150, 165], [-190, 165]]},
     {"id": "salorges", "raison": "Quartier des Salorges, détruit par les bombardements de 1943 (#658) : grands immeubles, garages et entrepôts d'aujourd'hui. Refait en maisons basses (voir `tissus`).", "sources": ["ign", "etat-major"], "zone": [[-1400, 860], [-1290, 715], [-1190, 712], [-1196, 750], [-1256, 838], [-1290, 880], [-1296, 925], [-1325, 962], [-1345, 958]]},
     {"id": "butte-sainte-anne", "raison": "Barres d'immeubles des années 1950 au pied de la butte Sainte-Anne ; en 1880, des rangs de maisons étroites, sur la carte de l'état-major.", "sources": ["ign", "etat-major"], "zone": [[-1386, 985], [-1395, 993], [-1450, 985], [-1475, 1090], [-1550, 1180], [-1540, 1215], [-1440, 1262], [-1425, 1200], [-1370, 1100], [-1345, 1052], [-1366, 1040]]},
-    {"id": "edicules-du-quai", "raison": "Kiosques et locaux techniques d'aujourd'hui, au bord des quais.", "sources": ["ign"], "pres_du_bassin": 30, "hauteur_max": 3.5}
+    {"id": "edicules-du-quai", "raison": "Kiosques et locaux techniques d'aujourd'hui, au bord des quais.", "sources": ["ign"], "pres_du_bassin": 30, "hauteur_max": 3.5},
+    {"id": "tour-lu", "raison": "Tour de l'ancienne biscuiterie LU (« Tour, donjon » de l'IGN), élevée en 1909 (#832). La carte de l'état-major montre à cet endroit la cour d'une fabrique au bord de l'eau ; son aspect en 1880 n'est pas connu, rien n'est dessiné à sa place.", "sources": ["ign", "lieu-unique-wp", "etat-major"], "zone": [[860, -260], [878, -260], [878, -242], [860, -242]]},
+    {"id": "tour-haut-le-pied", "raison": "« Monument » de l'IGN : la base de la tour Haut-le-Pied, reste de la porte Sauvetout, visible aujourd'hui au milieu d'un carrefour (#832). Sur la carte de l'état-major, des maisons couvrent cet endroit : voir `ajouter`.", "sources": ["ign", "sauvetout-wp", "etat-major"], "provisoire": true, "zone": [[-22, -405], [0, -405], [0, -385], [-22, -385]]}
+  ],
+  "ajouter": [
+    {"id": "maison-de-la-porte-sauvetout", "raison": "Maison sur la base de la tour Haut-le-Pied, dans l'îlot de la carte de l'état-major. Forme et hauteur plausibles, celles des maisons voisines de 1850 et 1851. Une des deux tours de la porte aurait porté une tour à plomb de 1839 à la fin du siècle : laquelle et son aspect n'ont pas été trouvés, elle n'est pas dessinée.", "sources": ["etat-major", "sauvetout-wp", "ign"], "provisoire": true, "emprise": [[-17.4, -392.4], [-17.0, -399.8], [-10.8, -401.0], [-4.0, -394.0], [-8.2, -390.2]], "hauteur": 15.2}
   ],
   "remplacer": [
     {"id": "immeubles-d-apres-1880", "raison": "Bâtiments construits depuis dans des rues anciennes, dont la reconstruction d'après 1943 : la parcelle est gardée, à la hauteur des maisons voisines d'avant 1880 (fichiers fonciers).", "sources": ["ign"], "annee_min": 1881, "voisins": 60, "garder": {"natures": ["Eglise", "Château", "Tour, donjon", "Monument"], "points": [[-59, 36], [-342, -43]]}},
@@ -241,6 +253,23 @@
       {"id": "vieux-donjon", "emprise": [[634, -374.4], [633.4, -384], [640, -386.5], [647.2, -381], [648.6, -374], [646, -368.8], [636.2, -368.6]], "hauteur": 27},
       {"id": "conciergerie", "emprise": [[634.3, -361.6], [642.6, -357.7], [646.5, -365], [646, -369.5], [634.5, -369.5]], "hauteur": 23}
     ]},
+    {
+      "id": "porte-saint-pierre",
+      "nom": "Porte Saint-Pierre",
+      "script": "porte_saint_pierre",
+      "raison": "Porte de ville des XIIIe et XVe siècles, surélevée d'un logis par l'évêque Guéguen vers 1500 (#832). En 1880, elle fait partie de l'évêché, dont elle n'est dégagée qu'en 1910 : une aile est collée au sud, un bâtiment bas borde la rue de l'Évêché, un mur de terrasse la sépare de la place (dessin de 1893). On ne passe donc pas dessous. Emprise et hauteur des murs de l'IGN. Dessin plausible : hauteur et profondeur de l'aile, du bâtiment bas et de la terrasse, porte de bois dans l'arche, côté ville.",
+      "sources": ["ign", "porte-wp", "porte-karl", "porte-1833", "porte-photo", "porte-photo-sud", "pied"],
+      "provisoire": true,
+      "retirer": {"zone": [[540, -622], [554, -642], [574, -634], [574, -616], [548, -606]]},
+      "repere": {"centre": [559.8, -640.9], "axe": [9.9, 12.1]},
+      "pieces": [
+        {"id": "logis", "emprise": [[559.8, -640.9], [569.7, -628.8], [563.8, -623.5], [553.1, -635.8], [555.3, -638.4]], "hauteur": 26.5},
+        {"id": "tourelle", "emprise": [[568.2, -627.6], [570.6, -624.7], [567.0, -621.7], [564.7, -624.5]], "hauteur": 30},
+        {"id": "aile", "emprise": [[567.4, -626.9], [577.1, -615.0], [572.1, -610.9], [562.3, -622.8]], "hauteur": 15.5},
+        {"id": "batiment-bas", "emprise": [[553.1, -635.8], [558.0, -632.3], [547.6, -617.7], [542.7, -621.2]], "hauteur": 9.5},
+        {"id": "terrasse", "emprise": [[559.7, -641.0], [562.5, -642.6], [583.2, -617.4], [578.4, -613.5], [567.4, -626.9], [569.7, -628.8]], "hauteur": 2.6}
+      ]
+    },
     {"id": "cathedrale-saint-pierre", "nom": "Cathédrale Saint-Pierre-et-Saint-Paul", "script": "cathedrale_saint_pierre", "raison": "Façade, nef et transept gothiques ; chœur en chantier : vieux chœur démoli à partir de 1876, vieille tour de la croisée encore debout (démolie en 1886), inauguration en 1891. Emprise de l'IGN ; 63 m aux pinacles des tours et voûtes de 37,5 m, le reste relevé sur les photographies. Les sacristies, projetées en 1878 et encore à l'examen en janvier 1880, sont remplacées par le terrain des tailleurs de pierre. L'avancement exact du chœur en 1880 n'est pas sourcé : parties montées, échafaudages, grue et loge, dessin plausible.", "sources": ["ign", "cathedrale", "cathedrale-metropole", "cathedrale-ministere", "cathedrale-girard", "cathedrale-sacristies", "cathedrale-photo", "cathedrale-chateau", "cathedrale-actuelle"], "provisoire": true, "reparti": true, "silhouette": true, "retirer": {"zone": [[505.2, -587.2], [517.0, -541.2], [528.5, -540.5], [585.2, -555.1], [591.2, -531.9], [620.7, -539.5], [617.0, -554.0], [632.4, -574.5], [624.9, -603.5], [597.9, -612.1]]}, "repere": {"centre": [517.5, -563.5], "axe": [0.9685, -0.249]}, "murs": [{"id": "palissade", "epaisseur": 0.3, "hauteur": 2.2, "ligne": [[590.9, -557.6], [596.5, -535.5], [618.2, -541.1], [611.0, -569.5]]}], "pieces": [
       {"id": "tours", "emprise": [[514.3, -582.7], [523.9, -545.1], [535.3, -548.1], [525.6, -585.6]], "hauteur": 58},
       {"id": "nef", "emprise": [[524.8, -586.7], [535.1, -546.8], [568.1, -555.3], [557.9, -595.2]], "hauteur": 41},
