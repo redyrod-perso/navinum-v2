@@ -11,19 +11,21 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { terrainDeMarche, trajetsDesNiveaux } from '../outils/ign/trajets.mjs';
 import { FORMES_CIRCUIT, lireVie } from '../src/logique/vie.js';
-import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/logique/camera.js';
-import { RAYON, VITESSE_COURSE, libre } from '../src/logique/deplacement.js';
+import { RECUL_JOUEUR, directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/logique/camera.js';
+import { RAYON, VITESSE_COURSE, ecartAngle, libre } from '../src/logique/deplacement.js';
 import { suiviDirection } from '../src/logique/direction.js';
 import { cercleDuTour } from '../src/logique/drone.js';
 import { GABARITS, aBord, lireVehicule, positionBateau, traversee, traverseePermise } from '../src/logique/ferry.js';
 import { indexer } from '../src/logique/grille.js';
 import { lireCarte, lireLieux, lieuxDeLaCarte } from '../src/logique/carte.js';
 import { planDuNiveau } from '../src/logique/niveaux.js';
+import { choisirPlace } from '../src/logique/photo.js';
 import { angleVers, distance } from '../src/logique/proximite.js';
 import { dansPolygone, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
 import { quartierDe } from '../src/logique/quartiers.js';
 import { ligneLibre } from '../src/logique/trajet.js';
 import { promenade as suivreLaFleche } from './aide-guidage.js';
+import { lieuDePhoto } from './aide-terrains.js';
 
 const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url), 'utf8'));
 const plan = lire('../src/scenes/paris/plan.json');
@@ -31,6 +33,8 @@ const decoupage = lire('../outils/ign/paris/quartiers.json');
 const retouches = lire('../outils/ign/paris/1880.json');
 const niveaux = lire('../outils/ign/paris/niveaux.json');
 const ressources = lire('../public/navinum.json').configSchema['x-navinum'].ressources;
+const PHOTOGRAPHE = lire('../src/photographe1880.json');
+const lieuPhoto = lieuDePhoto(plan);
 const ign = new URL('../outils/ign/', import.meta.url).pathname;
 const python = (script) => JSON.parse(execFileSync('python3', ['-c', `import json, sys\nsys.path.insert(0, ${JSON.stringify(ign)})\n${script}`], { encoding: 'utf8', maxBuffer: 1e8 }));
 
@@ -961,4 +965,25 @@ test('silhouettes du modèle lointain (#836) : le Panthéon et les Invalides y s
     const b = readFileSync(new URL('../ressources/modeles/paris-lointain.glb', import.meta.url));
     const noms = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).nodes.map((n) => n.name);
     for (const id of ['pantheon', 'hotel-des-invalides']) assert.ok(noms.some((n) => n.startsWith(`lointain-${id}-`)), id);
+});
+
+test('départ du niveau 1 (#848) : Félix est à l\'écran dès la prise en main, en portrait comme en paysage, pas derrière le joueur', () => {
+    const { depart } = plan;
+    const felix = plan.emplacements.find((e) => e.id === 'pont-neuf');
+    // La caméra regarde comme le joueur, derrière lui (cameraDepart())
+    const oeil = { x: depart.x - Math.sin(depart.angle) * RECUL_JOUEUR, z: depart.z - Math.cos(depart.angle) * RECUL_JOUEUR };
+    const ecart = Math.abs(ecartAngle(depart.angle, angleVers(oeil, felix)));
+    assert.ok(ecart < Math.atan(Math.tan(0.45) * (390 / 844)) - 0.015, `à ${ecart.toFixed(2)} rad du milieu : hors de l'écran`);
+    assert.ok(ecart > 0.1, 'caché par le joueur');
+});
+
+test('photo de fin du niveau 2 (#848) : près d\'Ernest, la tour Saint-Jacques est derrière le groupe et le photographe a sa place', { skip: lieuPhoto ? false : 'terrains absents (hors Git)' }, () => {
+    const ernest = plan.emplacements.find((e) => e.id === 'place-du-chatelet');
+    const fond = plan.photo.fonds['place-du-chatelet'];
+    for (const n of [1, 2, 5, 8]) {
+        const p = choisirPlace({ centre: ernest, n, photographe: PHOTOGRAPHE, fond, ...lieuPhoto });
+        assert.ok(p?.chambre, `${n} : pas de photographe`);
+        assert.ok(Math.abs(ecartAngle(angleVers(p.oeil, p.cible), angleVers(p.oeil, fond))) < 0.1, `${n} : la tour n'est pas derrière`);
+        assert.ok(Math.hypot(p.x - ernest.x, p.z - ernest.z) < 15, `${n} : loin d'Ernest`);
+    }
 });
