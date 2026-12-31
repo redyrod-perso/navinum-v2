@@ -354,7 +354,6 @@ $this->assertJsonContains([
 
 $this->assertArrayNotHasKey('createdAt', $data);
 $this->assertArrayNotHasKey('updatedAt', $data);
-$this->assertArrayNotHasKey('isTosync', $data);
 ```
 
 ## Références

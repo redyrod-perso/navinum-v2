@@ -64,9 +64,6 @@ class LogVisite
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $fini = false;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $is_tosync = true;
-
     public function getInteractif(): ?Interactif
     {
         return $this->interactif;
@@ -198,17 +195,6 @@ class LogVisite
     {
         $this->scoreControle = $scoreControle;
 
-        return $this;
-    }
-
-    public function getIsTosync(): bool
-    {
-        return $this->is_tosync;
-    }
-
-    public function setIsTosync(bool $is_tosync): self
-    {
-        $this->is_tosync = $is_tosync;
         return $this;
     }
 }

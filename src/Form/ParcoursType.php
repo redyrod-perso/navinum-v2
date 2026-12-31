@@ -8,7 +8,6 @@ use Doctrine\ORM\EntityRepository;
 use App\Entity\Parcours;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -87,12 +86,6 @@ class ParcoursType extends AbstractType
                 ],
                 'by_reference' => false,
                 'help' => 'Sélectionnez les expositions où ce parcours sera proposé'
-            ])
-            ->add('is_tosync', CheckboxType::class, [
-                'label' => 'À synchroniser avec Navinum V1',
-                'required' => false,
-                'attr' => ['class' => 'form-check-input'],
-                'help' => 'Cochez pour inclure dans la synchronisation avec l\'ancien système'
             ]);
     }
 

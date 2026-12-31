@@ -57,9 +57,6 @@ class Medaille
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     private bool $isUnique = true;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $isTosync = true;
-
     public function getLibelle(): ?string
     {
         return $this->libelle;
@@ -145,17 +142,6 @@ class Medaille
     public function setIsUnique(bool $isUnique): self
     {
         $this->isUnique = $isUnique;
-        return $this;
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->isTosync;
-    }
-
-    public function setIsTosync(bool $isTosync): self
-    {
-        $this->isTosync = $isTosync;
         return $this;
     }
 }

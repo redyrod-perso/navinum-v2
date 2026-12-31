@@ -129,9 +129,6 @@ class Exposition
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $end_at = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $is_tosync = true;
-
     // Exclu de l'API : Parcours n'est pas une ressource et référence ses expositions (référence circulaire)
     #[ORM\ManyToMany(targetEntity: Parcours::class, mappedBy: 'expositions')]
     #[Ignore]
@@ -404,17 +401,6 @@ class Exposition
     public function estDansLePortail(): bool
     {
         return !$this->estTerminee() && !$this->enPreparation && $this->aDesJeux();
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->is_tosync;
-    }
-
-    public function setIsTosync(bool $is_tosync): self
-    {
-        $this->is_tosync = $is_tosync;
-        return $this;
     }
 
     /**

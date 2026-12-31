@@ -327,7 +327,7 @@ final class BadgeTest extends WebTestCase
             foreach ($descente->getSql() as $requete) {
                 $base->executeStatement($requete->getStatement());
             }
-            $base->executeStatement("INSERT INTO rfid (id, valeur1, is_active, is_resettable, is_tosync, created_at, updated_at) VALUES (gen_random_uuid(), 'A1B2C3', true, true, true, now(), now())");
+            $base->executeStatement("INSERT INTO rfid (id, valeur1, is_active, is_resettable, created_at, updated_at) VALUES (gen_random_uuid(), 'A1B2C3', true, true, now(), now())");
             $_SERVER['APP_ENV'] = $environnement;
             $_SERVER['BADGE_CLE'] = $cle ?? $avant['BADGE_CLE'];
             $montee = new Version20261224220000($base, new NullLogger());

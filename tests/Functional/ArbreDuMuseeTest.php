@@ -464,7 +464,7 @@ final class ArbreDuMuseeTest extends WebTestCase
             public function onFlush(OnFlushEventArgs $args): void
             {
                 $args->getObjectManager()->getConnection()->executeStatement(
-                    'INSERT INTO parcours (id, libelle, slug, is_tosync, created_at, updated_at) VALUES (?, ?, ?, true, NOW(), NOW())',
+                    'INSERT INTO parcours (id, libelle, slug, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())',
                     [Uuid::v7()->toRfc4122(), $this->libelle, 'course-'.bin2hex(random_bytes(4))]);
             }
         };

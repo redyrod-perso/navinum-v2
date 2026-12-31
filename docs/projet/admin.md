@@ -221,8 +221,8 @@
   vide ou en double réaffiche le formulaire avec un message (422), jamais une erreur 500 (`AdminCrudTest`).
 - **Héritage V1 supprimé (nettoyage)** : entités et tables sans usage retirées (synchronisation `DeleteLog`/`SyncLog`,
   `Rulerz*`, `Notification`, `SentMessage`, `TemplateMail`, `Evenement`, `ExpositionVisiteurNeeds`), anciennes pages
-  publiques et `base.html.twig`. `Peripherique` et `Flotte` (adresse MAC, adresse IP) sont remplacés par les postes (#128). Restent à
-  traiter à part : champs `is_tosync`, `Visite`.
+  publiques et `base.html.twig`. `Peripherique` et `Flotte` (adresse MAC, adresse IP) sont remplacés par les postes (#128), les
+  champs `is_tosync` (« À synchroniser ») retirés de 19 tables. Reste à traiter à part : `Visite`.
 
 - **Postes (#128)** : Admin › Matériel › Écrans du musée (`/admin/postes`, `PosteAdminController`, entité `Poste`, service
   `App\Service\Postes`). Un poste est un écran du musée : nom, exposition (obligatoire) et **destination**, ce qu'il

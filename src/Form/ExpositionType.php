@@ -143,10 +143,6 @@ class ExpositionType extends AbstractType
                 'widget' => 'single_text',
                 'required' => false,
             ])
-            ->add('is_tosync', CheckboxType::class, [
-                'required' => false,
-                'label' => 'A synchroniser',
-            ])
         ;
     }
 

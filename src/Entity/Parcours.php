@@ -50,9 +50,6 @@ class Parcours
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $successif = false;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $is_tosync = true;
-
     #[ORM\ManyToMany(targetEntity: Exposition::class, inversedBy: 'parcours')]
     #[ORM\JoinTable(name: 'exposition_parcours')]
     #[ORM\JoinColumn(name: 'parcours_id', referencedColumnName: 'id')]
@@ -127,17 +124,6 @@ class Parcours
     {
         $this->successif = $successif;
 
-        return $this;
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->is_tosync;
-    }
-
-    public function setIsTosync(bool $is_tosync): self
-    {
-        $this->is_tosync = $is_tosync;
         return $this;
     }
 
