@@ -46,9 +46,6 @@ class RfidGroupeVisiteur
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $commentaire = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $isTosync = true;
-
     public function getNom(): string { return $this->nom; }
     public function setNom(string $n): self { $this->nom = $n; return $this; }
 
@@ -75,7 +72,4 @@ class RfidGroupeVisiteur
 
     public function getCommentaire(): ?string { return $this->commentaire; }
     public function setCommentaire(?string $c): self { $this->commentaire = $c; return $this; }
-
-    public function isTosync(): bool { return $this->isTosync; }
-    public function setIsTosync(bool $b): self { $this->isTosync = $b; return $this; }
 }

@@ -60,8 +60,7 @@ class PartieVocalController extends AbstractController
             return $acces;
         }
         [$session, , $visiteur] = $acces;
-        $configuration = $this->configurations->resoudre($session);
-        $reglages = Vocaux::reglages($configuration['schema'] ?? null, $configuration['config'] ?? []);
+        $reglages = $this->configurations->vocal($session['source'] ?? null); // ceux du moment, même en partie (#821)
         if (!$reglages['actif']) {
             return Refus::erreur('Les messages vocaux sont désactivés pour ce jeu.', 'NON_AUTORISE', 403);
         }

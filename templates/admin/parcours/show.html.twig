@@ -1,7 +1,30 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}{{ parcours.libelle }}{% endblock %}
 {% block body %}
+{# Page d'un parcours (#819), dessinée par assets/admin/parcours.js d'après `page` (App\Arbre\PageDeParcours). Sans script : `data-secours`. #}
 {% set token = csrf_token('placement' ~ parcours.id) %}
+{% set A = '00000000-0000-0000-0000-00000000000a' %}
+{% set ici = {id: parcours.id, placement: A} %}
+{# Adresses modèles : A est remplacé par l'exposition ou le jeu placé #}
+{% set adresses = {
+    arbre: path('admin_arbre_lire'),
+    musee: path('admin_dashboard'),
+    fiche: path('admin_parcours_edit', {id: parcours.id}),
+    planche: path('admin_parcours_qr_planche', {id: parcours.id}),
+    apercu: path('admin_parcours_apercu', {id: parcours.id, exposition: A}),
+    reglages: path('admin_parcours_reglages', ici),
+    textes: path('admin_parcours_fiche', ici),
+    avantDeJouer: path('admin_parcours_fiche_apercu', ici),
+    scene: path('admin_parcours_scene', ici),
+    essayer: path('admin_parcours_launch', ici),
+    qr: path('admin_parcours_qr', ici),
+    portail: path('portail_exposition', {exposition: A}),
+} %}
+{% set jeux = catalogue|map(i => {id: i.id ~ '', libelle: i.libelle, image: i.logo, texte: i.synopsis}) %}
+<div class="adm-parcours" data-parcours="{{ {adresses: adresses, jeton: csrf_token('arbre'), jetonPlacement: token, catalogue: jeux, page: page}|json_encode }}">
+<div class="adm-parcours-regler" data-regler>
+<div data-page hidden></div>
+<div data-secours>
 <nav aria-label="Fil d'Ariane"><ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{{ path('admin_parcours_index') }}">Parcours</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ parcours.libelle }}</li>
@@ -11,8 +34,9 @@
     <div class="me-auto">
         <h1 class="h3 mb-1">{{ parcours.libelle }}</h1>
         <div class="text-secondary small">
-            {% for e in parcours.expositions %}<span class="badge text-bg-secondary">{{ e.libelle }} · {{ e.estSurPlace ? 'sur place' : 'en ligne' }}</span> {% else %}Rattaché à aucune exposition{% endfor %}
+            {% for e in page.expositions %}<span class="badge text-bg-secondary">{{ e.libelle }} · {{ e.sur_place ? 'sur place' : 'en ligne' }}{{ e.en_preparation ? ', en préparation' }}</span> {% else %}Rattaché à aucune exposition{% endfor %}
         </div>
+        <div class="text-secondary small mt-1" id="ouverture">{{ parcours.successif ? 'Un jeu après l\'autre : un jeu s\'ouvre quand le précédent est fini.' : 'Libre : tous les jeux sont ouverts.' }}</div>
     </div>
     {% if parcours.parcoursInteractifs is not empty %}
     <a class="btn btn-outline-secondary" href="{{ path('admin_parcours_qr_planche', {id: parcours.id}) }}" target="_blank"><i class="bi bi-printer"></i> Planche de QR codes</a>
@@ -36,7 +60,8 @@
             </div>
             <span class="badge rounded-pill text-bg-light border">{{ loop.index }}</span>
             <div class="me-auto">
-                <div class="fw-semibold">{{ i.libelle }} {% if i.version %}<span class="text-secondary small">v{{ i.version }}</span>{% endif %}</div>
+                <div class="fw-semibold">{{ titres[pi.id ~ ""] }}</div>
+                <div class="small text-secondary">Jeu du catalogue : {{ i.libelle }}{{ i.version ? ' (v' ~ i.version ~ ')' }}{{ pi.minutes ? ' · ' ~ pi.minutes ~ ' min' }}</div>
                 <div class="small text-secondary">Adresse : <code>…/{{ parcours.slug }}/{{ pi.slug }}</code></div>
                 <div class="small">
                     {% if not i.configurable %}
@@ -49,14 +74,14 @@
                 </div>
                 {{ include('admin/parcours/_sans_borne.html.twig', {expositions: sans_borne[pi.id ~ ""]}) }}
                 {% if onglets[pi.id ~ "" ] is defined %}
-                <nav class="small" aria-label="Onglets de la configuration de « {{ i.libelle }} »">Onglets :
-                    {% for o in onglets[pi.id ~ "" ]|merge([{id: 'complet', titre: 'Configuration complète'}]) %}
-                        <a href="{{ path('admin_parcours_config', {id: parcours.id, placement: pi.id, onglet: o.id}) }}">{{ o.titre }}</a>{{ not loop.last ? ' · ' }}
+                <nav class="small" aria-label="Onglets de la configuration de « {{ titres[pi.id ~ ""] }} »">Onglets :
+                    {% for o in onglets[pi.id ~ "" ] %}
+                        <a href="{{ path('admin_parcours_reglages', {id: parcours.id, placement: pi.id}) }}#§{{ o.id }}">{{ o.titre }}</a>{{ not loop.last ? ' · ' }}
                     {% endfor %}
                 </nav>
                 {% endif %}
             </div>
-            <a class="btn btn-sm btn-outline-primary" href="{{ path('admin_parcours_config', {id: parcours.id, placement: pi.id}) }}"><i class="bi bi-sliders"></i> Configurer</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ path('admin_parcours_reglages', {id: parcours.id, placement: pi.id}) }}"><i class="bi bi-sliders"></i> Configurer</a>
             <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_parcours_qr', {id: parcours.id, placement: pi.id}) }}" target="_blank" title="QR code à imprimer (adresse permanente de l'étape)"><i class="bi bi-qr-code"></i> QR code</a>
             {% if i.adresseLancement %}
             <form method="post" action="{{ path('admin_parcours_launch', {id: parcours.id, placement: pi.id}) }}" target="_blank">
@@ -87,15 +112,20 @@
         </form>
     </div>
 </div>
-
-<div class="card">
-    <div class="card-header bg-white fw-semibold d-flex align-items-center">
-        <span class="me-auto"><i class="bi bi-broadcast"></i> En direct</span>
-        <span class="badge text-bg-secondary" id="live-status">connexion…</span>
-    </div>
+</div>
+<details class="adm-direct">
+    <summary><i class="bi bi-broadcast" aria-hidden="true"></i> En direct <span class="badge text-bg-secondary" id="live-status">connexion…</span></summary>
     <ul class="list-group list-group-flush small" id="live-events">
-        <li class="list-group-item text-secondary" id="live-empty">Les événements des interactifs lancés dans ce parcours s'affichent ici en temps réel.</li>
+        <li class="list-group-item text-secondary" id="live-empty">Les événements des jeux lancés dans ce parcours s'affichent ici en temps réel.</li>
     </ul>
+</details>
+</div>
+<section class="adm-voir" data-voir aria-label="Ce que voit le visiteur" hidden></section>
+<div class="adm-bascule" role="group" aria-label="Partie montrée" data-bascule hidden></div>
+<div class="adm-message" role="status" data-message></div>
+<dialog class="adm-fenetre" data-fenetre aria-labelledby="adm-fenetre-titre"></dialog>
+{# Image d'un jeu : le sélecteur de la médiathèque (admin/media/_selecteur.html.twig) écrit dans ce champ #}
+<div data-selecteur-image data-choix-image hidden><input type="hidden"><img data-apercu alt="" hidden><button type="button" data-choisir></button><button type="button" data-retirer hidden></button></div>
 </div>
 {% endblock %}
 

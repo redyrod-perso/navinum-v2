@@ -9,7 +9,8 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * Menu de l'admin (#776), court et fixe, décrit une seule fois : colonne de gauche (`templates/admin/_menu.html.twig`) et
- * recherche rapide. Ni exposition, ni parcours, ni jeu : ils sont sur la page « Le musée ». Les droits restent ceux des
+ * recherche rapide. Ni exposition, ni parcours, ni jeu : ils sont sur la page « Programmation », et dans les
+ * listes complètes de la section « Listes ». Les droits restent ceux des
  * contrôleurs : une entrée est seulement montrée ou non.
  */
 final readonly class Menu
@@ -20,10 +21,14 @@ final readonly class Menu
      */
     private const GROUPES = [
         ['titre' => '', 'entrees' => [
-            ['Le musée', 'admin_dashboard', ['admin_dashboard', 'admin_exposition_', 'admin_parcours_'], User::ROLE_ORGANISATEUR, 'accueil arbre'],
+            ['Programmation', 'admin_dashboard', ['admin_dashboard'], User::ROLE_ORGANISATEUR, 'accueil arbre musée'],
             ['Rendez-vous', 'admin_rendez_vous_index', ['admin_rendez_vous_'], User::ROLE_ORGANISATEUR, 'agenda horaire séance'],
-            ['Catalogue des jeux', 'admin_interactif_index', ['admin_interactif_'], User::ROLE_ADMIN, 'interactifs manifeste'],
             ['Médiathèque', 'admin_media_index', ['admin_media_'], User::ROLE_ORGANISATEUR, 'images photos logo'],
+        ]],
+        ['titre' => 'Listes', 'entrees' => [
+            ['Expositions', 'admin_exposition_index', ['admin_exposition_'], User::ROLE_ORGANISATEUR, 'liste des expositions scène'],
+            ['Parcours', 'admin_parcours_index', ['admin_parcours_'], User::ROLE_ORGANISATEUR, 'liste des parcours étapes'],
+            ['Interactifs', 'admin_interactif_index', ['admin_interactif_'], User::ROLE_ADMIN, 'liste des interactifs catalogue des jeux manifeste'],
         ]],
         ['titre' => 'Visiteurs', 'entrees' => [
             ['Visiteurs', 'admin_visiteur_index', ['admin_visiteur_'], User::ROLE_ADMIN, 'joueurs comptes'],
@@ -37,7 +42,7 @@ final readonly class Menu
             ['Écrans du musée', 'admin_poste_index', ['admin_poste_'], User::ROLE_ORGANISATEUR, 'postes bornes tablettes appareils'],
         ]],
         ['titre' => 'Réglages', 'entrees' => [
-            ['Portail', 'admin_reglages_portail', ['admin_reglages_portail'], User::ROLE_ADMIN, 'mode en ligne sur place présence textes'],
+            ['Portail', 'admin_reglages_portail', ['admin_reglages_portail'], User::ROLE_ADMIN, 'mode en ligne sur place présence textes ordre expositions surprise couleur aperçu'],
             ['Pages légales', 'admin_pages_legales_index', ['admin_pages_legales_'], User::ROLE_ADMIN, 'conditions confidentialité mentions'],
             ['Organisateurs', 'admin_organisateur_index', ['admin_organisateur_'], User::ROLE_ADMIN, 'musées'],
             ['Comptes', 'admin_user_index', ['admin_user_'], User::ROLE_ADMIN, 'utilisateurs mot de passe'],

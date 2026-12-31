@@ -8,6 +8,8 @@ use App\Gamification\EvenementsDeJeu;
 use App\Gamification\GamificationService;
 use App\Gamification\MedailleRefusee;
 use App\Gamification\SessionScoreVerifier;
+use App\Portail\JeuPasEncoreOuvert;
+use App\Portail\OuvertureDesJeux;
 use App\Repository\LaunchTokenRepository;
 use App\Security\PorteeDeSession;
 use App\Service\BadgeRefuse;
@@ -25,7 +27,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * API de lancement des interactifs.
  *
- * - GET  /api/launch/{token}         contexte : interactif, parcours, exposition, config fusionnée, visiteur
+ * - GET  /api/launch/{token}         contexte : interactif, parcours, exposition, config fusionnée, visiteur ;
+ *                                    `?reglages=<clé>` : réglages de la partie en cours où le joueur revient (#821)
  * - POST /api/launch/{token}/visiteur rattache le visiteur (Authorization: Bearer <jeton visiteur>)
  * - POST /api/launch/{token}/events  événement {type, payload} → consigné dans LogVisite,
  *                                    puis gamification (XP, médailles) renvoyée dans `gamification`
@@ -51,24 +54,33 @@ final class LaunchController extends AbstractController
         private readonly EvenementsDeJeu $evenements,
         private readonly PassagesDeBadge $passages,
         private readonly SessionsDePoste $sessionsDePoste,
+        private readonly OuvertureDesJeux $ouverture,
     ) {
     }
 
+    /** Paramètre `reglages`, une seule valeur simple ; toute autre forme est ignorée. */
+    private static function cleDesReglages(Request $request): ?string
+    {
+        $cle = $request->query->all()['reglages'] ?? null;
+
+        return \is_string($cle) ? $cle : null;
+    }
+
     #[Route('', name: 'context', methods: ['GET'])]
-    public function context(string $token): JsonResponse
+    public function context(string $token, Request $request): JsonResponse
     {
         $launchToken = $this->tokens->findOneByToken($token);
         if ($error = $this->tokenError($launchToken)) {
             return $error;
         }
 
-        return $this->json($this->launch->context($launchToken));
+        return $this->json($this->launch->context($launchToken, self::cleDesReglages($request)));
     }
 
     /**
      * Rattache le visiteur identifié (Authorization: Bearer <jeton visiteur>) à ce lancement :
      * ses événements alimenteront ensuite son LogVisite (et sa gamification).
-     * 401 jeton visiteur invalide, 409 lancement déjà rattaché à un autre visiteur.
+     * 401 jeton visiteur invalide, 409 lancement déjà rattaché à un autre visiteur, ou jeu pas encore ouvert pour lui (`VERROUILLE`).
      */
     #[Route('/visiteur', name: 'identify', methods: ['POST'])]
     public function identify(string $token, Request $request): JsonResponse
@@ -80,6 +92,13 @@ final class LaunchController extends AbstractController
         $session = $this->visiteurTokens->session(VisiteurToken::bearer($request));
         if (null === $session) {
             return $this->json(['error' => 'Jeton visiteur absent ou invalide', 'code' => 'NON_IDENTIFIE'], 401);
+        }
+        // Lien d'un autre joueur vers un jeu que celui-ci n'a pas encore ouvert (#818) ; déjà le sien, rien ne change
+        $etape = $launchToken->getParcoursInteractif();
+        $joueur = $session['appareil']->getVisiteur();
+        if (null !== $etape && !$launchToken->estUnEssai() && true !== $launchToken->getVisiteur()?->getId()->equals($joueur->getId())
+            && null !== $avant = $this->ouverture->aFinirAvant($etape, $joueur, $launchToken->getPoste())) {
+            return $this->json((new JeuPasEncoreOuvert($avant))->reponse(), 409);
         }
         if (!$this->launch->identify($launchToken, $session['appareil'])) {
             return $this->json(['error' => 'Ce lancement est déjà rattaché à un autre visiteur', 'code' => 'DEJA_RATTACHE'], 409);
@@ -187,6 +206,11 @@ final class LaunchController extends AbstractController
             return $this->json(['error' => 'Payload trop volumineux (64 Ko max)', 'code' => 'VALIDATION'], 400);
         }
 
+        // Essai de réglages pas encore enregistrés (#824) : ni journal, ni gain, ni découverte, ni webhook
+        if ($launchToken->estUnEssai()) {
+            return $this->json(['accepted' => true, 'logVisite' => null, 'gamification' => null, 'rattache' => true], 202);
+        }
+
         // Gains et journal de visite : jamais au profit (ni au nom) d'un autre joueur que celui qui joue
         $rattache = $this->joueurRattache($launchToken, $request);
 
@@ -244,6 +268,9 @@ final class LaunchController extends AbstractController
         }
         if (!$this->joueurRattache($launchToken, $request)) {
             return $this->json(['error' => 'Ce lancement est rattaché à un autre joueur : la médaille ne peut pas t\'être attribuée', 'code' => 'DEJA_RATTACHE'], 409);
+        }
+        if ($launchToken->estUnEssai()) {
+            return $this->json(['error' => 'Essai de réglages : aucune médaille n\'est donnée', 'code' => 'MEDAILLE_NON_ATTRIBUABLE'], 403);
         }
         $body = json_decode($request->getContent(), true);
         $libelle = \is_array($body) && \is_string($body['medaille'] ?? null) ? trim($body['medaille']) : '';

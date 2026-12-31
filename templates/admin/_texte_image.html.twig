@@ -1,0 +1,20 @@
+{# Image d'un texte mis en forme : hors du formulaire de configuration, pour avoir le sien (contrôles du navigateur) #}
+<dialog class="border rounded p-3" id="texte-image" data-texte-image aria-labelledby="texte-image-titre">
+    <form method="dialog">
+        <h2 class="h5" id="texte-image-titre" data-titre>Insérer une image</h2>
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">Image de la médiathèque</legend>
+            <p class="text-secondary" data-vide hidden>La médiathèque est vide : ajoutez-y d'abord une image.</p>
+            <div data-images></div>
+        </fieldset>
+        <div class="mb-3">
+            <label class="form-label" for="texte-image-alt">Texte de remplacement (obligatoire)</label>
+            <input class="form-control" type="text" id="texte-image-alt" maxlength="{{ constant('App\\Service\\TexteMisEnForme::ALT_MAX') }}" required autocomplete="off" aria-describedby="texte-image-aide" data-alt>
+            <div class="form-text" id="texte-image-aide">Ce que montre l'image, en une phrase : lu par les lecteurs d'écran, à la place de l'image.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="submit" value="ok" data-valider>Insérer</button>
+            <button class="btn btn-outline-secondary" type="button" data-fermer>Annuler</button>
+        </div>
+    </form>
+</dialog>

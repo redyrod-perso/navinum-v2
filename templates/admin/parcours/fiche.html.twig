@@ -74,7 +74,7 @@
     {{ form_start(form, {attr: {id: 'fiche-form', novalidate: 'novalidate'}}) }}
     {{ c.erreurs(form) }}
     <h2 class="h5">Affiche</h2>
-    <p class="small text-secondary">Le titre et l'image de l'affiche sont ceux de l'étape : <a href="{{ path('admin_parcours_config', {id: parcours.id, placement: placement.id}) }}">onglet Réglages</a>.</p>
+    <p class="small text-secondary">Le titre et l'image de l'affiche sont ceux de l'étape : <a href="{{ path('admin_parcours_reglages', {id: parcours.id, placement: placement.id}) }}">onglet Réglages</a>.</p>
     {{ f.champ(form.sousTitre, livree.sousTitre) }}
     {{ f.champ(form.duree, livree.duree) }}
     {{ f.champ(form.texte, livree.texte) }}

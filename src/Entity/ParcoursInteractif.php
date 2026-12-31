@@ -29,6 +29,8 @@ class ParcoursInteractif
 {
     use EntityTrait;
 
+    public const MINUTES_MAX = 240;
+
     #[ORM\ManyToOne(targetEntity: Parcours::class, inversedBy: 'parcoursInteractifs')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Parcours $parcours;
@@ -52,6 +54,11 @@ class ParcoursInteractif
     #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $image = null;
+
+    /** Durée moyenne d'une partie, en minutes (#819) : montrée au visiteur, comptée dans la durée du parcours. Null : pas indiquée. */
+    #[Assert\Range(min: 1, max: self::MINUTES_MAX, notInRangeMessage: 'Indique une durée de {{ min }} à {{ max }} minutes.')]
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $minutes = null;
 
     /** Valeurs saisies pour ce parcours (surcharge des valeurs par défaut). */
     #[ORM\Column(type: Types::JSON, nullable: true)]
@@ -166,6 +173,18 @@ class ParcoursInteractif
     public function getImageMontree(): ?string
     {
         return $this->image ?? $this->interactif->getLogo();
+    }
+
+    public function getMinutes(): ?int
+    {
+        return $this->minutes;
+    }
+
+    public function setMinutes(?int $minutes): self
+    {
+        $this->minutes = $minutes;
+
+        return $this;
     }
 
     public function getConfig(): ?array

@@ -54,10 +54,6 @@ class RfidType extends AbstractType
                 'required' => false,
                 'help' => 'Décoché : jamais remis à zéro, ni la nuit ni avec son groupe. Un badge d’animateur ou d’administrateur ne l’est jamais.',
             ])
-            ->add('isTosync', CheckboxType::class, [
-                'label' => 'A synchroniser',
-                'required' => false,
-            ])
         ;
     }
 

@@ -336,7 +336,7 @@ const config = ctx ? { ...defaults, ...ctx.config } : defaults;</code></pre>
     
 
     
-    <h4 class="name" id="configuration"><span class="type-signature">(async) </span>configuration<span class="signature">(id)</span><span class="type-signature"> &rarr; {Promise.&lt;{interactif: {id: string, libelle: string, version: ?string}, config: Object}>}</span></h4>
+    <h4 class="name" id="configuration"><span class="type-signature">(async) </span>configuration<span class="signature">(id, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;{interactif: {id: string, libelle: string, version: ?string}, config: Object, medias: Object, reglages: ?string}>}</span></h4>
     
 
     
@@ -369,6 +369,8 @@ Préférer <code>api.configuration.charger()</code>, qui choisit la bonne source
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
         
 
@@ -394,10 +396,115 @@ Préférer <code>api.configuration.charger()</code>, qui choisit la bonne source
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
 
             
 
             <td class="description last"><p>Identifiant de l'interactif (<code>id</code> du manifeste)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reglages</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Clé des réglages de la partie en cours où le joueur revient (#821)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -498,7 +605,7 @@ Préférer <code>api.configuration.charger()</code>, qui choisit la bonne source
     </dt>
     <dd>
         
-<span class="param-type">Promise.&lt;{interactif: {id: string, libelle: string, version: ?string}, config: Object}></span>
+<span class="param-type">Promise.&lt;{interactif: {id: string, libelle: string, version: ?string}, config: Object, medias: Object, reglages: ?string}></span>
 
 
     </dd>

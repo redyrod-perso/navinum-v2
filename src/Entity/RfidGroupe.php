@@ -74,10 +74,6 @@ class RfidGroupe
     #[Groups(['rfid_groupe:read', 'rfid_groupe:write'])]
     private ?string $nom = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    #[Groups(['rfid_groupe:write'])]
-    private bool $isTosync = true;
-
     /** @var Collection<int, Rfid> Badges du groupe (comptés sans les charger). */
     #[ORM\OneToMany(targetEntity: Rfid::class, mappedBy: 'groupe', fetch: 'EXTRA_LAZY')]
     private Collection $badges;
@@ -90,17 +86,6 @@ class RfidGroupe
     public function setNom(?string $nom): self
     {
         $this->nom = $nom;
-        return $this;
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->isTosync;
-    }
-
-    public function setIsTosync(bool $isTosync): self
-    {
-        $this->isTosync = $isTosync;
         return $this;
     }
 

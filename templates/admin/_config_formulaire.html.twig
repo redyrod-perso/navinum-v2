@@ -150,25 +150,7 @@
         {% if apercu and apercu.erreur is not defined %}
         {# Aperçu livré par le jeu (#580) : mêmes règles que l'éditeur dédié (autre origine, postMessage seulement). Un seul pour
            tous les onglets, hors des panneaux : le déplacer rechargerait la page. Montré et chargé par assets/admin/apercu.js. #}
-        <aside class="nv-config-apercu border rounded p-3 mb-3" id="config-apercu" aria-labelledby="config-apercu-titre" data-apercu hidden>
-            <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-                <h2 class="h6 mb-0 me-auto" id="config-apercu-titre">Aperçu</h2>
-                <div class="btn-group btn-group-sm" role="group" aria-label="Écran simulé">
-                    <button type="button" class="btn btn-outline-secondary active" aria-pressed="true" data-format="portrait"><i class="bi bi-phone" aria-hidden="true"></i> Portrait</button>
-                    <button type="button" class="btn btn-outline-secondary" aria-pressed="false" data-format="paysage"><i class="bi bi-phone-landscape" aria-hidden="true"></i> Paysage</button>
-                    <button type="button" class="btn btn-outline-secondary" aria-pressed="false" data-format="ordinateur"><i class="bi bi-display" aria-hidden="true"></i> Ordinateur</button>
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-apercu-plein-ecran hidden><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> <span data-libelle>Plein écran</span></button>
-            </div>
-            <div class="alert alert-warning small py-2 mb-2" role="status" data-apercu-message hidden></div>
-            <div data-apercu-place>
-                <div class="border rounded" data-apercu-cadre>
-                    <iframe title="Aperçu du jeu {{ interactif.libelle }}" data-src="{{ apercu.adresse }}" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
-                </div>
-            </div>
-            <p class="small mb-0 mt-2" role="status" data-apercu-aide></p>
-            <p class="small text-secondary mb-0 mt-2">Rendu par le jeu lui-même, avec vos changements non enregistrés. Placez-vous dans un réglage pour voir ce qu'il change.</p>
-        </aside>
+        {{ include('admin/_config_apercu.html.twig') }}
         {% endif %}
         </div>
         <div class="mb-3">{{ echange }}</div>

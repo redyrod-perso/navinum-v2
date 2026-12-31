@@ -477,7 +477,7 @@ if (nouvelle) feliciter(medaille.libelle);</code></pre>
     
 
     
-    <h4 class="name" id="get"><span class="type-signature">(async) </span>get<span class="signature">(token)</span><span class="type-signature"> &rarr; {Promise.&lt;Object>}</span></h4>
+    <h4 class="name" id="get"><span class="type-signature">(async) </span>get<span class="signature">(token, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Promise.&lt;Object>}</span></h4>
     
 
     
@@ -509,6 +509,8 @@ if (nouvelle) feliciter(medaille.libelle);</code></pre>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
         
 
@@ -534,10 +536,116 @@ if (nouvelle) feliciter(medaille.libelle);</code></pre>
             </td>
 
             
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
 
             
 
             <td class="description last"><p>Jeton de lancement</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last">
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>reglages</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Clé des réglages de la partie où le joueur revient (#821) : ceux de cette
+partie tant qu'elle est en cours, sinon ceux du moment (et <code>reglages</code> null dans la réponse)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -712,7 +820,7 @@ if (nouvelle) feliciter(medaille.libelle);</code></pre>
 
         
 <div class="param-desc">
-    <p><code>{ interactif, parcours, exposition, config, medias, visiteur, expiresAt }</code></p>
+    <p><code>{ interactif, parcours, exposition, config, medias, reglages, visiteur, expiresAt }</code></p>
 </div>
 
 

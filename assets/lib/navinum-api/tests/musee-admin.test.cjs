@@ -1,5 +1,5 @@
 /**
- * Page « Le musée » de l'admin (#776) : assets/admin/musee.js (arbre, saisies, panneau) et assets/admin/aller.js (recherche
+ * Page « Programmation » de l'admin (#776) : assets/admin/musee.js (arbre, saisies, panneau) et assets/admin/aller.js (recherche
  * rapide), modules de l'admin sans dépendance. Le serveur est remplacé par une fonction ; ses règles : ArbreDuMuseeTest.
  */
 const { test } = require('node:test');
@@ -14,7 +14,7 @@ const tour = () => new Promise((r) => { setTimeout(r, 5); });
 const etape = (id, titre) => ({ id, titre, titre_saisi: titre, slug: id, etat: `etat-${id}`, interactif: { id: 'quiz', libelle: 'Quiz' } });
 const parcours = (id, etapes = [], plus = {}) => ({ id, libelle: `Parcours ${id}`, slug: id, partage: false, etat: `etat-${id}`, place: `place-${id}`, etapes, ...plus });
 const exposition = (id, liste, plus = {}) => ({
-    id, libelle: `Expo ${id}`, slug: `expo-${id}`, logo: null, synopsis: null, mode: 'en_ligne', sans_borne: [], debut: null, fin: null, terminee: false,
+    id, libelle: `Expo ${id}`, slug: `expo-${id}`, logo: null, synopsis: null, mode: 'en_ligne', sans_borne: [], en_preparation: false, debut: null, fin: null, terminee: false,
     dans_le_portail: liste.some((p) => p.etapes.length), pleine: liste.length >= 5, etat: `etat-${id}`, place: `place-${id}`, parcours: liste, ...plus,
 });
 const ARBRE = () => ({
@@ -518,4 +518,15 @@ test('recherche rapide : tous les mots, sans accents, les titres les plus proche
     assert.deepEqual(titres('image'), ['Médiathèque']);
     assert.deepEqual(titres(''), ['Médiathèque', 'Les secrets du musée']);
     assert.deepEqual(titres('zzz'), []);
+});
+
+test('exposition cachée : dite aussi quand elle est repliée (#818)', async () => {
+    const arbre = { ...ARBRE(), expositions: [exposition('e1', [parcours('p1', [etape('s1', 'Le quiz')])], { en_preparation: true })] };
+    const { $ } = await page(undefined, arbre);
+    const infos = () => $('.adm-expo .adm-infos').textContent;
+    assert.equal(infos(), 'En préparation : cachée aux visiteurs');
+    $('[data-replier]').click();
+    await tour();
+    assert.equal($('.adm-expo-tete [aria-expanded]').getAttribute('aria-expanded'), 'false');
+    assert.equal(infos(), 'En préparation : cachée aux visiteurs');
 });

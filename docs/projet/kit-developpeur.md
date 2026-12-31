@@ -41,7 +41,12 @@ vérifiées par le serveur, les événements et l'XP ou les médailles attendus.
 `PartieArchivesEnigmesTest.php` (partie complète jouée par l'API).
 
 Puis, dans l'admin : **Interactifs › « Aperçu »** lance le jeu avec sa configuration par défaut, sans parcours ni
-exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Le musée, « Ajouter un jeu ».
+exposition (le **bac à sable**). Un jeu qui attend un badge y montre « Simuler un badge » (#619). Pour le placer dans un parcours : admin › Programmation, « Ajouter un jeu ».
+
+**« Essayer le jeu »** (#824), dans la page des réglages d'une étape, ouvre le jeu avec les changements **non enregistrés** : `ctx.config`
+les porte, `ctx.mercure` est `null` (les réglages de cet essai ne changent plus : `ctx.onConfigChange` n'est pas appelé), sans visiteur connu ;
+`api` accepte vos événements mais rien n'est compté (`gamification: null`). Le lien vaut une heure. À plusieurs : ouvrez le **même lien** sur
+les autres appareils, la partie n'accepte que lui, et n'a pas de lien d'invitation.
 
 Pendant le développement, `npm run dev` sert le jeu avec Vite (rechargement à chaud) ; la librairie, le thème et
 `/config.js` viennent du Navinum local. Pour tester avec un vrai lancement, ajouter à l'adresse de Vite le paramètre
@@ -93,6 +98,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
 | XP et médailles, à la fin de la partie, même pour qui finit avant les autres | `api.gamification.resultat(partie, 'enigmes.terminees', …)` (`src/jeu/partie.js`, #609) + règles du manifeste |
+| Dire que le joueur a fini : dans un parcours dont les jeux s'ouvrent l'un après l'autre (#818), cela ouvre le suivant | type d'événement finissant par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (jeu, niveau ou mission) ; sans aucun, le parcours resterait bloqué à ce jeu |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
 | Logique testée | `npm test` (`tests/logique.test.js`), lancé par la CI |
@@ -108,7 +114,7 @@ jour à chaque module ajouté ou modifié, et à chaque nouvel état ou comporte
 
 | Module | Pour quoi faire | L'essentiel |
 |---|---|---|
-| `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud |
+| `api.configuration` | Réglages de l'admin (par interactif, par placement), **nom du jeu** | `charger()` → `{ config, ctx, manifest, interactif }` (`interactif.libelle` : nom saisi dans l'admin, à afficher) ; `ctx.onConfigChange()` à chaud, jamais pendant une partie (0.121.0) |
 | `api.difficultes` | **Niveaux de difficulté** au choix du joueur (#572, 0.84.0), réglés par le musée pour chaque placement | `proposes()` → `{ niveaux, defaut, choix }`, `valide(id)`, `declaration()` ; à plusieurs : `partie.regler({ difficulte, figer })`, `figerDifficulte()`, `etat.difficulte` ; voir [ci-dessous](#niveaux-de-difficulté-apidifficultes-0840-572) |
 | `api.texte` | **Textes mis en forme** écrits par le musée (#578, 0.85.0) : gras, italique, listes, images de la médiathèque, mots variables | `afficher(element, texte, { variables })`, `rendre(texte, options)` ; jamais `innerHTML` ; voir [ci-dessous](#textes-mis-en-forme-apitexte-0850-578) |
 | `api.auth` | Le joueur (boîte noire : le mode de connexion ne regarde pas le jeu) | `exigerJoueur()` (rejette `NON_IDENTIFIE` si le joueur ne peut pas être remis : voir ci-dessous) ; borne : `joueurDeBorne()` (0.98.0), sinon `connecter({ pseudo, memoriser: false })` et `deconnecter()` en fin de partie ; `genre()` (0.103.0) : voir « Genre du joueur » ; `allerSeConnecter()` (0.104.0) : voir « Un jeu qui s'ouvre sans joueur » |
@@ -240,6 +246,15 @@ entree.afficher(element);
 
 La partie n'est quittée qu'une fois le joueur entré dans une autre ; page rechargée avant cela, `partie.reprendre()` y revient. `etat.enReserve` le dit.
 Exemple : WorldTrip (`src/groupe.js`, `afficherEntree()`).
+
+**Réglages changés pendant une partie** (#821, librairie 0.121.0) : une partie garde jusqu'à sa fin les réglages de son départ. Le serveur juge
+les réponses avec eux ; une page rechargée les reçoit de `api.configuration.charger()` ; ce que l'organisateur enregistre entre-temps n'arrive à
+`ctx.onConfigChange()` qu'à la fin de la partie. Pour le jeu :
+
+- appelez `api.configuration.charger()` à chaque ouverture de la page, sans garder la configuration dans `api.memoire` ;
+- écoutez `ctx.onConfigChange()` et prenez la configuration reçue pour la partie suivante : sinon la page garde l'ancienne jusqu'à son
+  rechargement, alors que le serveur juge la partie suivante avec la nouvelle ;
+- un jeu en solo sans `api.multijoueur.partie()` n'est pas une partie pour Navinum : à lui d'attendre la fin de la sienne.
 
 **Le même jeu dans plusieurs étapes** (#591, librairie 0.86.0) : une partie se joue avec la configuration de **son** étape,
 celle de l'hôte. Un joueur qui arrive d'une autre étape (code, lien, invitation, retour) est conduit par la
@@ -1229,7 +1244,7 @@ api.bandeau.ecran({ enPartie: true, retour: () => choixDuNiveau() }); // en jeu 
 - **Rien à dire** pour un jeu en parties (`api.multijoueur`) : l'en-tête sait si la partie est en cours, et le retour des écrans d'entrée est
   fait. `ecran()` sert à un jeu qui a un écran avant le jeu (niveau, scène) ou qui se joue sans partie. Exemple : WorldTrip 0.109.0. Une
   fonction `retour` qui rend `false` laisse l'en-tête ouvrir la page du jeu.
-- **Nom** : celui de l'étape (Admin › Le musée), coupé par « … » s'il est long. Ne répétez pas un autre titre juste dessous.
+- **Nom** : celui de l'étape (Admin › Programmation), coupé par « … » s'il est long. Ne répétez pas un autre titre juste dessous.
 - **Accueil et retour** : pendant une partie, appui maintenu 1,5 s ; ailleurs, un appui.
   Au retour (`api.bandeau.retour()`, `api.bandeau.retourPortail()` ou Précédent), le portail montre lui-même les XP et médailles de la
   partie sur la scène du jeu (#602) : rien à faire dans le jeu, sinon envoyer ses événements **avant** de quitter la page.
@@ -1626,7 +1641,7 @@ bouton.onclick = () => api.boutons.occuper(bouton, () => preparerLaPartie(), { t
 Quand le formulaire généré par l'admin ne suffit pas (placer des zones en cliquant sur une image, poser des
 personnages sur un plan, ordonner une longue liste), le jeu livre **son propre éditeur** : une page de son build,
 ouverte par l'admin dans l'onglet **« Éditeur du jeu »** de la configuration (de l'interactif comme d'une étape ; la
-page du parcours y mène aussi). Le socle ne connaît aucun jeu : seule la déclaration du manifeste ouvre l'onglet.
+page des réglages d'une étape, #824, l'ouvre par le bouton « Éditeur du jeu », dans une fenêtre). Le socle ne connaît aucun jeu : seule la déclaration du manifeste ouvre l'onglet.
 
 - **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "editeur": { "page": "editeur/index.html" } }`.
   Chemin d'une page `.html` du dossier du jeu, sans `..`, ni `/` au début, ni adresse : sinon l'import refuse le
@@ -1693,7 +1708,8 @@ reporter un réglage plus facile à faire sur l'image (des repères, un cadrage)
 - **Déclaration**, à la racine du `configSchema` : `"x-navinum": { "apercu": { "page": "apercu.html", "onglets": ["textes"] } }`.
   `page` : mêmes règles que l'éditeur dédié. `onglets` (facultatif) : onglets du jeu qui montrent l'aperçu, ouvert d'avance dans
   le premier (sur un écran d'au moins 1 200 px), sur demande dans les autres ; absent : tous ceux du jeu. Déclaration fautive :
-  import refusé. Page absente du build : l'onglet le dit.
+  import refusé. Page absente du build : l'onglet le dit. Dans la page des réglages d'une étape (#824), l'aperçu ne s'ouvre
+  que sur demande, dans les pages des mêmes `onglets`, et suit la page réglée ; `champ` y est le réglage en cours de saisie.
 - **Placez la page à côté de `index.html`** (`apercu.html`, seconde entrée Vite) : les images livrées gardent le même chemin.
 - **Ce que fait la page** (`const api = new NavinumAPI()`, sans lancement ni joueur) :
 
@@ -2011,6 +2027,28 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - `ordre` (entier) : place du champ parmi ses voisins (les plus petits d'abord).
   - `aide` (texte) : affichée sous le champ à la place de `description` (qui reste la doc du schéma).
 
+  La nouvelle page « Réglages d'un jeu » (#822) lit aussi, toutes facultatives (sans elles, la page marche) :
+
+  - `avance` (`true`) : réglage rarement utile, replié sous « Autres réglages ». Un champ `id` avec un `pattern` et un champ facultatif
+    encore vide le sont déjà.
+  - `resume` (`true`) : valeur montrée sous le nom de son élément, dans la liste (jamais celle d'un secret). Un élément est nommé par
+    `replie`, sinon par `x-navinum.titre` de la liste, sinon par son premier texte.
+  - `designe` (nom d'une liste voisine) : le champ garde le **rang** d'un élément de cette liste (la bonne réponse) ; l'admin choisit
+    l'élément par son texte. `depart` : rang du premier, `0` (par défaut) ou `1`. Liste de textes, ou de petits objets : la réponse se
+    coche à côté de chacun (#823) ; plusieurs si le champ est lui-même une liste de rangs. Le rang suit l'élément déplacé ; élément
+    supprimé : le champ redevient absent, à choisir (mets-le dans `required`).
+  - `images` (sur un `enum`) : l'image de chaque choix, un chemin du dossier du jeu avec `{valeur}`. L'admin choisit en vignettes.
+
+  Sans indication (#823) : un `enum` de plus de 14 valeurs s'ouvre avec une recherche, et `options.enum_titles` écrit « Groupe · nom »
+  range les choix par groupe ; un élément ajouté part des `default` du schéma, sinon de valeurs vides, et son `id` est proposé.
+
+  ```json
+  "correcte": { "type": "integer", "enum": [0, 1, 2, 3], "x-navinum": { "ui": { "designe": "reponses" } } },
+  "visage":   { "type": "string", "enum": ["marin", "peintre"], "x-navinum": { "ui": { "images": "portraits/{valeur}.webp" } } }
+  ```
+
+  Une de ces quatre indications mal écrite est signalée à l'import (avertissement), jamais bloquante. Exemples : le quiz, 7 différences.
+
   L'admin a aussi une **recherche** (titre, nom, aide d'un champ, texte des éléments ; jamais un secret) qui ouvre le
   bon onglet, un **export et un import JSON** de la configuration complète, et une **vignette** pour chaque image
   (`format: navinum-media`, choisie dans la médiathèque ou parmi les images livrées) : rien à déclarer pour cela.
@@ -2244,7 +2282,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 - `logo` : **l'image du jeu dans le portail** (présentation d'une étape sans image à elle, #650, si le jeu n'a pas d'images 1 à 3).
   Un fichier livré dans `public/` du jeu, avec ses crédits, importé dans la médiathèque :
   `"logo": { "fichier": "logo.jpg", "texteAlternatif": "…", "auteur": "…", "source": "https://…", "licence": "CC0" }`.
-  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Catalogue des jeux).
+  L'import ne le fait que si l'interactif n'a pas encore de logo : ensuite l'admin fait foi (Admin › Listes › Interactifs).
   Image carrée (affichée en rond), 800 px suffisent ; une image libre de droits, toujours créditée. Une adresse
   (`"logo": "https://…"`) reste reprise telle quelle. `bin/nouvel-interactif` retire le logo du modèle : à remplacer.
 - **Fiche du portail** (`x-navinum.fiche`, #705, facultatif) : à la racine du `configSchema`, ce que le visiteur lit avant de jouer, une affiche
@@ -2266,6 +2304,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
 
   - Tout est facultatif, mais une étape et l'arrivée ont un `titre` (60 caractères) et un `texte` (240). `sousTitre` et `duree` : 40 ;
     `texte` : 500, un retour à la ligne est gardé. 4 étapes au plus. **Texte simple** : une balise HTML est refusée.
+    `duree` est une indication : le musée peut donner ses propres minutes, le visiteur lit alors « Environ 15 min » (#819).
   - **Plusieurs contenus** : `champ` désigne le champ de la configuration qui dit lequel est joué (`theme`, ou `lieux.nom` à travers une liste ; jamais un champ `secret`, la fiche est publique) ;
     `versions` donne une fiche par valeur. Ce qu'une version ne dit pas vient de la fiche commune ; ses `etapes` remplacent toute la liste.
     Une étape de parcours qui réunit plusieurs contenus montre la fiche commune.

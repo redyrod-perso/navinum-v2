@@ -32,14 +32,15 @@ final class Reglages
      * Ce que reçoivent les pages (attribut `data-reglages` de `<body>`, lu par `assets/portail/navinum.js`) : le mode de la
      * page, et les phrases des deux modes, car une page commune parle d'expositions qui ont chacune le leur (#313).
      *
-     * @param string|null $mode celui de l'exposition de la page ; null (page commune) : celui du portail
+     * @param string|null          $mode     celui de l'exposition de la page ; null (page commune) : celui du portail
+     * @param ReglagesPortail|null $reglages null : ceux enregistrés ; aperçu de l'admin (#820) : ceux qu'on essaie
      *
      * @return array{mode: string, presence: array<string, array<string, array{un: string, plusieurs: string}>>} phrases par mode, puis par lieu
      */
     #[AsTwigFunction('reglages_portail')]
-    public function pourLesPages(?string $mode = null): array
+    public function pourLesPages(?string $mode = null, ?ReglagesPortail $reglages = null): array
     {
-        $reglages = $this->lire();
+        $reglages ??= $this->lire();
         $presence = [];
         foreach (ReglagesPortail::MODES as $possible) {
             foreach (ReglagesPortail::LIEUX as $lieu) {

@@ -21,6 +21,12 @@ class ExpositionRepository extends ServiceEntityRepository
         return 'EXISTS (SELECT 1 FROM '.ParcoursInteractif::class.' jeu JOIN jeu.parcours jeu_p JOIN jeu_p.expositions jeu_e WHERE jeu_e.id = '.$alias.'.id)';
     }
 
+    /** Condition DQL : exposition montrée aux visiteurs, si elle n'est pas terminée ({@see Exposition::estDansLePortail()}). */
+    public static function montree(string $alias): string
+    {
+        return $alias.'.enPreparation = false AND '.self::avecJeu($alias);
+    }
+
     /**
      * Expositions du parcours qui ne peuvent pas le recevoir (#598) : elles ont déjà en base le nombre maximal de
      * parcours, sans celui-ci. Une exposition dont il fait déjà partie n'est jamais « pleine » pour lui, même si elle

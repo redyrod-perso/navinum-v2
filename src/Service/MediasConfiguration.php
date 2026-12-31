@@ -103,11 +103,18 @@ final class MediasConfiguration
 
     /**
      * Configuration d'un interactif telle qu'elle part vers le navigateur : sans secrets (#98), images en adresse absolue.
+     *
+     * @param array|null $schema schéma d'origine d'une configuration gardée (#821) : ses secrets sont retirés aussi, même si le
+     *                           jeu, mis à jour depuis, ne les connaît plus
      */
-    public function publique(Interactif $interactif, array $config): array
+    public function publique(Interactif $interactif, array $config, ?array $schema = null): array
     {
         $publique = $interactif->configurationPublique($config);
-        $schema = $interactif->getConfigSchema();
+        if (null !== $schema) {
+            $publique = ConfigSchema::sansSecrets($schema, $publique);
+            $publique = \is_array($publique) ? $publique : [];
+        }
+        $schema ??= $interactif->getConfigSchema();
         if (null === $schema || !ConfigSchema::isSchema($schema)) {
             return $publique;
         }
@@ -126,13 +133,14 @@ final class MediasConfiguration
      * Images citées par les textes mis en forme (#578) d'une configuration publique : identifiant → adresse absolue.
      * Une image supprimée depuis n'y est pas.
      *
-     * @param array $publique configuration rendue par `publique()` (les textes secrets n'y sont plus)
+     * @param array      $publique configuration rendue par `publique()` (les textes secrets n'y sont plus)
+     * @param array|null $schema   celui donné à `publique()`
      *
      * @return array<string, string>
      */
-    public function adressesDesTextes(Interactif $interactif, array $publique): array
+    public function adressesDesTextes(Interactif $interactif, array $publique, ?array $schema = null): array
     {
-        $schema = $interactif->getConfigSchema();
+        $schema ??= $interactif->getConfigSchema();
         $ids = null !== $schema && ConfigSchema::isSchema($schema) ? TextesConfiguration::medias($schema, $publique) : [];
 
         return array_map(fn (Media $m): string => (string) $this->adresses->absolue($m->getAdresse()), $this->parIdentifiant($ids));
@@ -155,7 +163,23 @@ final class MediasConfiguration
      */
     public function erreurs(array $schema, array $config, ?Interactif $interactif = null): array
     {
-        return [...$this->erreursValeurs($schema, $schema, $config, $this->dossier($interactif)), ...$this->erreursTextes(TextesConfiguration::medias($schema, $config))];
+        return array_column($this->erreursParChamp($schema, $config, $interactif), 'message');
+    }
+
+    /**
+     * Les mêmes, avec le chemin du réglage en cause (#824) ; null pour l'image d'un texte mis en forme.
+     *
+     * @return list<array{message: string, chemin: ?list<string>}>
+     */
+    public function erreursParChamp(array $schema, array $config, ?Interactif $interactif = null): array
+    {
+        $chemins = [];
+        $valeurs = $this->erreursValeurs($schema, $schema, $config, $this->dossier($interactif), $chemins);
+
+        return [
+            ...array_map(static fn (string $message, string $chemin): array => ['message' => $message, 'chemin' => preg_split('/[.\[\]]+/', $chemin, -1, \PREG_SPLIT_NO_EMPTY) ?: null], $valeurs, $chemins),
+            ...array_map(static fn (string $message): array => ['message' => $message, 'chemin' => null], $this->erreursTextes(TextesConfiguration::medias($schema, $config))),
+        ];
     }
 
     /**
@@ -199,20 +223,22 @@ final class MediasConfiguration
     /**
      * @param array $racine schéma complet
      * @param array $schema schéma de `$config`
+     * @param list<string> $chemins reçoit le chemin de chaque erreur
      *
      * @return list<string>
      */
-    private function erreursValeurs(array $racine, array $schema, mixed $config, ?string $dossier): array
+    private function erreursValeurs(array $racine, array $schema, mixed $config, ?string $dossier, array &$chemins = []): array
     {
         $erreurs = [];
         $connues = null;
-        self::parcourir($schema, $config, function ($v) use (&$erreurs, &$connues, $dossier) {
+        self::parcourir($schema, $config, function ($v, string $chemin) use (&$erreurs, &$connues, &$chemins, $dossier) {
             if (null === $v || '' === $v) {
                 return $v;
             }
             if (\is_string($v) && !self::estMediatheque($v) && !str_starts_with($v, '//')) {
                 if (null !== ($erreur = $this->erreurLivree($v, $dossier))) {
                     $erreurs[] = \sprintf('Image « %s » : %s.', $v, $erreur);
+                    $chemins[] = $chemin;
                 }
 
                 return $v;
@@ -220,6 +246,7 @@ final class MediasConfiguration
             $connues ??= array_flip($this->adressesConnues());
             if (!\is_string($v) || !isset($connues[$v])) {
                 $erreurs[] = \sprintf('Image « %s » introuvable dans la médiathèque.', \is_scalar($v) ? $v : json_encode($v));
+                $chemins[] = $chemin;
             }
 
             return $v;
@@ -412,6 +439,23 @@ final class MediasConfiguration
     {
         return array_map(static fn (Media $m) => ['id' => $m->getId()->toRfc4122(), 'titre' => $m->getTitre(), 'adresse' => $m->getAdresseMiniature(), 'alt' => (string) $m->getTexteAlternatif()],
             $this->em->getRepository(Media::class)->findBy([], ['titre' => \SortDirection::Ascending]));
+    }
+
+    /**
+     * Miniature de chaque image de la médiathèque qui en a une, par adresse (#823) : les choix en vignettes ne chargent pas les originaux.
+     *
+     * @return array<string, string>
+     */
+    public function miniatures(): array
+    {
+        $miniatures = [];
+        foreach ($this->em->getRepository(Media::class)->findAll() as $media) {
+            if ($media->getAdresseMiniature() !== $media->getAdresse()) {
+                $miniatures[$media->getAdresse()] = $media->getAdresseMiniature();
+            }
+        }
+
+        return $miniatures;
     }
 
     /** @return list<string> */

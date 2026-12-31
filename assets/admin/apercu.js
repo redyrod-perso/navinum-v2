@@ -68,9 +68,16 @@ export const echelle = ([l, h], largeur, hauteur) => Math.max(0.1, Math.min(1, l
  * @param {{origine: string, onglets: string[]}} options.donnees
  * @param {function(): {config: Object, medias: Object, erreurs: string[]}} options.lire - Configuration non enregistrée
  * @param {function(string, *): {erreurs: string[]}} options.changer - Reporte une valeur dans le formulaire
- * @returns {{onglet: function(string): void, actualiser: function(): void}} à appeler quand un onglet s'ouvre, et quand la configuration change
+ * @param {HTMLElement[]} [options.bascules] - Boutons `[data-apercu-bascule]`, un par onglet ; par défaut ceux du formulaire
+ * @param {boolean} [options.ouvert] - Ouvert d'avance dans le premier onglet ; par défaut, si l'écran est large
+ * @param {function(Element): ?string} [options.champVise] - Champ (`ecrans.2.titre`) où se trouve un élément du formulaire
+ * @returns {{onglet: function(string): void, actualiser: function(): void, viser: function(?string): void}} à appeler quand un onglet
+ *     s'ouvre, quand la configuration change, et quand une page de réglages montre ce champ
  */
-export function monterApercu({ form, panneau, donnees, lire, changer }) {
+export function monterApercu({
+    form, panneau, donnees, lire, changer, bascules = [...form.querySelectorAll('[data-apercu-bascule]')],
+    ouvert = window.matchMedia('(min-width: 1200px)').matches, champVise = (e) => champDe(e.closest('[data-schemapath]')?.dataset.schemapath),
+}) {
     const iframe = panneau.querySelector('iframe');
     const place = panneau.querySelector('[data-apercu-place]');
     const cadre = panneau.querySelector('[data-apercu-cadre]');
@@ -78,10 +85,9 @@ export function monterApercu({ form, panneau, donnees, lire, changer }) {
     const aide = panneau.querySelector('[data-apercu-aide]');
     const colonnes = panneau.parentElement;
     const formats = [...panneau.querySelectorAll('[data-format]')];
-    const bascules = [...form.querySelectorAll('[data-apercu-bascule]')];
     const pleinEcran = panneau.querySelector('[data-apercu-plein-ecran]');
     // Ouvert d'avance dans le premier onglet déclaré, si la place le permet ; sur demande dans les autres
-    const ouverts = new Set(window.matchMedia('(min-width: 1200px)').matches ? donnees.onglets.slice(0, 1) : []);
+    const ouverts = new Set(ouvert ? donnees.onglets.slice(0, 1) : []);
     let onglet = null;
     let format = 'portrait';
     let champ = null;
@@ -136,9 +142,9 @@ export function monterApercu({ form, panneau, donnees, lire, changer }) {
         panneau.hidden = !declare || !visible();
         colonnes.classList.toggle('nv-avec-apercu', !panneau.hidden);
         for (const b of bascules) {
-            const ouvert = ouverts.has(b.dataset.apercuBascule);
-            b.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-            b.querySelector('[data-libelle]').textContent = ouvert ? 'Masquer l’aperçu' : 'Afficher l’aperçu';
+            const montre = ouverts.has(b.dataset.apercuBascule);
+            b.setAttribute('aria-expanded', montre ? 'true' : 'false');
+            b.querySelector('[data-libelle]').textContent = montre ? 'Masquer l’aperçu' : 'Afficher l’aperçu';
         }
         if (panneau.hidden) return;
         dimensionner();
@@ -180,8 +186,8 @@ export function monterApercu({ form, panneau, donnees, lire, changer }) {
     window.addEventListener('resize', dimensionner);
 
     // Champ en cours : l'aperçu montre l'écran qui le contient (« click » : Safari ne donne pas le focus aux boutons)
-    const suivreChamp = (e) => {
-        const chemin = e.target instanceof Element ? champDe(e.target.closest('[data-schemapath]')?.dataset.schemapath) : null;
+    const suivreChamp = (e) => viser(e.target instanceof Element ? champVise(e.target) : null);
+    const viser = (chemin) => {
         if (null === chemin || chemin === champ) return;
         champ = chemin;
         actualiser();
@@ -203,5 +209,6 @@ export function monterApercu({ form, panneau, donnees, lire, changer }) {
             montrer();
         },
         actualiser,
+        viser,
     };
 }

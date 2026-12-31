@@ -52,7 +52,4 @@ class Visite
 
     #[ORM\Column(type: 'boolean', options: ['default' => 0])]
     private bool $is_ending = false;
-
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $is_tosync = true;
 }

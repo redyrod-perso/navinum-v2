@@ -10,6 +10,7 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\ReglagesPortail;
 use App\Entity\Visiteur;
+use App\Partie\EtapePartie;
 use App\Partie\InvitationsNominatives;
 use App\Partie\Parties;
 use App\Portail\QrCodes;
@@ -248,6 +249,42 @@ class PartieAutreEtapeTest extends WebTestCase
         $r = $this->appel('POST', $url, $lea, $corps + $this->depuis($etape, $leaId, 'Léa'));
         $this->assertSame(200, $r['status'], $r['brut']);
         $this->assertSame(['Hôte', 'Léa'], $this->joueurs($creee));
+    }
+
+    /** #824 : essai de réglages non enregistrés ; seules les pages ouvertes avec son lien y jouent, personne n'y est invité. */
+    public function testPartieDEssaiReserveeASonLien(): void
+    {
+        $essai = static::getContainer()->get(LaunchService::class)
+            ->creerEssai($this->em()->find(ParcoursInteractif::class, $this->villeA->getId()), ['ville' => 'essayée'])->getToken();
+        $corps = fn (string $nom): array => ['playerName' => $nom, 'interactif' => $this->jeu->getId()->toRfc4122(), 'launchToken' => $essai];
+        [$hote] = $this->compte('Hôte');
+        $r = $this->appel('POST', '/api/session/create', $hote, ['prive' => false, 'ouverte' => true, 'sessionId' => $this->groupe] + $corps('Hôte'));
+        $this->assertSame(200, $r['status'], $r['brut']);
+        $this->parties[] = $this->cle($r['body']);
+        $url = '/api/session/code/'.$r['body']['session']['code'].'/join';
+        $this->assertNull(static::getContainer()->get(EtapePartie::class)->lienInvitation(static::getContainer()->get(Parties::class)->get($this->cle($r['body']))));
+
+        // Jamais dans la liste publique, ni à la création, ni par les réglages de l'hôte
+        [$curieux] = $this->compte('Curieux');
+        $ouvertes = fn (): array => array_column($this->appel('GET', '/api/portail/parties-ouvertes?interactif='.$this->jeu->getId()->toRfc4122(), $curieux)['body']['parties'], 'hote');
+        $this->assertSame([], $ouvertes());
+        $reglee = $this->appel('POST', '/api/session/'.rawurlencode($r['body']['sessionId']).'/reglages', $hote, ['ouverte' => true, 'interactif' => $this->jeu->getId()->toRfc4122(), 'launchToken' => $essai]);
+        $this->assertSame(200, $reglee['status'], $reglee['brut']);
+        $this->assertSame([], $ouvertes());
+        $this->assertNull(static::getContainer()->get(Parties::class)->get($this->cle($r['body']))['ouverte'] ?? null);
+
+        // Se connecter pendant l'essai ne donne pas un lancement ordinaire, qui compterait
+        $relance = $this->appel('POST', '/api/portail/interactifs/'.$this->jeu->getId()->toRfc4122().'/lancer', $curieux, ['lancement' => $essai]);
+        $this->assertSame([404, 'INTROUVABLE'], [$relance['status'], $relance['body']['code']], $relance['brut']);
+
+        [$lea, $leaId] = $this->invite('Léa');
+        $refus = $this->appel('POST', $url, $lea, $this->depuis($this->villeA, $leaId, 'Léa'));
+        $this->assertSame([409, 'ETAPE_INACCESSIBLE'], [$refus['status'], $refus['body']['code']], $refus['brut']);
+        $this->assertSame(['Hôte'], $this->joueurs($r['body']));
+
+        $entree = $this->appel('POST', $url, $lea, $corps('Léa'));
+        $this->assertSame(200, $entree['status'], $entree['brut']);
+        $this->assertSame(['Hôte', 'Léa'], $this->joueurs($r['body']));
     }
 
     public function testPartieLanceeHorsDUneEtape(): void

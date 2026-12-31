@@ -4,11 +4,13 @@ namespace App\Controller;
 
 use App\Entity\PageLegale;
 use App\Portail\AnciennesAdresses;
+use App\Portail\PageExposition;
 use App\Portail\Portail;
 use App\Portail\RendezVousAVenir;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Portail\Retour;
 use App\Portail\Slugs;
+use App\Service\PosteCourant;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,7 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class AccueilController extends AbstractController
 {
-    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous, private readonly AnciennesAdresses $anciennes)
+    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous, private readonly AnciennesAdresses $anciennes, private readonly PosteCourant $postes)
     {
     }
 
@@ -37,13 +39,13 @@ final class AccueilController extends AbstractController
             return new RedirectResponse($this->generateUrl('portail_exposition', ['exposition' => $expositions[0]['slug']]));
         }
         foreach ($expositions as &$expo) {
-            $expo['etapeIds'] = self::etapeIds($expo);
+            $expo['etapeIds'] = PageExposition::etapeIds($expo);
         }
         unset($expo);
 
         return $this->render('portail/accueil.html.twig', [
             'expositions' => $expositions,
-            'index' => $this->index($expositions),
+            'index' => PageExposition::index($expositions, $this->postes->actuel()),
             'rendezVous' => $this->rendezVous->liste(),
         ]);
     }
@@ -74,17 +76,13 @@ final class AccueilController extends AbstractController
      */
     private function pageExposition(array $expositions, array $expo, ?string $ouverte = null): Response
     {
-        foreach ($expo['parcours'] as &$parcours) {
-            $parcours['nomme'] = self::nomme($parcours);
-        }
-        unset($parcours);
-        $expo['etapeIds'] = self::etapeIds($expo);
+        $expo = PageExposition::completer($expo);
 
         return $this->render('portail/exposition.html.twig', [
             'expo' => $expo,
             // Seule exposition du musée (#600) : l'accueil ramènerait ici, donc pas de retour
             'retour' => \count($expositions) > 1 ? $this->generateUrl('portail_accueil') : null,
-            'index' => $this->index($expositions),
+            'index' => PageExposition::index($expositions, $this->postes->actuel()),
             'ouverte' => $ouverte,
             'rendezVous' => array_values(array_filter($this->rendezVous->liste(), static fn (array $r): bool => \in_array($r['etape'], $expo['etapeIds'], true))),
         ]);
@@ -148,12 +146,6 @@ final class AccueilController extends AbstractController
     private function trouverParSlug(array $expositions, string $slug): ?array
     {
         return current(array_filter($expositions, static fn ($e) => $e['slug'] === $slug)) ?: null;
-    }
-
-    /** @return list<string> */
-    private static function etapeIds(array $expo): array
-    {
-        return array_merge(...array_map(static fn ($p) => array_column($p['etapes'], 'id'), $expo['parcours']) ?: [[]]);
     }
 
     /**
@@ -293,36 +285,5 @@ final class AccueilController extends AbstractController
         }
 
         return $this->ancienne($request, $expositions, $exposition, $parcours, $etape);
-    }
-
-    /**
-     * Faux pour un seul jeu, du même nom que son parcours : ce nom n'est pas montré deux fois.
-     *
-     * @param array<string, mixed> $parcours
-     */
-    private static function nomme(array $parcours): bool
-    {
-        return 1 !== \count($parcours['etapes'])
-            || mb_strtolower(trim($parcours['libelle'])) !== mb_strtolower(trim($parcours['etapes'][0]['titre']));
-    }
-
-    /**
-     * Index des étapes pour les gabarits et les contrôleurs : le bouton « Reprendre » et la présentation d'un jeu en ont
-     * besoin sans nouvel appel ({@see Portail::presentation()}). `parcours` est null s'il porte le nom de son seul jeu.
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    private function index(array $expositions): array
-    {
-        $index = [];
-        foreach ($expositions as $e) {
-            foreach ($e['parcours'] as $p) {
-                foreach ($p['etapes'] as $etape) {
-                    $index[$etape['id']] = Portail::presentation($etape, self::nomme($p) ? $p['libelle'] : null);
-                }
-            }
-        }
-
-        return $index;
     }
 }

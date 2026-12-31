@@ -225,7 +225,12 @@ export class NavinumAPI {
     async launch(token) {
         // Les événements portent le jeton du joueur connecté dans cette page (gains jamais crédités à un autre)
         try {
-            this.contexte = await this.launches.resolve(token, { jetonJoueur: () => this.auth.joueurCourant?.token ?? null });
+            this.contexte = await this.launches.resolve(token, {
+                jetonJoueur: () => this.auth.joueurCourant?.token ?? null,
+                reglages: this.configuration.reglagesGardes(), // partie où le joueur revient peut-être (#821)
+                suivre: (remettre) => this.configuration.suivre(remettre),
+            });
+            this.configuration.noterLancement(this.contexte);
         } catch (erreur) {
             this.relance.surErreur(erreur);
             throw erreur;

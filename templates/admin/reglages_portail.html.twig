@@ -1,6 +1,20 @@
 {% extends 'admin/layout.html.twig' %}
 {% block title %}Portail{% endblock %}
 {% block body %}
+{# Page du portail (#820), dessinée par assets/admin/portail.js d'après `page` (App\Arbre\PageDuPortail) ; null : une saisie du formulaire est refusée.
+   Sans script : `data-secours`, le mode et les textes de présence. #}
+{% set A = '00000000-0000-0000-0000-00000000000a' %}
+{% set adresses = {
+    mettreEnLigne: path('admin_portail_mettre_en_ligne'),
+    apercu: path('admin_portail_apercu'),
+    musee: path('admin_dashboard'),
+    portail: path('portail_accueil'),
+    scene: path('admin_exposition_scene', {id: A}),
+    parcours: path('admin_parcours_show', {id: A}),
+} %}
+{% if page %}<div class="adm-parcours adm-portail" data-portail="{{ {adresses: adresses, jeton: csrf_token('portail'), page: page}|json_encode }}">
+<div class="adm-parcours-regler"><div data-page hidden></div>
+<div data-secours>{% endif %}
 <h1 class="h3 mb-3">Portail</h1>
 <div class="card"><div class="card-body">
     {{ form_start(form) }}
@@ -23,4 +37,14 @@
         </div>
     {{ form_end(form) }}
 </div></div>
+{% if page %}</div>
+</div>
+<section class="adm-voir" data-voir aria-label="Ce que voit le visiteur" hidden></section>
+<div class="adm-portail-bas">
+<div class="adm-publier" role="region" aria-label="Changements" data-barre hidden></div>
+<div class="adm-bascule" role="group" aria-label="Partie montrée" data-bascule hidden></div>
+</div>
+<div class="adm-message" role="status" data-message></div>
+<dialog class="adm-fenetre" data-fenetre aria-labelledby="adm-fenetre-titre"></dialog>
+</div>{% endif %}
 {% endblock %}

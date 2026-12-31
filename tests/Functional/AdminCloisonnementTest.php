@@ -86,9 +86,14 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_pages_legales_index' => 'admin',
         'admin_pages_legales_modifier' => 'admin',
         'admin_parcours_show' => 'ressource',
+        'admin_parcours_apercu' => 'ressource',
         'admin_parcours_add_interactif' => 'ressource',
         'admin_parcours_config' => 'ressource',
         'admin_parcours_config_export' => 'ressource',
+        'admin_parcours_reglages' => 'ressource',
+        'admin_parcours_reglages_enregistrer' => 'ressource',
+        'admin_parcours_reglages_verifier' => 'ressource',
+        'admin_parcours_reglages_essayer' => 'ressource',
         'admin_parcours_scene' => 'ressource',
         'admin_parcours_fiche' => 'ressource',
         'admin_parcours_fiche_apercu' => 'ressource',
@@ -110,6 +115,8 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_poste_edit' => 'ressource',
         'admin_poste_delete' => 'ressource',
         'admin_reglages_portail' => 'admin',
+        'admin_portail_mettre_en_ligne' => 'admin',
+        'admin_portail_apercu' => 'admin',
         'admin_rendez_vous_index' => 'liste',
         'admin_rendez_vous_new' => 'creation',
         'admin_rendez_vous_edit' => 'ressource',
@@ -163,6 +170,11 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_parcours_remove_interactif' => 'placement{id}',
         'admin_parcours_launch' => 'placement{id}',
         'admin_parcours_adresse' => 'placement{id}',
+        'admin_parcours_reglages_enregistrer' => 'config{placement}',
+        'admin_parcours_reglages_verifier' => 'config{placement}',
+        'admin_parcours_reglages_essayer' => 'config{placement}',
+        'admin_portail_mettre_en_ligne' => 'portail',
+        'admin_portail_apercu' => 'portail',
         'admin_poste_revoquer' => 'revoquer{id}',
         'admin_poste_enregistrer' => 'enregistrer{id}',
         'admin_poste_fermer_session' => 'fermer_session{id}',
@@ -615,7 +627,7 @@ final class AdminCloisonnementTest extends WebTestCase
         $em = $this->em();
         $suffixe = bin2hex(random_bytes(4));
         $monde = ['suffixe' => $suffixe];
-        $interactif = (new Interactif())->setLibelle('Cloison '.$suffixe)
+        $interactif = (new Interactif())->setLibelle('Cloison '.$suffixe)->setUrlFichierInteractif('https://jeu.test/')
             ->setVariable((string) json_encode(['type' => 'object', 'properties' => [], 'x-navinum' => ['joueurs' => ['max' => 4]]])); // à plusieurs : rendez-vous possible
         $em->persist($interactif);
         foreach (['A', 'B'] as $c) {
@@ -653,6 +665,7 @@ final class AdminCloisonnementTest extends WebTestCase
                     default => $parcours,
                 })->getId()->toRfc4122(),
                 'placement' => $placement->getId()->toRfc4122(),
+                'exposition' => $expo->getId()->toRfc4122(),
                 'direction' => 'down',
             };
         }
@@ -666,8 +679,12 @@ final class AdminCloisonnementTest extends WebTestCase
     {
         $donnees = [];
         if ('POST' === $methode) {
-            $id = strtr(self::JETONS[$nom] ?? 'delete{id}', ['{id}' => $parametres['id'] ?? '']);
+            $id = strtr(self::JETONS[$nom] ?? 'delete{id}', ['{id}' => $parametres['id'] ?? '', '{placement}' => $parametres['placement'] ?? '']);
             $donnees = ['_token' => $this->jeton($id), 'interactif' => $this->interactifQuelconque()];
+            if (str_starts_with($nom, 'admin_parcours_reglages_')) { // les réglages tels que la page les donne, si elle s'ouvre
+                $page = $this->client->request('GET', (string) preg_replace('#/reglages/\w+$#', '/reglages', $url))->filter('#reglages-donnees');
+                $donnees['donnees'] = 0 === $page->count() ? '{}' : (string) json_encode(json_decode($page->text(), true)['page']);
+            }
         }
         $this->client->request($methode, $url, $donnees);
     }

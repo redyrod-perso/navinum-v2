@@ -22,6 +22,7 @@ use App\Service\ParcoursSchema;
 use App\Service\XpService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
+use Twig\Attribute\AsTwigFunction;
 
 /**
  * Données du portail visiteur (#88) : catalogue public (expositions → parcours → étapes), lancement d'un
@@ -38,11 +39,12 @@ final class Portail
         private readonly XpService $xp,
         private readonly Scenes $scenes,
         private readonly Fiches $fiches,
+        private readonly OuvertureDesJeux $ouverture,
     ) {
     }
 
     /**
-     * Expositions en cours ou à venir qui ont au moins un jeu (terminées et sans jeu masquées, #775), dans l'ordre du portail ;
+     * Expositions en cours ou à venir qui ont au moins un jeu (terminées, sans jeu, #775, et en préparation, #818, masquées), dans l'ordre du portail ;
      * leurs parcours (sans jeu compris), étapes et interactifs sont déjà chargés.
      *
      * @return list<Exposition>
@@ -55,7 +57,7 @@ final class Portail
             ->leftJoin('pi.interactif', 'i')->addSelect('i')
             ->where('e.end_at IS NULL OR e.end_at >= :aujourdhui')
             ->setParameter('aujourdhui', new \DateTimeImmutable('today'))
-            ->andWhere(ExpositionRepository::avecJeu('e'))
+            ->andWhere(ExpositionRepository::montree('e'))
             // Sans ordre (#598) ou sans date : en dernier (PostgreSQL range les valeurs vides à la fin)
             ->orderBy('e.ordre', \SortDirection::Ascending)->addOrderBy('e.start_at', \SortDirection::Ascending)->addOrderBy('e.libelle', \SortDirection::Ascending)
             ->getQuery()->getResult();
@@ -71,7 +73,41 @@ final class Portail
         $expositions = $this->expositions();
         $textes = $this->textesDesImages($expositions);
 
-        return ['expositions' => array_map(fn (Exposition $e) => [
+        return ['expositions' => array_map(fn (Exposition $e): array => $this->exposition($e, $textes), $expositions)];
+    }
+
+    /**
+     * Une exposition, comme dans le catalogue, même si le portail ne la montre pas : aperçu de l'admin (#819).
+     *
+     * @return array<string, mixed>
+     */
+    public function apercu(Exposition $exposition): array
+    {
+        return $this->apercus([$exposition])[0];
+    }
+
+    /**
+     * De même pour plusieurs, dans l'ordre donné (#820).
+     *
+     * @param list<Exposition> $expositions
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function apercus(array $expositions): array
+    {
+        $textes = $this->textesDesImages($expositions);
+
+        return array_map(fn (Exposition $e): array => $this->exposition($e, $textes), $expositions);
+    }
+
+    /**
+     * @param array<string, string> $textes voir `textesDesImages()`
+     *
+     * @return array<string, mixed>
+     */
+    private function exposition(Exposition $e, array $textes): array
+    {
+        return [
             'id' => $e->getId()->toRfc4122(),
             'slug' => $e->getSlug(),
             'ordre' => $e->getOrdre(),
@@ -92,7 +128,7 @@ final class Portail
             'fin' => $e->getEndAt()?->format('Y-m-d'),
             'organisateur' => $e->getOrganisateurDiffuseur()?->getLibelle() ?? $e->getOrganisateurEditeur()?->getLibelle(),
             'parcours' => $this->parcours($e, $textes),
-        ], $expositions)];
+        ];
     }
 
     /**
@@ -139,15 +175,14 @@ final class Portail
         usort($parcours, static fn ($a, $b) => [$a->getOrdre() ?? PHP_INT_MAX, $a->getLibelle()] <=> [$b->getOrdre() ?? PHP_INT_MAX, $b->getLibelle()]);
 
         return array_map(function ($p) use ($textes) {
-            $etapes = $p->getParcoursInteractifs()->toArray();
-            usort($etapes, static fn (ParcoursInteractif $a, ParcoursInteractif $b) => $a->getOrdre() <=> $b->getOrdre());
-
             return [
                 'id' => $p->getId()->toRfc4122(),
                 'slug' => $p->getSlug(),
                 'libelle' => $p->getLibelle(),
                 'image' => $this->adresses->absolue($p->getImage()),
-                'etapes' => array_map(fn (ParcoursInteractif $pi) => $this->etape($pi, $textes), $etapes),
+                // Jeux l'un après l'autre (#818)
+                'successif' => $p->isSuccessif(),
+                'etapes' => array_map(fn (ParcoursInteractif $pi) => $this->etape($pi, $textes), $p->getEtapesTriees()),
             ];
         }, $parcours);
     }
@@ -185,6 +220,8 @@ final class Portail
             'fiche' => $this->fiches->pourEtape($pi, $textes),
             'joueurs' => self::joueurs($pi),
             'lancable' => null !== $pi->getInteractif()->getAdresseLancement(),
+            // Jeux à finir avant celui-ci (#818), les mêmes pour tous ; ce que le joueur a fini est dans sa progression
+            'apres' => array_map(static fn (ParcoursInteractif $avant): array => ['id' => $avant->getId()->toRfc4122(), 'titre' => self::titre($avant)], OuvertureDesJeux::avant($pi)),
         ];
     }
 
@@ -196,7 +233,7 @@ final class Portail
      *
      * @param array<string, mixed> $etape
      *
-     * @return array{titre: string, affiche: array{titre: string, sousTitre: ?string, longueur: int, mot: int, image: ?array{adresse: string, texteAlternatif: string}}, parcours: ?string, lancable: bool, joueurs: ?string, duree: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>, chemin: array{etapes: list<array<string, mixed>>, arrivee: ?array<string, mixed>}}
+     * @return array{titre: string, affiche: array{titre: string, sousTitre: ?string, longueur: int, mot: int, image: ?array{adresse: string, texteAlternatif: string}}, parcours: ?string, lancable: bool, joueurs: ?string, duree: ?string, synopsis: ?string, description: ?string, images: list<array{adresse: string, texteAlternatif: string}>, chemin: array{etapes: list<array<string, mixed>>, arrivee: ?array<string, mixed>}, apres: list<array{id: string, titre: string}>}
      */
     public static function presentation(array $etape, ?string $parcours): array
     {
@@ -215,7 +252,7 @@ final class Portail
                 'titre' => $titre,
                 'sousTitre' => $sousTitre,
                 'longueur' => mb_strlen($titre),
-                'mot' => max(array_map(mb_strlen(...), preg_split('/[\s-]+/u', $titre))),
+                'mot' => self::motLePlusLong($titre),
                 'image' => $images[0] ?? null,
             ],
             'parcours' => $parcours,
@@ -226,7 +263,15 @@ final class Portail
             'description' => $description === $synopsis ? null : ($description ?: null),
             'images' => [] === $chemin['etapes'] ? \array_slice($images, 1) : [],
             'chemin' => $chemin,
+            'apres' => $etape['apres'] ?? [],
         ];
+    }
+
+    /** Longueur du plus long mot d'un titre : elle règle sa taille là où la place manque, pour ne pas le couper (#705, #820). */
+    #[AsTwigFunction('mot_le_plus_long')]
+    public static function motLePlusLong(string $titre): int
+    {
+        return max(array_map(mb_strlen(...), preg_split('/[\s-]+/u', $titre)));
     }
 
     /**
@@ -383,7 +428,7 @@ final class Portail
 
     /**
      * Lance une étape : crée un jeton de lancement (rattaché au joueur s'il est connecté) et rend l'adresse de
-     * l'interactif. Null si l'étape n'existe pas ou n'a pas d'adresse.
+     * l'interactif. Null si l'étape n'existe pas, n'a pas d'adresse ou n'est que dans une exposition en préparation (#818).
      *
      * @param mixed $expositionId exposition où se trouve le visiteur (#611) : le jeu l'y ramène. Le parcours peut être dans
      *                            plusieurs ; absente ou inconnue, celle du poste s'il y en a un ; terminée ou sans
@@ -391,6 +436,8 @@ final class Portail
      * @param Poste|null $poste écran du musée d'où vient la demande (#128), reconnu par le serveur
      *
      * @return array{url: string, expiresAt: string}|null
+     *
+     * @throws JeuPasEncoreOuvert le joueur doit d'abord finir un autre jeu du parcours (#818)
      */
     public function lancer(string $etapeId, ?Visiteur $joueur, mixed $expositionId = null, ?Poste $poste = null): ?array
     {
@@ -398,9 +445,10 @@ final class Portail
             return null;
         }
         $etape = $this->em->find(ParcoursInteractif::class, Uuid::fromString($etapeId));
-        if (null === $etape) {
+        if (null === $etape || $etape->getParcours()->estEnPreparation()) {
             return null;
         }
+        $this->exigerOuvert($etape, $joueur, $poste);
         $exposition = \is_string($expositionId) && Uuid::isValid($expositionId) ? $this->em->find(Exposition::class, Uuid::fromString($expositionId)) : null;
         $jeton = $this->lancements->createToken($etape->getInteractif(), $etape, $joueur, $exposition ?? $poste?->getExposition(), poste: $poste);
         $url = $this->lancements->launchUrl($jeton);
@@ -419,7 +467,11 @@ final class Portail
      *                       jamais son joueur ni sa partie. Absent, inconnu ou d'un autre interactif : configuration de
      *                       l'interactif, sans étape
      *
-     * @return array{url: string, expiresAt: string, etape: ?string}|null null : interactif inconnu ou non hébergé par Navinum
+     * @return array{url: string, expiresAt: string, etape: ?string}|null null : interactif inconnu ou non hébergé par Navinum, ou étape
+     *                                                                  qui n'est que dans une exposition en préparation (#818), ou essai de
+     *                                                                  réglages (#824 : un lancement ordinaire compterait, avec d'autres réglages)
+     *
+     * @throws JeuPasEncoreOuvert le joueur doit d'abord finir un autre jeu du parcours (#818)
      */
     public function lancerInteractif(string $interactifId, Visiteur $joueur, ?Poste $poste = null, mixed $origine = null): ?array
     {
@@ -428,11 +480,27 @@ final class Portail
             return null;
         }
         $origine = \is_string($origine) && preg_match('/^[a-f0-9]{48}$/D', $origine) ? $this->em->getRepository(LaunchToken::class)->findOneBy(['token' => $origine, 'interactif' => $interactif]) : null;
+        if (true === $origine?->estUnEssai()) {
+            return null;
+        }
         $etape = $origine?->getParcoursInteractif();
+        if (null !== $etape) {
+            if ($etape->getParcours()->estEnPreparation()) {
+                return null;
+            }
+            $this->exigerOuvert($etape, $joueur, $poste);
+        }
         $jeton = $this->lancements->createToken($interactif, $etape, $joueur, $origine?->getExposition() ?? $poste?->getExposition(), poste: $poste);
         $url = $this->lancements->launchUrl($jeton);
 
         return null === $url ? null : ['url' => $this->adresses->absolue($url), 'expiresAt' => $jeton->getExpiresAt()->format(\DATE_ATOM), 'etape' => $etape?->getId()->toRfc4122()];
+    }
+
+    private function exigerOuvert(ParcoursInteractif $etape, ?Visiteur $joueur, ?Poste $poste): void
+    {
+        if (null !== $avant = $this->ouverture->aFinirAvant($etape, $joueur, $poste)) {
+            throw new JeuPasEncoreOuvert($avant);
+        }
     }
 
     /**
@@ -469,8 +537,9 @@ final class Portail
             }
             $etapeId = Uuid::fromString($etapeId)->toRfc4122();
             $terminee = null !== $partie->getEndAt();
-            $etat = $etapes[$etapeId] ?? ['etat' => 'en_cours', 'meilleurScore' => null, 'parties' => 0, 'derniereFois' => $partie->getStartAt()->format(\DATE_ATOM)];
+            $etat = $etapes[$etapeId] ?? ['etat' => 'en_cours', 'meilleurScore' => null, 'parties' => 0, 'fini' => false, 'derniereFois' => $partie->getStartAt()->format(\DATE_ATOM)];
             ++$etat['parties'];
+            $etat['fini'] = $etat['fini'] || $partie->isFini(); // ouvre le jeu suivant (#818)
             if ($terminee) {
                 $etat['etat'] = 'termine';
                 $etat['meilleurScore'] = max($etat['meilleurScore'] ?? 0, (int) $partie->getScore());

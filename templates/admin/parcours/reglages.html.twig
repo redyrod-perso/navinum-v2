@@ -1,0 +1,71 @@
+{% extends 'admin/layout.html.twig' %}
+{% set parcours = placement.parcours %}
+{% set interactif = placement.interactif %}
+{% set habituelle = path('admin_parcours_config', {id: parcours.id, placement: placement.id}) %}
+{% block title %}Réglages de {{ titre }}{% endblock %}
+{# Réglages d'un jeu (#822, #824), dessinés par assets/admin/reglages.js d'après le JSON Schema. Sans script : la page `config`, de secours #}
+{% block body %}
+<nav aria-label="Fil d'Ariane"><ol class="breadcrumb mb-1">
+    <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}">Programmation</a></li>
+    <li class="breadcrumb-item"><a href="{{ path('admin_parcours_show', {id: parcours.id}) }}">{{ parcours.libelle }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ titre }}</li>
+</ol></nav>
+<div class="adm-tete-reglages">
+    <h1 class="h3">{{ titre }}{% if titre != interactif.libelle %} <small class="text-secondary fs-6">{{ interactif.libelle }}</small>{% endif %}</h1>
+    <div class="adm-reglages-outils" data-reglages-outils>
+        {% if donnees.apercu %}<button type="button" class="btn btn-outline-secondary" aria-expanded="false" aria-controls="config-apercu" data-apercu-bascule="jeu" hidden><span data-libelle>Afficher l'aperçu</span></button>{% endif %}
+        {% if donnees.editeur %}<button type="button" class="btn btn-outline-secondary" data-ouvrir-editeur>Éditeur du jeu</button>{% endif %}
+        {% if donnees.essayer %}
+        <form method="post" action="{{ path('admin_parcours_launch', {id: parcours.id, placement: placement.id}) }}" target="_blank" data-essai>
+            <input type="hidden" name="_token" value="{{ csrf_token('placement' ~ parcours.id) }}">
+            <button class="btn btn-outline-secondary">Essayer le jeu</button>
+        </form>
+        {% endif %}
+        <details class="adm-plus-menu" data-plus>
+            <summary class="btn btn-outline-secondary">Plus</summary>
+            <div>
+                <a href="{{ path('admin_parcours_config_export', {id: parcours.id, placement: placement.id}) }}" download>Télécharger les réglages enregistrés
+                    {% if secrets %}<small>{{ export_secrets ? 'Avec les réponses et les solutions : ne partage pas ce fichier.' : 'Les réponses et les solutions y sont masquées.' }}</small>{% endif %}</a>
+                <button type="button" data-choix="importer">Importer un fichier de réglages</button>
+                <button type="button" data-choix="json">Voir et modifier en JSON</button>
+                <button type="button" data-choix="remettre">Tout remettre comme le jeu</button>
+            </div>
+        </details>
+        <input type="file" accept="application/json,.json" aria-label="Fichier de réglages" data-fichier hidden>
+    </div>
+</div>
+{{ include('admin/parcours/_onglets.html.twig', {actif: 'fiche'}) }}
+{{ include('admin/parcours/_sans_borne.html.twig', {expositions: sans_borne}) }}
+{% for erreur in [apercu.erreur|default(null), editeur.erreur|default(null)]|filter(e => e) %}<p class="alert alert-warning">{{ erreur }}</p>{% endfor %}
+{% if anciens is not empty %}
+<div class="alert alert-warning">Le jeu ne connaît plus {{ anciens|length > 1 ? 'ces réglages, supprimés' : 'ce réglage, supprimé' }} au prochain enregistrement : {{ anciens|slice(0, 10)|join(', ') }}{{ anciens|length > 10 ? '…' }}. Pour en garder une copie, télécharge d'abord les réglages enregistrés, dans « Plus ».</div>
+{% endif %}
+<noscript><p class="alert alert-warning">Cette page a besoin de JavaScript. Sans lui, utilise <a href="{{ habituelle }}">la page de secours</a>.</p></noscript>
+<p class="alert alert-warning" data-reglages-secours hidden>La page n'a pas pu se charger. Utilise <a href="{{ habituelle }}">la page de secours</a>.</p>
+<div class="adm-page-reglages" data-reglages>
+    <nav class="adm-plan" data-plan aria-label="Sommaire des réglages"></nav>
+    <section class="adm-regler" data-regler aria-label="Réglages"></section>
+    {% if donnees.apercu %}<div class="adm-apercu-du-jeu" data-apercu-du-jeu>{{ include('admin/_config_apercu.html.twig') }}</div>{% endif %}
+    <div class="adm-reglages-bas" data-barre hidden></div>
+    <div class="adm-message" role="status" data-message></div>
+    {# Image de l'étape : le sélecteur de la médiathèque (admin/media/_selecteur.html.twig) écrit dans ce champ #}
+    <div data-selecteur-image data-choix-image hidden><input type="hidden"><img data-apercu alt="" hidden><button type="button" data-choisir></button><button type="button" data-retirer hidden></button></div>
+    {# Image d'un réglage, ajoutée à la médiathèque (#823) #}
+    <div data-selecteur-image data-ajout-image hidden><input type="hidden"><img data-apercu alt="" hidden><button type="button" data-choisir></button><button type="button" data-retirer hidden></button></div>
+    {% if donnees.editeur %}
+    {# Éditeur livré par le jeu (#411) : autre origine que l'admin, il ne lui parle que par postMessage (assets/admin/editeur.js) #}
+    <dialog class="adm-fenetre adm-fenetre-editeur" aria-labelledby="editeur-titre" data-editeur-jeu>
+        <div class="adm-fenetre-tete"><h2 class="h5" id="editeur-titre">Éditeur du jeu</h2><button type="button" class="btn btn-primary" data-clore>Terminé</button></div>
+        <iframe title="Éditeur du jeu {{ interactif.libelle }}" data-src="{{ donnees.editeur.adresse }}" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+        <p class="form-text">Ce que tu y changes est reporté dans la page des réglages. Rien n'est enregistré avant « Enregistrer ».</p>
+    </dialog>
+    <dialog class="adm-fenetre adm-fenetre-large" aria-labelledby="mediatheque-titre" data-mediatheque>
+        <div class="adm-fenetre-tete"><h2 class="h5" id="mediatheque-titre">Choisir une image</h2></div>
+        <div class="adm-fenetre-corps d-flex flex-wrap gap-2" data-medias></div>
+        <div class="adm-fenetre-pied"><button type="button" class="btn btn-outline-secondary" data-fermer>Annuler</button></div>
+    </dialog>
+    {% endif %}
+    {% if textes %}{{ include('admin/_texte_image.html.twig') }}{% endif %}
+</div>
+<script type="application/json" id="reglages-donnees">{{ donnees|merge({jeton: csrf_token('config' ~ placement.id)})|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+{% endblock %}

@@ -62,6 +62,15 @@ class LaunchToken
     #[ORM\Column(options: ['default' => false])]
     private bool $apercu = false;
 
+    /**
+     * Essai de réglages pas encore enregistrés (#824), ouvert depuis l'admin : cette configuration remplace celle de l'étape, pour ce
+     * lancement seulement. Rien n'y est compté, gagné ni noté au journal. Null : lancement ordinaire.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $reglagesEssayes = null;
+
     /** Écran du musée d'où le jeu a été ouvert (#128), reconnu par le serveur ; null ailleurs. */
     #[ORM\ManyToOne(targetEntity: Poste::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -155,6 +164,19 @@ class LaunchToken
         return $this;
     }
 
+    public function estUnEssai(): bool
+    {
+        return null !== $this->reglagesEssayes;
+    }
+
+    /** @param array<string, mixed> $config configuration complète, déjà contrôlée */
+    public function essayer(array $config): self
+    {
+        $this->reglagesEssayes = $config;
+
+        return $this;
+    }
+
     /** Null aussi si le poste a été révoqué depuis. */
     public function getPoste(): ?Poste
     {
@@ -185,7 +207,7 @@ class LaunchToken
      */
     public function getConfig(): array
     {
-        return ModeBorne::selon($this->exposition, $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getConfigurationEffective(), $this->poste);
+        return ModeBorne::selon($this->exposition, $this->reglagesEssayes ?? $this->parcoursInteractif?->getEffectiveConfig() ?? $this->interactif->getConfigurationEffective(), $this->poste);
     }
 
     /** Lancé sur place ({@see ModeBorne::surPlace()}) ; vrai aussi sur un poste révoqué depuis : l'écran reste partagé. */

@@ -288,12 +288,27 @@ final class OngletsConfiguration
      */
     public static function erreursParOnglet(array $schema, array $config, array $base = []): array
     {
+        $parOnglet = [];
+        foreach (self::erreursParChamp($schema, $config, $base) as ['onglet' => $onglet, 'message' => $message]) {
+            $parOnglet[$onglet][] = $message;
+        }
+
+        return $parOnglet;
+    }
+
+    /**
+     * Les mêmes, chacune avec le chemin du réglage en cause (#824) ; null : la configuration entière.
+     *
+     * @return list<array{onglet: string, message: string, chemin: ?list<string>}>
+     */
+    public static function erreursParChamp(array $schema, array $config, array $base = []): array
+    {
         $complet = self::schemaComplet($schema);
         $onglets = self::onglets($schema);
         $titres = array_column($onglets, 'titre', 'id');
         $liens = self::liens($complet);
-        $parOnglet = [];
-        foreach (ConfigSchema::messagesParChamp($complet, $config) as ['champ' => $champ, 'message' => $message]) {
+        $erreurs = [];
+        foreach (ConfigSchema::messagesParChamp($complet, $config) as ['champ' => $champ, 'message' => $message, 'segments' => $segments]) {
             $onglet = self::ongletDuChamp($onglets, $champ) ?? 'complet';
             foreach ($liens[$champ] ?? [] as $autre) {
                 $autreOnglet = self::ongletDuChamp($onglets, $autre);
@@ -301,19 +316,20 @@ final class OngletsConfiguration
                     $message .= \sprintf(' Ce réglage est lu par « %s », onglet %s.', ConfigSchema::titreDuChamp($complet, $autre), $titres[$autreOnglet]);
                 }
             }
-            $parOnglet[$onglet][] = $message;
+            $erreurs[] = ['onglet' => $onglet, 'message' => $message, 'chemin' => $segments ?: null];
         }
-        foreach (ConfigSchema::champsInconnusLisibles(self::schemaDesChamps($schema), $config) as ['champ' => $champ, 'message' => $message]) {
+        foreach (ConfigSchema::champsInconnusLisibles(self::schemaDesChamps($schema), $config) as ['champ' => $champ, 'message' => $message, 'segments' => $segments]) {
             $onglet = self::ongletDuChamp($onglets, $champ) ?? 'complet';
-            if (!\in_array($message, $parOnglet[$onglet] ?? [], true)) { // déjà dit par `additionalProperties: false`
-                $parOnglet[$onglet][] = $message;
+            if (!array_any($erreurs, static fn (array $e): bool => $e['onglet'] === $onglet && $e['message'] === $message)) { // déjà dit par `additionalProperties: false`
+                $erreurs[] = ['onglet' => $onglet, 'message' => $message, 'chemin' => $segments];
             }
         }
-        if ([] !== ($liees = self::erreursDesReglagesCommuns($schema, ConfigSchema::merge($base, $config)))) {
-            $parOnglet[self::GENERAL] = [...$parOnglet[self::GENERAL] ?? [], ...$liees];
+        foreach (self::erreursDesReglagesCommuns($schema, ConfigSchema::merge($base, $config)) as $message) { // la seule : le niveau par défaut
+            $defaut = Difficultes::declaration($schema)['champs']['defaut'] ?? null;
+            $erreurs[] = ['onglet' => self::GENERAL, 'message' => $message, 'chemin' => null === $defaut ? null : [$defaut]];
         }
 
-        return $parOnglet;
+        return $erreurs;
     }
 
     /**

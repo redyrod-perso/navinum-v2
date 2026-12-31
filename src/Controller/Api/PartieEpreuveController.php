@@ -134,6 +134,9 @@ class PartieEpreuveController extends AbstractController
         [$session, $annulees] = InvitationsNominatives::annuler($session, time());
 
         // Démarrer la partie
+        if (null !== $partie) {
+            $session['reglages'] = ConfigurationPartie::nouvelleCle(); // réglages gardés jusqu'à la fin (#821)
+        }
         $session = Retour::lancer($session); // seul joueur : partie gardée plus longtemps (#809)
         $session['status'] = 'playing';
         $session['variante'] = $variante;
@@ -141,6 +144,9 @@ class PartieEpreuveController extends AbstractController
         // Horloge commune : début absolu en millisecondes (les échéances d'un jeu s'en déduisent)
         $session['debut'] = $this->horloge->maintenant();
         $session = $this->enregistrement->enregistrer($sessionId, $session);
+        if (null !== $partie) {
+            $this->configurations->garder($sessionId, $session, $partie);
+        }
         $this->canal->publierEtat($sessionId, $session, LecturePartie::nomDuJoueur($session, $index));
         foreach ($annulees as $invitation) {
             $this->tempsReel->publier(InvitationsNominatives::topic($invitation['visiteur']), 'invitation.annulee', ['id' => $invitation['id']], journal: ['partie' => $session['code'] ?? null]);

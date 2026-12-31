@@ -224,10 +224,6 @@ class InteractifType extends AbstractType
                 'label' => 'Déploiement à générer',
                 'required' => false,
             ])
-            ->add('is_tosync', CheckboxType::class, [
-                'label' => 'A synchroniser',
-                'required' => false,
-            ])
         ;
     }
 

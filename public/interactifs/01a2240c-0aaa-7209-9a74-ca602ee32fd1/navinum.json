@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_-_Les_Joueurs_de_cartes.jpg",
     "licence": "Domaine public"
   },
-  "version": "1.15.0",
+  "version": "1.16.0",
   "editeur": "Navinum",
   "description": "Deux images presque pareilles : trouve ce qui a changé. Fais la course avec les autres ou cherche avec ton équipe contre le chrono.",
   "source_type": "html5",
@@ -92,6 +92,7 @@
       "medailles": {
         "title": "Seuils des médailles",
         "type": "object",
+        "x-navinum": { "ui": { "avance": true } },
         "properties": {
           "lynxMin": {
             "title": "Œil de lynx : différences trouvées sans aucun mauvais clic",
@@ -129,6 +130,7 @@
           "properties": {
             "id": {
               "title": "Identifiant",
+              "x-navinum": { "ui": { "avance": true } },
               "type": "string",
               "minLength": 1,
               "maxLength": 40
@@ -141,6 +143,7 @@
             },
             "niveau": {
               "title": "Niveau",
+              "x-navinum": { "ui": { "resume": true } },
               "description": "Facile : objets entiers changés, pour tous. Difficile : petits détails discrets.",
               "type": "string",
               "enum": [
@@ -165,11 +168,13 @@
             },
             "largeur": {
               "title": "Largeur de référence (px)",
+              "x-navinum": { "ui": { "avance": true } },
               "type": "integer",
               "minimum": 1
             },
             "hauteur": {
               "title": "Hauteur de référence (px)",
+              "x-navinum": { "ui": { "avance": true } },
               "type": "integer",
               "minimum": 1
             },

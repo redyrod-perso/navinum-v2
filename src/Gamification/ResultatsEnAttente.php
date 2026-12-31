@@ -122,7 +122,12 @@ final class ResultatsEnAttente
             $session = Enchainement::garderResultat($session, $rang, $visiteur, $type, $envoi);
         }
         unset($session['code'], $session['ouverte'], $session['ouverteAnnoncee'], $session['rendezVous'], $session['personneDepuis']);
-        $this->parties->save(Parties::id($groupe, $session['interactif'] ?? null), ['id' => $groupe, 'prive' => true, 'status' => 'finished'] + $session);
+        $id = Parties::id($groupe, $session['interactif'] ?? null);
+        $this->parties->save($id, ['id' => $groupe, 'prive' => true, 'status' => 'finished'] + $session);
+        // Avec ses réglages (#821) : ils sont jugés plus tard, quand le groupe aura peut-être rejoué avec d'autres
+        if (\is_string($cle = $session['reglages'] ?? null) && null !== $reglages = $this->parties->reglages($cle)) {
+            $this->parties->garderReglages($id, $cle, $reglages['schema'], $reglages['config']);
+        }
     }
 
     /** @param array{lancement: string, donnees: array<string, mixed>, groupe?: ?string} $envoi */

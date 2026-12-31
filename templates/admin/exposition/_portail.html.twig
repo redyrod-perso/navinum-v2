@@ -4,6 +4,6 @@
     <a class="btn btn-outline-secondary" href="{{ path('portail_exposition', {exposition: exposition.id}) }}" target="_blank"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Voir dans le portail</a>
     {% else %}
     <button class="btn btn-outline-secondary" type="button" disabled aria-describedby="portail-raison"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Voir dans le portail</button>
-    <span class="text-secondary" id="portail-raison">{{ exposition.aDesJeux ? 'Exposition terminée : elle n\'est plus dans le portail' : 'Pas encore dans le portail : ajoute un jeu' }}</span>
+    <span class="text-secondary" id="portail-raison">{{ exposition.estTerminee ? 'Exposition terminée : elle n\'est plus dans le portail' : exposition.enPreparation ? 'En préparation : cachée aux visiteurs' : 'Pas encore dans le portail : ajoute un jeu' }}</span>
     {% endif %}
 </div>

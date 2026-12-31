@@ -35,9 +35,6 @@ class PreferenceMedia
     )]
     private ?string $libelle = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $isTosync = true;
-
     #[ORM\ManyToMany(targetEntity: Visiteur::class, mappedBy: 'preferenceMedias')]
     private Collection $visiteurs;
 
@@ -49,17 +46,6 @@ class PreferenceMedia
     public function setLibelle(?string $libelle): self
     {
         $this->libelle = $libelle;
-        return $this;
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->isTosync;
-    }
-
-    public function setIsTosync(bool $isTosync): self
-    {
-        $this->isTosync = $isTosync;
         return $this;
     }
 

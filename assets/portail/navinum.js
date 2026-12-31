@@ -19,8 +19,11 @@ const stockageDuJeu = {
  */
 export const SUR_POSTE = document.body?.dataset.poste !== undefined;
 
+/** Aperçu dans l'admin (#819, `data-apercu` sur <body>) : ni joueur, ni partie, ni rendez-vous. */
+export const EN_APERCU = document.body?.dataset.apercu !== undefined;
+
 // Instance partagée de la librairie @navinum/api pour les contrôleurs du portail (chargée par /build/navinum-api.js).
-export const api = ORIGINE_JEU ? new window.NavinumAPI({ storage: stockageDuJeu }) : new window.NavinumAPI({ poste: SUR_POSTE });
+export const api = ORIGINE_JEU || EN_APERCU ? new window.NavinumAPI({ storage: stockageDuJeu }) : new window.NavinumAPI({ poste: SUR_POSTE });
 // Qui joue ? Attendu avant les contrôleurs, qui lisent le joueur en arrivant ; sans réponse, l'écran est montré libre
 if (SUR_POSTE) await api.poste.demarrer();
 

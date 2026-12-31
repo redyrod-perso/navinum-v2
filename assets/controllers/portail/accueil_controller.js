@@ -1,5 +1,5 @@
 import { avanceesDesHaltes, largeurHalte, placerTexteHalte } from '../../portail/chemin/halte.js';
-import { api, etapesDeLaPage } from '../../portail/navinum.js';
+import { api, EN_APERCU, etapesDeLaPage } from '../../portail/navinum.js';
 import { PageChemin } from '../../portail/page_chemin.js';
 import { ordreDesExpositions, progressionExposition, suiteDeLAccueil } from '../../portail/progression.js';
 
@@ -34,8 +34,21 @@ export default class extends PageChemin {
             ...place,
             auToucherHalte: (rang) => { const d = this.details(this.questionTargets[rang]); d.open = !d.open; },
         });
+        if (EN_APERCU && this.chemin) this.seMettreDevant(document.body.dataset);
         this.afficherProgression();
         this.suivreParties();
+    }
+
+    /** Aperçu de l'admin (#820) : devant l'exposition qu'on règle, ou devant sa question, ouverte. */
+    seMettreDevant({ apercuDevant: exposition, apercuSurprise }) {
+        const question = apercuSurprise === undefined ? -1 : this.questionTargets.findIndex((el) => el.dataset.question === exposition);
+        const rang = this.sceneTargets.findIndex((el) => el.dataset.exposition === exposition);
+        if (question >= 0) {
+            this.chemin.allerA(this.haltes[question].v, { doux: false });
+            const details = this.details(this.questionTargets[question]);
+            details.dataset.apercuOuverte = '';
+            details.open = true;
+        } else if (rang > 0) this.chemin.allerA(this.plan.scenes[rang].v, { doux: false });
     }
 
     /**

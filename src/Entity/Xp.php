@@ -36,9 +36,6 @@ class Xp
     #[ORM\Column(length: 255, nullable: false, options: ['default' => ''])]
     private string $connection = '';
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $isTosync = true;
-
     public function getScore(): ?int
     {
         return $this->score;
@@ -80,17 +77,6 @@ class Xp
     public function setConnection(string $connection): self
     {
         $this->connection = $connection;
-        return $this;
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->isTosync;
-    }
-
-    public function setIsTosync(bool $isTosync): self
-    {
-        $this->isTosync = $isTosync;
         return $this;
     }
 }

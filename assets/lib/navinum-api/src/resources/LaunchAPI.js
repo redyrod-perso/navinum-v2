@@ -65,6 +65,7 @@ const REPONSE_COURTE = { delai: 5000, tentatives: 1 };
  *           difficulté pour cette étape (#706) ; lues par `api.difficultes`
  * @property {Object<string, string>} medias - Images de la médiathèque citées par les textes mis en forme de `config`
  *           (#578) : identifiant → adresse, tenu à jour par `onConfigChange`. Voir {@link TexteMisEnForme}.
+ * @property {string|null} reglages - Clé des réglages de la partie en cours que porte `config` (#821) ; null : ceux du moment
  * @property {LaunchVisiteur|null} visiteur - Visiteur identifié, ou null
  * @property {string} expiresAt - Date d'expiration du jeton (ISO-8601)
  * @property {boolean} apercu - Ouvert par « Aperçu » dans l'admin (#619), jamais par un visiteur : outils d'essai montrés
@@ -76,7 +77,8 @@ const REPONSE_COURTE = { delai: 5000, tentatives: 1 };
  * @property {function(string, Object=): Promise<Object>} track - Envoie un événement
  *           (`type`, `payload`) rattaché à ce lancement. Voir {@link LaunchAPI#sendEvent}.
  * @property {function(function(Object): void): function(): void} onConfigChange - S'abonne aux
- *           mises à jour de configuration (Mercure) ; retourne la fonction de désabonnement.
+ *           mises à jour de configuration (Mercure) ; retourne la fonction de désabonnement. Pendant une partie
+ *           (`api.multijoueur.partie()`), elles attendent sa fin (#821).
  *           Voir {@link LaunchAPI.subscribeConfig}.
  * @property {function(string): Promise<LaunchVisiteur|null>} identify - Rattache le visiteur
  *           (jeton `nvv1.…`) à ce lancement et met à jour `visiteur`. Voir {@link LaunchAPI#identify}.
@@ -178,7 +180,10 @@ export class LaunchAPI {
      * Récupère le contexte brut d'un jeton de lancement.
      *
      * @param {string} token - Jeton de lancement
-     * @returns {Promise<Object>} `{ interactif, parcours, exposition, config, medias, visiteur, expiresAt }`
+     * @param {Object} [options]
+     * @param {string|null} [options.reglages] - Clé des réglages de la partie où le joueur revient (#821) : ceux de cette
+     *        partie tant qu'elle est en cours, sinon ceux du moment (et `reglages` null dans la réponse)
+     * @returns {Promise<Object>} `{ interactif, parcours, exposition, config, medias, reglages, visiteur, expiresAt }`
      * @throws {ValidationError} Si le jeton est vide
      * @throws {NotFoundError} Si le jeton est inconnu (404)
      * @throws {GoneError} Si le jeton a expiré (410)
@@ -188,8 +193,8 @@ export class LaunchAPI {
      * const data = await api.launches.get('abc123');
      * console.log(data.config);
      */
-    async get(token) {
-        return this.client.get(this.tokenPath(token));
+    async get(token, { reglages = null } = {}) {
+        return this.client.get(this.tokenPath(token), { params: { reglages } });
     }
 
     /**

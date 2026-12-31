@@ -280,7 +280,7 @@ final class ConfigSchema
      * Les champs de champsInconnus() pour la personne qui remplit le formulaire de l'admin (#567) : nommés comme dans
      * messages(), ex. « couleur » (Étape 2 › Élément 3), avec le champ de premier niveau qui les contient.
      *
-     * @return list<array{champ: string, libelle: string, message: string}>
+     * @return list<array{champ: string, libelle: string, message: string, segments: list<string>}>
      */
     public static function champsInconnusLisibles(array $schema, mixed $config): array
     {
@@ -290,7 +290,7 @@ final class ConfigSchema
         return array_map(static function (array $segments) use ($schema): array {
             $titres = self::titresDuChemin($schema, $segments);
 
-            return ['champ' => $segments[0], 'libelle' => self::libelle($titres), 'message' => self::message(['titres' => $titres, 'regle' => 'additionalProperties', 'valeur' => null])];
+            return ['champ' => $segments[0], 'libelle' => self::libelle($titres), 'message' => self::message(['titres' => $titres, 'regle' => 'additionalProperties', 'valeur' => null]), 'segments' => $segments];
         }, $inconnus);
     }
 
@@ -368,11 +368,13 @@ final class ConfigSchema
      * Les messages de messages(), chacun avec le champ de premier niveau en cause (null : la configuration entière),
      * pour les ranger par onglet dans l'admin (#410).
      *
-     * @return list<array{champ: ?string, message: string}>
+     * `segments` : chemin du réglage en cause, `['salles', '1', 'titre']`, pour montrer le message à côté (#824).
+     *
+     * @return list<array{champ: ?string, message: string, segments: list<string>}>
      */
     public static function messagesParChamp(array $schema, mixed $data): array
     {
-        return array_map(static fn (array $e): array => ['champ' => $e['champ'], 'message' => self::message($e)], self::erreurs($schema, $data, ''));
+        return array_map(static fn (array $e): array => ['champ' => $e['champ'], 'message' => self::message($e), 'segments' => $e['segments']], self::erreurs($schema, $data, ''));
     }
 
     /** Titre d'un champ de premier niveau (son `title`, sinon sa clé). */
@@ -492,7 +494,7 @@ final class ConfigSchema
         try {
             $validateur->validate($donnee, self::schemaVersJson($schema), Constraint::CHECK_MODE_STRICT | Constraint::CHECK_MODE_DISABLE_FORMAT);
         } catch (\Throwable) {
-            return [['chemin' => $prefixe, 'titres' => [], 'regle' => 'schema', 'valeur' => null]];
+            return [['chemin' => $prefixe, 'titres' => [], 'segments' => [], 'regle' => 'schema', 'valeur' => null]];
         }
 
         $brutes = array_map(static fn (array $e): array => [
@@ -523,6 +525,7 @@ final class ConfigSchema
                 'chemin' => self::cheminTechnique($prefixe, $segments),
                 'champ' => 'required' === $e['regle'] && [] === $segments ? (\is_string($e['params']['property'] ?? null) ? $e['params']['property'] : null) : ($segments[0] ?? null),
                 'titres' => self::titresDuChemin($schema, $segments),
+                'segments' => 'required' === $e['regle'] && \is_string($e['params']['property'] ?? null) && end($segments) !== $e['params']['property'] ? [...$segments, $e['params']['property']] : $segments,
                 'regle' => $e['regle'],
                 'valeur' => match ($e['regle']) {
                     'type' => implode('|', array_map(static fn (string $t): string => preg_replace('/^an? /', '', trim($t)) ?? $t, explode(',', (string) ($e['params']['expected'] ?? '')))),
@@ -539,6 +542,7 @@ final class ConfigSchema
                     'chemin' => self::cheminTechnique($prefixe, $segments),
                     'champ' => $segments[0] ?? null,
                     'titres' => self::titresDuChemin($schema, $segments),
+                    'segments' => array_map(strval(...), $segments),
                 ] + $e;
             }
 

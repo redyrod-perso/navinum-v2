@@ -347,6 +347,9 @@ await ctx.track('quiz.completed', { theme: 'histoire', score: 8, total: 10 });
 // -> POST /api/launch/{token}/events  { &quot;type&quot;: &quot;...&quot;, &quot;payload&quot;: { ... } }  => 202 { accepted: true }
 </code></pre>
 <p>Les types d'événements doivent être déclarés dans la clé <code>events</code> du manifeste <code>navinum.json</code> de l'interactif.</p>
+<p><strong>Page rechargée en pleine partie (0.121.0, #821)</strong> : <code>charger()</code> rend les réglages de la partie que le joueur va reprendre, pas ceux enregistrés
+depuis dans l'admin ; <code>ctx.reglages</code> porte alors leur clé (null sinon). À la fin de la partie, ou si elle ne peut plus être reprise, la librairie
+relit ceux du moment et les remet par <code>ctx.onConfigChange()</code>. Rien à faire dans le jeu, à part écouter <code>onConfigChange()</code>.</p>
 <h4>Suivre les modifications de configuration en direct (Mercure)</h4>
 <blockquote>
 <p>Depuis la version 0.3.0</p>
@@ -365,6 +368,8 @@ unsubscribe();
 <li>S'abonne à <code>&lt;topics.config&gt;</code> avec le jeton <code>ctx.mercure.jeton</code> (en-tête <code>Authorization</code>), avec reprise (voir
 <a href="#temps-r%C3%A9el">Temps réel</a>).</li>
 <li><code>callback(config)</code> est appelé à chaque événement <code>config</code> ; les autres messages sont ignorés.</li>
+<li><strong>Pendant une partie</strong> (<code>api.multijoueur.partie()</code>), l'appel attend sa fin (0.121.0) : une partie garde les réglages de son départ. Seule la
+dernière configuration reçue est remise.</li>
 <li>Si <code>ctx.mercure</code> est <code>null</code> (aperçu hors parcours) ou si <code>fetch</code> n'existe pas, c'est un no-op
 qui retourne une fonction vide : on peut appeler <code>unsubscribe()</code> sans test préalable.</li>
 <li>Variante bas niveau : <code>LaunchAPI.subscribeConfig(mercure, callback)</code>.</li>
@@ -741,7 +746,7 @@ sont attachés à <code>NavinumAPI</code> quand une colonne « Accès » l'indiq
 <tr>
 <td><code>Portail</code></td>
 <td><code>api.portail</code></td>
-<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; l'<code>image</code> d'une étape est celle à montrer, <code>{ adresse, texteAlternatif, origine }</code>, la sienne ou celle du jeu, null sans image (0.102.0) ; sa <code>fiche</code>, type <code>FichePortail</code>, textes et images de l'affiche et du chemin, déjà choisis entre le musée et le jeu (0.115.0) ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec leur <code>mode</code>, <code>en_ligne</code> ou <code>sur_place</code> (0.92.0), <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (retour vers un jeu : lancement neuf, à l'étape du <code>?nv=</code> de <code>depuis</code>, dont les autres paramètres sont gardés, 0.108.0), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
+<td>page d'accueil de musée, sans HTML : <code>catalogue()</code> (chaque étape porte son interactif : <code>libelle</code>, <code>image</code>, <code>synopsis</code>, <code>description</code>, <code>images</code>, et <code>joueurs</code> <code>{ min, max, seul }</code>, null si on ne le sait pas ; l'<code>image</code> d'une étape est celle à montrer, <code>{ adresse, texteAlternatif, origine }</code>, la sienne ou celle du jeu, null sans image (0.102.0) ; sa <code>fiche</code>, type <code>FichePortail</code>, textes et images de l'affiche et du chemin, déjà choisis entre le musée et le jeu (0.115.0) ; expositions et étapes portent leur <code>scene</code>, type <code>ScenePortail</code> ; expositions déjà triées, avec leur <code>mode</code>, <code>en_ligne</code> ou <code>sur_place</code> (0.92.0), <code>ordre</code>, <code>question</code> et <code>reponse</code>, null si vides ; parcours dont les jeux s'ouvrent l'un après l'autre : <code>successif</code>, et pour chaque étape <code>apres</code>, les jeux à finir avant, <code>[{ id, titre }]</code>, à comparer à <code>fini</code> de <code>progression().etapes[id]</code> ; pas encore ouvert, <code>lancer</code> est refusé avec <code>VERROUILLE</code> et <code>error.body.avant</code> (0.120.0)), <code>lancer(etapeId, { exposition })</code> (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), <code>lancerInteractif(interactifId, { depuis })</code> (retour vers un jeu : lancement neuf, à l'étape du <code>?nv=</code> de <code>depuis</code>, dont les autres paramètres sont gardés, 0.108.0), <code>progression({ lancement })</code> (avec le jeton <code>?nv=</code> d'une partie, la réponse porte aussi ses <code>gains</code> : <code>{ xp, medailles }</code>, pour ce joueur seulement), <code>medailles()</code> (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), <code>analysePortrait()</code> et <code>analyserPortrait(image, { consentement })</code> (avatar d'après une photo, #405)</td>
 </tr>
 <tr>
 <td><code>creerHooks</code></td>
@@ -968,7 +973,7 @@ champPseudo.value = api.auth.joueur()?.pseudo ?? '';   // joueur déjà venu sur
 
 try {
     const joueur = await api.auth.connecter({ pseudo: champPseudo.value, memoriser: !borne });
-    if (joueur.rattache === false) prevenir(joueur.motif); // ex. DEJA_RATTACHE : gains non comptés
+    if (joueur.rattache === false) prevenir(joueur.motif); // ex. DEJA_RATTACHE, VERROUILLE (lien vers un jeu qu'il n'a pas encore ouvert, #818) : gains non comptés
 } catch (err) {
     afficherErreur(NavinumAPI.erreurs.decrire(err));     // titre + message, aucun HTML imposé
 }

@@ -23,8 +23,8 @@ final class ActionRefusee extends \RuntimeException
     }
 
     /** Quelqu'un d'autre a changé l'élément ou sa place : l'arbre à jour est renvoyé avec la réponse. */
-    public static function conflit(): self
+    public static function conflit(string $message = 'L\'arbre a changé : quelqu\'un d\'autre vient de le modifier. Vérifie, puis recommence.'): self
     {
-        return new self('L\'arbre a changé : quelqu\'un d\'autre vient de le modifier. Vérifie, puis recommence.', 'CONFLIT', 409);
+        return new self($message, 'CONFLIT', 409);
     }
 }

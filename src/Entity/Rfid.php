@@ -89,9 +89,6 @@ class Rfid
     #[ORM\Column(type: 'boolean', name: 'is_resettable', options: ['default' => 1])]
     private bool $isResettable = true;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $isTosync = true;
-
     public function getGroupe(): ?RfidGroupe { return $this->groupe; }
     public function setGroupe(?RfidGroupe $groupe): self { $this->groupe = $groupe; return $this; }
 
@@ -164,7 +161,4 @@ class Rfid
 
     public function isResettable(): bool { return $this->isResettable; }
     public function setIsResettable(bool $b): self { $this->isResettable = $b; return $this; }
-
-    public function isTosync(): bool { return $this->isTosync; }
-    public function setIsTosync(bool $b): self { $this->isTosync = $b; return $this; }
 }

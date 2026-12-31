@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Accueil de l'admin : la page « Le musée » (#776). Les chiffres et les dernières sessions sont sur la page « Activité ». */
+/** Accueil de l'admin : la page « Programmation » (#776). Les chiffres et les dernières sessions sont sur la page « Activité ». */
 #[IsGranted('ROLE_ORGANISATEUR')]
 final class DashboardController extends AbstractController
 {

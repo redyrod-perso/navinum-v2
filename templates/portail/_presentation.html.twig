@@ -5,6 +5,9 @@
     pointillés s'il a des étapes (#705) ; ceux des autres jeux de la page attendent dans des modèles (exposition.html.twig). Présentée dès l'arrivée, elle est remplie ici : on la lit avant que le script arrive.
 #}
 {% set jeu = ouverte ? index[ouverte] : null %}
+{# Jeux l'un après l'autre (#818) : le serveur ne connaît pas le joueur, le script montre « Jouer » s'il a fini les précédents #}
+{% set attendu = jeu and jeu.lancable and not apercu|default(false) ? jeu.apres|first : null %}
+{% set ferme = jeu and (not jeu.lancable or attendu) %}
 <dialog class="portail-presentation" data-portail--presentation-target="fenetre" aria-labelledby="portail-presentation-titre"{{ jeu ? ' open' }}
         data-action="cancel->portail--presentation#annuler close->portail--presentation#fermee animationend->portail--presentation#finAnimation">
     {# L'en-tête de la page de l'exposition (#704), toujours visible au-dessus de ce qui défile : accueil, retour, nom, XP et profil #}
@@ -30,7 +33,7 @@
                 <span data-portail--presentation-target="duree"{{ jeu and jeu.duree ? '' : ' hidden' }}>{{ jeu ? jeu.duree }}</span>
                 <span data-portail--presentation-target="joueurs"{{ jeu and jeu.joueurs ? '' : ' hidden' }}>{{ jeu ? jeu.joueurs }}</span>
             </p>
-            <p class="portail-presentation-etat" data-portail--presentation-target="detail"{{ jeu and not jeu.lancable ? '' : ' hidden' }}>{{ jeu and not jeu.lancable ? 'Bientôt disponible' }}</p>
+            <p class="portail-presentation-etat" data-portail--presentation-target="detail"{{ ferme ? '' : ' hidden' }}>{{ attendu ? "Finis d'abord « #{attendu.titre} » : ce jeu s'ouvrira ensuite." : ferme ? 'Bientôt disponible' }}</p>
             {# Parties ouvertes de ce jeu (#500), remplies par portail--exposition : la liste, ou leur nombre pour qui ne peut pas les voir #}
             <div class="portail-presentation-parties" data-portail--exposition-target="partiesJeu" hidden>
                 <ul class="portail-joueurs portail-greffe-choix" data-portail--exposition-target="partiesJeuListe" aria-label="Parties qui attendent des joueurs"></ul>
@@ -59,12 +62,13 @@
         <p class="nv-alerte nv-alerte--erreur" data-portail--presentation-target="erreur" data-portail--exposition-target="erreurJeu" role="alert" hidden></p>
         <noscript><p>Active JavaScript dans ton navigateur pour jouer.</p></noscript>
         <div class="portail-presentation-actions">
-            <button type="button" class="nv-bouton nv-bouton--principal" data-portail--presentation-target="action" data-action="portail--presentation#jouer" autofocus{{ jeu and not jeu.lancable ? ' hidden' }}>Jouer</button>
+            <button type="button" class="nv-bouton nv-bouton--principal" data-portail--presentation-target="action" data-action="portail--presentation#jouer" autofocus{{ ferme ? ' hidden' }}>Jouer</button>
             {# Partie en cours (#540) : « Reprendre » ou « Nouvelle partie » (le jeu quitte l'ancienne, ?nvnouvelle=1) #}
             <button type="button" class="nv-bouton" data-portail--presentation-target="nouvelle" data-action="portail--presentation#nouvellePartie" hidden>Nouvelle partie</button>
         </div>
         {# Visiteur sans joueur : le jeu lui demandera un pseudo #}
-        <p class="portail-presentation-compte" data-portail--presentation-target="compte" hidden>Un pseudo suffit pour jouer.
+        <p class="portail-presentation-compte" data-portail--presentation-target="compte" hidden><span data-portail--presentation-target="compteTexte">Un pseudo suffit pour jouer.</span>
+            <span data-portail--presentation-target="compteTexte" data-pour="successif" hidden>Pour ouvrir les jeux suivants, connecte-toi ou prends un pseudo.</span>
             <a href="{{ path('portail_connexion') }}" data-action="portail--fenetre#ouvrirConnexion">Se connecter ou créer un compte</a></p>
     </div>
 </dialog>

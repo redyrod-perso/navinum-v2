@@ -7,6 +7,25 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.121.0] - 2026-12-31
+
+### Changed
+- **Une partie garde ses réglages du début à la fin** (#821) : enregistrés dans l'admin pendant une partie, les nouveaux n'arrivent à
+  `ctx.onConfigChange()` qu'à sa fin. Dans la salle d'attente et hors partie, rien ne change.
+
+### Added
+- `api.configuration.charger()` et `api.launch()` rendent, sur une page rechargée en pleine partie, les réglages de cette partie (`ctx.reglages` :
+  leur clé, null sinon). Partie finie, quittée ou plus reprenable : ceux du moment sont relus et remis par `ctx.onConfigChange()`.
+- `api.launches.get(jeton, { reglages })` et `api.interactifs.configuration(id, { reglages })` : appels HTTP correspondants.
+
+## [0.120.0] - 2026-12-30
+
+### Added
+- **Jeux d'un parcours l'un après l'autre** (#818) : le catalogue donne `successif` pour chaque parcours et `apres` pour chaque étape (jeux à
+  finir avant, `[{ id, titre }]`, vide dans un parcours libre) ; `progression().etapes[id].fini` dit ce que le joueur a fini. Le serveur le
+  contrôle : `lancer()` et `lancerInteractif()` peuvent être refusés avec `VERROUILLE` (`error.body.avant`), et un lien d'un autre joueur vers
+  un jeu pas encore ouvert n'est pas rattaché (`joueur.motif` : `VERROUILLE`). Rien à changer dans un jeu.
+
 ## [0.119.0] - 2026-12-30
 
 ### Added

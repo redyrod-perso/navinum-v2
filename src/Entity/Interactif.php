@@ -198,9 +198,6 @@ class Interactif
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $ordre = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $is_tosync = true;
-
     public const EMPLACEMENT_NAVINUM = 'navinum';
     public const EMPLACEMENT_EXTERNE = 'externe';
     /** Dossier public des interactifs hébergés par Navinum. */
@@ -263,18 +260,6 @@ class Interactif
     public function setIsParcoursNeeded(bool $is_parcours_needed): static
     {
         $this->is_parcours_needed = $is_parcours_needed;
-
-        return $this;
-    }
-
-    public function isTosync(): ?bool
-    {
-        return $this->is_tosync;
-    }
-
-    public function setIsTosync(bool $is_tosync): static
-    {
-        $this->is_tosync = $is_tosync;
 
         return $this;
     }

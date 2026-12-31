@@ -31,9 +31,6 @@ class VisiteurMedaille
     #[ORM\Column(length: 255, nullable: false, options: ['default' => ''])]
     private string $connection = '';
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $isTosync = true;
-
     public function getVisiteur(): ?Visiteur
     {
         return $this->visiteur;
@@ -64,17 +61,6 @@ class VisiteurMedaille
     public function setConnection(string $connection): self
     {
         $this->connection = $connection;
-        return $this;
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->isTosync;
-    }
-
-    public function setIsTosync(bool $isTosync): self
-    {
-        $this->isTosync = $isTosync;
         return $this;
     }
 }

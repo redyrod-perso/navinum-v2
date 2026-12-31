@@ -15211,6 +15211,32 @@ difficulté pour cette étape (#706) ; lues par <code>api.difficultes</code></p>
 
         <tr>
             
+                <td class="name"><code>reglages</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">string</span>
+|
+
+<span class="param-type">null</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Clé des réglages de la partie en cours que porte <code>config</code> (#821) ; null : ceux du moment</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
                 <td class="name"><code>visiteur</code></td>
             
 
@@ -15401,7 +15427,8 @@ logique → adresse. Voir <a href="Ressources.html#url"><code>Ressources#url</co
             
 
             <td class="description last"><p>S'abonne aux
-mises à jour de configuration (Mercure) ; retourne la fonction de désabonnement.
+mises à jour de configuration (Mercure) ; retourne la fonction de désabonnement. Pendant une partie
+(<code>api.multijoueur.partie()</code>), elles attendent sa fin (#821).
 Voir <a href="LaunchAPI.html#.subscribeConfig"><code>LaunchAPI.subscribeConfig</code></a>.</p></td>
         </tr>
 

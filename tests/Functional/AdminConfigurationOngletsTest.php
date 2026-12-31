@@ -73,7 +73,9 @@ final class AdminConfigurationOngletsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/parcours/'.$parcours->getId());
         $this->assertResponseIsSuccessful();
         $liens = $crawler->filter('nav[aria-label^="Onglets de la configuration"] a')->each(static fn ($a) => $a->text().' '.$a->attr('href'));
-        $this->assertSame(["Général $url?onglet=general", "Partie $url?onglet=partie", "Contenu $url?onglet=contenu", "Configuration complète $url?onglet=complet"], $liens);
+        // #824 : les liens mènent à la page des réglages ; celle-ci (`config`) reste le secours sans JavaScript
+        $reglages = preg_replace('#/config$#', '/reglages', $url);
+        $this->assertSame(["Général $reglages#§general", "Partie $reglages#§partie", "Contenu $reglages#§contenu"], $liens);
 
         $crawler = $this->client->request('GET', $url.'?onglet=contenu');
         $this->assertResponseIsSuccessful();
