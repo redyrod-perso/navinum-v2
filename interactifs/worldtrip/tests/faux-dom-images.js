@@ -17,6 +17,8 @@ class Noeud {
     showModal() { this.open = true; }
     close() { this.open = false; this.ecoutes.close?.(); }
     focus() { document.activeElement = this; }
+    get hidden() { return 'hidden' in this.attributs; }
+    set hidden(v) { if (v) this.attributs.hidden = ''; else delete this.attributs.hidden; }
     contains(n) { return n === this || this.enfants.some((e) => e.contains(n)); }
     set className(v) { this.attributs.class = v; }
     get className() { return this.attributs.class; }

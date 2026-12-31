@@ -18,7 +18,7 @@
   "ambiances": {"apres-midi": {"titre": "Fin d'après-midi de juillet", "soleil": {"direction": [0.87, -0.5, 0.0], "couleur": [1, 0.87, 0.68], "intensite": 3}, "hemisphere": 0.45, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.42}, "brume": 1, "ombres": {"obscurite": 0.25}, "tons": {"exposition": 1.5, "contraste": 1.12, "saturation": 26}}, "midi": {"titre": "Midi neutre", "soleil": {"direction": [-0.4, -1, 0.5], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}}, "matin": {"titre": "Matin brumeux", "soleil": {"direction": [-0.8, -0.38, -0.3], "couleur": [1, 0.93, 0.84], "intensite": 1.25}, "hemisphere": 0.65, "environnement": 1.2, "ciel": {"couleur": [204, 207, 212], "teinte": [0.97, 0.99, 1.02], "clarte": 0, "nuages": 0.6}, "brume": 0.7, "ombres": {"obscurite": 0.55}, "tons": {"exposition": 1.2, "contraste": 1.0, "saturation": 6}}, "matin-rasant": {"titre": "Matin rasant", "soleil": {"direction": [-0.5, -0.36, -0.8], "couleur": [1, 0.85, 0.66], "intensite": 3.4}, "hemisphere": 0.65, "environnement": 1.3, "ciel": {"teinte": [1, 1, 1], "clarte": 0.5, "nuages": 0.45}, "brume": 1, "ombres": {"obscurite": 0.12}, "tons": {"exposition": 1.45, "contraste": 1.12, "saturation": 24}}},
   "limites": {"minX": -4290, "maxX": 400, "minZ": -1335, "maxZ": 335},
   "photo": {"ville": "Paris", "annee": "juillet 1880", "fonds": {"parvis-marche": {"x": 25, "z": 12, "lieu": "notre-dame"}, "place-du-chatelet": {"x": 9.8, "z": -511.8, "lieu": "place-du-chatelet"}, "champ-de-mars": {"x": -4439, "z": -995, "lieu": "champ-de-mars"}, "jardin-des-tuileries": {"x": -1560, "z": -960}}},
-  "depart": {"x": -560, "z": -418, "angle": 1.15},
+  "depart": {"x": -560, "z": -418, "angle": -1.01},
   "niveaux": [
     {"id": "explorateur", "depart": {"x": 172, "z": -352, "angle": 1.3}, "texte": "Paris, le 13 juillet 1880, en fin d'après-midi. Ton personnage est sur la place de l'Hôtel-de-Ville, devant le grand chantier du nouvel Hôtel de Ville. La Seine est au bout de la place."},
     {"id": "troisieme", "depart": {"x": 54.1, "z": -328.5, "angle": 0.5}, "texte": "Paris, le 13 juillet 1880, en fin d'après-midi. Ton personnage est au bord de la Seine, au ponton de l'Hôtel de Ville. Un bateau à vapeur attend à quai."}
@@ -75,7 +75,7 @@
     {"id": "trocadero", "lieu": "champ-de-mars", "niveaux": ["troisieme"], "depuis": "le Champ-de-Mars", "nom": "Le palais du Trocadéro", "texte": "Ce grand palais, sur l'autre rive, a deux ans. Il a été construit pour l'Exposition universelle de 1878, avec deux hautes tours et une cascade. Il devait être provisoire, mais on l'a gardé.", "saviez": "Autour de la cascade, il y a un taureau, un cheval, un éléphant et un rhinocéros. Le palais est démoli en 1935 : le palais de Chaillot a pris sa place."}
   ],
   "emplacements": [
-    {"id": "pont-neuf", "libelle": "sur le Pont Neuf", "x": -574, "z": -428, "angle": 0.9, "pour": ["pnj", "objet"]},
+    {"id": "pont-neuf", "libelle": "sur le Pont Neuf", "x": -568, "z": -409, "angle": 2.42, "pour": ["pnj", "objet"]},
     {"id": "pont-neuf-caisse", "libelle": "à côté de la caisse de livres, sur le Pont Neuf", "x": -572, "z": -404, "angle": 0.9, "pour": ["pnj", "objet"]},
     {"id": "tour-de-l-horloge", "libelle": "devant la tour de l’Horloge", "x": -158, "z": -318, "angle": -1.28, "pour": ["pnj", "objet"]},
     {"id": "sainte-chapelle", "libelle": "devant la cour de la Sainte-Chapelle", "x": -190, "z": -236, "angle": -1.4, "pour": ["pnj", "objet"]},
@@ -87,7 +87,7 @@
     {"id": "ponton-cite", "libelle": "sur le ponton de la Cité", "x": -2.7, "z": -245.9, "angle": 2.8, "pour": ["pnj", "objet"]},
     {"id": "hotel-de-ville", "libelle": "devant le chantier de l’Hôtel de Ville", "x": 196, "z": -338, "angle": -1.6, "pour": ["pnj", "objet"]},
     {"id": "tour-saint-jacques", "libelle": "au pied de la tour Saint-Jacques", "x": 24, "z": -494, "angle": -2.4, "pour": ["pnj", "objet"]},
-    {"id": "place-du-chatelet", "libelle": "place du Châtelet", "x": -99, "z": -470, "angle": 0.8, "pour": ["pnj", "objet"]},
+    {"id": "place-du-chatelet", "libelle": "place du Châtelet", "x": -112, "z": -473, "angle": 1.4, "pour": ["pnj", "objet"]},
     {"id": "place-du-chatelet-fontaine", "libelle": "place du Châtelet, près de la fontaine", "x": -123, "z": -473, "angle": 0.8, "pour": ["pnj", "objet"]},
     {"id": "quai-de-gesvres", "libelle": "au bord du quai, vers le pont au Change", "x": -88, "z": -414, "angle": 2.8, "pour": ["pnj", "objet"]},
     {"id": "ponton-hotel-de-ville", "libelle": "sur le ponton de l’Hôtel de Ville", "x": 54.1, "z": -328.5, "angle": 2.6, "pour": ["pnj", "objet"]},

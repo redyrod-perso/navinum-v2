@@ -99,7 +99,7 @@ import { RIEN_TROUVE, dejaDansLeCarnet, mentionDe } from './logique/trouvailles.
 import { sequenceA } from './logique/sequence.js';
 import PHOTOGRAPHE from './photographe1880.json';
 import { creerSons } from './affichage/sons.js';
-import { enFichier, tirer } from './affichage/tirage.js';
+import { enFichier, tirageNet, tirer } from './affichage/tirage.js';
 import { suiviCaches } from './logique/vue.js';
 import { ecartAngle } from './logique/deplacement.js';
 import { PORTEE, RAYON_AUTOUR, aPortee, angleVers, autourDeMoi, distance, distancesDes, pointsPresents, texteDistance } from './logique/proximite.js';
@@ -2877,8 +2877,8 @@ function preparerLaPhoto() {
 }
 
 /**
- * Photo de la mission finie : promesse de { seance (src/scene/photo.js), developper({ moi, noms }) → promesse de { fichier, nom,
- * texte } ou de null, ranger() }, de null (ratée), ou null (pas de photo dans cette ville). `moi` : j'ai bougé ; `noms` : ceux des
+ * Photo de la mission finie : promesse de { seance (src/scene/photo.js), preparer() (le tirage net, sans à-coup), developper({ moi, noms })
+ * → promesse de { fichier, nom, texte } ou de null, ranger() }, de null (ratée), ou null (pas de photo dans cette ville). `moi` : j'ai bougé ; `noms` : ceux des
  * coéquipiers qui ont bougé. Ils sont flous.
  */
 function prendreLaPhoto(mission) {
@@ -2905,7 +2905,7 @@ function prendreLaPhoto(mission) {
             rangee = true;
             seance.ranger();
         };
-        let nette = null; // tirer() vire le négatif sur place : une seule fois
+        const nette = tirageNet(seance.image, textes);
         const developper = async ({ moi, noms }) => {
             try {
                 const vus = personnes.map((p) => ({ nom: p.nom, moi: p.moi, flou: estFlou(p, { moi, noms }) }));
@@ -2917,7 +2917,7 @@ function prendreLaPhoto(mission) {
                     ratee(e); // la photo nette, plutôt que rien
                 }
                 return {
-                    fichier: await (image ? enFichier(tirer(image, textes)) : nette ??= enFichier(tirer(seance.image, textes))),
+                    fichier: await (image ? enFichier(tirer(image, textes)) : nette.obtenir()),
                     nom: nomDuFichier(reglage),
                     texte: texteDeLaPhoto(image ? vus : vus.map((p) => ({ ...p, flou: false })), textes),
                 };
@@ -2925,7 +2925,7 @@ function prendreLaPhoto(mission) {
                 return ratee(e);
             }
         };
-        return { seance, developper, ranger };
+        return { seance, preparer: nette.preparer, developper, ranger };
     };
     return prise().catch(ratee);
 }
@@ -3020,6 +3020,8 @@ async function montrerPhoto(photo, rang) {
     const depart = () => (rang === null ? null : photoDuGroupe(rang)?.depart ?? null);
     /** Secondes de la séquence commune encore à voir ; Infinity avant son départ. */
     const reste = () => (depart() === null ? Infinity : prete.seance.duree - (horlogeCommune() - depart()) / 1000);
+    // La photo est prête quand la séquence finit (#848) ; elle n'est refaite que si quelqu'un a bougé
+    prete?.preparer();
     const { bouge: moi, passee } = prete && reste() > TROP_TARD ? await jouerLaSequence(prete.seance, reglage?.textes, rang) : { bouge: false, passee: false };
     if (passee) { // droit au bilan ; à plusieurs, les autres gardent leur photo
         ranger();

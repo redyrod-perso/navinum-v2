@@ -8,7 +8,7 @@ import {
 import { RienAEcrire, avecTenue, lireVoyageCommun, partirEnsemble } from '../src/logique/equipe.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 import { apparenceAvatar, peauDePhoto, teinteCostume } from '../src/logique/avatar3d.js';
-import { niveaux, virer } from '../src/affichage/tirage.js';
+import { niveaux, tirageNet, virer } from '../src/affichage/tirage.js';
 import { indexer } from '../src/logique/grille.js';
 import { estCache } from '../src/logique/vue.js';
 import { libre } from '../src/logique/deplacement.js';
@@ -208,6 +208,62 @@ test('sépia : tons bruns, contraste étiré, bords plus sombres, image unie san
     histogramme[100] = 50;
     const [bas, haut] = niveaux(histogramme, 50);
     assert.ok(haut > bas);
+});
+
+/** Faux négatif, et document qui rend un faux carton : assez pour etapesDuTirage(). */
+function fauxNegatif(l, h) {
+    const pixels = new Uint8ClampedArray(l * h * 4).map((_, i) => (i * 37) % 200);
+    const vu = { lectures: 0 };
+    const ctx = new Proxy({
+        getImageData: () => { vu.lectures += 1; return { data: pixels }; }, measureText: () => ({ width: 1 }),
+    }, { get: (o, n) => o[n] ?? (() => {}), set: () => true });
+    globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+    return { negatif: { width: l, height: h, getContext: () => ctx }, vu };
+}
+
+test('tirage net préparé pendant la séquence (#848) : par petits morceaux, une seule fois ; demandé, il finit d’une traite', async () => {
+    const h = 30;
+    const essai = () => {
+        const { negatif, vu } = fauxNegatif(20, h);
+        let t = 0;
+        const attentes = [];
+        const net = tirageNet(negatif, { lieu: 'Ici', legende: 'Ville, 1880' }, {
+            maintenant: () => { t += 1; return t; }, // chaque étape prend 1 ms
+            pause: () => new Promise((r) => { attentes.push(r); }),
+            fichier: async () => 'photo',
+        });
+        return { net, vu, attentes };
+    };
+    const tour = () => new Promise((r) => { setImmediate(r); });
+    const seul = essai();
+    seul.net.preparer();
+    for (let i = 0; i < 200; i += 1) {
+        await tour();
+        seul.attentes[i]?.();
+    }
+    assert.ok(seul.attentes.length >= (2 * h) / 5, `${seul.attentes.length} pauses`);
+    assert.equal(await seul.net.obtenir(), 'photo');
+    seul.net.preparer();
+    await seul.net.obtenir();
+    assert.equal(seul.vu.lectures, 1, 'le négatif est viré sur place : une seule fois');
+    const presse = essai();
+    presse.net.preparer();
+    const fichier = presse.net.obtenir();
+    presse.attentes[0]();
+    assert.equal(await fichier, 'photo');
+    assert.equal(presse.attentes.length, 1);
+});
+
+test('tirage net sur un appareil lent (#848) : une pause par image de 250 ms, il finit pourtant bien avant la fin de la séquence', async () => {
+    const { negatif } = fauxNegatif(20, 900);
+    let t = 0;
+    const net = tirageNet(negatif, { lieu: 'Ici', legende: 'Ville, 1880' }, {
+        maintenant: () => { t += 0.2; return t; }, // chaque ligne prend 0,2 ms
+        pause: async () => { t += 250; },
+        fichier: async () => t,
+    });
+    net.preparer();
+    assert.ok(await new Promise((r) => { setTimeout(() => r(net.obtenir()), 50); }) < 8000);
 });
 
 test('les costumes de la photo sont des ressources publiées, aux tailles des modèles décrits', () => {

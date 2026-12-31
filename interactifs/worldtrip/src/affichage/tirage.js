@@ -27,8 +27,8 @@ export function niveaux(histogramme, total) {
     return [bas, Math.max(haut, bas + 1)];
 }
 
-/** Sépia, grain et bords assombris sur des pixels RVBA, sur place. `hasard()` : 0 à 1. */
-export function virer(pixels, largeur, hauteur, hasard = Math.random) {
+/** virer(), à suspendre après chaque ligne de l'image. */
+function* virage(pixels, largeur, hauteur, hasard = Math.random) {
     const total = largeur * hauteur;
     const gris = new Uint8Array(total);
     const histogramme = new Uint32Array(256);
@@ -36,6 +36,7 @@ export function virer(pixels, largeur, hauteur, hasard = Math.random) {
         const g = Math.round(0.33 * pixels[i * 4] + 0.56 * pixels[i * 4 + 1] + 0.11 * pixels[i * 4 + 2]);
         gris[i] = g;
         histogramme[g] += 1;
+        if ((i + 1) % largeur === 0) yield;
     }
     const [bas, haut] = niveaux(histogramme, total);
     for (let y = 0, i = 0; y < hauteur; y += 1) {
@@ -51,7 +52,13 @@ export function virer(pixels, largeur, hauteur, hasard = Math.random) {
             for (let c = 0; c < 3; c += 1) pixels[i * 4 + c] = SOMBRE[c] + (CLAIR[c] - SOMBRE[c]) * t;
             pixels[i * 4 + 3] = 255;
         }
+        yield;
     }
+}
+
+/** Sépia, grain et bords assombris sur des pixels RVBA, sur place. `hasard()` : 0 à 1. */
+export function virer(pixels, largeur, hauteur, hasard = Math.random) {
+    for (const _ of virage(pixels, largeur, hauteur, hasard)); // d'une traite
     return pixels;
 }
 
@@ -62,13 +69,15 @@ function ecrire(ctx, texte, { x, y, taille, style = '', large }) {
     ctx.fillText(texte, x, y, large);
 }
 
-/** Négatif (canvas) et textes { lieu, legende } → canvas du tirage sur son carton. */
-export function tirer(negatif, { lieu, legende }) {
+/** Étapes du tirage, à suspendre entre deux ; rend le canvas. */
+function* etapesDuTirage(negatif, { lieu, legende }) {
     const { width: largeur, height: hauteur } = negatif;
     const ctxNegatif = negatif.getContext('2d');
     const image = ctxNegatif.getImageData(0, 0, largeur, hauteur);
-    virer(image.data, largeur, hauteur);
+    yield;
+    yield* virage(image.data, largeur, hauteur);
     ctxNegatif.putImageData(image, 0, 0);
+    yield;
 
     const carton = document.createElement('canvas');
     carton.width = largeur + 2 * MARGE;
@@ -93,7 +102,63 @@ export function tirer(negatif, { lieu, legende }) {
     } else {
         ecrire(ctx, legende, { ...centre, y: y + 80, taille: 52, style: 'italic' });
     }
+    yield;
     return carton;
+}
+
+/** Négatif (canvas) et textes { lieu, legende } → canvas du tirage sur son carton. */
+export function tirer(negatif, textes) {
+    const etapes = etapesDuTirage(negatif, textes);
+    for (;;) {
+        const { done, value } = etapes.next();
+        if (done) return value;
+    }
+}
+
+/**
+ * Tirage pendant la séquence du photographe : travail d'affilée (ms), puis pause, pour laisser passer les images de la scène. Un
+ * appareil lent n'a qu'une pause par image, de 100 ms et plus : à 4 ms chacune, le tirage ne finirait pas à temps. Il travaille
+ * alors PART du temps que la pause a vraiment pris, ce qui ne se voit pas dans une image déjà longue.
+ */
+const TRAVAIL = 4;
+const PAUSE = 16;
+const PART = 0.1;
+const TRAVAIL_MAX = 25;
+
+/**
+ * Tirage net d'un négatif, fait une seule fois (tirer() vire le négatif sur place) : { preparer(), obtenir() → promesse du fichier }.
+ * `preparer()` : par petits morceaux, sans à-coup dans l'animation en cours ; `obtenir()` : le même, fini d'une traite s'il ne
+ * l'est pas encore. `pause(ms)`, `maintenant()` et `fichier(carton)` : pour les tests.
+ */
+export function tirageNet(negatif, textes, {
+    pause = (ms) => new Promise((r) => { setTimeout(r, ms); }), maintenant = () => performance.now(), fichier = enFichier,
+} = {}) {
+    let presse = false;
+    let promesse = null;
+    const faire = async () => {
+        const etapes = etapesDuTirage(negatif, textes);
+        let budget = TRAVAIL;
+        for (let debut = maintenant(); ;) {
+            const { done, value } = etapes.next();
+            if (done) return fichier(value);
+            if (presse || maintenant() - debut < budget) continue;
+            const arret = maintenant();
+            await pause(PAUSE);
+            debut = maintenant();
+            budget = Math.min(TRAVAIL_MAX, Math.max(TRAVAIL, (debut - arret) * PART));
+        }
+    };
+    const lancer = () => {
+        promesse ??= faire();
+        return promesse;
+    };
+    return {
+        preparer() { lancer().catch(() => {}); }, // une erreur se lira dans obtenir()
+        obtenir() {
+            presse = true;
+            return lancer();
+        },
+    };
 }
 
 /** Tirage → fichier JPEG (Blob). */

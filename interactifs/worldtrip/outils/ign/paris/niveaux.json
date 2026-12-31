@@ -1,7 +1,7 @@
 {
  "description": "Les trois niveaux prévus de « Paris, juillet 1880 » (#749, « Trois niveaux, un seul sens de marche ») : départ, puis ce que l'on fait, dans l'ordre conseillé. `vers` : un emplacement de src/scenes/paris/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `bateau` : trajet en bateau, en secondes (celles de `vehicule` du plan, #756) ; `mots` : mots à lire dans les textes. Le jeu ne lit pas ce fichier : les départs sont recopiés dans `depart` et `niveaux` du plan (#760, égalité vérifiée par tests/paris.test.js). Lu par outils/ign/trajets.mjs et tests/paris.test.js.",
  "niveaux": [
-  {"id": "decouverte", "titre": "L'île de la Cité", "depart": {"x": -560, "z": -418, "angle": 1.15}, "mots": 860, "etapes": [
+  {"id": "decouverte", "titre": "L'île de la Cité", "depart": {"x": -560, "z": -418, "angle": -1.01}, "mots": 860, "etapes": [
     {"vers": "pont-neuf", "fait": "rencontre"},
     {"vers": "pont-neuf", "fait": "etape"},
     {"vers": "pont-neuf-caisse", "fait": "etape"},

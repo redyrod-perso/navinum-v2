@@ -1387,7 +1387,7 @@ costume, près de l'endroit où finit la mission : tirage sépia sur un carton, 
 - **Tirage** (`src/affichage/tirage.js`) : sépia, grain, bords assombris, carton ; tout sur l'appareil, sans réseau.
 - **Modèles** : téléchargés à la dernière étape de la dernière mission du niveau (`api.ressources`), un par joueur, textures partagées entre
   tenues identiques. Ils restent, éteints, jusqu'au tirage (la séquence les montre), puis `ranger()` supprime tout.
-- **Ne bloque jamais** : « Continuer » est là avant la photo ; modèle absent, aucune place ou rendu en échec → « La plaque est
+- **Ne bloque jamais** : « Continuer » arrive avec la photo, ou au bout de 4 s sans elle (#848) ; modèle absent, aucune place ou rendu en échec → « La plaque est
   voilée », ou pas de panneau si l'échec est déjà connu. À plusieurs, la photo attend qu'un panneau ouvert se ferme.
 - **Tests** : `tests/photo.test.js`. Manifeste **0.81.0**. Socle et librairie : rien de plus que #669.
 
@@ -4897,3 +4897,29 @@ Deux « Tour, donjon » de l'IGN étaient dessinés comme des maisons à volets.
 - **Pas dans le carnet** : ce ne sont pas des monuments à découvrir.
 - **Poids** : Panier, 8,15 → 8,47 Mo ; rive sud, 3,03 → 3,23 Mo (limite : 11,67). Tour : 1 474 triangles, 26 en allégé ; ouvrage : 1 211 et 56. Les autres villes : mêmes octets.
 - **Tests** : `tests/retouches-1880.test.js` (« #833 »). Manifeste **0.162.0**. Ressources de Marseille publiées de nouveau. Socle, librairie et jeu de données : rien.
+
+## Paris : Félix à côté de sa caisse (#848)
+
+Retour du porteur : après la première réponse à Félix, la flèche menait à l'affiche en frôlant la grille de la statue d'Henri IV.
+
+- **Félix** (emplacement `pont-neuf`) passe de (-574, -428) à (-568, -409), tourné vers le joueur qui arrive du départ. L'affiche est à 6,4 m de lui au lieu de 24 m, en ligne droite, sans la grille.
+  La caisse, l'affiche, le lieu et la page de carnet « Pont Neuf » ne bougent pas : aucun fichier 3D à publier.
+- **Consigne** : « Trouve l'affiche de Félix, près de sa caisse de livres ».
+- **Règle pour toutes les villes** : un indice « tout près de » un personnage est vrai (moins de 15 m, rien entre les deux). Voir « Recette d'une ville : « tout près » est vrai » dans `outils/README.md`.
+- **Ernest** (emplacement `place-du-chatelet`) passe de (-99, -470) à (-112, -473) : le vieux plan de l'île, qui ne bouge pas, est à 11 m de lui au lieu de 24 m, sans obstacle. La photo de fin du
+  niveau 2 montre toujours la tour Saint-Jacques derrière le groupe, et le photographe a sa place.
+- **Départ du niveau 1** tourné vers Félix (angle seulement) : il est à l'écran dès la prise en main, en portrait et en paysage.
+- **Tests** : `tests/indices-pres.test.js`, `tests/paris.test.js` (départ, photo d'Ernest), trajets témoins de Paris relevés de nouveau. Manifeste **0.163.1**, puis jeu de données à recharger.
+  Socle et librairie : rien.
+
+## Photo souvenir : prête à la fin de la scène, « Continuer » avec elle (#848)
+
+Retour du porteur : la fenêtre s'ouvrait vide avec « Continuer » ; un joueur qui cliquait tout de suite ne voyait jamais sa photo. Code commun à toutes les villes.
+
+- **Tirage pendant la séquence** (`tirageNet()`, `src/affichage/tirage.js`) : le négatif existe dès la réussite ; il est viré par morceaux de 4 ms (jusqu'à 25 ms, un dixième du temps, sur un appareil lent), séparés de pauses, pour que l'animation du
+  photographe ne saccade pas. Il n'est fait qu'une fois. Un joueur a bougé : la photo floue est refaite après la séquence, comme avant.
+- **« Continuer »** (`src/ecrans/photo.js`) n'est montré qu'une fois l'image décodée et affichée, ou ratée, ou après `ATTENTE_CONTINUER` (4 s). Un toucher parti avant son arrivée ne compte pas (`garder()`,
+  0,5 s). La croix et Échap marchent tout de suite.
+- **Clavier et lecteur d'écran** : le focus est d'abord sur le titre (`focus: 'titre'` de `ouvrirPanneau()`), pas sur la croix, qu'Entrée aurait fermée. Il passe à « Continuer » quand il arrive, sauf si le
+  joueur l'a mis ailleurs. Le texte « Le photographe développe la plaque… » décrit la fenêtre.
+- **Tests** : `tests/photo-ecran.test.js`, `tests/photo.test.js`.
