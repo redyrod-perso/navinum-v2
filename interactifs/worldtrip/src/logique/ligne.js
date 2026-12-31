@@ -11,6 +11,10 @@
  * `traction` (#662), facultatif : TRACTIONS, « chevaux » par défaut (deux chevaux attelés devant) ou « automotrice » (la voiture
  * avance seule). Seule la voiture change : tracé, arrêts, embarquement et trajets sont les mêmes.
  *
+ * `traction: "vapeur"` (#756) : un bateau à vapeur. Même ligne, sur l'eau : le tracé passe sous les ponts, `passeur` et `arrivee`
+ * sont sur le quai. `dureeMax` (s), facultatif : un trajet qui durerait plus à `vitesse` est parcouru plus vite, en autant de temps
+ * (la ronde sans les joueurs garde sa `vitesse`). `lou`, facultatif : ce que dit le compagnon à bord (repliqueABord()).
+ *
  * `desserte` : { <niveau>: [ids d'arrêts] }, les arrêts desservis à un niveau de difficulté ; un niveau absent les
  * dessert tous. Le nombre d'arrêts est ainsi une donnée de la scène, jamais du code.
  *
@@ -36,7 +40,11 @@ export const PAUSE = 14;
 export const PAUSE_MIN = 5;
 export const PAUSE_MAX = 60;
 /** Forme de la voiture (GABARITS de ferry.js) selon la `traction` du plan (#662) ; inconnue ou absente : des chevaux. */
-export const TRACTIONS = Object.freeze({ chevaux: 'voiture', automotrice: 'automotrice' });
+export const TRACTIONS = Object.freeze({ chevaux: 'voiture', automotrice: 'automotrice', vapeur: 'vapeur' });
+/** Bornes de `dureeMax` (s), et accélération au plus (m/s²) d'un trajet parcouru plus vite que `vitesse`. */
+export const DUREE_MAX_MIN = 30;
+export const DUREE_MAX_MAX = 180;
+export const ACCELERATION = 3;
 /** Un arrêt plus loin que ceci (m) du tracé n'est pas sur la ligne : il est ignoré. */
 export const ECART_ARRET = 12;
 /** Demi-empattement (m) : la voiture prend le cap de la corde entre ses deux essieux, sans à-coup aux sommets. */
@@ -46,6 +54,11 @@ export const DEMI_EMPATTEMENT = 3;
 export const MOTS_LIGNE = Object.freeze({
     monter: 'Monter', passer: 'Passer le trajet', trajet: 'le trajet',
     vehicule: 'La voiture', complet: 'est complète', retour: 'attends son arrivée', attend: 'attend à l’arrêt',
+});
+
+/** Les mêmes pour un bateau d'arrêt en arrêt (#756). */
+export const MOTS_VAPEUR = Object.freeze({
+    ...MOTS_LIGNE, monter: 'Monter à bord', vehicule: 'Le bateau', complet: 'est complet', retour: 'attends son retour à quai', attend: 'attend à quai',
 });
 
 const point = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.z);
@@ -122,15 +135,19 @@ export function lireLigne(plan, { niveau = null } = {}) {
         });
     }
     if (arrets.length < 2) return null;
+    const forme = Object.hasOwn(TRACTIONS, v.traction) ? TRACTIONS[v.traction] : TRACTIONS.chevaux;
     return {
-        forme: Object.hasOwn(TRACTIONS, v.traction) ? TRACTIONS[v.traction] : TRACTIONS.chevaux,
-        mots: MOTS_LIGNE,
+        forme,
+        mots: forme === TRACTIONS.vapeur ? MOTS_VAPEUR : MOTS_LIGNE,
         nom: texte(v.nom) ? v.nom : 'Le tramway',
         court: texte(v.court) ? v.court : null,
         passeur: texte(v.passeur) ? v.passeur : 'Le cocher',
         apparence: texte(v.apparence) ? v.apparence : null,
         histoire: texte(v.histoire) ? v.histoire : '',
         vitesse: Number.isFinite(v.vitesse) ? Math.min(VITESSE_MAX, Math.max(VITESSE_MIN, v.vitesse)) : VITESSE_LIGNE,
+        dureeMax: Number.isFinite(v.dureeMax) ? Math.min(DUREE_MAX_MAX, Math.max(DUREE_MAX_MIN, v.dureeMax)) : null,
+        lou: (Array.isArray(v.lou) ? v.lou : []).map((l) => (texte(l) ? { texte: l, metres: 0 } : l))
+            .filter((l) => texte(l?.texte)).map((l) => ({ texte: l.texte, metres: Number.isFinite(l.metres) ? l.metres : 0 })),
         pause: Number.isFinite(v.pause) ? Math.min(PAUSE_MAX, Math.max(PAUSE_MIN, v.pause)) : PAUSE,
         voyageurs: (Array.isArray(v.voyageurs) ? v.voyageurs : []).filter(texte),
         trace,
@@ -138,16 +155,40 @@ export function lireLigne(plan, { niveau = null } = {}) {
     };
 }
 
+/** Allure { vitesse (m/s), rampe (s) } sur `longueur` m : celle de la ligne, ou celle qui tient dans `dureeMax`. */
+function allureSur(longueur, { vitesse, dureeMax }) {
+    if (!dureeMax || longueur / vitesse + RAMPE <= dureeMax) return { vitesse, rampe: RAMPE };
+    // longueur / v + v / ACCELERATION = dureeMax : plus on va vite, plus le démarrage est long
+    const vite = longueur / (dureeMax - RAMPE);
+    if (vite <= RAMPE * ACCELERATION) return { vitesse: vite, rampe: RAMPE };
+    const reste = dureeMax ** 2 - (4 * longueur) / ACCELERATION;
+    const v = (ACCELERATION / 2) * (dureeMax - Math.sqrt(Math.max(0, reste)));
+    return { vitesse: v, rampe: v / ACCELERATION };
+}
+
+/**
+ * Phrase du compagnon à bord (#756) pour un trajet de `longueur` m : la première de la ligne à la première montée (`deja` vide),
+ * une autre au hasard ensuite, jamais celle qu'il vient de dire. `metres` d'une phrase : trajet le plus court où elle est vraie. null : rien à dire.
+ */
+export function repliqueABord(ligne, { longueur, deja = [], hasard = Math.random }) {
+    const [premiere, ...autres] = ligne?.lou ?? [];
+    if (!premiere) return null;
+    if (!deja.length) return premiere.texte;
+    const possibles = autres.filter((l) => l.metres <= longueur && l.texte !== deja.at(-1));
+    return possibles.length ? possibles[Math.min(possibles.length - 1, Math.floor(hasard() * possibles.length))].texte : null;
+}
+
 /**
  * Trajet sur la ligne entre deux de ses arrêts, sous la forme de traversee() (ferry.js) avec `course` : { trace, de, a (m),
- * sens } et `manoeuvre` : part du trajet où la voiture démarre ou s'arrête. Entre les deux, elle roule à `vitesse` :
- * deux trajets du même départ se confondent donc jusqu'au freinage du plus court (raccourcirAu()).
+ * sens, allure } et `manoeuvre` : part du trajet où la voiture démarre ou s'arrête. Entre les deux, elle roule à `vitesse` :
+ * deux trajets du même départ et de même `allure` ({ vitesse, rampe }) se confondent donc jusqu'au freinage du plus court (raccourci()).
  */
-export function trajetSurLigne(ligne, depart, arrivee) {
+export function trajetSurLigne(ligne, depart, arrivee, allure = null) {
     const longueur = Math.abs(arrivee.s - depart.s);
     const sens = arrivee.s >= depart.s ? 1 : -1;
-    const roule = longueur / ligne.vitesse;
-    const rampe = Math.min(RAMPE, roule);
+    const tenue = allure ?? allureSur(longueur, ligne);
+    const roule = longueur / tenue.vitesse;
+    const rampe = Math.min(tenue.rampe, roule);
     return {
         depart,
         arrivee,
@@ -157,7 +198,7 @@ export function trajetSurLigne(ligne, depart, arrivee) {
         duree: roule + rampe,
         manoeuvre: rampe / (roule + rampe),
         angle: voitureSurTrace(ligne.trace, depart.s, sens).angle,
-        course: { trace: ligne.trace, de: depart.s, a: arrivee.s, sens },
+        course: { trace: ligne.trace, de: depart.s, a: arrivee.s, sens, allure: tenue },
     };
 }
 
@@ -168,11 +209,13 @@ export function trajetSurLigne(ligne, depart, arrivee) {
  */
 export function raccourci(ligne, tr, secondes) {
     if (!tr?.course || tr.passage) return null;
-    const { de, a, sens } = tr.course;
+    const { de, a, sens, allure } = tr.course;
     const entre = ligne.embarcaderes.filter((e) => (e.s - de) * sens > 0 && (a - e.s) * sens > 0)
         .sort((e, f) => (e.s - f.s) * sens);
     for (const e of entre) {
-        const court = trajetSurLigne(ligne, tr.depart, e);
+        const court = trajetSurLigne(ligne, tr.depart, e, allure);
+        // Trop près du départ pour cette allure : il démarrerait autrement que le trajet en cours, et sauterait (#756)
+        if (allure && court.longueur < Math.min(allure.vitesse * allure.rampe, tr.longueur) - 1e-9) continue;
         if (secondes < court.duree * (1 - court.manoeuvre)) return court;
     }
     return null;

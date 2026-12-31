@@ -10,7 +10,8 @@
  * Chaque joueur a sa ronde, comme sa foule ; un trajet de l'équipe la reprend à son arrivée, la même pour tous.
  */
 import { positionBateau } from './ferry.js';
-import { trajetSurLigne, voitureSurTrace } from './ligne.js';
+import { distance } from './proximite.js';
+import { RAMPE, trajetSurLigne, voitureSurTrace } from './ligne.js';
 
 /** Un joueur à moins de ceci (m) du conducteur d'un arrêt retient la voiture arrêtée là. */
 export const PORTEE_ATTENTE = 12;
@@ -21,6 +22,9 @@ export const RECUL_DEMI_TOUR = 20;
 export function nouvelleRonde(ligne, id = null, sens = 1) {
     return { arret: Math.max(0, ligne.embarcaderes.findIndex((e) => e.id === id)), sens, trajet: null, t: 0 };
 }
+
+/** Arrêt où le véhicule attend en début de partie : celui où est le joueur (`position`), sinon le premier de la ligne (#756). */
+export const premierArret = (ligne, position) => (ligne.embarcaderes.find((e) => distance(e.passeur, position) < PORTEE_ATTENTE) ?? ligne.embarcaderes[0]).id;
 
 /** Position { x, z, angle } de la voiture de la ronde. */
 export function positionRonde(ronde, ligne) {
@@ -41,7 +45,7 @@ export function pasRonde(ronde, ligne, dt, { retenue = false, vue = false } = {}
     }
     if (t < ligne.pause || retenue) return { ronde: { ...ronde, t }, evenement: null };
     const suivant = ligne.embarcaderes[ronde.arret + ronde.sens];
-    if (suivant) return { ronde: { ...ronde, trajet: trajetSurLigne(ligne, ligne.embarcaderes[ronde.arret], suivant), t: 0 }, evenement: 'part' };
+    if (suivant) return { ronde: { ...ronde, trajet: trajetSurLigne(ligne, ligne.embarcaderes[ronde.arret], suivant, { vitesse: ligne.vitesse, rampe: RAMPE }), t: 0 }, evenement: 'part' };
     // Terminus : elle se retourne sans être vue, et repart après une nouvelle pause
     if (vue) return { ronde: { ...ronde, t }, evenement: null };
     return { ronde: { ...ronde, sens: -ronde.sens, t: 0 }, evenement: 'demi-tour' };

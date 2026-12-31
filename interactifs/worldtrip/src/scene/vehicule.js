@@ -26,7 +26,7 @@ const CHEVAUX = { cotes: [-0.52, 0.52], z: 5.35 };
  */
 export function construireVehicule(scene, forme, couleurs, babylon) {
     const outils = creerOutils(scene, babylon);
-    return forme === 'bateau' ? construireBateau(outils, couleurs) : construireVoiture(outils, couleurs, GABARITS[forme]);
+    return GABARITS[forme].coque ? construireBateau(outils, couleurs, GABARITS[forme]) : construireVoiture(outils, couleurs, GABARITS[forme]);
 }
 
 /** Color3 par nom → [r, v, b] par nom, pour les formes calculées. */
@@ -133,9 +133,9 @@ export function creerOutils(scene, { CreateBox, Mesh, PBRMaterial, RawTexture })
  * et toile d'un côté (couleurs par sommet, veines et joints des planches), fer de l'autre. Le tendelet couvre l'avant ; les
  * passagers se tiennent à l'arrière, à ciel ouvert : la caméra, derrière eux, voit le port.
  */
-function construireBateau({ noeud: creer, matiere, carte, tracer }, { coque, toile, bois, fer }) {
+function construireBateau({ noeud: creer, matiere, carte, tracer }, { coque, toile, bois, fer }, gabarit) {
     const noeud = creer('ferry');
-    const formes = formesBateau(rvb({ coque, toile, bois, fer }));
+    const formes = formesBateau(rvb({ coque, toile, bois, fer }), gabarit);
     const blanc = coque.clone().set(1, 1, 1); // la couleur vient des sommets
     const planches = matiere('ferry-bois', blanc, 0.85);
     const { couleur, relief } = cartesBois();

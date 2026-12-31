@@ -118,6 +118,23 @@ test('ferry-boat : deux maillages, vus du bon côté, sans excès de triangles',
     animer(null);
 });
 
+test('bateau d’une ligne (#756) : plus long que le ferry-boat, dans son emprise ; rien ne touche les passagers', () => {
+    const g = GABARITS.vapeur;
+    const blanc = [1, 1, 1];
+    const { bois, fer } = formesBateau({ coque: blanc, toile: blanc, bois: blanc, fer: blanc }, g);
+    const tris = [bois, fer].flatMap(({ positions: p, indices: n }) => Array.from({ length: n.length / 3 }, (_, k) => [0, 1, 2].map((d) => p.slice(3 * n[3 * k + d], 3 * n[3 * k + d] + 3))));
+    assert.ok(tris.length < 7500, `${tris.length} triangles`);
+    const points = tris.flat();
+    assert.ok(points.every(([, y, z]) => z >= g.emprise.arriere - 0.2 && z <= g.emprise.avant + 0.2 && y <= g.emprise.haut));
+    assert.ok(Math.max(...points.map((p) => p[2])) > 9.9);
+    const toile = points.filter(([x, y]) => y > g.toit.bas && Math.abs(x) > 0.5);
+    assert.ok(toile.every(([, , z]) => z >= g.toit.arriere - 0.1 && z <= g.toit.avant + 0.03));
+    for (const { cote, avant } of [...g.places, g.compagnon, g.compagnonEquipe]) {
+        const dedans = ([x, y, z]) => y > g.plancher + 0.02 && y < g.plancher + 2 && Math.hypot(x - cote, z - avant) < 0.3;
+        assert.ok(!tris.some((tri) => pointsDe(tri).some(dedans)), `place ${cote}, ${avant}`);
+    }
+});
+
 test('ferry-boat : la coque tient dans la route dégagée, la toile sur l’obstacle de la caméra', () => {
     const points = TRIANGLES.flat();
     assert.ok(points.every(([, , z]) => Math.abs(z) <= COQUE.longueur / 2));

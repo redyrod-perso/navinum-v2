@@ -3,7 +3,7 @@
  *
  * Lance un Chrome sans tête sur la vraie carte graphique et le pilote par le protocole DevTools, sur un tube
  * (`--remote-debugging-pipe` : ni réseau ni dépendance ; Chrome est toujours refermé à la fin), sur la grande scène
- * « Marseille vers 1880 » (ou `--scene bordeaux`, #551 ; `nantes`, #659 ; `la-rochelle`, #717) avec `?scene=<scène>&debug&perf=1` : quai des Belges en marchant, Canebière en courant,
+ * « Marseille vers 1880 » (ou `--scene bordeaux`, #551 ; `nantes`, #659 ; `la-rochelle`, #717 ; `paris`, #750) avec `?scene=<scène>&debug&perf=1` : quai des Belges en marchant, Canebière en courant,
  * halles de Noailles en marchant, traversée du ferry, puis recul de la caméra au maximum au quai des Belges. Un
  * premier passage, non mesuré, charge d'abord le détail de tous les quartiers : chaque mesure trouve le même décor.
  * Puis, pour chaque étape : quartier chargé, 8 s de mesure (outil `?perf=1`, src/scene/perf.js) et deux captures (vue
@@ -172,6 +172,15 @@ const PARCOURS = { marseille: [
     { nom: 'ecluse', lieu: { x: 146, z: 210, angle: 3 }, lacet: 3, allure: 'marche' },
     { nom: 'chantier', lieu: { x: -150, z: 360, angle: -1 }, lacet: -1, allure: 'course' },
     { nom: 'recul-maximal', lieu: { x: 20, z: 36, angle: 0.1 }, lacet: 0.1, recul: true },
+], paris: [
+    { nom: 'pont-neuf', lieu: { x: -560, z: -418, angle: 1.15 }, lacet: 1.15, allure: 'marche' },
+    { nom: 'horloge', lieu: { x: -190, z: -322, angle: 1.95 }, lacet: 1.95, allure: 'marche' },
+    { nom: 'parvis', lieu: { x: -78, z: -26, angle: 1.3 }, lacet: 1.3, allure: 'marche' },
+    { nom: 'hotel-de-ville', lieu: { x: 172, z: -352, angle: 1.3 }, lacet: 1.3, allure: 'marche' },
+    { nom: 'chatelet', lieu: { x: -108, z: -462, angle: 2.6 }, lacet: 2.6, allure: 'marche' },
+    { nom: 'tuileries', lieu: { x: -1388, z: -866, angle: -0.9 }, lacet: -0.9, allure: 'course' },
+    { nom: 'champ-de-mars', lieu: { x: -4048, z: -679, angle: 0.75 }, lacet: 0.75, allure: 'course' },
+    { nom: 'recul-maximal', lieu: { x: -560, z: -418, angle: 1.15 }, lacet: 1.15, recul: true },
 ] };
 const ETAPES = PARCOURS[o.scene];
 if (!ETAPES) {

@@ -9,8 +9,9 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `marche.py`, `village.py`, `objets.py`, `compagnon.py` → `public/modeles/` (dans le build) ;
   `humains.py` (humains réalistes MakeHuman / MPFB, réglages `humains.json`, captures `mocap.py` et `mocap/cmu/`,
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
+  `immeubles_zinc.py` (#751) : façades et toits de zinc, appelé par `ville.py` ;
   `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
-  `marseille.py`, `bordeaux.py`, `nantes.py` et `la-rochelle.py` → `ressources/` (hors Git, ci-dessous) : quatre lanceurs de `ville.py`, le
+  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py` et `paris.py` → `ressources/` (hors Git, ci-dessous) : cinq lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -120,7 +121,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
     (Bordeaux) : édition du **15 septembre 2026**, vérifiée le 24/12 (tous leurs bâtiments s'y retrouvent à l'identique) ;
   - BD ORTHO : `date_vol` de la couche `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE-MOSAIQUAGE:graphe_bdortho`. Marseille : 24 juin 2023 et
     16 avril 2026 ; Bordeaux : 10 et 11 mai 2024 ; Nantes (extrait du 26/12/2026) : 15 mai 2025 ;
-    La Rochelle (extrait du 27/12/2026) : 25 juillet 2024 ;
+    La Rochelle (extrait du 27/12/2026) : 25 juillet 2024 ; Paris (extrait du 28/12/2026) : 22 et 27 août 2024 ;
   - RGE ALTI : le service ne donne **aucune date** pour ces zones ; le crédit porte le mois de l'extraction.
 
 ## Bordeaux vers 1880, et une ville de plus (#551)
@@ -184,6 +185,10 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 `src/scenes/index.js`. **Les pieds sur le sol** (#814) : une fois les modèles construits, `node outils/relief.mjs <ville>` ; `tests/relief.test.js` échoue
 tant que ce n'est pas fait, et vérifie chaque emplacement, lieu et départ. Après toute retouche des scripts communs, reconstruisez **Marseille** : ses fichiers doivent
 rester identiques à l'octet près.
+
+**Recette d'une ville : les pieds sur le sol.** Poser le personnage sur chaque emplacement, lieu et départ, caméra basse : les chaussures se voient. Dans une
+case du relief dont les deux diagonales ont la même pente, le jeu et le modèle peuvent s'écarter de 10 à 50 cm. Déplacer l'emplacement de quelques mètres.
+Le test « aucun personnage les pieds dans le sol » de `tests/paris.test.js` les trouve : le reprendre pour toute nouvelle ville.
 
 ## Images de la fiche d'une ville (#724)
 
@@ -321,3 +326,74 @@ Avec la tour Saint-Nicolas (#719), **le niveau de détail d'un monument qu'on vo
 façades encore debout sur les deux (47 à Nantes), déplacez chaque point du tracé selon ses voisins, et mesurez l'écart en retirant
 tour à tour chaque point du calage : 12 m en médiane, 20 m pour neuf points sur dix. Contrôlez sur la photographie de 1950-1965
 (couche `ORTHOIMAGERY.ORTHOPHOTOS.1950-1965`) : un bras comblé s'y lit encore (rangées d'arbres, terrains vagues).
+
+## Paris, juillet 1880 : un fleuve, deux hauteurs de quai, un quartier à 4 km (#750)
+
+Mêmes fichiers et mêmes commandes, avec `paris`. Ce que les scripts communs savent faire de plus (les quatre autres villes sont identiques à l'octet
+près) :
+
+- **`ports`** (`1880.json`) : quai bas au bord du fleuve, qui descend depuis la rue le long du mur (format en tête de `ign/retouches.py`). Le script
+  ouvre le bord du quai sur les 7 premiers mètres, borde l'eau et dessine la rampe. Deux choses à faire à la main : une règle `rives` qui ramène l'eau
+  au pied du mur, et la même rampe dans `rampes` de `plan.json` (un test compare les deux).
+- **`decor`** (`quartiers.json`) : zones hors du `contour` dont les bâtiments sont dessinés sans détail ni obstacle. Pour une rive qu'on voit sans y aller.
+- **`photo`** (`ign/villes.py`) : largeur de la photo aérienne qui donne la couleur des toits ; à baisser pour une ville très large.
+- **Îles du fleuve** : `extraire.py` lit l'altitude des îles (trous de la surface d'eau). Avant, une île était à 0 m, comme l'eau.
+- **`quartier`** d'une règle `terres` : le quartier dont le modèle la porte.
+- **Terrain en version 2** : un polygone à plus de 3 276 m de l'origine ne tenait pas dans le format. Le script passe seul en version 2 (points comptés
+  depuis le milieu du quartier) ; plus près, il écrit toujours la version 1.
+
+Avec la ville de 1880 (#751) :
+
+- **Immeubles à toit de zinc** : `'immeubles': 'zinc'` dans `ign/villes.py` (`blender/immeubles_zinc.py`). Une seule texture porte boutiques, cinq étages et
+  comble : un quadrilatère par mur et par bande, une matière de moins que les villes à tuiles. L'emprise passe d'abord par une simplification de 60 cm.
+- **Pont à `style`** (`pierre` ou `fer`) : les arches se partagent la partie au-dessus de l'eau. Le nombre d'arches est donc juste même si `de` et `a`
+  débordent sur les quais. Avec `decor: true` et `arches`, le même dessin sert aux ponts qu'on voit sans y aller.
+- **`horizon`** : îlots tirés au sort au-delà du décor. Sans eux, le drone voit la ville s'arrêter sur un aplat.
+- **`remplacer` et les monuments** : l'IGN date un vieux bâtiment de ses derniers travaux (Louvre : 1993, tribunal de commerce : 2003). Listez-les dans
+  `garder.points`, sinon ils sont rabotés.
+
+Avec Notre-Dame (#752) :
+
+- **Une cathédrale en deux matières** (`monuments/notre_dame.py`) : roses, meneaux et balustrades en géométrie, sans texture à eux. Une rose de 13 m coûte
+  environ 270 triangles et reste nette de près ; Saint-André, à Bordeaux, a neuf matières, donc plus d'appels de rendu.
+- **Patine sans toucher au dessin** : un atelier enveloppe (`Usee`) teinte chaque sommet au passage. Les fonctions de `gothique.py` et `formes.py` servent telles quelles.
+- **Hauteurs relevées sur une photo de face** : prenez une hauteur publiée (tours, 69 m) comme échelle, puis lisez chaque étage en pixels.
+- **Compter les triangles par fonction** avant de rendre : l'essentiel est toujours dans ce qui se répète (statues, colonnes, fenêtres).
+
+Avec le palais de Justice et le Pont Neuf (#753) :
+
+- **Un grand ensemble aile par aile** (`monuments/palais_de_justice.py`) : chaque pièce de `1880.json` est un rectangle `[p, q, q', p']` dont p → q est la
+  façade ; le script ne garde que le style de chaque aile. Déplacer une aile ne touche que les données. Faites se chevaucher les ailes aux angles : un
+  vide de 50 cm suffit pour entrer dans une cour fermée (un test le vérifie).
+- **`refuges` et `consoles`** d'un pont de pierre : demi-lunes où l'on entre au-dessus des piles (`t` : l'axe de chaque pile, vérifié par un test), têtes sculptées
+  sous la corniche. Absents, le pont est dessiné comme avant.
+- **La matière `taille` des colonnes** (`ordonnance.py`) doit être dans `TEXTURES`, ou ramenée à celle du monument (classe `Patine`) : sinon Blender s'arrête à la fin.
+- **Mobilier répété** : un pot de fleurs sans dessous ni couvercle caché coûte moitié moins, et il y en a des centaines.
+
+Avec la rive droite (#754) :
+
+- **`monuments/repere.py`** : base des monuments posés dans leur propre repère (`repere` de `1880.json` : `centre` et `axe`), avec la pierre claire (`Pierre`), les baies
+  plates des faces qu'on ne voit pas de près (`vitre`, deux triangles) et les perches (`perche`, six triangles). À reprendre pour un nouveau monument.
+- **Une façade trop sombre** : l'ombre est cuite aux sommets ; sur un grand mur d'un seul tenant, l'ombre des angles s'étale partout. Coupez le mur en trois bandes.
+- **Tas répétés** : la boîte de `Pieces` a deux côtés par face et un dessous (24 triangles) ; pour un bloc plein posé au sol, dix suffisent (`tas_de_blocs`).
+- **Horizon** : rangé en `SECTEURS`, pour que la caméra écarte ce qu'elle ne voit pas. Tout ce qui entoure la ville se coupe ainsi, jamais en un seul objet.
+
+Avec les Tuileries (#755) :
+
+- **Une ruine** (`monuments/brule.py`) : `mur()` perce de vraies baies, vues des deux côtés, à partir d'une liste d'étages ; `haut(k, n)` donne la hauteur de chaque travée,
+  pour une crête rompue. L'épaisseur des murs n'est dessinée qu'en détaillé, les trous restent dans la version allégée. La suie est une teinte des sommets.
+- **`net`** d'un sol (`sols`) : les cases du relief sont coupées le long de la zone. Sans lui, le bord est en dents de scie, visibles du drone.
+- **`portees`** d'un pont à `style` : largeurs relatives des arches, quand elles ne sont pas égales.
+- **Hors du relief** (décor de l'autre rive), donnez `sol` dans le `repere` du monument : la hauteur de sa `terre`. Sans `pieces`, il n'arrête personne.
+- **`dessous: true`** d'un pont à arches (#756) : un bateau passe dessous, et la caméra avec lui. La chaîne écrit chaque arche en marches, et les parapets
+  ne descendent plus jusqu'à l'eau pour la caméra (sortes 5 et 6 du terrain). Un piéton ne voit aucune différence. Une ville sans `dessous` garde ses fichiers à l'octet près.
+- **Vitres et cadres à 2 cm l'un de l'autre se mélangent** dès 50 m : 12 cm d'écart suffisent (`croisee` de `pavillons_du_louvre.py`).
+- **Une rue bordée par le décor léger n'est pas fermée** : il n'arrête personne. On contournait les ruines par la Grande Galerie ; un `murs` du monument voisin la ferme.
+
+**Piège : la limite de la ville qui coupe un mur de quai.** Un pan de mur dont le milieu est hors du `contour` n'arrête pas le personnage, même si un bout
+est dedans : on passait sur la Seine à deux endroits. Ajoutez un point au mur là où la limite le coupe (règles `limite-…` de `rives`). Un test marche
+partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : reprenez-le pour toute nouvelle ville.
+
+**Trajets d'une ville** : `node outils/ign/trajets.mjs <ville>` lit `ign/<ville>/niveaux.json` (départ de chaque niveau, puis les emplacements dans l'ordre
+conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
+modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.

@@ -56,7 +56,7 @@ import {
 import {
     HAUTEUR_TETE, VITESSE as VITESSE_LOU, arreterGuide, faireGeste, guider, montrerDirection, nouveauCompagnon, pasCompagnon, rediriger,
 } from '../logique/compagnon.js';
-import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde } from '../logique/ronde.js';
+import { PORTEE_ATTENTE, RECUL_DEMI_TOUR, nouvelleRonde, pasRonde, positionRonde, premierArret } from '../logique/ronde.js';
 import { pasParmi } from '../logique/mobiles.js';
 import { creerVie } from './vie.js';
 import { imageVue, souffler } from './souffle.js';
@@ -953,6 +953,8 @@ export async function creerMonde(canvas, {
         fer: teinte('voitureFer', [44, 42, 42]), reservoir: teinte('voitureReservoir', [104, 108, 106]), robe: teinte('cheval', [112, 72, 46]), crin: teinte('crin', [38, 30, 26]),
     }, { CreateBox, Mesh, PBRMaterial, RawTexture }) : null;
     const bateau = vehicule3d?.noeud ?? null;
+    /** Où il attend quand la scène s'ouvre (#756). */
+    const arretDeDepart = ferry ? premierArret(ferry, plan.depart) : null;
     /** Altitude et pente du véhicule (assiette()) : 0 sur l'eau. */
     let assise = { y: 0, pente: 0 };
     /** Pose le véhicule en `b` { x, z, angle } : à plat sur l'eau, sur le relief à terre. */
@@ -976,7 +978,8 @@ export async function creerMonde(canvas, {
     /** Conducteur de la voiture (#555) : le même personnage que les cochers des arrêts, à son poste, en route seulement. */
     let conducteur = null;
     if (bateau) {
-        const [a, b] = ferry.embarcaderes;
+        const a = ferry.embarcaderes.find((e) => e.id === arretDeDepart);
+        const b = ferry.embarcaderes.find((e) => e !== a);
         eloignables.push(bateau);
         supportOmbres = () => ({ pente: assise.pente, angle: bateau.rotation.y });
         figerPersonnage(bateau.getChildMeshes());
@@ -1018,7 +1021,7 @@ export async function creerMonde(canvas, {
      */
     let traversee = null;
     /** Ronde de la voiture d'une ligne quand aucun joueur n'est à bord (#558, src/logique/ronde.js) ; null : un ferry, ou `sansVie`. */
-    let ronde = ferry?.trace && !sansVie ? nouvelleRonde(ferry) : null;
+    let ronde = ferry?.trace && !sansVie ? nouvelleRonde(ferry, arretDeDepart) : null;
     /** Le personnage est-il à bord du ferry-boat ? */
     const aBordIci = () => Boolean(traversee?.passager);
     /** Position { x, z, angle } du bateau. */
@@ -1328,7 +1331,7 @@ export async function creerMonde(canvas, {
 
     /** Une partie de la voiture en `b` est-elle dans le cadre de la caméra (même derrière un mur) ? */
     function voitureVisible(b) {
-        const { emprise: e } = gabarit.aTerre;
+        const { emprise: e } = gabarit.aTerre ?? gabarit;
         const { clientWidth: l, clientHeight: h } = canvas;
         return [e.arriere, 0, e.avant].some((avant) => {
             const p = projeterBrut({ ...aBord(b, { avant }), y: b.y + 1.5 });

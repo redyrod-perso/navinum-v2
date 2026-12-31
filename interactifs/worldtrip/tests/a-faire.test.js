@@ -137,7 +137,7 @@ test('après les missions : monuments, niveau suivant (bouton au leader), dépar
     assert.match(o({ suivant, leader: false }).texte, /leader/);
     assert.equal(o({ destination: { ...d, points: [{ id: 'sortie', type: 'sortie', libelle: 'Prendre le bateau', x: 1, z: 1 }] } }).texte, 'Continue le voyage · Prendre le bateau');
     assert.equal(o({ objets: 1 }).texte, 'Il te reste 1 objet à trouver');
-    assert.equal(o({}).texte, 'Tout est fait ici : promène-toi !');
+    assert.equal(o({}).texte, 'Tout est fait ici\u00a0: promène-toi\u00a0!', 'jamais « ! » seul sur sa ligne');
     // Un autre monument plus proche n'est pas un autre objectif : ni animation, ni annonce, à chaque pas
     assert.equal(o({ monument: { reste: 2, monument: cailhau } }).cle, o({ monument: { reste: 2, monument: { ...cailhau, id: 'd' } } }).cle);
 });

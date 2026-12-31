@@ -23,6 +23,26 @@ blender -b -P outils/blender/photographe.py         # photographe et chambre en 
 blender -b -P outils/blender/objets.py              # formes des objets    → public/modeles/objets.glb
 ```
 
+## Recette d'une ville : par où commencer
+
+**À lire en entier avant de commencer une ville** : les défauts déjà corrigés dans les autres villes y sont écrits en règles. Dans l'ordre où l'on en a besoin :
+
+1. [La lumière](#recette-dune-ville--la-lumière) : azimut et hauteur du soleil, façades à l'ombre.
+2. [La vue au loin](#recette-dune-ville--la-vue-au-loin) : brume, budgets de mesure, arrivée des quartiers.
+3. [Les passants et les attelages](#recette-dune-ville--les-passants-et-les-attelages) : place libre à côté d'eux.
+4. [La ligne « À faire »](#recette-dune-ville--la-ligne--à-faire-) : ordre des missions, consignes, `aChercher` et `ouChercher`, indices.
+5. [La fin d’un niveau, du recul et une belle photo](#recette-dune-ville--la-fin-dun-niveau-du-recul-et-une-belle-photo) : place du personnage, monument derrière le groupe.
+6. [La fiche et le choix du niveau](#recette-dune-ville--la-fiche-et-le-choix-du-niveau) : textes et images.
+
+Et pour toutes :
+
+- **Trajets dès le terrain, sans attendre les missions** : `tests/lieux-a-pied.test.js` (#785) lit toutes les scènes et vérifie que chaque lieu et chaque emplacement
+  s'atteint à pied, depuis le départ ou un arrêt de véhicule, sans détour de plus de `GRAND_DETOUR` (360 m). Une zone reliée plus tard par un véhicule
+  s'écrit dans `EN_ATTENTE`, avec le numéro de son ticket et son futur arrêt : ses lieux sont vérifiés depuis cet arrêt, et le test demande de la retirer une fois reliée.
+- **Missions écrites** : `tests/guidage-villes.test.js` les marche toutes ; [trajets témoins](#trajets-témoins--changer-lou-ou-le-guidage-sans-régression-792) à écrire pour la ville.
+- **À plusieurs** : l'essai [« Suivre un lead »](#suivre-un-lead-à-plusieurs--essai-781-étape-1) (#781, `?suivre`, éteint par défaut) marche dans toute ville, sans réglage.
+  L'essayer une fois, véhicule compris.
+
 ## Lot 1, partie 1/2
 
 - **Scène** : place dallée, façades blanchies à la chaux (fenêtres, volets, portes, toits de tuiles, bougainvillier),
@@ -2056,7 +2076,7 @@ même forme ; embarquement, état partagé, bulles et panneaux sont communs et n
   le tracé, à la hauteur du cocher ; un arrêt incomplet, en double ou à plus de 12 m du tracé est ignoré, et il en faut deux.
   `desserte` = `{ <niveau>: [ids] }` : arrêts desservis à un niveau de difficulté, tous si le niveau n'y est pas. Couleurs
   facultatives : `couleurs.voiture`, `voitureBois`, `voitureToit`, `voitureFer`, `cheval`, `crin` (et `voitureReservoir`, #662).
-  `traction` (#662) : `chevaux` par défaut, ou `automotrice`. Une scène avec un `ferry`
+  `traction` (#662) : `chevaux` par défaut, `automotrice`, ou `vapeur` (un bateau, #756, avec `dureeMax` et `lou`). Une scène avec un `ferry`
   garde son ferry.
 - **Bordeaux** : Quinconces, Place de la Bourse, Pont de pierre, Saint-Michel, sur les rails de `1880.json` (un test compare
   les deux tracés), 138 s d'un bout à l'autre. En **Découverte**, les deux arrêts du cœur du port.
@@ -3181,7 +3201,7 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 5. Donner un nom aux lieux de la carte (`lieux` du plan) près des personnages : la ligne les cite.
 6. Chaque endroit d'une mission et chaque monument s'atteint **à pied** depuis le précédent, à moins de `GRAND_DETOUR` (360 m) de la ligne droite :
    boussole, chevrons et Lou suivent ce chemin (#779). `tests/guidage-villes.test.js` marche tous les trajets de la ville, à tous les niveaux, et nomme
-   celui qui n'a pas de chemin.
+   celui qui n'a pas de chemin. Avant les missions : `tests/lieux-a-pied.test.js` (#785).
 7. Réplique du compagnon (`replique`) : pour une étape « trouver » ou « aller voir », elle n'est dite que tant que cela reste à faire ; elle
    peut donc dire « Cherchons… ». Pour une étape sur un objet (`emplacement`), elle est dite devant lui : ne pas y dire d'y aller. Une étape sans
    objet ni lieu : ne rien y supposer « à faire », le jeu ne peut pas le vérifier.
@@ -4393,3 +4413,198 @@ l'arrêt de la place de la Bourse, à côté du départ ; la première étape es
   gardé dans le plan) ne compte plus au carnet : le nouveau est à ramasser.
 - **Tests** : `tests/vehicule-conseille.test.js`, `tests/objet-signale.test.js` ; les trajets témoins comptent à part (`v0`, `v1`…) ceux qui vont à un arrêt. Manifeste **0.144.0** : recharger le jeu de
   données. Socle et librairie : rien.
+
+## Paris, juillet 1880 : la Seine, l'île et trois niveaux (#750)
+
+Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` : ouverte par `?scene=paris` seulement.
+Origine : le parvis de Notre-Dame. Ville et ponts de 1880 depuis la partie 2 (#751, plus bas) ; monuments, rues, bateau, vie et missions viennent ensuite.
+
+- **Quatre quartiers** : `q1` L'île de la Cité, `q2` La rive droite, `q3` Les Tuileries, `q4` Le Champ-de-Mars, à 4 km. La brume (900 à 1 800 m) le cache
+  entièrement depuis l'île. On passera des uns aux autres en bateau : aucun chemin à pied n'est prévu.
+- **La Seine et ses deux bras** : rives et île de l'IGN, les mêmes que sur le plan de 1880. Eau à 26,7 m NGF, quais hauts 7 à 11 m au-dessus.
+- **Quais bas** (`ports`) : quatre pontons (Cité, Hôtel de Ville, Tuileries, Champ-de-Mars), 1,80 m au-dessus de l'eau, au bout d'une rampe. **Leur place
+  exacte et leur hauteur n'ont pas été trouvées : dessin plausible.** Partout ailleurs, le mur tombe à l'eau.
+- **On ne marche jamais sur l'eau**, et aucun mur invisible : test de proche en proche depuis l'île, les Tuileries et le Champ-de-Mars.
+- **Rive gauche, quais du Louvre, île Saint-Louis** : décor léger, sans y aller.
+- **Lumière** : fin d'après-midi, soleil plein ouest à 30° de haut (vers 16 h 45 au soleil, possible un 13 juillet). Elle éclaire la façade de Notre-Dame, vue en
+  arrivant du parvis. Trois autres ambiances dans le plan.
+- **Marseille, Bordeaux, Nantes et La Rochelle** reconstruites : fichiers identiques à l'octet près.
+
+**Trois niveaux prévus**, calculés sur le vrai terrain (`node outils/ign/trajets.mjs paris`, emplacements et ordre dans `outils/ign/paris/niveaux.json`). Le jeu ne
+connaît encore que deux niveaux et un départ par ville (#760) : le plan garde le départ du niveau 1, et les trois autres quartiers sont au niveau 2 en attendant.
+
+| Niveau | Départ | À pied | Durée estimée | Déjà parcouru dans le niveau | Aux niveaux d'avant | Plus long retour |
+|---|---|---|---|---|---|---|
+| 1. L'île de la Cité | Pont Neuf | 1 088 m | 15 min | 4 % | 0 % | 28 m |
+| 2. La ville qui se refait | place de l'Hôtel-de-Ville | 528 m | 12 min | 13 % | 0 % | 38 m |
+| 3. Au fil de la Seine | ponton de l'Hôtel de Ville | 354 m | 13 min | 31 % | 0 % | 100 m |
+
+La durée compte la marche, la lecture, les étapes et le bateau (70 et 90 s, hypothèse).
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` L'île de la Cité | 4,55 Mo | 2,16 Mo | 38 Ko |
+| `q2` La rive droite | 2,29 Mo | 1,10 Mo | 58 Ko |
+| `q3` Les Tuileries | 2,99 Mo | 1,59 Mo | 74 Ko |
+| `q4` Le Champ-de-Mars | 2,97 Mo | 1,76 Mo | 73 Ko |
+
+Mesures du 28/12 (avant la ville de #751), sur un ordinateur (carte graphique intégrée) : « haute » 1920 × 1080, 60 images par seconde sur huit étapes, 199 appels et 144 k triangles au
+pire ; « basse » 812 × 375, pire vue de chaque lieu dans 12 directions : 108 appels, 86 k triangles, 35 Mo de textures, 30 images par seconde (plafond).
+Essai sur un vrai téléphone à faire.
+
+- **Tests** : `tests/paris.test.js`, et les tests communs aux scènes. Manifeste **0.146.0**. Socle et librairie : rien.
+
+### La ville, ses ponts, ses toits et ses façades (#751)
+
+- **Façades et toits** : boutiques, étages à persiennes grises, balcons de fer au deuxième et au cinquième, comble à lucarnes, terrasson de zinc, cheminées.
+  Une seule texture pour toute la façade (`outils/blender/immeubles_zinc.py`). **Dessin plausible**, pas le relevé d'immeubles réels. Les emprises et les
+  hauteurs viennent de l'IGN.
+- **Retiré** : édicules et abris d'aujourd'hui (métro compris), petits bâtiments d'après 1914, constructions de 1993 dans les cours du Louvre. 45 immeubles d'après
+  1880 sont ramenés à la hauteur de leurs voisins d'alors. Statue de Charlemagne, voies sur berge et square du Vert-Galant : absents.
+- **Ponts** : pont Notre-Dame à cinq arches de pierre, pont au Double à une arche de pierre, pont d'Arcole en fer, pont des Arts à huit arches de fonte (#755 : neuf en 1804, les deux de la rive gauche réunies en 1852), pont du
+  Carrousel à trois. Six autres ponts sont en décor. Le **nombre d'arches** des ponts de Solférino, de la Concorde, des Invalides, de l'Alma, Louis-Philippe et de
+  la Tournelle, et la matière du pont Saint-Louis, sont **à confirmer** (dit dans `1880.json`).
+- **Horizon** : environ 2 300 îlots sans détail jusque dans la brume. Restent vides la Concorde, les Champs-Élysées, les Invalides et la colline du Trocadéro (#758).
+- **Poids mesuré avant les monuments**, cran « basse », pire de 12 directions par lieu : **104 appels et 165 k triangles** en 812 × 375, 77 et 156 k en
+  375 × 812, 30 images par seconde (plafond). Ordinateur, 1920 × 1080, « haute » : 60 images par seconde aux huit étapes, 195 appels et 269 k triangles au
+  pire. En « basse », il reste environ 145 appels et 85 k triangles pour les monuments, le bateau et la vie de la ville.
+- **Alors encore de simples volumes**, habillés de façades ordinaires : Notre-Dame, Palais de Justice, Hôtel de Ville, Louvre, tour Saint-Jacques, ruines des
+  Tuileries (#752 à #755). Manifeste **0.146.0**.
+
+### Notre-Dame et le parvis (#752)
+
+`outils/blender/monuments/notre_dame.py`, au-dessus de `gothique.py`. Emprise de l'IGN ; étages, travées, arcs-boutants et pinacles mesurés sur les photographies
+d'Édouard Baldus.
+
+- **Façade ouest** : trois portails creusés à voussures et statues, **28 rois** (une statue par roi, une colonne entre deux), rose de 9,70 m, Adam, Ève et la
+  Vierge, grande galerie vraiment à jour entre les tours, tours de 69 m à abat-sons. Les rois se comptent depuis la place d'Augustine (`parvis-marche`).
+- **Chimères** de Viollet-le-Duc sur la galerie, au pied des tours, à 47 m. Nombre et place plausibles.
+- **Flèche de 1859** : 96 m, deux étages à jour, coq, et seize statues de cuivre le long des noues.
+- **Nef, transept, chevet** : arcs-boutants d'une seule volée, roses de 13 m au nord et au sud, culées à pinacles, sacristie.
+- **Parvis** : vide au sud, sans statue de Charlemagne (1882). La **maison de pierre** au sud-ouest est celle d'une photographie des années 1880. Au chevet et au
+  sud, promenade plantée ; une construction d'aujourd'hui est ôtée du quai. L'Hôtel-Dieu et la préfecture gardent des façades ordinaires (#754).
+- **Dessin plausible** : détail des statues, des remplages et des tympans, sacristie, nombre d'arbres.
+
+| | Notre-Dame | Règle d'une tour (#719) | Cathédrale de Bordeaux |
+|---|---|---|---|
+| Triangles, détaillé | 18 640 | 12 000 | 23 950 |
+| Triangles, allégé (et silhouette au loin) | 1 490 | 1 500 | 1 102 |
+| Matières | 2 | 2 | 9 |
+
+Le détaillé dépasse la règle, écrite pour une tour de 37 m : l'église fait 128 m de long, et les 28 rois en prennent 2 600 à eux seuls. Elle est rangée case
+par case (`reparti`), donc on n'en dessine jamais plus que ce qu'on voit. **Pire vue** en « basse », 812 × 375, 12 directions par lieu : **107 appels et
+180 k triangles** (104 et 165 k avant), 30 images par seconde (plafond). `q1` passe à 5,44 Mo détaillé et 2,20 Mo allégé. Manifeste **0.146.0**.
+
+### Le palais de Justice, la Sainte-Chapelle, la tour de l'Horloge et le Pont Neuf (#753)
+
+L'IGN fait du palais un seul bloc de 23 m, cours et chapelle comprises. Il est redessiné aile par aile sur la même emprise : les cours existent, et la
+Sainte-Chapelle se voit par-dessus l'aile basse de la cour du Mai, comme sur les photographies.
+
+- **Sainte-Chapelle** (`sainte_chapelle.py`) : quatre travées et sept pans de verrières, gâbles, pinacles, ange du chevet, flèche à 75,75 m. On la découvre depuis
+  le boulevard, sans détour ; aucun objet dans la cour.
+- **Tour de l'Horloge** (`tour_de_l_horloge.py`) : 47 m. Le cadran est sur la face du **boulevard**, pas sur le quai. Il mesure 1,50 m en vrai ; il est agrandi à
+  2,20 m pour rester lisible au téléphone. Il marque 5 h 25 (la scène est en fin d'après-midi).
+- **Palais de Justice** (`palais_de_justice.py`) : tours de César et d'Argent, tour Bonbec, cour du Mai où l'on entre par la grille ouverte, façade de la rue de Harlay. L'incendie du
+  24 mai 1871 : l'aile de la Cour de cassation (finie en 1881) est en chantier sur le quai de l'Horloge, une aile du quai des Orfèvres est vide et noircie.
+  **La place exacte de ces restes en juillet 1880 n'est pas sourcée.** Au sud-ouest, des maisons : elles n'ont été expropriées qu'en 1904.
+- **Pont Neuf** : demi-lunes à banc sur chaque pile, on y entre ; consoles à têtes sculptées, candélabres. Henri IV (`statue_equestre.py`) sur le
+  terre-plein, dans sa grille, et la caisse de livres de Félix à côté de l'emplacement de l'affiche.
+- **Marché aux fleurs** (`paris.py`) : 38 étals en plein air, dont certains qu'on déballe encore, et trois au bout de la rue, près d'Augustine. **Hypothèse** : le guide de 1881
+  donne les jours (mercredi et samedi), pas la disposition.
+- **Emplacements** : `tour-de-l-horloge` et `sainte-chapelle` sont reculés (30 m du cadran, 85 m de la chapelle). De plus près, l'en-tête et le bloc « À faire » les cachent.
+
+| | Palais | Sainte-Chapelle | Tour de l'Horloge | Henri IV |
+|---|---|---|---|---|
+| Triangles, détaillé | 16 100 | 6 900 | 2 200 | 2 750 |
+| Triangles, allégé | 2 400 | 640 | 120 | 990 |
+
+**Pire vue** en « basse », 12 directions par lieu, neuf lieux de l'île : **120 appels et 228 k triangles** en 812 × 375 (parvis), 97 et 211 k en 375 × 812,
+27 à 30 images par seconde (plafond de 30). Il reste peu de marge sous 250 k pour l'Hôtel-Dieu, l'Hôtel de Ville et la foule (#754, #757). `q1` : 7,1 Mo détaillé, 2,4 Mo allégé. Manifeste **0.148.0**.
+
+### L'Hôtel de Ville en chantier, la tour Saint-Jacques, le Châtelet et l'Hôtel-Dieu (#754)
+
+- **Hôtel de Ville** (`chantier_hotel_de_ville.py`) : rebâti de 1874 à 1882, il est dessiné comme sur le tableau de Victor Dargaud daté de 1880 (P1238) : murs montés,
+  échafaudages de bois sur toute la façade de la place, planchers, croix, fermes de fer rouge, maison de bois de l'horloge et tours de charpente plus hautes que les
+  toits. **Le tableau montre quatre tours** (deux par pavillon), pas deux. On ne passe pas sous l'échafaudage.
+- **Blocs de pierre** (`paris.py`, `BLOCS`) : des tas posés sur une grille, devant la façade. L'écart entre deux tas est d'au moins 1,40 m et deux allées restent vides : on
+  circule partout, et le vrai chemin comme Lou les contournent. Tout est tiré à graine fixe.
+- **Tour Saint-Jacques** (`tour_saint_jacques.py`) : 54 m, tourelle, statue du saint, animaux aux angles, Pascal sous la voûte ; seule dans son square, dont la grille est
+  ouverte. Silhouette au loin.
+- **Place du Châtelet** (`place_du_chatelet.py`) : deux théâtres face à face, fontaine du Palmier au milieu. L'emplacement `place-du-chatelet` est passé de (-108, -462)
+  à **(-99, -470)** : l'ancien tombait dans le bassin. `place-du-chatelet-fontaine` n'a pas bougé.
+- **Hôtel-Dieu** (`hotel_dieu.py`) : tout neuf, au nord du parvis, aile par aile, cours et galeries comprises. L'ancien, au sud, a disparu : la promenade de #752 est à sa place.
+- **Dessin plausible, sans source précise** : hauteur des tours de charpente, faces cachées de l'Hôtel de Ville, combles des théâtres, hauteur et place de la fontaine à
+  quelques mètres près, tracé du square, angle de la tourelle, niches.
+
+| | Hôtel de Ville | Tour Saint-Jacques | Châtelet | Hôtel-Dieu |
+|---|---|---|---|---|
+| Triangles, détaillé | 10 100 | 6 800 | 10 200 | 9 000 |
+| Triangles, allégé | 2 900 | 550 | 1 850 | 3 600 |
+
+**L'horizon est coupé en secteurs** (`SECTEURS` de `ville.py`) : d'un seul tenant, ses 50 000 triangles étaient dessinés dans toutes les vues, même dans le dos du joueur.
+**Pire vue** en « basse », 12 directions par lieu, onze lieux : **155 appels et 251 k triangles** en 812 × 375 (au milieu des blocs ; 268 k avant les secteurs), 101 et 195 k en
+375 × 812, 29 à 30 images par seconde (plafond de 30). Le jeu remplit de lui-même l'enveloppe de la ville (190 k, `qualite.js`) avec des cases détaillées : alléger un
+monument donne plus de détail autour, pas un total plus bas. La foule (#757) s'ajoutera à ce total. `q1` : 7,59 Mo détaillé, 2,52 Mo allégé ; `q2` : 3,96 et
+1,34 Mo. Manifeste **0.149.0**.
+
+### Les ruines des Tuileries, le jardin, l'arc du Carrousel et le palais d'Orsay (#755)
+
+- **Ruines** (`ruines_des_tuileries.py`) : murs vides et noircis, sans toit ni décombres, percés de part en part : le ciel se voit au travers, de près comme de loin.
+  Le plan de Hoffbauer (état de 1878) montre que le palais était **déjà séparé des pavillons de Flore et de Marsan** : 160 m de murs, et 50 m de vide à chaque
+  bout. Façade du jardin d'après la photographie de Godefroy (musée Carnavalet, entre 1871 et 1883) : au sud du pavillon de l'Horloge, le petit étage est tombé.
+- **On n'y entre pas** : la palissade de planches de la même photographie va d'un pavillon à l'autre. Le Carrousel et son arc ne s'atteignent pas non plus.
+- **Pavillons de Flore et de Marsan** et leurs ailes (`pavillons_du_louvre.py`) : un corps par pièce de `1880.json`. **Arc du Carrousel** (`arc_du_carrousel.py`) aux
+  dimensions publiées.
+- **Jardin** (`jardin_des_tuileries.py`) : parterres, trois bassins, statues et vases du plan de 1878 ; 200 arbres environ. Le bord du sable est net (`net`).
+- **Palais d'Orsay** (`palais_d_orsay.py`), en face : ruine de décor, d'après la photographie de Liébert (mai 1871). **Emprise estimée** entre la rue de Poitiers et la rue
+  de Bellechasse, dont l'IGN donne le tracé : 122 m sur le quai, 66 m de profondeur.
+- **Pont des Arts** : huit arches ; celle du quai de Conti est 1,16 fois plus large que les autres (`portees`).
+- **Emplacements** : `ruines-des-tuileries` bouge d'un mètre, à 39 m d'Eugénie (`jardin-des-tuileries`). Plus loin, la vue est plus large, mais le retour au ponton
+  dépasse les 100 m sur ses pas permis par la règle du parcours. Le lieu `jardin-des-tuileries` regarde maintenant les ruines.
+- **Aucune photographie de juillet 1880 n'a été trouvée** : les modèles sont de 1871 à 1882.
+- **Dessin plausible, sans source précise** : hauteurs des ruines (mesurées sur la photographie), murs intérieurs, bouts de la palissade, étages et travées des ailes du
+  Louvre, fleurs, sujets des statues, hauteurs et façades sur rue du palais d'Orsay. Les deux terrasses du jardin, hautes en vrai, sont au niveau des allées. Les bâtiments
+  provisoires du Carrousel (guide de 1881) ne sont pas dessinés : forme et place non trouvées.
+
+| | Ruines | Flore | Marsan | Arc | Jardin |
+|---|---|---|---|---|---|
+| Triangles, détaillé | 31 700 | 7 300 | 6 700 | 4 800 | 6 700 |
+| Triangles, allégé | 7 800 | 950 | 880 | 1 000 | 610 |
+
+**Pire vue** aux Tuileries, « basse », 812 × 375, 12 directions, quatre lieux : **125 appels et 231 k triangles**, 30 images par seconde (plafond de 30). `q3` : 7,74 Mo
+détaillé, 2,69 Mo allégé. Manifeste **0.150.0**.
+
+### Le bateau à quatre arrêts, la carte, les plaques et le voyage rapide (#756)
+
+**Un bateau est une ligne comme une autre** : `vehicule.traction: "vapeur"`, avec le tracé, les arrêts, le panneau, la ronde et le trajet en équipe du tramway (#555), et la coque du
+ferry-boat (#729) en plus long. Options nouvelles, sans nom de ville dans le moteur :
+
+- **`dureeMax`** (30 à 180 s) : un trajet qui serait plus long va plus vite, avec un démarrage plus progressif (3 m/s² au plus). La ronde sans joueur garde la `vitesse` de la ligne.
+  Descendre plus tôt garde l'allure du trajet : un arrêt trop près du départ pour freiner n'est pas proposé.
+- **`lou`** : ce que le compagnon dit à bord, `"texte"` ou `{ texte, metres }` (`metres` : trajet le plus court où la phrase est vraie). La première à la première montée, puis une autre,
+  jamais deux fois la même de suite. Il se tait pendant une mission `sobre`, ou si le joueur l'a fait taire.
+- **Véhicule au départ** : il attend à l'arrêt situé à moins de 12 m du départ du niveau (`premierArret()`), sinon au premier arrêt du plan.
+- **`dessous: true`** d'un pont (`1880.json`) : la caméra passe sous ses arches avec le bateau (outils/README.md).
+
+**À Paris** : Île de la Cité, Hôtel de Ville, Tuileries, Champ-de-Mars. 34 s entre les deux premiers, 90 s pour les autres (35 m/s des Tuileries au Champ-de-Mars, 67 m/s d'un bout à l'autre : le temps du jeu, pas une vitesse
+d'époque). La coque reste dans l'eau et à plus de 1,5 m des piles sous dix ponts, vérifié tous les 5 centièmes de seconde. Le bateau n'est pas en Découverte.
+**Plausible, jamais présenté comme un fait** : la forme du bateau (20 m, plus petit qu'un vrai bateau-mouche) et la place des pontons.
+
+**Carte et plaques** : `images/paris-carte.webp` (163 Ko), 93 carrefours à plaques. Chaque voie d'aujourd'hui est classée dans `rues` de `1880.json` : 95 noms avec leur source, ou absente de
+1880. Cinq noms n'ont pas été trouvés : ces voies n'ont ni nom ni plaque. Huit lieux de voyage rapide, au moins un par quartier.
+Tests : `tests/ligne.test.js`, `tests/terrain.test.js`, `tests/vehicule-scene.test.js`, `tests/paris.test.js`. Manifeste **0.151.0**. Socle et librairie : rien.
+
+### Paris avec les corrections du 29 et du 30 décembre (relecture de #750 à #752)
+
+Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant sur la dernière version (0.145.0 comprise). Manifeste **0.146.0**.
+
+- **Guidage** (#779, #792) : tous les trajets prévus des trois niveaux se font en suivant la flèche, sans « on s'éloigne » ni demi-tour (`tests/paris.test.js`).
+  Lou et la flèche visent le même point (essayé dans Chrome, du Pont Neuf vers le palais de Justice, avec des monuments d'essai).
+- **Pieds dans le sol** : les emplacements `champ-de-mars` (9 m) et `place-du-chatelet-fontaine` (6 m) sont déplacés. Ils étaient dans une case du relief dont les deux diagonales se valent : le modèle
+  et le jeu (`hauteurAffichee()`, #714) n'y prennent pas toujours la même, d'où 33 et 14 cm d'écart. **Toutes les villes ont de telles cases** (jusqu’à 4 %) ; un test vérifie
+  qu'aucun emplacement, lieu ni départ de Paris n'y est.
+- **Poids pour les autres villes** : 1,6 Ko de plus au chargement du jeu (compressé). Aucun modèle de Paris n'est téléchargé tant qu'on n'ouvre pas la scène.
+- **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
+- **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
+  et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
+- **Reste, avant de retirer `enPreparation`** : foule (#757), missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), trois niveaux (#757 à #760).

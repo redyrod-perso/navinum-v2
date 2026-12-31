@@ -54,6 +54,34 @@ Commons, regardées seulement. Noms des rues : ouvrages du domaine public cités
 Bateaux échoués, feux d'alignement, piles de bois et filets (#723, `port.py`, `feu_d_alignement.py`) : dessinés par script (CC0 ci-dessus), d'après les images
 d'archives déjà citées, regardées seulement.
 
+**Grande scène « Paris, juillet 1880 »** (`outils/blender/paris.py`, modèles et terrains de `ressources/`, publiés hors Git, #750) :
+mêmes données IGN et même licence que Marseille (extrait `outils/ign/paris/extrait.json`, rues `voies.json`). Rives, île, ponts et emprise des
+Tuileries comparés au plan de Paris de Charles Smith (Logerot, 1880 ; Paris Musées, domaine public, sur Wikimedia Commons) et aux plans du guide
+Baedeker *Paris and its environs* (1881, archive.org) : référence seulement, aucune image copiée. Quais bas, pontons, niveau de la Seine et terres
+au loin : dessin plausible, marqué `provisoire` dans `outils/ign/paris/1880.json`. Façades, toits de zinc (textures dessinées par `immeubles_zinc.py`), ponts
+et îlots au loin (#751) : dessin du projet, d'après des textes consultés (Fondation Napoléon, Ville de Paris, Wikipédia, Grace's Guide).
+Notre-Dame, sa sacristie et la maison du parvis (#752, `monuments/notre_dame.py`) : dessin du projet. Dimensions : article « Cathédrale Notre-Dame de Paris » de
+Wikipédia. Proportions relevées sur des photographies du XIXe siècle, domaine public, sur Wikimedia Commons : Édouard Baldus (façade et abside, années 1850 à
+1870), Ernest Ladrey (vers 1875), et une vue de la maison au sud-ouest (Médiathèque du patrimoine, APMH00005275). Référence seulement, aucune image copiée.
+Palais de Justice, Sainte-Chapelle, tour de l'Horloge, statue d'Henri IV, demi-lunes du Pont Neuf et marché aux fleurs (#753, `monuments/palais_de_justice.py`,
+`sainte_chapelle.py`, `tour_de_l_horloge.py`, `statue_equestre.py`, `ville.py`, `paris.py`) : dessin du projet. Dimensions et dates : articles « Sainte-Chapelle », « Palais de la
+Cité », « Tour de l'Horloge du palais de la Cité », « Pont Neuf » et « Statue équestre d'Henri IV » de Wikipédia. Images regardées sur Wikimedia Commons, aucune
+copiée : Édouard Baldus et frères Bisson (Sainte-Chapelle, années 1850 et 1860), Charles Meryon (*La Tour de l'Horloge*, 1852), un dessin de 1867 (D.1925), la
+façade est du palais (Préfecture de police, service photographique), le Pont-Neuf vers 1860-1870 (Library of Congress), la statue de profil (Gallica, btv1b10665615t), et des
+photographies récentes de l'horloge et de la statue pour leurs couleurs.
+Hôtel de Ville en chantier, blocs de pierre, tour Saint-Jacques, place du Châtelet et Hôtel-Dieu (#754, `monuments/chantier_hotel_de_ville.py`, `tour_saint_jacques.py`,
+`place_du_chatelet.py`, `hotel_dieu.py`, `repere.py`, `paris.py`) : dessin du projet. Dimensions et dates : articles « Hôtel de ville de Paris », « Tour Saint-Jacques », « Square de
+la Tour-Saint-Jacques », « Place du Châtelet », « Fontaine du Palmier » et « Hôtel-Dieu de Paris » de Wikipédia. Images regardées, aucune copiée : Victor Dargaud, *L'Hôtel de
+Ville en reconstruction* (1880, musée Carnavalet, P1238, CC0) ; *Place du Châtelet et Pont au Change* (lithographie, 1876) et deux vues de la place par Charles Marville
+(domaine public, Wikimedia Commons) ; photographies d'aujourd'hui de la tour et de l'Hôtel-Dieu sur Wikimedia Commons, pour leurs étages et leurs couleurs.
+Ruines et jardin des Tuileries, pavillons de Flore et de Marsan, arc du Carrousel, palais d'Orsay (#755, `monuments/brule.py`, `ruines_des_tuileries.py`,
+`jardin_des_tuileries.py`, `pavillons_du_louvre.py`, `arc_du_carrousel.py`, `palais_d_orsay.py`) : dessin du projet. Dimensions et dates : articles « Arc de triomphe du
+Carrousel », « Palais d'Orsay » et « Pont des Arts » de Wikipédia. Images regardées, aucune copiée : plan du jardin et du palais en 1878 par Hoffbauer (Brown University
+Library), photographies de Godefroy (Carnavalet, PH83415), de Wulff (BnF), d'Alphonse Liébert (1871) et de Neurdein (pont des Arts, 1885-1890), peintures de Jane de Montchenu
+(1882) et du pavillon de Flore (Carnavalet, P2597), toutes dans le domaine public ou CC0.
+Bateau à vapeur (#756, `src/scene/bateau.js`) : dessin du projet, forme plausible. Carte de Paris (`images/paris-carte.webp`) : IGN, BD TOPO, Licence Ouverte Etalab 2.0, retouchée pour
+1880. Noms des rues : guide Baedeker de 1881 (domaine public) et articles des rues de Paris de Wikipédia (faits seulement).
+
 **Monuments de Nantes** (`outils/blender/monuments/` : `palais_de_la_bourse.py`, `ile_feydeau.py`, `marche_petite_hollande.py`,
 `eglise_sainte_croix.py`, #661) : dessinés par script (CC0 ci-dessus) sur les emprises de l'IGN ; les images ont été **regardées** pour
 l'ordonnance et les proportions, aucune n'est copiée ni distribuée. Sources :

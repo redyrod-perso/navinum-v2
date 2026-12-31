@@ -35,7 +35,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   la `zone` du bassin ; à `bord` m contre la rive, il descend sous l'eau sur `pente` m jusqu'au `chenal` ([[x, z], …], large de
   `largeur` m). Dessiné par mailles de `pas` m, jamais marché.
 - `terres` (#717) : [{ id, raison, sources, provisoire?, hauteur, couleur, rive, contour }] : terre au loin, hors du contour de la ville
-  (autre rive, alentours, digue), à plat, ses bords (`rive` : leur couleur) descendus sous l'eau. On n'y va pas.
+  (autre rive, alentours, digue), à plat, ses bords (`rive` : leur couleur) descendus sous l'eau. On n'y va pas. `quartier`
+  (#750) : celui dont le modèle la porte ; absent, le premier.
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
 - `relief` (#512) : [{ id, raison, sources, zone, sol_min }] : les points de la grille du relief dans `zone`
   (polygone) et hors du bassin sont relevés à `sol_min` m au moins (creux d'aujourd'hui pris pour de l'eau, alors que
@@ -85,7 +86,7 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   sous l'eau. Une rive sans cale garde son mur de quai vertical.
 - `rails` (#552) : [{ id, nom, raison, sources, provisoire?, trace, ecartement, voies?, entraxe?, ligne? }] : rails posés au ras du
   sol le long de `trace` ([[x, z], …]). `sols` : [{ id, raison, sources, zone, couleur }] : sol sans pavés (terre battue,
-  prés). `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
+  prés) ; `net: true` (#755) : les cases du relief sont coupées le long de la zone, sans dents de scie. `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
   décalés d'un demi-pas un rang sur deux si `quinconce`.
 - `abris` (#584) : [{ id, forme, raison, sources, provisoire?, x, z, angle, taille }] : tentes et baraques posées sur les
   quais, de `taille` [longueur, largeur] m, le faîtage le long de l'angle ; `forme` : un dessin du lanceur de la ville.
@@ -94,14 +95,26 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   marche : terrain.poser_ponts() relève le relief dessous, terrain.obstacles_ponts() pose les parapets, ville.py le
   dessine, sauf si `monument` nomme le monument fait à la main qui s'en charge (#553). `ferme` (#660) : m depuis `de` où une
   barrière de bois arrête le personnage (l'autre rive n'est qu'un décor). `decor: true` (#552) : pont de
-  fer hors du contour, dessiné seulement (poutres en croix de Saint-André de
+  fer hors du contour, dessiné seulement (`arches` : un pont à arches, comme ci-dessous ; sinon poutres en croix de Saint-André de
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
+  `style` (#751) : `pierre` (bandeau d'arche, corniche, avant-becs) ou `fer` (arcs minces, garde-corps à jour) ; les `arches` se partagent alors
+  la partie du pont qui passe au-dessus de l'eau ; `pile` : largeur d'une pile (m), `naissance` : altitude des naissances ;
+  `portees` (#755) : largeurs relatives des arches depuis `de`, quand elles ne sont pas égales.
+  `dessous` (#756) : true si un bateau passe sous ce pont à arches ; la caméra passe alors sous les arches, comme lui.
+  `refuges` (#753) : { t : [m depuis `de`, …], rayon } : demi-lunes à banc au-dessus des piles, des deux côtés, où l'on entre (`t` : l'axe
+  de chaque pile) ; `consoles` : pas (m) des consoles à tête sculptée sous la corniche. Pour un pont de pierre à `style`.
+- `horizon` (#751) : { raison, sources, provisoire?, angle, ilots : [[long, large], …], distances : [[min, max], …], hauteur, vides } : îlots sans
+  détail sur les `terres` hautes, à telle distance du contour, jamais dans le contour, le `decor` ni les `vides`. Tirage à graine fixe.
 - `rampes` (#665) : [{ id, nom, raison, sources, provisoire?, monument, de, a, largeur, profil, creux? }] : escalier ou galerie où l'on
   marche, de `de` à `a`, large de `largeur` m, à l'altitude `profil` (comme un pont). Le relief au pas de 10 m ne sait faire ni un
   palier ni une volée étroite : recopiez la rampe dans `rampes` de src/scenes/<ville>/plan.json, le jeu y suit le profil exact.
   terrain.creuser_rampes() abaisse le relief dessous (de `creux` m sous le profil, 1 par défaut : plus au pied d'une volée
   raide), terrain.obstacles_ponts() pose les garde-corps, et le script du `monument` la dessine (`a.rampe`,
   blender/monuments/rampes.py). Aux deux bouts, le profil doit rejoindre le sol voisin.
+- `ports` (#750) : [{ id, nom, raison, sources, provisoire?, de, a, largeur, profil }] : quai bas au bord d'un fleuve, sur l'eau du bassin,
+  contre le mur du quai haut ; bande droite de `de` à `a`, large de `largeur` m, à l'altitude `profil` (comme un pont). Ses 7 premiers mètres
+  (terrain.ACCES_PORT) sont au niveau de la rue : le bord du quai s'y ouvre, puis la pente descend le long du mur. Laissez-lui la place
+  par une règle `rives` qui ramène l'eau au pied du mur, et recopiez-le dans `rampes` de plan.json.
 """
 import json
 import math
@@ -607,10 +620,10 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'nappes', 'vases', 'terres'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres', 'horizon'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
-            bilan[cle] = len(retouches[cle])
+            bilan[cle] = len(retouches[cle]) if cle != 'horizon' else 1
     if retouches.get('pontons', {}).get('retirer'):
         bilan['pontons'] = -len(donnees.get('quais', []))
         res['quais'] = []

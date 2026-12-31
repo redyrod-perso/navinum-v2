@@ -29,6 +29,7 @@ Clés d'une ville :
   ([min, max], ou absent : le long de la rive la plus proche), `ecart` (m entre deux voiliers), `zone` (polygone où ils
   mouillent ; absent : toute l'eau) ; None (#717) : aucun bateau tiré au sort ;
 - `carte` : { echelle } : pixels par mètre du plan de la mini-carte (carte.py, #556) ; absent : ECHELLE de carte.py ;
+- `photo` (#750) : largeur en pixels de la photo aérienne où se lit la couleur des toits ; absent : 2 400 ;
 - `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
 """
 import os
@@ -108,6 +109,27 @@ VILLES = {
         # Aucun bateau tiré au sort : à marée basse, ils sont couchés sur la vase et posés un à un (#716)
         'bateaux': None,
         'carte': {'echelle': 2},
+    },
+    'paris': {
+        'dossier': os.path.join(ICI, 'paris'),
+        'extrait': 'extrait.json',
+        # De l'École militaire (sud) aux Tuileries (nord), du palais du Trocadéro (ouest) à l'Hôtel de Ville (est)
+        'zone': (48.8500, 2.2865, 48.8660, 2.3565),
+        'origine': (48.8534, 2.3488),  # parvis de Notre-Dame
+        'eau': 'Ecoulement naturel',
+        # La Seine du RGE ALTI entre ses barrages ; niveau de 1880 non trouvé, hypothèse de dessin (#750)
+        'niveau_eau': 26.7,
+        'berges': True,
+        'bras_etroits': True,
+        'pointes': True,
+        'couleur_eau': (0.13, 0.16, 0.12),  # la Seine, verte et trouble
+        # Pierre de taille de Paris, claire ou patinée : teintes plausibles, sans source (#750)
+        'facades': ['#ece4d2', '#e2d8c3', '#d6cbb4', '#f0eadb', '#dcd3c2', '#cdc3b0', '#e7dcc6', '#d2c8b6'],
+        'immeubles': 'zinc',  # façades à boutiques et balcons, toits de zinc (#751, blender/immeubles_zinc.py)
+        'bateaux': None,
+        # 5 km de large : la photo des toits en demande plus que les 2 400 px d'une ville ordinaire
+        'photo': 5000,
+        'carte': {'echelle': 1.25},
     },
 }
 
