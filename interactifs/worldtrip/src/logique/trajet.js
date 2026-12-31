@@ -305,12 +305,14 @@ export function suivreTrajet(trajet, position, maintenant, parmi = null) {
     else if (parmi && (parmi.gene || cote || progres.cote) && maintenant - (progres.debut ?? maintenant) < TRAJET_GENE) {
         Object.assign(progres, { depuis: maintenant, cote, distance: cote === Boolean(progres.cote) ? progres.distance : d });
     } else if (maintenant - progres.depuis > TRAJET_BLOQUE) {
-        const but = trajet.etapes[0];
+        // L'étape du chemin, jamais un point de retour déjà visé : sinon le compte repart à chaque retour, et l'on n'abandonne plus
+        const rang = trajet.etapes.findIndex((e) => !e.retour);
+        const but = trajet.etapes[rang];
         const n = trajet.retours?.but === but ? trajet.retours.n + 1 : 1;
         const point = parmi && n <= RETOURS_MAX ? retourAuChemin(trajet.depuis, but, position, parmi) : null;
         if (!point) return { fin: false };
         trajet.retours = { but, n };
-        trajet.etapes.unshift(point);
+        trajet.etapes.splice(0, rang, { ...point, retour: true });
         trajet.progres = { distance: distance(position, point), depuis: maintenant, debut: maintenant };
         return { etape: point };
     }

@@ -197,6 +197,19 @@ test('écarté du chemin derrière un coin de mur, on revient sur le chemin au l
     }
 });
 
+test('retenu hors de son chemin, on abandonne après trois retours au plus : jamais de marche sans fin (#837)', () => {
+    // Rien ne barre la ligne droite vers le chemin, mais le personnage n'avance pas
+    const trajet = nouveauTrajet([{ x: 20, z: 0 }], 0);
+    const parmi = { mobiles: [], obstacles: [], limites: LIMITES, rayon: RAYON, gene: false };
+    suivreTrajet(trajet, { x: 0, z: 0 }, 0, parmi);
+    let t = 0;
+    let suite = { etape: true };
+    while (suite.etape && t < 60000) suite = suivreTrajet(trajet, { x: 5, z: 2 }, t += 100, parmi);
+    assert.equal(suite.fin, false, 'marche sans fin');
+    assert.ok(t < 10000, `${t} ms`);
+    assert.ok(trajet.etapes.length <= 2, `${trajet.etapes.length} étapes empilées`);
+});
+
 /** Lou avec le joueur `pas(t, joueur)`, `duree` s ; rend l'image la plus proche du joueur et la fin. */
 function avecLou({ joueur: depart, lou, bouge = () => ({}), mobiles = [], obstacles = [], duree, lacet = 0 }) {
     let joueur = { angle: 0, vitesse: 0, allure: 'repos', ...depart };
