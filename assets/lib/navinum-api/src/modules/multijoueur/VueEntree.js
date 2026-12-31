@@ -382,6 +382,11 @@ export class VueEntree extends Vue {
             this.el('p', { class: 'nv-entree__ouverte-etat', role: 'status' }, ...(o.etat ? [this.icone('oeil'), o.etat] : [])));
     }
 
+    /** Même joueur sur un autre appareil (#838) ; dit aux lecteurs d'écran par {@link Entree}. @private */
+    autreAppareil(m) {
+        return m.autreAppareil ? this.el('p', { class: 'nv-entree__autre-appareil' }, m.autreAppareil) : null;
+    }
+
     /** Écrans 2 (créateur) et 7 (invité) : salle d'attente. @private */
     salle(m) {
         const e = this.entree;
@@ -396,6 +401,7 @@ export class VueEntree extends Vue {
                         this.el('p', { class: 'nv-entree__texte' }, `${m.hote || 'Le créateur'} la lancera quand tout le monde sera là. Garde cet écran ouvert.`),
                         this.el('p', { class: 'nv-entree__texte nv-entree__texte--petit' }, 'Code ', this.el('span', { class: 'nv-entree__code-petit' }, m.code || '')))),
                 this.el('div', { class: 'nv-entree__col nv-entree__col--joueurs' },
+                    this.autreAppareil(m),
                     this.joueurs(m),
                     this.erreur(m),
                     this.bouton('quitter', 'nv-bouton nv-entree__action nv-entree__quitter', () => e.quitter(), 'Quitter la partie')),
@@ -422,6 +428,7 @@ export class VueEntree extends Vue {
                 this.ouverte(m),
                 m.inviter ? this.bouton('inviter', 'nv-bouton nv-entree__action nv-entree__inviter', () => e.ouvrirInviter(), this.icone('inviter'), 'Inviter des joueurs présents') : null),
             this.el('div', { class: 'nv-entree__col nv-entree__col--joueurs' },
+                this.autreAppareil(m),
                 this.joueurs(m),
                 this.el('div', { class: 'nv-entree__lancer' },
                     this.erreur(m),

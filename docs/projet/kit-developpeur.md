@@ -156,6 +156,10 @@ pas de champ qui affiche le lien.
 3. **Saisie du code** : 4 cases ; minuscules, espaces et tirets tolérés.
 4. **Salle d'attente d'un invité** : joueurs, code, « Quitter la partie ». Ouvrir le lien partagé (`?nvgroupe=<code>`)
    y mène directement, sans saisie.
+   **Même joueur sur deux appareils** (0.122.0, #838) : la partie n'a qu'un joueur ; après 10 s, les deux salles d'attente affichent
+   « Tu es déjà dans cette partie sur un autre appareil… », sans rien bloquer, jusqu'au départ de l'un d'eux. Rien à faire dans le
+   jeu ; avec un rendu propre : `etat.autreAppareil` (booléen) ou `entree.modele().autreAppareil` (message ou null). Pour essayer à
+   deux appareils, prendre deux comptes, ou un compte et un invité.
 5. **Inviter des joueurs présents** (0.68.0, #426 partie 3) : depuis sa salle, le créateur **connecté avec un compte** (jamais sur un écran enregistré du musée, #5)
    ouvre la liste des joueurs présents **sur ce jeu** qui ont coché « Me montrer aux autres visiteurs » (présence du
    portail). Jusqu'à 20 joueurs : liste à cocher (« Déjà dans ta partie », « Invité · attend sa réponse », « Joue une

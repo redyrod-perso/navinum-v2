@@ -24,6 +24,8 @@
  *   dans le portail et la rejoignent sans code ; le créateur peut retirer un joueur arrivé ainsi. Réservé à un compte qui
  *   se montre : sinon « Me montrer aux autres » à la place, et rien pour un invité ou sur une borne partagée ;
  * - `salle` d'un invité : joueurs, code (sans partage : seul le créateur partage), « Quitter la partie » ;
+ *   Dans les deux salles, `autreAppareil` : message si le même joueur est aussi dans la partie sur un autre appareil (#838),
+ *   sinon null ; annoncé aux lecteurs d'écran, sans rien bloquer ;
  * - `inviter` (créateur connecté avec un compte) : joueurs présents sur cet interactif qui se montrent aux autres, à
  *   cocher (`mode: 'liste'`, {@link SEUIL_RECHERCHE} joueurs au plus) ou à chercher par leur pseudo, avec suggestions
  *   (`mode: 'recherche'`, au-delà) ; « Inviter » envoie les invitations nominatives ({@link Partie#inviter}) ;
@@ -37,6 +39,7 @@
  * téléphone dont le flux temps réel est muet ne reste pas dans la salle quand la partie a été lancée.
  * @module multijoueur/Entree
  */
+import { annoncer } from '../accessibilite/Accessibilite.js';
 import { image } from '../boutons/Boutons.js';
 import { erreurs } from '../erreurs/Erreurs.js';
 import { ALPHABET_CODE, CODE_INCONNU, LONGUEUR_CODE, REPRISE_PERDUE, modeleCode, nettoyerCode } from './Code.js';
@@ -48,6 +51,8 @@ export { ALPHABET_CODE, LONGUEUR_CODE, nettoyerCode };
 const MESSAGE_AILLEURS = erreurs.decrire(erreurs.creer('JEU_OUVERT_AILLEURS')).message;
 /** Partie fermée faute de joueurs (#609, `etat.fermee`) : le joueur revient à l'accueil et sait pourquoi. */
 const MESSAGE_FERMEE = 'Ta partie s\'est arrêtée pendant ton absence. Tu peux en commencer une autre.';
+/** Même joueur sur deux appareils dans la salle d'attente (#838) : information, rien n'est bloqué. */
+const MESSAGE_AUTRE_APPAREIL = 'Tu es déjà dans cette partie sur un autre appareil. Pour jouer à deux, connecte-toi avec un autre compte ou en invité.';
 
 /**
  * L'appareil propose-t-il ses applications de partage (Web Share API) ? Sinon, « Partager » est masqué et
@@ -251,6 +256,7 @@ export class Entree {
             if (etat.etape === 'hors' && etat.exclu && !avant.exclu) this.erreur = 'Le créateur t\'a retiré de cette partie.';
             if (etat.fermee && !avant.fermee) this.erreur = MESSAGE_FERMEE;
             if (etat.etape !== 'hors') this.ouverteRefusee = null;
+            if (etat.etape === 'lobby' && etat.autreAppareil && !avant.autreAppareil) annoncer(MESSAGE_AUTRE_APPAREIL);
             this.lireAcces(etat);
             this.attendreDepart(etat);
             this.notifier();
@@ -389,6 +395,7 @@ export class Entree {
             compte: Number.isInteger(etat.joueursMax) ? `${humains.length} / ${etat.joueursMax}` : String(humains.length),
             placesLibres: Number.isInteger(etat.places) ? etat.places : null,
             hote: hote ? hote.nom : '',
+            autreAppareil: etat.autreAppareil ? MESSAGE_AUTRE_APPAREIL : null, // information seulement (#838)
         };
         if (!etat.leader) return salle;
         const ok = lancable(etat);
