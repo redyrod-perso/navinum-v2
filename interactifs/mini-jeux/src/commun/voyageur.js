@@ -50,14 +50,18 @@ const POSES = {
         '....bbpp....',
         '......bbb...',
     ],
+    saut: [
+        '....hhhh..s.', '...hhhhhH.s.', '..Hhhhhhhht.', '...bssssS.t.', '...bssksktt.', '...sssssStt.', '....sssStt..', '..oOtttttt..', '.ooOtttttT..',
+        '.ooOttttT...', '.ooOtttT....', '..oOttttT...', '....tttT....', '....pppPp...', '...ppp.pPb..', '..ppp...bb..', '..bb........',
+    ],
 };
 
-/** Prépare les poses (une fois par partie montée) et rend `dessiner(ctx, x, y des pieds, sens, marche)` ; `marche` : secondes de marche, null à l'arrêt. */
+/** Prépare les poses (une fois par partie montée) et rend `dessiner(ctx, x, y des pieds, sens, marche, enAir)` ; `marche` : secondes de marche, null à l'arrêt ; `enAir` : il saute ou tombe. */
 export function creerVoyageur() {
-    const { arret, pas1, pas2 } = Object.fromEntries(Object.entries(POSES).map(([nom, lignes]) => [nom, creerImage(lignes, PALETTE)]));
+    const { arret, pas1, pas2, saut } = Object.fromEntries(Object.entries(POSES).map(([nom, lignes]) => [nom, creerImage(lignes, PALETTE)]));
     const cycle = [pas1, arret, pas2, arret];
-    return (ctx, x, y, sens, marche) => {
-        const pose = marche === null ? arret : cycle[Math.trunc(marche * 9) & 3];
+    return (ctx, x, y, sens, marche, enAir = false) => {
+        const pose = enAir ? saut : marche === null ? arret : cycle[Math.trunc(marche * 9) & 3];
         ctx.drawImage(sens < 0 ? pose.miroir : pose, Math.round(x - 6), Math.round(y - pose.height));
     };
 }

@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
 use App\Portail\Portail;
 use App\Service\ConfigSchema;
 use App\Tests\Traits\DatabaseTestTrait;
@@ -43,8 +44,8 @@ class JeuRayonDeSoleilTest extends WebTestCase
         try {
             $parcours = $em->getRepository(Parcours::class)->findOneBy(['libelle' => 'Une minute pour jouer']);
             $this->assertNotNull($parcours);
-            $etape = $parcours->getParcoursInteractifs()->last();
-            $this->assertSame(self::ID, $etape->getInteractif()->getId()->toRfc4122());
+            $etape = $parcours->getParcoursInteractifs()->findFirst(static fn (int $i, ParcoursInteractif $e): bool => self::ID === $e->getInteractif()->getId()->toRfc4122());
+            $this->assertNotNull($etape);
             $this->assertSame('Se joue seul', Portail::texteJoueurs(Portail::joueurs($etape)));
 
             $client->request('GET', '/expositions/les-petits-jeux');

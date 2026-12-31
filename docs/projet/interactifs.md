@@ -973,6 +973,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   pièges, artistes, durée et vitesse sont réglables. 50 XP à la réussite, une fois par lancement (découverte `spectacle.reussi`).
 - **Rayon de soleil** (`interactifs/rayon-de-soleil`, #851) : renvoyer un rayon avec un miroir pour allumer des vitraux. Image à révéler, forme des fenêtres, rayons,
   vitesse et part à éclairer réglables. 50 XP à la réussite (découverte `vitraux.allumes`).
+- **La tour du sonneur** (`interactifs/tour-du-sonneur`, #644) : grimper une tour carrée qui pivote, avant la nuit, pour sonner la cloche. De un à quatre étages, chacun avec
+  son décor, ses pigeons, ses gouttes et ses planches qui cèdent. Boutons à l'écran ou clavier. 50 XP à la réussite (découverte `cloche.sonnee`).
 - **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
 - **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
 

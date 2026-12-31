@@ -76,9 +76,12 @@ export async function monter(racine, jeu, options = {}) {
     const carte = el('div', { class: 'mj-carte', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `mj-titre-${jeu.id}` });
     const voile = el('div', { class: 'mj-voile', hidden: true }, carte);
     const cadre = el('div', { class: `mj mj--${jeu.id}` }, toile, haut, message, voile);
+    // Boutons à l'écran d'un jeu qui en a besoin (`jeu.commandes`, voir commandes.js), sous les cartes
+    const commandes = jeu.commandes?.(cadre, () => ajuster()) ?? null;
+    if (commandes) { haut.before(commandes.element); cadre.classList.add('mj--commandes'); }
     racine.replaceChildren(cadre);
 
-    const entrees = ecouterEntrees(cadre, { actif: () => etat === 'jeu', echelle: () => k, surPause: () => mettreEnPause() });
+    const entrees = ecouterEntrees(cadre, { actif: () => etat === 'jeu', echelle: () => k, surPause: () => mettreEnPause(), commandes });
 
     function dire(texte, duree = 1800) {
         message.textContent = texte;
@@ -181,6 +184,8 @@ export async function monter(racine, jeu, options = {}) {
 
     // Échap reprend, si l'on est bien dans la carte de pause (pas dans un panneau ouvert par la page autour)
     carte.addEventListener('keydown', (e) => {
+        // Touche encore tenue depuis la partie : elle ne choisit pas un bouton qui vient d'apparaître
+        if (e.repeat && [' ', 'Enter'].includes(e.key)) e.preventDefault();
         if (e.key !== 'Escape' || etat !== 'pause') return;
         e.stopPropagation();
         e.preventDefault(); // dans un <dialog>, la même touche le ferme (« cancel »), donc remettrait en pause
@@ -197,7 +202,7 @@ export async function monter(racine, jeu, options = {}) {
         libre.debut = Math.ceil((blocInfo.getBoundingClientRect().right - left) / k) + 2;
         libre.fin = Math.floor((boutonSon.getBoundingClientRect().left - left) / k) - 2;
         const largeur = Math.ceil(width / k);
-        const hauteur = Math.ceil(height / k);
+        const hauteur = Math.ceil((height - (commandes?.reserve(width, height) ?? 0)) / k);
         if (largeur === taille.largeur && hauteur === taille.hauteur) return false;
         Object.assign(taille, { largeur, hauteur });
         toile.width = largeur;
@@ -207,7 +212,12 @@ export async function monter(racine, jeu, options = {}) {
         ctx.imageSmoothingEnabled = false;
         return true;
     }
-    const observateur = new ResizeObserver(() => { if (scene && mesurer()) { scene.redimensionner(taille); scene.dessiner(libre); } });
+    function ajuster() {
+        if (!scene || !mesurer()) return;
+        scene.redimensionner(taille);
+        scene.dessiner(libre);
+    }
+    const observateur = new ResizeObserver(ajuster);
     observateur.observe(cadre);
 
     function informer({ texte, part }) {
@@ -221,6 +231,7 @@ export async function monter(racine, jeu, options = {}) {
             const faits = cadence(secondes, () => {
                 const pas = PAS * scene.allure();
                 scene.avancer(pas, entrees.etat);
+                entrees.etat.saut = false;
                 eclats.avancer(pas);
                 return etat === 'jeu';
             });

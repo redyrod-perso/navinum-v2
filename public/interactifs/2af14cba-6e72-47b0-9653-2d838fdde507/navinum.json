@@ -7,7 +7,7 @@
     "auteur": "Navinum",
     "licence": "Création Navinum"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "editeur": "Navinum",
   "description": "La chapelle est dans le noir. Renvoie un rayon de soleil avec ton miroir : chaque vitre touchée s'allume et colore le sol. Une minute environ, seul.",
   "source_type": "html5",

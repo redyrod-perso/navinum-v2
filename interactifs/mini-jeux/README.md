@@ -2,7 +2,7 @@
 
 Jeux d'environ une minute, en gros pixels. Ce paquet local (sans build) contient leur **logique et leur affichage** ; il ne connaît
 ni Navinum ni le jeu qui l'accueille (sauf `src/page/`, la page d'un mini-jeu joué seul). Un même cœur sert, sans copie, à l'interactif du
-mini-jeu (`interactifs/lever-de-rideau`, `interactifs/rayon-de-soleil`)
+mini-jeu (`interactifs/lever-de-rideau`, `interactifs/rayon-de-soleil`, `interactifs/tour-du-sonneur`)
 et à un autre jeu qui en fait une étape.
 
 ```js
@@ -36,7 +36,8 @@ jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et 
 |---|---|
 | `src/commun/cadre.js`, `cadre.css` | Toile, état, son, pause, cartes, « Vitesse douce », taille |
 | `src/commun/boucle.js` | Pas de temps fixe (1/60 s) |
-| `src/commun/entrees.js` | Doigt qui glisse, flèches, Échap, page quittée |
+| `src/commun/entrees.js` | Doigt qui glisse, flèches, saut, Échap, page quittée |
+| `src/commun/commandes.js` | Boutons à l'écran (gauche, droite, saut) d'un jeu où l'on marche et saute |
 | `src/commun/sons.js`, `dessin.js`, `voyageur.js`, `essais.js` | Sons en code, images en lettres et éclats, personnage, essais perdus |
 | `src/commun/valeurs.js` | Réglages reçus : nombres bornés, textes, adresses |
 | `src/page/` | Page Navinum d'un mini-jeu joué seul, `ouvrirLaPage({ jeu, reglages, evenement, champ })` : configuration, joueur, en-tête, écran du musée, borne, XP |
@@ -46,7 +47,8 @@ jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et 
 
 **Ajouter un mini-jeu** : un dossier dont l'`index.js` exporte `{ id, normaliser, textes, charger, creer }`, et son entrée dans
 `exports` du `package.json`. `creer()` rend `{ allure, adoucir, avancer, attendre, dessiner, redimensionner, info }`. Exemple :
-`src/lever-de-rideau/index.js`. Puis son interactif : copier `interactifs/rayon-de-soleil` (moins de cent lignes à lui, manifeste à part).
+`src/lever-de-rideau/index.js`. Pour des boutons à l'écran au lieu du doigt qui glisse : `commandes: creerCommandes` (exemple :
+`src/tour-du-sonneur/index.js`) ; `avancer(dt, entrees)` reçoit alors `entrees.saut`, vrai un seul pas par appui. Puis son interactif : copier `interactifs/rayon-de-soleil` (moins de cent lignes à lui, manifeste à part).
 Simuler des parties sur les vraies tailles d'écran : un téléphone debout donne 225 × 454 à 250 × 542 pixels du jeu, couché 320 × 180 à 488 × 192.
 
 ## Rayon de soleil (#851)
@@ -58,10 +60,26 @@ Un miroir renvoie le rayon ; une vitre touchée s'allume et **le reste**, avec s
 - **Même difficulté sur tous les écrans** : vitesse selon la hauteur à traverser, miroir selon la largeur. Parties simulées : 20 à 120 s, 60 s environ le plus souvent.
 - **Écran tourné** : la part allumée est gardée, le rayon repart du miroir sans en perdre un.
 
+## La tour du sonneur (#644)
+
+Une tour carrée, dépliée en un tour de 440 pixels ; le joueur reste au centre et la tour pivote d'un quart de tour à chaque angle. Un étage part d'un palier
+qui fait le tour et finit sous le suivant : une chute ramène au pire à ce palier. Seule la nuit fait perdre ; le soleil qui descend est le chronomètre.
+
+- **Réglages** : `etages` (1 à 4 : `decor`, `nom`, `annonce`, `pigeons` et `gouttes` de 0 à 3, `planches` qui cèdent), `duree` (secondes de jour **par étage**),
+  `consigne`, `anecdote`, `bravo`, `reussite`. Deux décors, chacun avec son chemin : `chantier`, `fabrique` ; repris plus haut, le chemin tourne d'un mur.
+- **Ajouter un décor** : son chemin dans `parcours.js`, ses fenêtres dans `decor.js`, ses gouttes dans `dessin.js`. Les tests le font grimper seuls.
+- **Commandes** : trois boutons sur un écran tactile (toute la moitié de l'écran répond), flèches et espace au clavier. Un saut demandé juste avant de
+  toucher le sol, ou juste après le bord, compte quand même.
+- **Vitesse douce** : temps ralenti, journée 1,8 fois plus longue, planches plus larges et plus solides, gouttes plus rares, aucun pigeon.
+- **Mouvements réduits** : la tour change de face d'un coup, sans tourner ; ni clignotement, ni tremblement, ni nuage qui bouge.
+- **Parties simulées** : 25 s sans une hésitation, 40 à 60 s en hésitant, pour 96 s de jour.
+- **Un pigeon laisse toujours un coin libre** après une planche qui cède : sinon on y est renversé à chaque passage, sans pouvoir attendre plus bas.
+
 **Après un changement** : `npm test` ici, puis `npm run build` dans chaque interactif qui utilise le paquet, et sa version montée.
 
 ## Versions
 
+- **0.4.0** (#644) : « La tour du sonneur », boutons à l'écran, saut au clavier ; une touche encore tenue ne valide plus la carte qui s'ouvre.
 - **0.3.0** (#851) : « Rayon de soleil », page Navinum commune (`/page`), outil d'images commun.
 - **0.2.0** (#850) : `direct`, `anecdote`, `perdus`, `sortie`, `ouvrirSuite()`, pour servir d'étape à un autre jeu (WorldTrip).
 - **0.1.0** (#746) : cadre commun, « Lever de rideau ».

@@ -55,6 +55,25 @@
 }
 .mj-rond svg { width: 22px; height: 22px; }
 
+/* Boutons à l'écran : le doigt est lu par tout le cadre (commun/commandes.js) */
+.mj-commandes { pointer-events: none; }
+.mj-commande {
+    position: absolute;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 80px;
+    height: 84px;
+    border: 2px solid color-mix(in srgb, var(--nv-sable-100) 38%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--nv-nuit-700) 78%, transparent);
+}
+.mj-commande svg { width: 34px; height: 34px; }
+.mj-commande--gauche { left: calc(12px + env(safe-area-inset-left)); }
+.mj-commande--droite { left: calc(98px + env(safe-area-inset-left)); }
+.mj-commande--saut { right: calc(12px + env(safe-area-inset-right)); width: 112px; border-radius: 42px; }
+.mj-commande--tenue { border-color: var(--nv-sable-100); background: var(--nv-turquoise); }
+
 .mj-message {
     position: absolute;
     left: 50%;
@@ -134,6 +153,10 @@
 /* Petit panneau d'un autre jeu */
 @container (orientation: landscape) and (max-width: 560px) {
     .mj-info { max-width: 112px; padding-inline: 8px; }
+}
+/* Jeu à boutons : rien d'autre en haut, l'état peut dire où l'on en est */
+@container (orientation: landscape) {
+    .mj--commandes .mj-info { max-width: 300px; }
 }
 @container (min-width: 700px) and (min-height: 521px) {
     .mj-voile { align-items: center; }

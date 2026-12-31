@@ -92,3 +92,41 @@ test('passer : les essais perdus avant un rechargement comptent', () => {
     assert.deepEqual([essais.peutPasser(), essais.perdus], [true, 2]);
     assert.equal(compterEssais(2, 2).peutPasser(), true);
 });
+
+test('entrées avec des boutons à l’écran : deux pouces à la fois, un saut par appui, le pouce qui déborde garde son côté', () => {
+    const page = Object.assign(new EventTarget(), { hidden: false });
+    Object.assign(globalThis, { window: new EventTarget(), document: page });
+    const zone = new EventTarget();
+    let tenues;
+    const commandes = { lire: ({ clientX }, avant) => (avant === 'saut' || (!avant && clientX > 200) ? 'saut' : clientX < 95 ? 'gauche' : 'droite'), allumer: (t) => { tenues = [...t]; } };
+    let actif = true;
+    const { etat, relacher } = ecouterEntrees(zone, { actif: () => actif, echelle: () => 2, surPause: () => {}, commandes });
+    const envoyer = (cible, type, donnees) => cible.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), donnees));
+    const lire = () => [etat.gauche, etat.droite, etat.saut];
+    envoyer(zone, 'pointerdown', { pointerId: 1, clientX: 50 });
+    envoyer(zone, 'pointerdown', { pointerId: 2, clientX: 320 });
+    assert.deepEqual([lire(), tenues], [[true, false, true], ['gauche', 'saut']]);
+    etat.saut = false; // lu par la partie
+    envoyer(globalThis.window, 'pointermove', { pointerId: 2, clientX: 50 });
+    envoyer(globalThis.window, 'pointermove', { pointerId: 1, clientX: 260 });
+    assert.deepEqual([lire(), etat.glisse], [[false, true, false], 0]);
+    envoyer(globalThis.window, 'pointerup', { pointerId: 1 });
+    assert.deepEqual(lire(), [false, false, false]);
+
+    for (const key of ['ArrowUp', ' ', 'Z', 'w']) {
+        envoyer(globalThis.window, 'keydown', { key });
+        assert.equal(etat.saut, true, key);
+        etat.saut = false;
+        envoyer(globalThis.window, 'keydown', { key, repeat: true });
+        assert.equal(etat.saut, false, `${key} tenue`);
+    }
+    envoyer(zone, 'pointerdown', { pointerId: 3, clientX: 50 });
+    envoyer(globalThis.window, 'keydown', { key: 'ArrowLeft' });
+    envoyer(globalThis.window, 'keyup', { key: 'ArrowLeft' });
+    assert.equal(etat.gauche, true, 'le doigt tient encore');
+    relacher();
+    assert.deepEqual([lire(), tenues], [[false, false, false], []]);
+    actif = false;
+    envoyer(zone, 'pointerdown', { pointerId: 4, clientX: 50 });
+    assert.equal(etat.gauche, false);
+});

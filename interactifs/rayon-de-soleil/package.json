@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-rayon-de-soleil",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Interactif « Rayon de soleil » (#851) : mini-jeu solo, page Navinum autour du cœur partagé @navinum/mini-jeux",
   "type": "module",
   "scripts": {

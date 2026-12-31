@@ -5,7 +5,7 @@
 #
 # TEXTES À VALIDER PAR LE PORTEUR : noms et présentation de l'exposition et du parcours.
 titre: Mini-jeux
-description: "Les mini-jeux d'une minute, une exposition et un parcours : « Lever de rideau » et « Rayon de soleil »."
+description: "Les mini-jeux d'une minute, une exposition et un parcours : « Lever de rideau », « Rayon de soleil » et « La tour du sonneur »."
 environnements: [dev, prod, test]
 
 image:
@@ -41,6 +41,13 @@ image:
     auteur: Navinum
     licence: Création Navinum
 
+  tour-du-sonneur:
+    fichier: images/tour-du-sonneur.webp
+    titre: La tour du sonneur, le sommet
+    texteAlternatif: "Le haut d'une tour de pierre en gros pixels, avec sa cloche, sa flèche et sa statue dorée, au-dessus des toits au couchant."
+    auteur: Navinum
+    licence: Création Navinum
+
 organisateur:
   navinum:
     libelle: Navinum (mini-jeux)
@@ -50,6 +57,8 @@ interactif:
     manifeste: public/interactifs/7a63da07-d8ff-4606-aec3-c19ce57dc792/navinum.json
   rayon-de-soleil:
     manifeste: public/interactifs/2af14cba-6e72-47b0-9653-2d838fdde507/navinum.json
+  tour-du-sonneur:
+    manifeste: public/interactifs/dac7d970-c870-4bad-8be6-35ef756c052a/navinum.json
 
 exposition:
   petits-jeux:
@@ -86,3 +95,6 @@ parcours:
       - interactif: '@interactif:rayon-de-soleil'
         ordre: 2
         titre: Rayon de soleil
+      - interactif: '@interactif:tour-du-sonneur'
+        ordre: 3
+        titre: La tour du sonneur
