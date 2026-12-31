@@ -149,6 +149,12 @@ final class ConfigurationPartie
         return Retour::delaiSeulDeclare($this->schema($source));
     }
 
+    /** Délai de la place gardée tant qu'un autre joueur est là (#842, `x-navinum.retour.equipe`, secondes), ou null. */
+    public function delaiRetourEquipe(?array $source): ?int
+    {
+        return Retour::delaiEquipeDeclare($this->schema($source));
+    }
+
     /**
      * Places déclarées par l'interactif de cette source (#426, `x-navinum.joueurs` à la racine de son `configSchema`).
      *

@@ -234,6 +234,18 @@ survit à une longue veille du téléphone ; `partie.repriseEnAttente()?.seul` l
 `reprendre()` quitte alors la partie gardée et rend null ; `api.multijoueur.nouvellePartieDemandee()` le dit au jeu
 (pour sa propre mémoire, s'il en a une).
 
+**Place gardée plus longtemps à plusieurs** (#842, librairie 0.123.0) : ajouter `"equipe": 7200` à `retour` (secondes, 4 h au plus). Un joueur
+qui a fermé la page d'une partie en cours peut y revenir pendant ce temps, **tant qu'un coéquipier est là** (page ouverte, ou téléphone à
+l'écran éteint). Rien à écrire dans le jeu s'il affiche l'entrée commune quand `reprendre()` rend null : « Une partie t'attend » le ramène.
+- Ne change pas : la fermeture d'une partie vide (`delai`), l'attente d'un joueur parti dans une épreuve, les écrans du musée. Une partie **sans
+  aucune activité pendant 15 minutes** se ferme aussi : un jeu où l'on peut rester longtemps sans répondre écrit de temps en temps dans l'état partagé.
+- Depuis un autre appareil, le même compte revient avec le code : montrez `etat.code` pendant la partie, en disant que la place est gardée (un
+  nouveau joueur, lui, est refusé : `PARTIE_EN_COURS`).
+- Partie fermée entre-temps : `reprendre()` rend null, `etat.fermee` est vrai et l'entrée commune le dit.
+- **« Nouvelle partie »** (tous les jeux) : si un coéquipier joue encore, l'entrée commune prévient avant de quitter. Avec vos propres écrans :
+  `partie.abandonnerReprise({ prevenir: true })` rend son nom sans rien quitter, ou null une fois la partie quittée ;
+  `partie.repriseEnAttente()?.coequipier` après `?nvnouvelle=1`.
+
 **Quitter une partie en cours pour une autre** (#786, librairie 0.117.0) : `creer()` et `rejoindreParCode()` quittent d'abord la partie en cours, même si
 l'entrée échoue ensuite. Pour proposer « Jouer à plusieurs » à un joueur au milieu d'une mission jouée seul sans la lui faire perdre, le jeu la met en
 réserve, puis affiche l'entrée commune, qui montre le choix comme sans partie :

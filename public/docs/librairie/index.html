@@ -1222,7 +1222,8 @@ d'attente du créateur (code à 4 caractères, « Partager » par les applicatio
 joueurs, « Lancer la partie » à partir du minimum de joueurs), saisie du code (refusé, il reste affiché et le premier caractère
 tapé, ou un code collé, en commence un nouveau ; 0.117.1), salle d'attente d'un invité. Le lien
 partagé fait entrer directement. Seul le créateur partage. Une partie gardée sur l'appareil mais quittée depuis plus
-que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie ».
+que le délai d'inactivité (#540) donne d'abord l'écran « Une partie t'attend » : « Reprendre » ou « Nouvelle partie »
+(qui prévient d'abord si un coéquipier y joue encore, 0.123.0, #842).
 Le même joueur dans un second onglet du navigateur voit l'écran « Le jeu est ouvert dans un autre onglet » (<code>ailleurs</code>,
 0.76.0) : « Jouer dans cet onglet » y prend la main, l'autre onglet se retire.
 Le même joueur sur <strong>deux appareils</strong> ne compte que pour un : après 10 s, la salle d'attente le dit sur les deux (0.122.0, #838),
@@ -2270,7 +2271,7 @@ joueur n'est là depuis plus que le délai.</p>
 <p><strong>Délai d'inactivité</strong> (#540) : le retour n'est <strong>silencieux</strong> que si la page a été quittée depuis peu
 (<code>&quot;retour&quot;: { &quot;inactivite&quot;: 15 }</code>, secondes, 15 par défaut, 0 : jamais ; option <code>inactivite</code> de
 <code>api.multijoueur.partie()</code>). Au-delà, <code>reprendre()</code> rend null <strong>et garde la partie</strong> : <code>partie.repriseEnAttente()</code>
-la décrit (<code>{ code, nom, depuis, seul }</code>), les écrans communs affichent l'écran <code>reprise</code> (« Reprendre » →
+la décrit (<code>{ code, nom, depuis, seul, coequipier }</code>), les écrans communs affichent l'écran <code>reprise</code> (« Reprendre » →
 <code>reprendre({ forcer: true })</code>, « Nouvelle partie » → <code>abandonnerReprise()</code>, qui quitte proprement l'ancienne partie
 sans y entrer côté page). Ouvert avec <code>?nvnouvelle=1</code> (« Nouvelle partie » de la présentation du jeu sur le portail), le jeu quitte la
 partie gardée au lieu d'y revenir ; <code>api.multijoueur.nouvellePartieDemandee()</code> le lit (une fois, puis le retire de
@@ -2284,6 +2285,23 @@ serveur la garde tout ce temps, même sans activité, et le joueur y revient à 
 if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
 </code></pre>
 <p>Lancée à plusieurs, même si un seul joueur y reste, ou depuis un écran du musée : le délai habituel.</p>
+</li>
+<li>
+<p><strong>Place gardée à plusieurs</strong> (0.123.0, #842) : avec <code>&quot;retour&quot;: { &quot;delai&quot;: 900, &quot;equipe&quot;: 7200 }</code> (secondes, 4 h au plus), un joueur parti
+d'une partie en cours peut y revenir pendant deux heures <strong>tant qu'un coéquipier est là</strong>. Rien d'autre ne s'allonge : une partie vide se
+ferme après <code>delai</code>, et une épreuve n'attend pas plus longtemps le joueur parti. Au-delà de <code>delai</code>, <code>reprendre()</code> demande d'abord au serveur
+si la partie existe encore ; fermée : null et <code>etat.fermee</code>. Depuis un autre appareil : le code et le même compte. Jamais sur un écran du musée.</p>
+</li>
+<li>
+<p><strong>« Nouvelle partie » alors qu'un coéquipier joue encore</strong> (0.123.0, #842) : les écrans communs préviennent avant de quitter. Avec ses
+propres écrans :</p>
+<pre class="prettyprint source lang-javascript"><code>const coequipier = await partie.abandonnerReprise({ prevenir: true });   // son nom : rien n'est quitté ; null : partie quittée
+if (coequipier) demander(`${coequipier} joue encore`, {
+    revenir: () => partie.reprendre({ forcer: true }),
+    quitter: () => partie.abandonnerReprise(),
+});
+</code></pre>
+<p>Ouvert avec <code>?nvnouvelle=1</code> : <code>reprendre()</code> rend null sans quitter, et <code>repriseEnAttente().coequipier</code> donne ce nom.</p>
 </li>
 <li>
 <p><code>quitter()</code> reste définitif. L'hôte qui part passe la main au premier joueur présent ; il revient comme joueur.
