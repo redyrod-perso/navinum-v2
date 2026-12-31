@@ -143,9 +143,6 @@ class Visiteur
     #[ORM\Column(type: 'boolean', options: ['default' => 1])]
     private bool $is_active = true;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $is_tosync = true;
-
     #[ORM\ManyToMany(targetEntity: PreferenceMedia::class, inversedBy: 'visiteurs')]
     #[ORM\JoinTable(name: 'preferencemedia_visiteur')]
     #[ORM\JoinColumn(name: 'visiteur_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
@@ -237,9 +234,6 @@ class Visiteur
 
     public function isActive(): bool { return $this->is_active; }
     public function setIsActive(bool $b): self { $this->is_active = $b; return $this; }
-
-    public function isTosync(): bool { return $this->is_tosync; }
-    public function setIsTosync(bool $b): self { $this->is_tosync = $b; return $this; }
 
     /**
      * @return Collection<int, PreferenceMedia>

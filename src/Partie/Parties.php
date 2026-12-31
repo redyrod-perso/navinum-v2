@@ -16,6 +16,10 @@ use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
  *
  * Code d'invitation (#105) : colonne `code`, unique, pour retrouver une partie sans connaître son nom ni son interactif.
  *
+ * Réglages du jeu gardés du début à la fin de la partie (#821) : colonnes `reglages` et `reglages_cle`, à part de l'état (ils
+ * portent les secrets et peuvent être lourds). L'état n'a que leur clé, `reglages` ; enregistré sans elle (nouveau lobby), il
+ * les efface.
+ *
  * Partagé par l'API des parties (SessionController et les contrôleurs `Api\Partie…`) et le contrôle des scores (SessionScoreVerifier).
  */
 final class Parties
@@ -52,9 +56,10 @@ final class Parties
     {
         $session['lastUpdate'] = time();
         $session['revision'] = max((int) (microtime(true) * 1000), (int) ($session['revision'] ?? 0) + 1);
+        $sansReglages = isset($session['reglages']) ? '' : ', reglages = NULL, reglages_cle = NULL';
         $this->connexion->executeStatement(
             'INSERT INTO partie (cle, groupe, code, donnees, maj_le) VALUES (:cle, :groupe, :code, :donnees, :maj)
-             ON CONFLICT (cle) DO UPDATE SET donnees = EXCLUDED.donnees, code = EXCLUDED.code, maj_le = EXCLUDED.maj_le',
+             ON CONFLICT (cle) DO UPDATE SET donnees = EXCLUDED.donnees, code = EXCLUDED.code, maj_le = EXCLUDED.maj_le'.$sansReglages,
             [
                 'cle' => self::cle($sessionId),
                 'groupe' => mb_substr(\is_string($session['id'] ?? null) ? $session['id'] : $sessionId, 0, 100),
@@ -65,6 +70,42 @@ final class Parties
         );
 
         return $session;
+    }
+
+    /** Garde les réglages du jeu avec cette partie déjà enregistrée (#821), sous la clé que porte son état. */
+    public function garderReglages(string $sessionId, string $cle, array $schema, array $config): void
+    {
+        $this->connexion->executeStatement('UPDATE partie SET reglages = ?, reglages_cle = ? WHERE cle = ?', [
+            // Un nombre à virgule le reste (1.0), comme dans la configuration d'origine
+            json_encode(['schema' => $schema, 'config' => $config], \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION | \JSON_THROW_ON_ERROR),
+            $cle,
+            self::cle($sessionId),
+        ]);
+    }
+
+    /**
+     * Réglages gardés sous cette clé (secrets compris), ou null. `$enCours` : seulement pour une partie en cours de cet
+     * interactif, dans cette étape (null : hors d'une étape).
+     *
+     * @param array{interactif: string, etape: ?string}|null $enCours
+     *
+     * @return array{schema: array, config: array}|null
+     */
+    public function reglages(string $cle, ?array $enCours = null): ?array
+    {
+        if (1 !== preg_match('/^[a-f0-9]{32}$/', $cle)) {
+            return null;
+        }
+        $sql = 'SELECT reglages FROM partie WHERE reglages_cle = ? AND reglages IS NOT NULL';
+        $valeurs = [$cle];
+        if (null !== $enCours) {
+            $sql .= " AND donnees->>'status' = 'playing' AND donnees->>'interactif' = ? AND COALESCE(donnees->>'etape', '') = ?";
+            array_push($valeurs, $enCours['interactif'], $enCours['etape'] ?? '');
+        }
+        $reglages = $this->connexion->fetchOne($sql.' LIMIT 1', $valeurs);
+        $reglages = false === $reglages ? null : json_decode((string) $reglages, true);
+
+        return \is_array($reglages['schema'] ?? null) && \is_array($reglages['config'] ?? null) ? $reglages : null;
     }
 
     /**

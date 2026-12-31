@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SINUS } from '../../assets/portail/chemin/camera.js';
 import { rayonCouvrant } from '../../assets/portail/chemin/scene.js';
-import { boutonsJeu, detailJeu, etatJeu, memesImages, quiJoue } from '../../assets/portail/progression.js';
+import { boutonsJeu, detailJeu, etatJeu, jeuAttendu, memesImages, quiJoue, texteJeu } from '../../assets/portail/progression.js';
 
 test('l\'anneau grandit jusqu\'à couvrir les quatre coins, d\'où qu\'il parte, même hors de l\'écran', () => {
     for (const [largeur, hauteur] of [[390, 844], [844, 390], [320, 568], [1440, 900]]) {
@@ -23,6 +23,20 @@ test('état d\'un jeu : celui du joueur, sauf s\'il n\'est pas encore jouable', 
     assert.equal(etatJeu('a', { lancable: true }, null), 'dispo', 'visiteur sans joueur');
     assert.equal(etatJeu('a', { lancable: false }, progression), 'verrou');
     assert.equal(etatJeu('a', undefined, progression), 'verrou');
+});
+
+test('jeux l\'un après l\'autre : le premier à finir, et un jeu commencé reste ouvert (#818)', () => {
+    const c = { lancable: true, apres: [{ id: 'a', titre: 'Le quiz' }, { id: 'b', titre: 'La malle' }] };
+    const etapes = { a: { etat: 'en_cours', fini: true }, b: { etat: 'en_cours', fini: false } };
+    assert.equal(jeuAttendu(c, null).titre, 'Le quiz', 'visiteur sans joueur');
+    assert.equal(jeuAttendu(c, { etapes }).titre, 'La malle');
+    assert.equal(etatJeu('c', c, { etapes }), 'apres');
+    assert.equal(etatJeu('c', c, { etapes: { ...etapes, b: { etat: 'termine', fini: true } } }), 'dispo');
+    assert.equal(etatJeu('c', c, { etapes: { ...etapes, c: { etat: 'en_cours', fini: false } } }), 'en_cours');
+    assert.equal(jeuAttendu({ lancable: true }, null), null, 'parcours libre');
+    assert.deepEqual(texteJeu('apres', c.apres[0]), { texte: 'Après « Le quiz »', action: '' });
+    assert.equal(detailJeu('apres', undefined, c.apres[0]), 'Finis d\'abord « Le quiz » : ce jeu s\'ouvrira ensuite.');
+    assert.deepEqual(boutonsJeu('apres', true), { action: '', nouvelle: false });
 });
 
 test('ce que la présentation dit des parties du joueur', () => {

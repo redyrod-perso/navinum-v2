@@ -4,7 +4,6 @@ namespace App\Form;
 
 use App\Entity\Organisateur;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -14,8 +13,7 @@ class OrganisateurType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('libelle', TextType::class, ['label' => 'Libellé', 'empty_data' => ''])
-            ->add('is_tosync', CheckboxType::class, ['label' => 'À synchroniser avec Navinum V1', 'required' => false, 'property_path' => 'isTosync']);
+            ->add('libelle', TextType::class, ['label' => 'Libellé', 'empty_data' => '']);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

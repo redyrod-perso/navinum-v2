@@ -120,7 +120,7 @@ class RendezVous
     public function prochain(?\DateTimeImmutable $maintenant = null): ?\DateTimeImmutable
     {
         $maintenant ??= new \DateTimeImmutable();
-        if (!$this->actif || null === $this->etape || $this->etape->getParcours()->getExpositions()->isEmpty()) {
+        if (!$this->actif || null === $this->etape || $this->etape->getParcours()->getExpositions()->isEmpty() || $this->etape->getParcours()->estEnPreparation()) {
             return null;
         }
         if (self::UNE_FOIS === $this->repetition) {
@@ -145,12 +145,15 @@ class RendezVous
         return $this->actif && $this->leJour(self::aParis(new \DateTimeImmutable('@'.$instant)))?->getTimestamp() === $instant;
     }
 
-    /** Exposition en cours ce jour-là qui contient l'étape, la première dans l'ordre du portail, ou null. */
-    public function expositionLe(\DateTimeInterface $jour): ?Exposition
+    /**
+     * Exposition en cours ce jour-là qui contient l'étape, la première dans l'ordre du portail, ou null. En préparation (#818), elle
+     * ne compte pas : rien n'est annoncé ni ouvert, mais le rendez-vous se prépare (`$avecPreparation`, pour la saisie).
+     */
+    public function expositionLe(\DateTimeInterface $jour, bool $avecPreparation = false): ?Exposition
     {
         $jour = $jour->format('Y-m-d');
         foreach ($this->etape?->getParcours()->getExpositionsTriees() ?? [] as $exposition) {
-            if ((null === $exposition->getStartAt() || $exposition->getStartAt()->format('Y-m-d') <= $jour)
+            if (($avecPreparation || !$exposition->isEnPreparation()) && (null === $exposition->getStartAt() || $exposition->getStartAt()->format('Y-m-d') <= $jour)
                 && (null === $exposition->getEndAt() || $exposition->getEndAt()->format('Y-m-d') >= $jour)) {
                 return $exposition;
             }
@@ -187,7 +190,7 @@ class RendezVous
         if (self::UNE_FOIS === $this->repetition) {
             if (null === $this->jour) {
                 $refuser('jour', 'Choisissez le jour du rendez-vous.');
-            } elseif (null !== $this->etape && null === $this->expositionLe($this->jour)) {
+            } elseif (null !== $this->etape && null === $this->expositionLe($this->jour, true)) {
                 $refuser('jour', 'Aucune exposition avec ce jeu n\'est en cours ce jour-là.');
             }
         }

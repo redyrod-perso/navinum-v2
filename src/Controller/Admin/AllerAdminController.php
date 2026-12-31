@@ -54,8 +54,6 @@ final class AllerAdminController extends AbstractController
                 $ajouter('Page', $entree['libelle'], $entree['adresse'], $groupe['titre'], $entree['mots']);
             }
         }
-        $ajouter('Page', 'Liste des expositions', $this->generateUrl('admin_exposition_index'));
-        $ajouter('Page', 'Liste des parcours', $this->generateUrl('admin_parcours_index'));
 
         return new JsonResponse(['lieux' => $lieux], headers: ['Cache-Control' => 'no-store, private']);
     }

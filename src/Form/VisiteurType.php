@@ -116,10 +116,6 @@ class VisiteurType extends AbstractType
                 'label' => 'Actif',
                 'required' => false,
             ])
-            ->add('is_tosync', CheckboxType::class, [
-                'label' => 'A synchroniser',
-                'required' => false,
-            ])
         ;
     }
 

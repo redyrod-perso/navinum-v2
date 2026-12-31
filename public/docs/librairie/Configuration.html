@@ -35,6 +35,9 @@ configuration de l'interactif réglée dans l'admin ⊕ configuration du parcour
 (<code>GET /api/interactifs/{id}/configuration</code>, <code>id</code> du manifeste) ; si Navinum ne répond pas, valeurs par défaut du
 manifeste.</li>
 </ul>
+<p><strong>Une partie garde ses réglages du début à la fin</strong> (#821), sans rien faire dans le jeu : le serveur juge avec ceux du
+départ ; ici, une page rechargée en pleine partie les reçoit aussi, et ce qui est enregistré dans l'admin pendant la partie
+n'arrive à <code>ctx.onConfigChange()</code> qu'à sa fin.</p>
 <p>Rend aussi l'<strong>interactif</strong> <code>{ id, libelle }</code> : son libellé est celui saisi dans l'admin (lancement ou mode
 autonome), à défaut celui du manifeste. Un jeu affiche ce nom, jamais un nom en dur.</p></div>
         
@@ -207,6 +210,63 @@ document.title = interactif.libelle;</code></pre>
 
         
             
+<h4 class="name" id="abonnes"><span class="type-signature"></span>abonnes<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Abonnés de <code>ctx.onConfigChange()</code>, et la configuration que chacun recevra à la fin de la partie. @private</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id="config"><span class="type-signature"></span>config<span class="type-signature"></span></h4>
 
 
@@ -214,6 +274,63 @@ document.title = interactif.libelle;</code></pre>
 
 <div class="description">
     <p>Configuration effective rendue par le dernier <a href="Configuration.html#charger"><code>Configuration#charger</code></a> (null avant).</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="enPartie"><span class="type-signature"></span>enPartie<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Une partie est en cours sur cette page. @private</p>
 </div>
 
 
@@ -328,6 +445,63 @@ document.title = interactif.libelle;</code></pre>
 
 <div class="description">
     <p>Images des textes mis en forme (#578) : identifiant → adresse, voir <a href="TexteMisEnForme.html#medias"><code>TexteMisEnForme#medias</code></a>.</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id="reglages"><span class="type-signature"></span>reglages<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>Clé des réglages de la partie en cours, quand la page les a reçus à la place de ceux du moment (#821). @private</p>
 </div>
 
 
@@ -671,6 +845,339 @@ sans lancement, ni Navinum ni le manifeste ne répondent</p>
 </dl>
 
     
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="noterLancement"><span class="type-signature"></span>noterLancement<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Lancement lu : réglages du moment, ou ceux d'une partie en cours. @interne</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="reglagesGardes"><span class="type-signature"></span>reglagesGardes<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Clé des réglages de la partie gardée sur l'appareil, à joindre à la lecture de la configuration : le serveur ne s'en sert
+que si cette partie est encore en cours dans cette étape. @returns {string|null} @interne</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="relireLesReglages"><span class="type-signature">(async) </span>relireLesReglages<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Page chargée avec les réglages d'une partie, finie depuis : lit ceux du moment, pour la suivante. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id="remettre"><span class="type-signature"></span>remettre<span class="signature">()</span><span class="type-signature"></span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Un jeu qui échoue sur une configuration ne bloque ni la partie ni les autres abonnés. @private</p>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

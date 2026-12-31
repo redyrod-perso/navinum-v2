@@ -56,14 +56,16 @@ export class InteractifAPI extends BaseResource {
      * Préférer `api.configuration.charger()`, qui choisit la bonne source.
      *
      * @param {string} id - Identifiant de l'interactif (`id` du manifeste)
-     * @returns {Promise<{interactif: {id: string, libelle: string, version: ?string}, config: Object}>}
+     * @param {Object} [options]
+     * @param {string|null} [options.reglages] - Clé des réglages de la partie en cours où le joueur revient (#821)
+     * @returns {Promise<{interactif: {id: string, libelle: string, version: ?string}, config: Object, medias: Object, reglages: ?string}>}
      * @throws {NotFoundError} `INTROUVABLE` si l'interactif n'existe pas dans Navinum
      *
      * @example
      * const { config } = await api.interactifs.configuration('01a1ff1a-e2c7-7a84-a105-14bce90f8e06');
      */
-    async configuration(id) {
-        return this.client.get(`/api/interactifs/${encodeURIComponent(id)}/configuration`);
+    async configuration(id, { reglages = null } = {}) {
+        return this.client.get(`/api/interactifs/${encodeURIComponent(id)}/configuration`, { params: { reglages } });
     }
 
     /**

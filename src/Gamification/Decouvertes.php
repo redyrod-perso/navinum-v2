@@ -109,14 +109,16 @@ final class Decouvertes
     {
         $element = $payload[$declaration['champ']] ?? null;
         $element = \is_string($element) || \is_int($element) ? (string) $element : '';
-        if ('' === $element || mb_strlen($element) > self::ELEMENT_MAX || !\in_array($element, self::identifiants($token->getConfig(), $declaration['parmi']), true)) {
+        $session = null === $visiteur ? null : $this->partieJouee($token, $payload, $visiteur);
+        // Réglages de la partie, gardés à son départ (#821) ; hors d'une partie, ceux du lancement
+        $gardes = \is_string($session['reglages'] ?? null) ? $this->parties->reglages($session['reglages']) : null;
+        if ('' === $element || mb_strlen($element) > self::ELEMENT_MAX || !\in_array($element, self::identifiants($gardes['config'] ?? $token->getConfig(), $declaration['parmi']), true)) {
             return $traiter(false) + ['decouverte' => 'inconnue'];
         }
         if (null === $visiteur) {
             return $traiter(true); // personne à créditer : rien à retenir
         }
 
-        $session = $this->partieJouee($token, $payload, $visiteur);
         $portee = $this->portee($token, $payload, $session);
         $premier = $declaration['premier'] ?? false;
         if ($premier && \count($session['players'] ?? []) < 2) {

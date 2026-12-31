@@ -58,6 +58,58 @@ final class FormulaireConfiguration
     }
 
     /**
+     * Indications `x-navinum.ui` mal écrites (#822) : ignorées par la page des réglages, signalées à l'import, jamais bloquantes.
+     *
+     * - `avance` (booléen) : réglage replié sous « Autres réglages » ;
+     * - `resume` (booléen) : valeur montrée sous le nom de son élément ;
+     * - `designe` (nom d'une liste voisine) : ce réglage est le rang d'un de ses éléments, `depart` (0 ou 1) celui du premier ;
+     * - `images` (chemin dans le dossier du jeu, avec `{valeur}`) : l'image de chaque choix d'un `enum`.
+     *
+     * @return list<string>
+     */
+    public static function indicationsFautives(array $schema): array
+    {
+        $messages = [];
+        ParcoursSchema::declarations($schema, static function (array $noeud, string $chemin) use (&$messages, $schema): null {
+            $proprietes = \is_array($noeud['properties'] ?? null) ? $noeud['properties'] : [];
+            foreach ($proprietes as $nom => $sous) {
+                $sous = \is_array($sous) ? ParcoursSchema::resoudre($schema, $sous) : [];
+                $ui = \is_array($sous['x-navinum']['ui'] ?? null) ? $sous['x-navinum']['ui'] : [];
+                $dire = static function (string $cle, string $attendu) use (&$messages, $chemin, $nom): void {
+                    $messages[] = \sprintf('Indication « x-navinum.ui.%s » ignorée (%s) : %s.', $cle, ltrim($chemin.'.'.$nom, '.'), $attendu);
+                };
+                foreach (['avance', 'resume'] as $cle) {
+                    if (isset($ui[$cle]) && !\is_bool($ui[$cle])) {
+                        $dire($cle, 'true ou false attendu');
+                    }
+                }
+                if (isset($ui['designe'])) {
+                    $voisine = \is_string($ui['designe']) && \is_array($proprietes[$ui['designe']] ?? null) ? ParcoursSchema::resoudre($schema, $proprietes[$ui['designe']]) : [];
+                    if (!\is_array($voisine['items'] ?? null)) {
+                        $dire('designe', 'le nom d\'une liste voisine est attendu');
+                    }
+                }
+                if (isset($ui['depart']) && !\in_array($ui['depart'], [0, 1], true)) {
+                    $dire('depart', '0 ou 1 attendu');
+                }
+                if (isset($ui['images']) && !self::estModeleDImage($ui['images'])) {
+                    $dire('images', 'un chemin du dossier du jeu avec {valeur} est attendu');
+                }
+            }
+
+            return null;
+        });
+
+        return array_values(array_unique($messages));
+    }
+
+    /** Un chemin relatif, dans le dossier du jeu, qui cite `{valeur}`. */
+    private static function estModeleDImage(mixed $modele): bool
+    {
+        return \is_string($modele) && str_contains($modele, '{valeur}') && 1 === preg_match('#^[\w{][\w{}./-]*$#', $modele) && !str_contains($modele, '..');
+    }
+
+    /**
      * La configuration avec chaque secret (`x-navinum.secret`) remplacé par le masque « ••• » : ce que peut exporter
      * un organisateur. Réimportée telle quelle, chaque masque garde la valeur actuelle (`restaurerSecrets()`).
      */

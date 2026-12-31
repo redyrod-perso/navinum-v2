@@ -2,6 +2,7 @@
 
 namespace App\Controller\Api;
 
+use App\Portail\JeuPasEncoreOuvert;
 use App\Portail\Medailles;
 use App\Portail\Portail;
 use App\Security\PorteeDeSession;
@@ -33,7 +34,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * Un lancement demandé depuis un poste (#128) porte ce poste, reconnu par son cookie seulement.
  *
- * Refus : 404 `INTROUVABLE` (étape inconnue ou sans adresse), 401 `NON_IDENTIFIE`, 429 `TROP_DE_TENTATIVES`.
+ * Refus : 404 `INTROUVABLE` (étape inconnue, sans adresse ou en préparation, #818), 409 `VERROUILLE` (`avant: { id, titre }` : jeu du
+ * parcours à finir d'abord, #818), 401 `NON_IDENTIFIE`, 429 `TROP_DE_TENTATIVES`.
  */
 final class PortailController extends AbstractController
 {
@@ -61,7 +63,11 @@ final class PortailController extends AbstractController
             return new JsonResponse(['error' => 'Trop de lancements : réessaie dans un instant.', 'code' => 'TROP_DE_TENTATIVES'], 429);
         }
         $corps = json_decode($request->getContent(), true);
-        $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request), \is_array($corps) ? $corps['exposition'] ?? null : null, $this->postes->pour($request));
+        try {
+            $lancement = $this->portail->lancer($id, $this->jetons->fromRequest($request), \is_array($corps) ? $corps['exposition'] ?? null : null, $this->postes->pour($request));
+        } catch (JeuPasEncoreOuvert $e) {
+            return new JsonResponse($e->reponse(), 409);
+        }
 
         return null === $lancement
             ? new JsonResponse(['error' => 'Étape introuvable ou interactif sans adresse.', 'code' => 'INTROUVABLE'], 404)
@@ -79,7 +85,11 @@ final class PortailController extends AbstractController
             return new JsonResponse(['error' => 'Connecte-toi pour jouer.', 'code' => 'NON_IDENTIFIE'], 401);
         }
         $corps = json_decode($request->getContent(), true);
-        $lancement = $this->portail->lancerInteractif($id, $joueur, $this->postes->pour($request), \is_array($corps) ? $corps['lancement'] ?? null : null);
+        try {
+            $lancement = $this->portail->lancerInteractif($id, $joueur, $this->postes->pour($request), \is_array($corps) ? $corps['lancement'] ?? null : null);
+        } catch (JeuPasEncoreOuvert $e) {
+            return new JsonResponse($e->reponse(), 409);
+        }
 
         return null === $lancement
             ? new JsonResponse(['error' => 'Interactif introuvable ou non hébergé par Navinum.', 'code' => 'INTROUVABLE'], 404)

@@ -46,8 +46,9 @@ class Parcours
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $ordre = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $is_tosync = true;
+    /** Jeux ouverts l'un après l'autre (#818, {@see \App\Portail\OuvertureDesJeux}) ; faux : tous ouverts, « Libre ». */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $successif = false;
 
     #[ORM\ManyToMany(targetEntity: Exposition::class, inversedBy: 'parcours')]
     #[ORM\JoinTable(name: 'exposition_parcours')]
@@ -114,14 +115,15 @@ class Parcours
         return $this;
     }
 
-    public function isTosync(): bool
+    public function isSuccessif(): bool
     {
-        return $this->is_tosync;
+        return $this->successif;
     }
 
-    public function setIsTosync(bool $is_tosync): self
+    public function setSuccessif(bool $successif): self
     {
-        $this->is_tosync = $is_tosync;
+        $this->successif = $successif;
+
         return $this;
     }
 
@@ -150,14 +152,21 @@ class Parcours
     /**
      * Exposition où se joue ce parcours, qui peut être dans plusieurs (#611) : celle demandée si elle le contient et n'est
      * pas terminée ; sinon la première qui n'est pas terminée, dans l'ordre du portail ; à défaut, la première. Null s'il
-     * n'est dans aucune.
+     * n'est dans aucune. Une exposition en préparation (#818) seulement s'il n'est que dans celles-là : l'admin l'essaie.
      */
     public function expositionPour(?Exposition $demandee = null): ?Exposition
     {
         $toutes = $this->getExpositionsTriees();
+        $toutes = array_values(array_filter($toutes, static fn (Exposition $e) => !$e->isEnPreparation())) ?: $toutes;
         $ouvertes = array_values(array_filter($toutes, static fn (Exposition $e) => !$e->estTerminee()));
 
         return \in_array($demandee, $ouvertes, true) ? $demandee : $ouvertes[0] ?? $toutes[0] ?? null;
+    }
+
+    /** Seulement dans des expositions en préparation (#818) : ses jeux ne s'ouvrent pas aux visiteurs. */
+    public function estEnPreparation(): bool
+    {
+        return !$this->expositions->isEmpty() && $this->expositions->forAll(static fn (int|string $i, Exposition $e): bool => $e->isEnPreparation());
     }
 
     public function addExposition(Exposition $exposition): self
@@ -190,6 +199,19 @@ class Parcours
     public function getParcoursInteractifs(): Collection
     {
         return $this->parcoursInteractifs;
+    }
+
+    /**
+     * Étapes dans l'ordre du portail.
+     *
+     * @return list<ParcoursInteractif>
+     */
+    public function getEtapesTriees(): array
+    {
+        $etapes = $this->parcoursInteractifs->toArray();
+        usort($etapes, static fn (ParcoursInteractif $a, ParcoursInteractif $b): int => [$a->getOrdre(), $a->getId()->toRfc4122()] <=> [$b->getOrdre(), $b->getId()->toRfc4122()]);
+
+        return $etapes;
     }
 
     /** Ajoute un interactif en fin de parcours et renvoie le placement créé. */

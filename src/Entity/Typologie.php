@@ -36,9 +36,6 @@ class Typologie
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => 1])]
-    private bool $isTosync = true;
-
     public function getLibelle(): ?string
     {
         return $this->libelle;
@@ -58,17 +55,6 @@ class Typologie
     public function setDescription(?string $description): self
     {
         $this->description = $description;
-        return $this;
-    }
-
-    public function isTosync(): bool
-    {
-        return $this->isTosync;
-    }
-
-    public function setIsTosync(bool $isTosync): self
-    {
-        $this->isTosync = $isTosync;
         return $this;
     }
 }

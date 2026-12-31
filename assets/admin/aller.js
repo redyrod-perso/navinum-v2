@@ -82,7 +82,7 @@ export function brancherAller(dialogue, bouton) {
         dialogue.showModal();
         champ.focus();
         afficher();
-        charger(); // relue à chaque ouverture : la page « Le musée » change sans se recharger
+        charger(); // relue à chaque ouverture : la page « Programmation » change sans se recharger
     };
 
     bouton.hidden = false;

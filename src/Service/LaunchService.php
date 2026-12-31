@@ -13,6 +13,7 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
+use App\Partie\ConfigurationPartie;
 use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Security\VisiteurUser;
@@ -44,6 +45,7 @@ final class LaunchService
         private readonly PosteCourant $posteCourant,
         private readonly UrlGeneratorInterface $urls,
         private readonly Fiches $fiches,
+        private readonly ConfigurationPartie $configurations,
         #[Autowire('%env(INTERACTIFS_URL)%')] private readonly string $interactifsUrl,
     ) {
     }
@@ -106,6 +108,21 @@ final class LaunchService
     }
 
     /**
+     * Essai de réglages pas encore enregistrés (#824) : `$config`, déjà contrôlée, ne vaut que pour ce lancement, une heure.
+     *
+     * @param array<string, mixed> $config
+     */
+    public function creerEssai(ParcoursInteractif $placement, array $config): LaunchToken
+    {
+        $token = (new LaunchToken($placement->getInteractif(), $placement, '+1 hour'))->essayer($config);
+        $token->setExposition($placement->getParcours()->expositionPour(null));
+        $this->em->persist($token);
+        $this->em->flush();
+
+        return $token;
+    }
+
+    /**
      * URL d'ouverture de l'interactif avec son jeton (`?nv=`).
      * Null si l'interactif n'est pas lançable (externe sans adresse). Voir `Interactif::getAdresseLancement()`.
      */
@@ -133,14 +150,25 @@ final class LaunchService
         return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($parametres);
     }
 
-    /** Contexte renvoyé par GET /api/launch/{token}. */
-    public function context(LaunchToken $token): array
+    /**
+     * Contexte renvoyé par GET /api/launch/{token}.
+     *
+     * @param string|null $reglages clé des réglages d'une partie où le joueur revient (#821) : tant qu'elle est en cours dans
+     *                              cette étape, la page reçoit les siens ; sinon ceux du moment, et `reglages` vaut null
+     */
+    public function context(LaunchToken $token, ?string $reglages = null): array
     {
         $interactif = $token->getInteractif();
         $parcours = $token->getParcoursInteractif()?->getParcours();
         $exposition = $token->getExposition();
         $visiteur = $token->getVisiteur();
-        $config = $this->medias->publique($interactif, $token->getConfig()); // sans secrets (#98), images absolues (#148)
+        $gardes = $this->configurations->enCours($reglages, $interactif->getId()->toRfc4122(), $token->getParcoursInteractif()?->getId()->toRfc4122());
+        $config = $token->getConfig();
+        if (null !== $gardes) {
+            // Le mode borne reste celui de cet appareil, pas celui de l'hôte de la partie
+            $config = array_intersect_key($config, [ModeBorne::CHAMP => true]) + ModeBorne::sans($gardes['config']);
+        }
+        $config = $this->medias->publique($interactif, $config, $gardes['schema'] ?? null); // sans secrets (#98), images absolues (#148)
 
         return [
             'interactif' => [
@@ -154,7 +182,9 @@ final class LaunchService
             // `mode` (#313) : en ligne ou sur place ; sur place, `config.modeBorne` est toujours vrai
             'exposition' => $exposition ? ['id' => (string) $exposition->getId(), 'libelle' => $exposition->getLibelle(), 'mode' => $exposition->getMode()] : null,
             'config' => (object) $config,
-            'medias' => (object) $this->medias->adressesDesTextes($interactif, $config), // images des textes mis en forme (#578)
+            'medias' => (object) $this->medias->adressesDesTextes($interactif, $config, $gardes['schema'] ?? null), // images des textes mis en forme (#578)
+            // Clé des réglages de la partie en cours (#821) ; null : ceux du moment
+            'reglages' => null === $gardes ? null : $reglages,
             // Phrase et image des niveaux de difficulté pour cette étape (#706), pour `api.difficultes`
             'niveaux' => (object) (null === $token->getParcoursInteractif() ? [] : $this->fiches->niveaux($token->getParcoursInteractif())),
             'visiteur' => $visiteur ? VisiteurController::profile($visiteur) : null,
@@ -167,7 +197,8 @@ final class LaunchService
             'ressources' => (object) $this->ressources->urls($interactif),
             // Temps réel (hub Mercure intégré à FrankenPHP, canal privé #95) : la config peut être mise à jour à chaud ;
             // autorisation d'abonnement valable jusqu'à l'expiration du lancement
-            'mercure' => $token->getParcoursInteractif() ? $this->tempsReel->abonnement(
+            // Un essai garde ses réglages : ce qu'on enregistre ensuite ne lui est pas poussé (#824)
+            'mercure' => $token->getParcoursInteractif() && !$token->estUnEssai() ? $this->tempsReel->abonnement(
                 [$topic = self::configTopic((string) $token->getParcoursInteractif()->getId(), $token->estSurPlace())],
                 expire: \DateTimeImmutable::createFromInterface($token->getExpiresAt()),
             ) + ['topics' => ['config' => $topic]] : null,
@@ -345,7 +376,8 @@ final class LaunchService
     /**
      * Consigne un événement de l'interactif dans le LogVisite associé au jeton (créé au premier événement).
      * - `payload.score` (entier) met à jour le score ;
-     * - un type finissant par `.completed` ou `.ended` clôt la visite (end_at).
+     * - un type finissant par `.completed` ou `.ended` clôt la visite (end_at) ;
+     * - ceux-là et `.termine`, `.terminee` (jeu, niveau, mission) disent que le visiteur a fini (#818, {@see LogVisite::FIN}).
      */
     /**
      * @param array{visiteur: ?Visiteur}|null $autreJoueur événement envoyé par un autre joueur que le visiteur
@@ -378,6 +410,9 @@ final class LaunchService
         }
         if (str_ends_with($type, '.completed') || str_ends_with($type, '.ended')) {
             $log->setEndAt(new \DateTime());
+        }
+        if (1 === preg_match(LogVisite::FIN, $type)) {
+            $log->setFini(true);
         }
 
         $this->em->flush();

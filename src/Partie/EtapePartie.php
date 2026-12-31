@@ -7,6 +7,8 @@ use App\Entity\Interactif;
 use App\Entity\LaunchToken;
 use App\Entity\ParcoursInteractif;
 use App\Entity\Visiteur;
+use App\Portail\JeuPasEncoreOuvert;
+use App\Portail\OuvertureDesJeux;
 use App\Portail\Portail;
 use App\Repository\LaunchTokenRepository;
 use App\Service\AdressesMedias;
@@ -27,7 +29,8 @@ use Symfony\Component\Uid\Uuid;
  * page va d'elle-même (librairie) avant d'entrer. Ce lancement n'est rendu qu'à lui, dans la réponse à son appel : jamais
  * gardé dans la partie, publié ni mis dans un lien. Ses gains et sa progression comptent donc dans la bonne étape.
  *
- * Étape accessible : dans une exposition en cours ou à venir (comme au catalogue du portail), interactif lançable, ni la
+ * Étape accessible : dans une exposition en cours ou à venir, pas en préparation (comme au catalogue du portail), ouverte à ce joueur
+ * si les jeux du parcours s'ouvrent l'un après l'autre (#818), interactif lançable, ni la
  * page du joueur ni l'étape en mode borne (exposition sur place, #313 ; appareil partagé : une borne ne quitte pas son
  * étape, et un appareil personnel ne devient pas une borne).
  */
@@ -38,6 +41,7 @@ final class EtapePartie
         private readonly EntityManagerInterface $em,
         private readonly LaunchService $lancements,
         private readonly AdressesMedias $adresses,
+        private readonly OuvertureDesJeux $ouverture,
         #[Autowire(service: 'limiter.lancement_portail')] private readonly RateLimiterFactory $limite,
     ) {
     }
@@ -60,7 +64,9 @@ final class EtapePartie
         $origine = $this->origine($session);
         $etape = self::etape($session, $origine);
         $jeuDeLaPage = null !== $page ? self::id($page->getInteractif()) : (\is_string($interactif) && Uuid::isValid($interactif) ? Uuid::fromString($interactif)->toRfc4122() : null);
-        if ($jeuDeLaPage === $session['interactif'] && self::id($page?->getParcoursInteractif()) === $etape) {
+        // Essai de réglages (#824) : seules les pages ouvertes avec son propre lien y entrent
+        $permise = true !== $origine?->estUnEssai() || $page === $origine;
+        if ($permise && $jeuDeLaPage === $session['interactif'] && self::id($page?->getParcoursInteractif()) === $etape) {
             return null;
         }
 
@@ -70,11 +76,16 @@ final class EtapePartie
         if (null === $lancement) {
             return ['error' => "Cette partie se joue dans $nom : cette étape n'est pas accessible depuis cet appareil.", 'code' => 'ETAPE_INACCESSIBLE'];
         }
+        [$jeu, $placement, $exposition] = $lancement;
+        $joueur = $this->em->find(Visiteur::class, Uuid::fromString($visiteur));
+        $avant = null === $placement ? null : $this->ouverture->aFinirAvant($placement, $joueur, $page?->getPoste());
+        if (null !== $avant) {
+            return ['error' => "Cette partie se joue dans $nom. ".(new JeuPasEncoreOuvert($avant))->getMessage(), 'code' => 'ETAPE_INACCESSIBLE'];
+        }
         if (!$this->limite->create('partie:'.$visiteur)->consume()->isAccepted()) {
             return ['error' => 'Trop de lancements : attends un instant avant de recommencer.', 'code' => 'TROP_DE_TENTATIVES'];
         }
-        [$jeu, $placement, $exposition] = $lancement;
-        $cree = $this->lancements->createToken($jeu, $placement, $this->em->find(Visiteur::class, Uuid::fromString($visiteur)), $exposition, poste: $page?->getPoste());
+        $cree = $this->lancements->createToken($jeu, $placement, $joueur, $exposition, poste: $page?->getPoste());
 
         return [
             'error' => "Cette partie se joue dans $nom.",
@@ -134,7 +145,7 @@ final class EtapePartie
     private function lancable(array $session, ?LaunchToken $origine, ?string $etape, ?LaunchToken $page): ?array
     {
         $jeu = $origine?->getInteractif() ?? $this->interactif($session);
-        if (null === $jeu || null === $jeu->getAdresseLancement() || true === $page?->estBorne()) {
+        if (null === $jeu || null === $jeu->getAdresseLancement() || true === $page?->estBorne() || true === $origine?->estUnEssai()) {
             return null;
         }
         $placement = $origine?->getParcoursInteractif();
@@ -147,7 +158,7 @@ final class EtapePartie
         // Exposition du lancement de la partie si elle est ouverte, sinon une autre qui contient ce parcours
         $exposition = $placement->getParcours()->expositionPour($origine->getExposition());
 
-        return null === $exposition || $exposition->estTerminee() || $exposition->estSurPlace() ? null : [$jeu, $placement, $exposition];
+        return null === $exposition || $exposition->estTerminee() || $exposition->isEnPreparation() || $exposition->estSurPlace() ? null : [$jeu, $placement, $exposition];
     }
 
     /** Lancement d'où vient la configuration de la partie, même expiré depuis ; null sans lancement. */

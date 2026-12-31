@@ -506,7 +506,7 @@ final class ManifestImporter
         $textes = null !== $schema && TextesConfiguration::nettoyerDefauts($schema) !== $schema
             ? ['Textes mis en forme par défaut réécrits : balises ou attributs hors de la liste permise (voir docs/projet/kit-developpeur.md).'] : []; // #578
 
-        return [...$textes, ...array_map(
+        return [...$textes, ...(null === $schema ? [] : FormulaireConfiguration::indicationsFautives($schema)), ...array_map(
             static fn (string $chemin): string => \sprintf('Champ sans « title » dans le configSchema : %s (le formulaire de l\'admin affichera « %s »).', $chemin, preg_replace('/^.*[.\]]/', '', $chemin)),
             null === $schema ? [] : ConfigSchema::champsSansTitre($schema),
         )];

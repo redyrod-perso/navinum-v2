@@ -112,7 +112,7 @@ class RgpdTest extends WebTestCase
         $supprime = $this->em->getRepository(Visiteur::class)->find($visiteur->getId());
 
         // Seuls restent ces champs (aucun n'identifie la personne) ; tout autre champ, actuel ou futur, doit être vide
-        $gardes = ['id', 'type', 'is_active', 'is_tosync', 'createdAt', 'updatedAt', 'is_anonyme', 'pseudo_son'];
+        $gardes = ['id', 'type', 'is_active', 'createdAt', 'updatedAt', 'is_anonyme', 'pseudo_son'];
         $meta = $this->em->getClassMetadata(Visiteur::class);
         foreach ($meta->getFieldNames() as $champ) {
             if (!\in_array($champ, $gardes, true)) {

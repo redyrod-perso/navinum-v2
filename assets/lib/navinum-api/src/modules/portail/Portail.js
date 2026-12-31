@@ -39,8 +39,8 @@ import { ModeInvite } from '../auth/ModeInvite.js';
  * @property {{numero: number, xpNiveau: number, xpSuivant: ?number, pourcentage: number}} niveau
  * @property {number} medailles - Nombre de médailles obtenues
  * @property {number} etapesJouees - Nombre d'étapes jouées (terminées ou en cours)
- * @property {Object<string, {etat: 'termine'|'en_cours', meilleurScore: ?number, parties: number, derniereFois: string}>} etapes
- *   État par identifiant d'étape
+ * @property {Object<string, {etat: 'termine'|'en_cours', meilleurScore: ?number, parties: number, fini: boolean, derniereFois: string}>} etapes
+ *   État par identifiant d'étape ; `fini` : le jeu, ou un de ses niveaux ou missions, a été fini au moins une fois (0.120.0, #818)
  * @property {?{etape: string, depuis: string, score: ?number}} reprendre - Partie en cours la plus récente (7 jours)
  * @property {string[]} niveauxFinis - `verrou.cle` des étapes de fiche ouvertes pour ce joueur (#706)
  * @property {{xp: number, medailles: Array<{libelle: string, description: ?string, image: ?string}>}} [gains] - Ce que la

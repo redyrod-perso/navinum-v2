@@ -5,7 +5,7 @@ import { seRecouvrent } from './chemin/halte.js';
 import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
-import { api, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, pastilleHorloge, progressionDuJoueur, reglages } from './navinum.js';
+import { api, EN_APERCU, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, pastilleHorloge, progressionDuJoueur, reglages } from './navinum.js';
 import { aRejoindre, detailPartie, nombreOuvrable, nombreParties, partiesAttendent, partiesDe, quiAttend, rendezVousDe, sansHote, texteParties } from './parties.js';
 import { aiguilles, annonce, compteARebours, prochain } from './rendez_vous.js';
 
@@ -292,6 +292,7 @@ export class PageChemin extends Controller {
      * @param {{exposition?: string}} [filtre]
      */
     suivreParties(filtre = {}) {
+        if (EN_APERCU) return;
         this.arretParties = api.multijoueur.ouvertes.suivre(filtre, (liste) => this.montrerParties(liste));
         this.suivreRendezVous();
     }

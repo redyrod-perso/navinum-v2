@@ -1,5 +1,5 @@
 {% extends 'admin/layout.html.twig' %}
-{% block title %}Le musée{% endblock %}
+{% block title %}Programmation{% endblock %}
 {# Expositions, parcours et jeux dans un seul arbre (#776), dessiné par assets/admin/musee.js d'après GET /admin/arbre.
    Variables : catalogue, alertes. Sans script : les listes et les pages complètes. #}
 {% set A = '00000000-0000-0000-0000-00000000000a' %}
@@ -12,7 +12,7 @@
     parcours: path('admin_parcours_show', {id: A}),
     parcoursFiche: path('admin_parcours_edit', {id: A}),
     planche: path('admin_parcours_qr_planche', {id: A}),
-    reglages: path('admin_parcours_config', {id: A, placement: B}),
+    reglages: path('admin_parcours_reglages', {id: A, placement: B}),
     scene: path('admin_parcours_scene', {id: A, placement: B}),
     qr: path('admin_parcours_qr', {id: A, placement: B}),
     portail: path('portail_exposition', {exposition: A}),
@@ -29,7 +29,7 @@
     <div class="adm-musee-page" data-page>
         <div class="adm-titre">
             <div class="adm-titre-texte">
-                <h1 class="h3 mb-1">Le musée</h1>
+                <h1 class="h3 mb-1">Programmation</h1>
                 <p class="mb-0"><span data-compte></span> Voir en liste : <a href="{{ path('admin_exposition_index') }}">expositions</a>, <a href="{{ path('admin_parcours_index') }}">parcours</a>.</p>
             </div>
             <button class="btn btn-outline-secondary" type="button" data-replier hidden></button>

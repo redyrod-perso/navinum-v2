@@ -47,6 +47,7 @@ final class SocleGeneriqueTest extends TestCase
             'src/Entity/Exposition.php', 'src/Form/ExpositionType.php', 'src/Portail/Portail.php',
             'src/JeuxDeDonnees/JeuxDeDonnees.php', 'assets/lib/navinum-api/src/modules/portail/Portail.js',
             'templates/portail/accueil.html.twig', 'assets/controllers/portail/accueil_controller.js',
+            'src/Arbre/PageDuPortail.php', 'assets/controllers/portail/apercu_controller.js',
         ],
     ];
 

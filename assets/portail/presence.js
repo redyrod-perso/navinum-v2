@@ -21,6 +21,23 @@ export const montresAEtape = (nombre, visibles, etape) => (nombre ? (visibles?.j
 export const phrasePresence = (textes, lieu, nombre) => (textes?.[PHRASES[lieu] ?? lieu]?.[nombre > 1 ? 'plusieurs' : 'un'] ?? '').replaceAll('{n}', String(nombre));
 
 /**
+ * Écrit les nombres dans leurs éléments (`data-lieu`, `data-mode`, enfants `[data-n]` et `[data-phrase]`) ; caché quand personne n'est là.
+ * @param {Iterable<HTMLElement>} elements
+ * @param {function(string=): Object} textes - phrases d'un mode, voir `textesPresence`
+ */
+export function ecrireNombres(elements, nombres, textes) {
+    for (const el of elements) {
+        const [type, id] = (el.dataset.lieu || 'musee').split(':');
+        const n = nombreAu(nombres, type, id);
+        el.hidden = n === 0;
+        const nombre = el.querySelector('[data-n]');
+        if (nombre) nombre.textContent = String(n);
+        const phrase = el.querySelector('[data-phrase]');
+        if (phrase) phrase.textContent = phrasePresence(textes(el.dataset.mode), type, n);
+    }
+}
+
+/**
  * Résumé de la page « En ce moment » : « 27 joueurs ici. 7 se montrent aux autres, le reste ne compte que dans le nombre. »
  * @param {?number} montres - joueurs qui se montrent ; null : pas lus (visiteur sans compte)
  */

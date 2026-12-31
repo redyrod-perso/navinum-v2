@@ -22,6 +22,8 @@ export class Lancement {
      * @param {Object} [options={}]
      * @param {function(): (string|null)} [options.jetonJoueur] - Jeton du joueur qui joue (module auth), joint aux
      *        événements et aux médailles demandées
+     * @param {string|null} [options.reglages] - Clé des réglages de la partie où le joueur revient (#821)
+     * @param {Function} [options.suivre] - Voir {@link Lancement.contexte}
      * @returns {Promise<LaunchContext|null>} null sans jeton (mode autonome)
      */
     static async resoudre(launches, token, options = {}) {
@@ -29,10 +31,11 @@ export class Lancement {
         if (!jeton) {
             return null;
         }
-        const data = await launches.get(jeton);
+        const data = await launches.get(jeton, { reglages: options.reglages || null });
         return Lancement.contexte(launches, jeton, data, {
             jetonJoueur: options.jetonJoueur,
             log: (...args) => launches.client.config.log(...args),
+            suivre: options.suivre,
         });
     }
 
@@ -47,11 +50,14 @@ export class Lancement {
      * @param {Object} [options={}]
      * @param {function(): (string|null)} [options.jetonJoueur] - Jeton du joueur qui joue
      * @param {function(...*): void} [options.log] - Journal (mode debug) de l'abonnement à la configuration
+     * @param {function(function(Object, Object): void): {recevoir: Function, arreter: Function}} [options.suivre] - Remet les
+     *        configurations reçues au bon moment ({@link Configuration#suivre}, #821) ; par défaut, tout de suite
      * @returns {LaunchContext}
      */
     static contexte(launches, token, data, options = {}) {
         const jetonJoueur = typeof options.jetonJoueur === 'function' ? options.jetonJoueur : () => null;
         const mercure = data?.mercure ?? null;
+        const suivre = typeof options.suivre === 'function' ? options.suivre : (remettre) => ({ recevoir: remettre, arreter: () => {} });
         const ctx = {
             token,
             interactif: data?.interactif ?? null,
@@ -60,6 +66,7 @@ export class Lancement {
             exposition: data?.exposition ?? null,
             config: data?.config ?? {},
             medias: data?.medias ?? {},
+            reglages: data?.reglages ?? null,
             niveaux: data?.niveaux ?? {},
             visiteur: data?.visiteur ?? null,
             expiresAt: data?.expiresAt ?? null,
@@ -68,12 +75,15 @@ export class Lancement {
             ressources: data?.ressources ?? {},
             mercure,
             track: (type, payload = {}) => launches.sendEvent(token, type, payload, { visiteurToken: jetonJoueur() }),
-            onConfigChange: (callback) => typeof callback === 'function'
-                ? Lancement.suivreConfiguration(mercure, (config, donnees) => {
+            onConfigChange: (callback) => {
+                if (typeof callback !== 'function') return () => {};
+                const { recevoir, arreter } = suivre((config, donnees) => {
                     ctx.medias = donnees?.medias ?? ctx.medias; // images des textes mis en forme (#578), avant le jeu
                     callback(config);
-                }, { log: options.log })
-                : () => {},
+                });
+                const desabonner = Lancement.suivreConfiguration(mercure, recevoir, { log: options.log });
+                return () => { arreter(); desabonner(); };
+            },
             demanderMedaille: (medaille) => launches.demanderMedaille(token, medaille, { visiteurToken: jetonJoueur() }),
             medailles: () => launches.medailles(token, { visiteurToken: jetonJoueur() }),
             recupererJoueur: () => launches.recupererJoueur(token),

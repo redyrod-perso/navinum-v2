@@ -30,13 +30,13 @@ class PartieRequetesTest extends WebTestCase
     /**
      * Requêtes au plus par route : authentification 1, interactif 1, partie 1 ; sous verrou + transaction (début,
      * verrou, fin) 3 ; enregistrement 1. `create` : + nettoyage des vieilles parties et code d'invitation libre.
-     * Interactif : son existence seulement (une ligne, #609) ; les routes qui se servent de sa configuration (`create`,
-     * `start`, `verifier`, `indice`) la lisent en plus, une fois.
+     * Interactif : son existence seulement (une ligne, #609) ; `create` et `start` lisent en plus sa configuration, une fois.
+     * `start` la garde avec la partie (#821, une écriture) ; `verifier` et `indice` lisent celle-là, une fois.
      */
     private const BORNES = [
         'create' => 11,
         'join' => 7,
-        'start' => 8,
+        'start' => 9,
         'get' => 3,
         'abonnement' => 3,
         'etat.lire' => 3,
@@ -171,10 +171,13 @@ class PartieRequetesTest extends WebTestCase
                 }
             }
         }
-        $this->assertArrayHasKey('verifier', $lisent, 'témoin : la route qui compare la réponse au secret lit bien la configuration');
-        foreach (['get', 'abonnement', 'etat.lire', 'etat.ecrire', 'signal', 'leave'] as $route) {
+        $this->assertArrayHasKey('start', $lisent, 'témoin : le départ lit bien la configuration');
+        foreach (['get', 'abonnement', 'etat.lire', 'etat.ecrire', 'signal', 'verifier', 'indice', 'leave'] as $route) {
             $this->assertArrayNotHasKey($route, $lisent, $route.' : '.($lisent[$route] ?? ''));
         }
+        // Réglages gardés avec la partie (#821) : même poids, lus seulement pour juger une réponse ou donner un indice
+        $gardes = array_keys(array_filter($this->requetes, static fn (array $sql): bool => [] !== preg_grep('/^SELECT reglages FROM partie/', $sql)));
+        $this->assertSame(['verifier', 'indice'], $gardes);
     }
 
     /** #609 : l'existence de l'interactif compte toujours. Inconnu ou mal formé : la partie n'a que le nom de son groupe. */

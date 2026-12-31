@@ -182,7 +182,28 @@
   ni sur le chemin, ni dans les listes, ni dans `GET /api/portail/catalogue`, ni dans `GET /api/expositions` ; son
   adresse répond 404. Dans une exposition montrée, un parcours sans étape n'est pas proposé (adresse : 404). Aucun réglage : la
   première étape placée les fait apparaître, la dernière retirée les cache. Règle : `Exposition::aDesJeux()` et
-  `estDansLePortail()` (qui compte aussi la date de fin), `ExpositionRepository::avecJeu()` dans une requête. Tests : `ExpositionSansJeuTest`.
+  `estDansLePortail()` (qui compte aussi la date de fin et la préparation), `ExpositionRepository::montree()` dans une requête. Tests : `ExpositionSansJeuTest`.
+- **Exposition en préparation (#818)** : case « En préparation » de sa fiche, ou panneau « Programmation » (`Exposition::isEnPreparation()`, faux par
+  défaut). Ni elle ni ses jeux ne s'ouvrent aux visiteurs : absente du chemin, des listes, des crédits, de `GET /api/portail/catalogue` et de
+  `GET /api/expositions` ; ses adresses et ses QR codes répondent 404 (sauf ancienne adresse d'un élément montré ailleurs), aucun
+  lancement (`INTROUVABLE`), ni rendez-vous annoncé ou ouvert, ni partie dans les parties ouvertes, ni présence. Un écran du musée réglé sur
+  elle dit « Une exposition se prépare », sans son nom, et l'ouvre dès qu'elle est montrée. L'admin la voit et essaie ses jeux.
+  - Un parcours aussi dans une exposition montrée s'ouvre dans celle-là (`Parcours::expositionPour()`, `estEnPreparation()`).
+  - Un jeu **déjà ouvert** quand on la cache se termine normalement : son lancement reste valable, 12 h au plus.
+  - `GET /api/interactifs` reste le catalogue des jeux, placés ou non : il ne dit rien des expositions ni des réglages d'une étape.
+  - Règle : `Exposition::estDansLePortail()`, `ExpositionRepository::montree()` dans une requête. Toute nouvelle page ou API publique
+    passe par elles. Tests : `ExpositionEnPreparationTest`.
+- **Jeux d'un parcours l'un après l'autre (#818)** : `Parcours::isSuccessif()`, « Libre » par défaut. Un jeu s'ouvre quand le joueur a fini au
+  moins une fois tous ceux d'avant. Service `App\Portail\OuvertureDesJeux`, appelé par **tout** ce qui crée ou rattache un lancement de joueur :
+  `lancer`, `lancerInteractif`, `POST /api/launch/{jeton}/visiteur` (409 `VERROUILLE`, `avant: { id, titre }`), partie d'une autre étape
+  (`ETAPE_INACCESSIBLE`, `EtapePartie`). Tests : `JeuxSuccessifsTest`.
+  - **Fini** : le jeu a envoyé un événement qui se termine par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (`LogVisite::FIN`,
+    colonne `fini`). Dans un jeu à niveaux, un niveau ou une mission suffit. Plus large que l'état `termine` de la progression.
+  - Un jeu **déjà commencé** reste ouvert, même si l'ordre ou le réglage change. Un jeu sans adresse ne bloque pas les suivants.
+  - **Sans joueur**, seul le premier jeu s'ouvre : la présentation invite à se connecter ou à prendre un pseudo.
+  - **Écran du musée réglé sur un jeu** : il l'ouvre toujours, l'organisateur l'a choisi.
+  - Affichage : `apres` de chaque étape (catalogue) comparé à `fini` (progression) par `assets/portail/progression.js` : « Après « X » » sur
+    la scène, « Finis d'abord « X » : ce jeu s'ouvrira ensuite. » dans la présentation, sans bouton. L'adresse (QR code) s'ouvre quand même.
 - **Ordre, question et nombre de parcours d'une exposition (#598)** :
   - **Ordre** : le catalogue trie par `ordre` (entier de 0 à 9999), puis date de début, puis nom. Sans ordre, une
     exposition vient après celles qui en ont un ; sans date, après celles qui en ont une.
@@ -233,6 +254,8 @@
     `portail-accueil--anime`, dessine le chemin et déplace **ces mêmes liens** à côté de leur scène.
   - **Texte d'une scène** : progression, nom, présentation (écran large, scène devant soi), « Entrer ». Écran debout : pas de
     présentation, faute de place. Toucher la scène suit le même lien ; encore fermée, on s'en approche d'abord.
+    Un nom rapetisse, jusqu'à 0,8 rem, plutôt que de couper son plus long mot (#820) : `--portail-mot`, ses lettres, écrit par `mot_le_plus_long()` ; de
+    même pour les noms des jeux d'une exposition. Trop long encore (écran de 320 px) : coupé avec un trait d'union.
   - **Joueur connecté** : son avatar avance sur le chemin, entre les scènes (`assets/portail/jeton.js` : avatar dessiné, de
     la galerie, ou initiale) ; « 2 sur 7 explorés » ou « Tout exploré », segments de l'anneau (`assets/portail/progression.js`),
     et « Reprendre » à la place d'« Entrer » si sa partie en cours est dans l'exposition (elle lance le jeu ; en cas
@@ -327,6 +350,7 @@
     jeu change l'ordre de ses étapes, les textes du musée restent à leur rang.
   - **Plusieurs contenus** : le jeu donne une version par valeur d'un champ de sa configuration (`champ`, `versions`). Une étape qui en réunit
     plusieurs montre la fiche commune.
+  - **Durée** : le texte du musée, sinon les minutes de l'étape (« Environ 15 min », réglées sur la page du parcours, #819), sinon le texte du jeu.
   - **Catalogue** : `fiche` de chaque étape, tous les choix faits : `{ sousTitre, duree, texte, image, etapes, arrivee }` ; null ou liste vide
     pour ce qui n'est réglé nulle part. Images : `{ adresse, texteAlternatif }`, adresses absolues.
   - **Niveaux de difficulté (#706)** : une étape du chemin ou l'arrivée liée à un `niveau` disparaît si le musée ne le propose pas. `apres` donne
@@ -623,6 +647,7 @@
       ligne »), le nombre de parties à rejoindre, sans bouton sur place, et, pour celui d'une exposition, le mode borne de ses
       jeux (`visiteurs.md`, « Borne partagée »). Il **ne ferme pas la session** du visiteur sur un écran
       partagé et n'affiche pas de veille : #583.
+    - Réglés, avec l'ordre et les réglages des expositions, dans la page du portail de l'admin, qui les montre avant de les mettre en ligne (`admin.md`, « Page du portail »).
     - Un changement se voit au prochain chargement de la page. Tests : `ReglagesPortailTest`, `ModeExpositionTest`,
       `tests/Portail/parties.test.mjs`.
   - **Pages du portail** (partie 2, maquette validée le 12/12) : contrôleur Stimulus `portail--presence` sur le
@@ -672,7 +697,7 @@
     d'elle-même son formulaire, ou par un bouton sans script. Lien expiré, déjà utilisé, remplacé ou inconnu : même page, 410.
   - **`/poste`** : renvoie à la destination du poste, et prolonge son cookie (400 jours). Destination « étape » avec un joueur en
     place : lance le jeu, sans repasser par sa présentation. Étape retirée : la page de l'exposition ;
-    exposition terminée, ou écran ordinaire : l'accueil. Exposition sans jeu (#775) : une page « Les jeux de cette exposition
+    exposition terminée, ou écran ordinaire : l'accueil. Exposition en préparation : une page sans son nom (#818). Exposition sans jeu (#775) : une page « Les jeux de cette exposition
     arrivent bientôt » ; toutes les minutes, si personne ne se sert de l'écran, `portail--attente` redemande `/poste`, qui ouvre la
     destination dès le premier jeu.
   - **Mode** : les pages communes (accueil, profil…) prennent, sur un poste, le mode de son exposition ; la page d'une exposition

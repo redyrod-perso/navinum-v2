@@ -78,7 +78,8 @@ logique → adresse sous `RESSOURCES_URL` ; `[]` s'il n'en déclare pas. Lues pa
 ### `POST /api/launch/{jeton}/visiteur` → 200 (contexte à jour)
 En-tête `Authorization: Bearer <jeton visiteur>` (obtenu par `POST /api/visiteur/invite` `{ "pseudo": "Alice" }`,
 ou par une connexion au compte). Rattache le visiteur au lancement et au `LogVisite`
-déjà commencé. 401 `NON_IDENTIFIE` jeton visiteur invalide, 409 `DEJA_RATTACHE` lancement déjà rattaché à un autre visiteur.
+déjà commencé. 401 `NON_IDENTIFIE` jeton visiteur invalide, 409 `DEJA_RATTACHE` lancement déjà rattaché à un autre visiteur, 409
+`VERROUILLE` jeu que ce visiteur n'a pas encore ouvert dans un parcours où ils s'ouvrent l'un après l'autre (`avant: { id, titre }`, #818).
 
 ### `POST /api/launch/{jeton}/joueur` → 200 (remise du joueur, #118)
 Un interactif servi sur le sous-domaine des interactifs ne voit pas le joueur conservé par le navigateur sur le site.
@@ -121,6 +122,8 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
 - `payload.score` (entier) met à jour le score du `LogVisite` (historique du joueur) ; il n'entre dans un classement
   que s'il est contrôlé par le serveur ;
 - un type finissant par `.completed` ou `.ended` clôt la session ;
+- ces types, et ceux finissant par `.termine(s)` ou `.terminee(s)` (jeu, niveau, mission), disent que le joueur a **fini** : ils ouvrent le jeu
+  suivant d'un parcours où les jeux s'ouvrent l'un après l'autre (#818). Un jeu qui n'en envoie aucun bloquerait ce parcours ;
 - résultat d'une épreuve (#563, #577, événement de `scoreSession`), finie ou qui a déjà rapporté un gain : la réponse
   porte en plus `resultat` (UUID). Le même résultat envoyé de nouveau (même joueur, partie, épreuve et `type`) reçoit
   exactement la même réponse, sans rien compter ni publier de plus ;
@@ -246,6 +249,7 @@ sur `fetch`), jamais dans l'URL ni dans un cookie (plusieurs parties possibles p
   `GET /api/session/{id}/vocal/{fichier}` (joueurs seulement, jamais mis en cache) ; `POST …/{fichier}/signaler` → 202.
   Fichiers effacés dès que la partie n'est plus en cours ; 60 au plus par partie (les plus anciens sont effacés : 404).
   La session porte `vocal` → `{ actif, duree }` (s) pour régler le bouton ; librairie : module `api.voix` (0.48.0).
+- Essai de réglages non enregistrés (admin, #824) : `mercure` est `null`, le lancement garde les réglages essayés, une heure.
 - Lancement : `mercure.jeton` valable jusqu'à l'expiration du lancement.
 
 **Reprise après coupure.** Le hub garde un historique borné (transport bolt, 5 000 événements) ; à la reconnexion, la
@@ -282,8 +286,8 @@ exposition, son mode décide, #313), `joueursMax`
 (`x-navinum.difficultes.champs`, `niveauxProposes` et `niveauParDefaut` si absent, #570), `vocal` (`x-navinum.vocal`).
 Une déclaration
 d'onglets fautive est refusée à l'import ; voir `docs/projet/kit-developpeur.md`, « Le manifeste ». Sur un champ,
-`x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre` et `aide` (#465) ne changent que le formulaire de
-l'admin, jamais `config`.
+`x-navinum.ui.replie` (liste repliée, résumé par élément), `ordre`, `aide` (#465),
+`avance`, `resume`, `designe`, `depart` et `images` (#822) ne changent que le formulaire de l'admin, jamais `config`.
 
 Scène du portail (#597) : `x-navinum.scene`, à la racine du `configSchema`, est lue par le portail seulement ; elle ne change
 rien au lancement ni à `config`. Format et contrôles : `docs/projet/kit-developpeur.md`, « Le manifeste ».
@@ -313,6 +317,9 @@ indices texte, ou `{ champ?, equipe? }`, défaut champ `indices`), `tirage` (#34
 
 - `POST /api/session/create` et `/join` acceptent `interactif` (id, mode autonome) en plus de `launchToken` : la partie
   retient `source` (`{ lancement: <id> }` ou `{ interactif: <id> }`, jamais le jeton).
+- Réglages gardés (#821) : au départ, la partie garde sa configuration jusqu'à sa fin et porte leur clé, `session.reglages` (absente dans le
+  lobby). `?reglages=<clé>` sur `GET /api/launch/{jeton}` ou `GET /api/interactifs/{id}/configuration` rend `config` et `medias` de cette
+  partie tant qu'elle est en cours (même interactif, même étape), avec `reglages: <clé>` ; sinon la configuration du moment et `reglages: null`.
 - `POST /api/session/{id}/start` `{ variante?, epreuve? }` (leader) : `variante` libre (texte, facultatif) ; `epreuve` =
   pointeur JSON vers un secret vérifiable, ou vers une liste dont chaque élément a un champ secret vérifiable, sinon 400
   `VALIDATION`. La partie reçoit `epreuve = { cle, total, mode, partage, essais, echeance, resolus, fin, resultat,

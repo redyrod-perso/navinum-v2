@@ -8,7 +8,7 @@ use Doctrine\ORM\EntityRepository;
 use App\Entity\Parcours;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -40,11 +40,6 @@ class ParcoursType extends AbstractType
                 'help' => 'Minuscules sans accent, chiffres et tirets (ex. « parcours-famille »). Vide : calculée depuis le libellé. Changer le libellé ne la change pas ; si vous la changez, les liens partagés et les QR codes déjà imprimés mènent à la nouvelle.',
                 'attr' => ['class' => 'form-control', 'maxlength' => 80, 'pattern' => '[a-z0-9]+(-[a-z0-9]+)*'],
             ])
-            ->add('image', ImageMediaType::class, [
-                'label' => 'Image',
-                'required' => false,
-                'help' => 'Donnée par l\'API du portail. La page d\'une exposition, elle, montre la scène de chaque jeu.',
-            ])
             ->add('ordre', IntegerType::class, [
                 'label' => 'Ordre',
                 'required' => false,
@@ -57,6 +52,12 @@ class ParcoursType extends AbstractType
                     new PositiveOrZero(message: 'L\'ordre doit être un nombre positif')
                 ],
                 'help' => 'Laissez vide pour ajouter à la fin'
+            ])
+            ->add('successif', ChoiceType::class, [
+                'label' => 'Ordre de jeu',
+                'choices' => ['Libre : tous les jeux sont ouverts' => false, 'Un jeu après l\'autre : un jeu s\'ouvre quand le précédent est fini' => true],
+                'expanded' => true,
+                'help' => 'Un jeu, ou un de ses niveaux ou missions, fini une fois suffit pour ouvrir le suivant. Le visiteur a besoin d\'un pseudo ou d\'un compte. Un QR code du milieu montre le jeu, et dit lequel finir d\'abord. Un écran du musée réglé sur un jeu l\'ouvre toujours.',
             ])
             ->add('expositions', EntityType::class, [
                 'class' => Exposition::class,
@@ -85,12 +86,6 @@ class ParcoursType extends AbstractType
                 ],
                 'by_reference' => false,
                 'help' => 'Sélectionnez les expositions où ce parcours sera proposé'
-            ])
-            ->add('is_tosync', CheckboxType::class, [
-                'label' => 'À synchroniser avec Navinum V1',
-                'required' => false,
-                'attr' => ['class' => 'form-check-input'],
-                'help' => 'Cochez pour inclure dans la synchronisation avec l\'ancien système'
             ]);
     }
 

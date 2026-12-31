@@ -389,6 +389,10 @@ await ctx.track('quiz.completed', { theme: 'histoire', score: 8, total: 10 });
 
 Les types d'événements doivent être déclarés dans la clé `events` du manifeste `navinum.json` de l'interactif.
 
+**Page rechargée en pleine partie (0.121.0, #821)** : `charger()` rend les réglages de la partie que le joueur va reprendre, pas ceux enregistrés
+depuis dans l'admin ; `ctx.reglages` porte alors leur clé (null sinon). À la fin de la partie, ou si elle ne peut plus être reprise, la librairie
+relit ceux du moment et les remet par `ctx.onConfigChange()`. Rien à faire dans le jeu, à part écouter `onConfigChange()`.
+
 #### Suivre les modifications de configuration en direct (Mercure)
 
 > Depuis la version 0.3.0
@@ -409,6 +413,8 @@ unsubscribe();
 - S'abonne à `<topics.config>` avec le jeton `ctx.mercure.jeton` (en-tête `Authorization`), avec reprise (voir
   [Temps réel](#temps-réel)).
 - `callback(config)` est appelé à chaque événement `config` ; les autres messages sont ignorés.
+- **Pendant une partie** (`api.multijoueur.partie()`), l'appel attend sa fin (0.121.0) : une partie garde les réglages de son départ. Seule la
+  dernière configuration reçue est remise.
 - Si `ctx.mercure` est `null` (aperçu hors parcours) ou si `fetch` n'existe pas, c'est un no-op
   qui retourne une fonction vide : on peut appeler `unsubscribe()` sans test préalable.
 - Variante bas niveau : `LaunchAPI.subscribeConfig(mercure, callback)`.
@@ -593,7 +599,7 @@ sont attachés à `NavinumAPI` quand une colonne « Accès » l'indique. La JSDo
 | `PosteDeJeu`, `Poste` | `api.poste` | écran enregistré du musée : `actif`, `terminer()`, `surFermeture()`, `signalerActivite()` ; `Poste` : pages de Navinum (voir [Écran du musée](#écran-du-musée)) |
 | `Ressources` | `NavinumAPI.Ressources`, `api.ressources` | ressources lourdes hors build : `url(chemin)`, `liste()` (voir [Ressources lourdes](#ressources-lourdes)) |
 | `PleinEcran` | `NavinumAPI.PleinEcran`, `api.pleinEcran` | plein écran : `possible()`, `actif()`, `basculer()`, `onChange(callback)` ; orientation en plein écran : `verrouillerOrientation('landscape')`, `deverrouillerOrientation()` (Android ; `false` sans erreur ailleurs) |
-| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; l'`image` d'une étape est celle à montrer, `{ adresse, texteAlternatif, origine }`, la sienne ou celle du jeu, null sans image (0.102.0) ; sa `fiche`, type `FichePortail`, textes et images de l'affiche et du chemin, déjà choisis entre le musée et le jeu (0.115.0) ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (retour vers un jeu : lancement neuf, à l'étape du `?nv=` de `depuis`, dont les autres paramètres sont gardés, 0.108.0), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
+| `Portail` | `api.portail` | page d'accueil de musée, sans HTML : `catalogue()` (chaque étape porte son interactif : `libelle`, `image`, `synopsis`, `description`, `images`, et `joueurs` `{ min, max, seul }`, null si on ne le sait pas ; l'`image` d'une étape est celle à montrer, `{ adresse, texteAlternatif, origine }`, la sienne ou celle du jeu, null sans image (0.102.0) ; sa `fiche`, type `FichePortail`, textes et images de l'affiche et du chemin, déjà choisis entre le musée et le jeu (0.115.0) ; expositions et étapes portent leur `scene`, type `ScenePortail` ; expositions déjà triées, avec leur `mode`, `en_ligne` ou `sur_place` (0.92.0), `ordre`, `question` et `reponse`, null si vides ; parcours dont les jeux s'ouvrent l'un après l'autre : `successif`, et pour chaque étape `apres`, les jeux à finir avant, `[{ id, titre }]`, à comparer à `fini` de `progression().etapes[id]` ; pas encore ouvert, `lancer` est refusé avec `VERROUILLE` et `error.body.avant` (0.120.0)), `lancer(etapeId, { exposition })` (0.88.0 : l'exposition affichée, où le bouton de retour du jeu ramènera ; un parcours peut être dans plusieurs), `lancerInteractif(interactifId, { depuis })` (retour vers un jeu : lancement neuf, à l'étape du `?nv=` de `depuis`, dont les autres paramètres sont gardés, 0.108.0), `progression({ lancement })` (avec le jeton `?nv=` d'une partie, la réponse porte aussi ses `gains` : `{ xp, medailles }`, pour ce joueur seulement), `medailles()` (celles du joueur, puis celles qu'il peut gagner dans les expositions ouvertes ; null sans joueur), `analysePortrait()` et `analyserPortrait(image, { consentement })` (avatar d'après une photo, #405) |
 | `creerHooks` | `NavinumAPI.creerHooksReact` | hooks React facultatifs (voir [Avec React](#avec-react)) |
 
 ### Méthodes réservées au portail et à Navinum
@@ -765,7 +771,7 @@ champPseudo.value = api.auth.joueur()?.pseudo ?? '';   // joueur déjà venu sur
 
 try {
     const joueur = await api.auth.connecter({ pseudo: champPseudo.value, memoriser: !borne });
-    if (joueur.rattache === false) prevenir(joueur.motif); // ex. DEJA_RATTACHE : gains non comptés
+    if (joueur.rattache === false) prevenir(joueur.motif); // ex. DEJA_RATTACHE, VERROUILLE (lien vers un jeu qu'il n'a pas encore ouvert, #818) : gains non comptés
 } catch (err) {
     afficherErreur(NavinumAPI.erreurs.decrire(err));     // titre + message, aucun HTML imposé
 }

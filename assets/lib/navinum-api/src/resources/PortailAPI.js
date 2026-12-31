@@ -27,7 +27,8 @@ export class PortailAPI {
      * @param {string} [token] - Jeton visiteur : la partie lui est rattachée
      * @param {string} [exposition] - Identifiant de l'exposition où se trouve le visiteur
      * @returns {Promise<{url: string, expiresAt: string}>}
-     * @throws {NotFoundError} code `INTROUVABLE` ; {NavinumAPIError} `TROP_DE_TENTATIVES` (429)
+     * @throws {NotFoundError} code `INTROUVABLE` ; {NavinumAPIError} `VERROUILLE` (409 : jeu du parcours à finir d'abord, `body.avant`
+     *         `{ id, titre }`, #818), `TROP_DE_TENTATIVES` (429)
      */
     async lancer(etapeId, token, exposition) {
         return this.client.post(`/api/portail/etapes/${encodeURIComponent(etapeId)}/lancer`, exposition ? { exposition } : {},
@@ -40,7 +41,7 @@ export class PortailAPI {
      * @param {string} token - Jeton visiteur (obligatoire)
      * @param {string} [lancement] - Jeton du lancement d'où vient le joueur : son étape et son exposition sont reprises
      * @returns {Promise<{url: string, expiresAt: string, etape: ?string}>}
-     * @throws {NavinumAPIError} `NON_IDENTIFIE` (401), `INTROUVABLE` (404), `TROP_DE_TENTATIVES` (429)
+     * @throws {NavinumAPIError} `NON_IDENTIFIE` (401), `INTROUVABLE` (404), `VERROUILLE` (409, comme `lancer`), `TROP_DE_TENTATIVES` (429)
      */
     async lancerInteractif(interactifId, token, lancement) {
         return this.client.post(`/api/portail/interactifs/${encodeURIComponent(interactifId)}/lancer`, lancement ? { lancement } : {},

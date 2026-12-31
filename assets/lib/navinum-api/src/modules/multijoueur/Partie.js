@@ -442,6 +442,10 @@ export class Partie {
         this.delaiRetour = null;
         /** Partie lancée par un seul joueur et gardée plus longtemps (#809), dit par le serveur. @private */
         this.gardeeSeul = false;
+        /** Clé des réglages gardés par le serveur pour cette partie (#821), null dans le lobby. @private */
+        this.reglagesPartie = null;
+        /** Entrée en train de se faire dans une partie déjà lancée (#821). @private */
+        this.revientEnPartie = false;
         /** Écrit la partie sur l'appareil ({@link Partie#garderPourRevenir}) ; null hors partie. @private */
         this.noterReprise = null;
         this.ecouteursPart = [];
@@ -720,7 +724,7 @@ export class Partie {
                     return null;
                 }
                 if (!erreurs.est(error, 'SESSION_INTROUVABLE', 'PARTIE_EN_COURS', 'EXCLU', 'GROUPE_COMPLET', 'NOM_DEJA_PRIS', 'NON_IDENTIFIE')) throw error;
-                this.reprise.effacer();
+                this.oublierReprise();
                 return null;
             }
             return this.entrer(data, r.nom, data && data.sessionId);
@@ -785,7 +789,7 @@ export class Partie {
         if (!r || this.courant.etape !== 'hors') return; // celle d'un autre interactif reste gardée pour lui
         // Partie jouée dans un autre onglet (#540) : on ne l'y quitte pas, JEU_OUVERT_AILLEURS
         await this.dansCetOnglet(async () => {
-            this.reprise.effacer();
+            this.oublierReprise();
             try {
                 const data = await this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur(PARTIE_FINIE))
                     .catch((error) => {
@@ -910,7 +914,7 @@ export class Partie {
         if (!r || typeof r.code !== 'string' || typeof r.nom !== 'string' || !this.jeton()) return null;
         // Reprise d'un autre visiteur (autre compte sur l'appareil, #532) ou expirée : effacée sans appel
         if (r.visiteur !== this.visiteurId() || Partie.repriseExpiree(r, Date.now())) {
-            this.reprise.effacer();
+            this.oublierReprise();
             return null;
         }
         // Même interactif seulement : celui de l'option `interactif`, sinon celui du lancement
@@ -1223,6 +1227,7 @@ export class Partie {
         // Signaux (#255) : rythme permis par le serveur pour ce groupe
         const intervalle = data.session.signaux && data.session.signaux.intervalle;
         this.intervalleSignaux = Number.isInteger(intervalle) && intervalle > 0 ? intervalle : INTERVALLE_SIGNAUX_DEFAUT;
+        this.reglagesPartie = data.session.reglages || null;
         this.lireRetour(data.session);
         // Messages vocaux (#265) : permis ou non, durée maximale (le serveur les recontrôle à chaque envoi)
         const vocal = data.session.vocal;
@@ -1230,9 +1235,11 @@ export class Partie {
             actif: !(vocal && vocal.actif === false),
             duree: vocal && Number.isInteger(vocal.duree) && vocal.duree > 0 ? vocal.duree : DUREE_VOCAL_DEFAUT,
         };
+        this.revientEnPartie = data.session.status === 'playing';
         this.changer({ ...ETAT_INITIAL, etape: 'lobby', groupe: g, moi: nom, reprise: data.session.status === 'playing', ...this.depuisSession(data.session, nom) });
         // Retour dans une partie déjà lancée (#276) : tout de suite en cours, sans attendre la relecture
         if (data.session.status && data.session.status !== 'lobby') this.recevoir(data.session);
+        this.revientEnPartie = false;
         // Journal temps réel du navigateur (#425) : envoyé à cette partie tant qu'on y est
         const journal = this.api.tempsReel.journal;
         this.arrets.push(journal.suivrePartie({ groupe: g, interactif: this.interactifPartie, visiteurToken: () => this.jeton() }));
@@ -1261,6 +1268,23 @@ export class Partie {
     }
 
     /**
+     * Réglages gardés par le serveur au lancement (#821) : leur clé est notée tout de suite sur l'appareil, pour qu'une page
+     * rechargée en pleine partie les retrouve. @private
+     */
+    lireReglages(session) {
+        const cle = (session && session.reglages) || null;
+        if (cle === this.reglagesPartie) return;
+        this.reglagesPartie = cle;
+        if (this.noterReprise) this.noterReprise();
+    }
+
+    /** Efface la partie gardée : elle ne sera pas reprise, la page repasse aux réglages du moment (#821). @private */
+    oublierReprise() {
+        this.reprise.effacer();
+        if (this.courant.etape === 'hors') this.api.configuration?.noterPartie(false);
+    }
+
+    /**
      * Retour (#276) : garde la partie sur l'appareil (groupe, libellé, interactif ; jamais en mode borne), note l'heure
      * du départ quand la page se ferme, et revient seul quand le navigateur restaure la page (retour arrière).
      * @returns {function(): void} Arrêt (sortie du groupe)
@@ -1275,7 +1299,8 @@ export class Partie {
             const maintenant = Date.now();
             this.reprise.ecrire({
                 code: this.courant.code, nom: this.courant.moi, interactif: this.interactifPartie || null,
-                visiteur: this.visiteurId(), delai: this.delaiRetour, ...(this.gardeeSeul ? { seul: true } : {}), vu: maintenant, ...(parti ? { parti: maintenant } : {}),
+                visiteur: this.visiteurId(), delai: this.delaiRetour, ...(this.gardeeSeul ? { seul: true } : {}),
+                ...(this.reglagesPartie ? { reglages: this.reglagesPartie } : {}), vu: maintenant, ...(parti ? { parti: maintenant } : {}),
             });
         };
         noter(false);
@@ -2243,7 +2268,7 @@ export class Partie {
         // Partie fermée par le serveur (#637) : il refuserait le dernier lot
         if (suite.fermee) this.api.tempsReel.journal.abandonner();
         else if (this.courant.etape !== 'hors') this.api.tempsReel.journal.noter('partie.sortie', { exclu: Boolean(suite.exclu) });
-        Object.assign(this, { noterReprise: null, delaiRetour: null, gardeeSeul: false });
+        Object.assign(this, { noterReprise: null, delaiRetour: null, gardeeSeul: false, reglagesPartie: null });
         this.arrets.splice(0).forEach(arret => { try { arret(); } catch (e) { /* déjà arrêté */ } });
         this.retrait = false;
         this.changer({ ...ETAT_INITIAL, ...suite });
@@ -2521,6 +2546,7 @@ export class Partie {
         if (c.etape === 'hors' || this.estPerime(session)) return;
         this.revision = Partie.revisionDe(session) ?? this.revision;
         this.lireRetour(session);
+        this.lireReglages(session);
         if (c.etape === 'lobby' && Partie.estExclu(session, c.moi)) {
             this.reprise.effacer();
             this.sortir({ exclu: true });
@@ -2780,6 +2806,9 @@ export class Partie {
         if (avant.etape !== 'en_cours' && suivant.etape === 'en_cours' && !this.demarrageLocal) this.relirePart();
         if (avant.etape !== suivant.etape && suivant.etape !== 'hors') this.noterEtape(avant.etape, this.courant);
         const apres = this.etat();
+        // Réglages gardés du début à la fin (#821) ; retour dans une partie lancée : `lobby` un instant
+        // et partie ouverte dans un autre onglet : elle continue, « Jouer dans cet onglet » peut y ramener
+        if (!suivant.ailleurs) this.api.configuration?.noterPartie(suivant.etape === 'en_cours' || (suivant.etape === 'lobby' && this.revientEnPartie));
         for (const ecouteur of this.ecouteurs) {
             try { ecouteur(apres, avant); } catch (e) { /* un écouteur ne bloque pas la partie */ }
         }

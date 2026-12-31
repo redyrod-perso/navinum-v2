@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { api, estUnCompte, publierPresence, textesPresence } from '../../portail/navinum.js';
-import { nombreAu, phrasePresence } from '../../portail/presence.js';
+import { ecrireNombres } from '../../portail/presence.js';
 import { jeuxOuverts } from '../../portail/retour.js';
 
 /*
@@ -23,7 +23,7 @@ export default class extends Controller {
     connect() {
         this.lu = 0;
         this.arreter = api.presence.suivre({ exposition: this.expositionValue || null, lancements: () => jeuxOuverts() }, (nombres) => {
-            this.afficherNombres(nombres);
+            ecrireNombres(this.nombreTargets, nombres, textesPresence);
             publierPresence({ nombres });
             this.lireVisibles();
         });
@@ -32,18 +32,6 @@ export default class extends Controller {
     disconnect() {
         this.arreter?.();
         clearTimeout(this.minuterie);
-    }
-
-    afficherNombres(nombres) {
-        this.nombreTargets.forEach((el) => {
-            const [type, id] = (el.dataset.lieu || 'musee').split(':');
-            const n = nombreAu(nombres, type, id);
-            el.hidden = n === 0;
-            const nombre = el.querySelector('[data-n]');
-            if (nombre) nombre.textContent = String(n);
-            const phrase = el.querySelector('[data-phrase]');
-            if (phrase) phrase.textContent = phrasePresence(textesPresence(el.dataset.mode), type, n);
-        });
     }
 
     /** Visiteurs qui se montrent : comptes seulement, pas plus d'une lecture toutes les 15 s. */

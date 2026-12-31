@@ -44,7 +44,8 @@ final class PosteController extends AbstractController
     {
         $poste = $courant->pour($request);
         if (null !== $poste && self::attendUnJeu($poste)) {
-            $reponse = $this->render('portail/poste_attente.html.twig', ['index' => [], 'exposition' => $poste->getExposition()]);
+            // En préparation (#818) : son nom n'est pas montré
+            $reponse = $this->render('portail/poste_attente.html.twig', ['index' => [], 'exposition' => $poste->getExposition()->isEnPreparation() ? null : $poste->getExposition()]);
         } else {
             $reponse = $this->redirect(null === $poste ? $this->generateUrl('portail_accueil') : $this->destination($poste, $portail, $sessions));
         }
@@ -56,12 +57,12 @@ final class PosteController extends AbstractController
         return $reponse;
     }
 
-    /** L'exposition que cet écran doit ouvrir n'a pas encore de jeu (#775) : elle n'est pas dans le portail. */
+    /** L'exposition que cet écran doit ouvrir n'a pas encore de jeu (#775), ou est en préparation (#818) : elle n'est pas dans le portail. */
     private static function attendUnJeu(Poste $poste): bool
     {
         $exposition = $poste->getExposition();
 
-        return Poste::PORTAIL !== $poste->getDestination() && null !== $exposition && !$exposition->estTerminee() && !$exposition->aDesJeux();
+        return Poste::PORTAIL !== $poste->getDestination() && null !== $exposition && !$exposition->estTerminee() && !$exposition->estDansLePortail();
     }
 
     /**

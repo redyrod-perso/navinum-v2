@@ -40,8 +40,9 @@
     const erreur = fenetre.querySelector('[data-erreur]');
     let champ = null;
 
-    const appliquer = (conteneur, adresse) => {
+    const appliquer = (conteneur, adresse, titre = '') => {
         const saisie = conteneur.querySelector('input');
+        saisie.dataset.titre = titre;
         const apercu = conteneur.querySelector('[data-apercu]');
         saisie.value = adresse;
         apercu.src = adresse;
@@ -69,7 +70,7 @@
         titre.className = 'small text-truncate mt-1';
         titre.textContent = media.titre;
         bouton.append(cadre, titre);
-        bouton.addEventListener('click', () => { appliquer(champ, media.adresse); modal.hide(); });
+        bouton.addEventListener('click', () => { appliquer(champ, media.adresse, media.titre); modal.hide(); });
         col.append(bouton);
         return col;
     };
@@ -94,7 +95,7 @@
             const donnees = await reponse.json();
             if (!reponse.ok) throw new Error(donnees.error || 'Envoi impossible.');
             envoi.reset();
-            appliquer(champ, donnees.media.adresse);
+            appliquer(champ, donnees.media.adresse, donnees.media.titre);
             modal.hide();
         } catch (err) {
             erreur.textContent = err.message;
