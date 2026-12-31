@@ -550,8 +550,9 @@ final class ParcoursAdminController extends AbstractCrudController
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $donnees = $form->getData();
-            // Phrase d'un niveau que le jeu n'a plus : aucun champ ne la montre, elle part
-            $donnees['niveaux'] = array_intersect_key($donnees['niveaux'] ?? [], array_flip(array_column($this->niveaux($pi), 'id')));
+            // Phrase d'un niveau que le jeu n'a plus : aucun champ ne la montre, elle part. Celle d'un niveau optionnel décoché reste (#760)
+            $declares = Difficultes::declaration($pi->getInteractif()->getConfigSchema())['niveaux'] ?? [];
+            $donnees['niveaux'] = array_intersect_key($donnees['niveaux'] ?? [], array_flip(array_column($declares, 'id')));
             $saisie = Fiches::nettoyer($donnees);
             $erreurs = null === $saisie ? [] : $this->fiches->erreurs($saisie, $pi);
             if ([] === $erreurs) {

@@ -299,6 +299,12 @@ final class FichePortailTest extends WebTestCase
         $this->etape()->setConfig(['niveauxProposes' => ['facile', 'complet', 'suite']] + $this->etape()->getConfig());
         $this->em()->flush();
         $this->assertContains('fiche_niveaux_suite_texte', $champs());
+        // Phrase du musée gardée quand le niveau est décoché, puis la fiche enregistrée
+        $this->etape()->setFiche(['niveaux' => ['suite' => ['texte' => 'Au large.']]])->setConfig(['niveauxProposes' => ['facile', 'complet']] + $this->etape()->getConfig());
+        $this->em()->flush();
+        $this->client->submit($this->client->request('GET', $base.'/fiche')->filter('#fiche-form')->form());
+        $this->assertResponseRedirects();
+        $this->assertSame(['niveaux' => ['suite' => ['texte' => 'Au large.']]], $this->etape()->getFiche());
         // Fiche de l'interactif : les noms déclarés, et ce qui est optionnel
         $this->assertStringContainsString('Seulement dans les étapes qui le proposent', $this->client->request('GET', '/admin/interactifs/'.$this->jeu()->getId().'/edit')->filter('#niveaux-difficulte')->text());
     }
