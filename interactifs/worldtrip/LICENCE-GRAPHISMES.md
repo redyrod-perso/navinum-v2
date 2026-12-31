@@ -371,6 +371,15 @@ Les monuments faits à la main (`outils/blender/monuments/`, #490) sont dessiné
 tierce. Les tracés marqués `provisoire` sont simplifiés (îlots tirés à graine fixe le long d'une rue) et restent à valider par
 le musée d'après les plans de l'époque, comme tous les noms de rues de 1880.
 
+**Tour des Trinitaires et ouvrage du fort Saint-Nicolas** (`outils/blender/monuments/tour_des_trinitaires.py` et `ouvrage_du_fort_saint_nicolas.py`, #833) : même
+règle, formes et textures écrites dans les scripts (CC0 ci-dessus), vues **regardées** seulement, jamais copiées :
+
+- « Tour des trinitaires (vue du sud-ouest) », Robert Valette, 20 novembre 2009 (CC BY-SA 4.0), https://commons.wikimedia.org/wiki/File:Tour_des_trinitaires.jpg ;
+- « Marseille Fort Saint Nicolas demi lune Villeroy », Rvalette (CC BY-SA 3.0), https://commons.wikimedia.org/wiki/File:Marseille_Fort_Saint_Nicolas_demi_lune_Villeroy.JPG ;
+- hauteurs : « LiDAR HD : modèles numériques de surface et de terrain », IGN (Licence Ouverte Etalab 2.0), https://geoservices.ign.fr/lidarhd ;
+- faits seulement (Wikipédia, CC BY-SA 4.0) : « Tour des Trinitaires », https://fr.wikipedia.org/wiki/Tour_des_Trinitaires, et « Fort Saint-Nicolas (Marseille) »,
+  https://fr.wikipedia.org/wiki/Fort_Saint-Nicolas_(Marseille).
+
 **Humains réalistes** (`ressources/modeles/personnage.glb`, `homme.glb`, `femme.glb`, `femme1880.glb` (robe dessinée par `outils/blender/robe.py`, #728 ; ressources du même pack), `ancien.glb` et `compagnon.glb`, publiés hors Git, construit par
 `outils/blender/humains.py` et `outils/blender/mocap.py`, #519) :
 
