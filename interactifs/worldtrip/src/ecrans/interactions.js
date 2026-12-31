@@ -7,6 +7,7 @@ import { el } from '../affichage/dom.js';
 import { REGLE, ouAllerPour } from '../logique/objectif.js';
 import { cleLieu, cleObjet, compteObjets, possede } from '../logique/carnet.js';
 import { texteMedaille } from '../logique/monuments.js';
+import { COMPTEURS } from '../logique/score.js';
 import { ouvrirPanneau } from './panneau.js';
 import { couleurDuJoueur, pastilleJoueur } from './pastille.js';
 
@@ -371,6 +372,9 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer, { depart = nul
     ];
 }
 
+/** Onglets du carnet (null : absent) dans l'ordre des compteurs de l'écran (#828). */
+const dansLOrdre = (liste) => COMPTEURS.flatMap((cle) => liste.find((o) => o?.id === cle) ?? []);
+
 /**
  * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
  * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`) ; onglet « Monuments n/N » quand
@@ -409,13 +413,13 @@ export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, mi
         contenu: [
             // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et la croix restent visibles
             ...(missions?.destinations.length || monuments?.total
-                ? onglets([
+                ? onglets(dansLOrdre([
                     { id: 'objets', titre: 'Objets', contenu: sections },
                     missions?.destinations.length ? { id: 'missions', titre: missions.total ? `Missions ${missions.faites}/${missions.total}` : 'Missions', contenu: listeMissions(missions) } : null,
                     monuments?.total
                         ? { id: 'monuments', titre: `Monuments ${monuments.faites}/${monuments.total}`, contenu: pagesMonuments(monuments, voirSurLaCarte, () => panneau.fermer(), { ...page, surPage: (p) => { courante = p; lire(); } }) }
                         : null,
-                ].filter(Boolean), onglet, (id) => { montre = id; lire(); })
+                ]), onglet, (id) => { montre = id; lire(); })
                 : [el('div', { class: 'wt-carnet__liste' }, sections)]),
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, pseudoPossible
                 ? 'Un pseudo te sera demandé à ta première mission ou à ton premier objet : ton carnet sera alors gardé.'

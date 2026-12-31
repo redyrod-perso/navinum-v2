@@ -11,7 +11,7 @@ test('compteurs du carnet (#780) : rien au premier affichage ni sans changement'
 });
 
 test('compteurs du carnet (#780) : celui qui augmente, texte lu ; les XP sont dans l’en-tête', () => {
-    assert.deepEqual(COMPTEURS, ['objets', 'monuments', 'missions']);
+    assert.deepEqual(COMPTEURS, ['objets', 'missions', 'monuments']);
     assert.deepEqual(gainsDuScore(etat(2, 1, 0), etat(3, 1, 1)), [
         { cle: 'objets', gain: 1, texte: '+1 objet : 3 sur 6' },
         { cle: 'missions', gain: 1, texte: '+1 mission : 1 sur 2' },

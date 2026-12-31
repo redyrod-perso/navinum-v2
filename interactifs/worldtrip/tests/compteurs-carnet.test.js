@@ -36,3 +36,15 @@ test('44 px sous le doigt', () => {
     const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
     assert.match(css, /\.wt-score__compteur \{[^}]*min-width: 44px; min-height: 44px;/);
 });
+
+test('même ordre à l’écran et dans le carnet (#828) : objets, missions, monuments', async () => {
+    const { ouvrirCarnet } = await import('../src/ecrans/interactions.js');
+    ouvrirCarnet({ lieux: [], objets: [], decouverts: [] }, [], {
+        garde: true, missions: { destinations: [{ titre: 'Bordeaux', missions: [] }], faites: 0, total: 2 },
+        monuments: { faites: 0, total: 1, pages: [{ destination: 0, titre: 'Bordeaux', decouvert: false, faites: 0, total: 1, monument: { id: 'c', nom: 'La porte Cailhau', lieuNom: 'Porte Cailhau', x: 0, z: 0 } }] }, surFermer: () => {},
+    });
+    const tous = (n, classe) => [...((n.className ?? '').split(' ').includes(classe) ? [n] : []), ...n.enfants.flatMap((e) => tous(e, classe))];
+    const ordre = tous(document.getElementById?.('app') ?? document.body, 'wt-onglet').map((n) => n.getAttribute('id').replace('wt-onglet-', ''));
+    assert.deepEqual(ordre, ['objets', 'missions', 'monuments']);
+    assert.deepEqual(tous(un('wt-score'), 'wt-score__compteur').map((n) => n.className.replace(/.*--/, '')), ordre);
+});
