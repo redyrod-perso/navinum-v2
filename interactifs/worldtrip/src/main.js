@@ -69,6 +69,9 @@ import { ecouterCommandes } from './interface/commandes.js';
 import { lieuLePlusProche, positionIci, veillePosition } from './logique/position.js';
 import { cameraDepart } from './logique/camera.js';
 import { tourAFaire } from './logique/drone.js';
+import { coteContraire } from './logique/bulle-cote.js';
+import { suiviOuverture } from './logique/repli.js';
+import { ecranDuTour } from './logique/tour-ecran.js';
 import {
     cleLieu, cleObjet, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
     objetsDe, ramassesDe, recevoir, recusDe, reunir, villeCommencee, villeNeuve, visiter,
@@ -1191,6 +1194,18 @@ async function ouvrirLaVille(exploration, monde) {
     setTimeout(() => voile.remove(), 300);
 }
 
+/** Blocs de l'écran cachés pendant le tour d'arrivée (#828), à chaque image. */
+function majTour(tour = Boolean(jeu.monde.tour), geste = jeu.commandes.direction().intensite > 0) {
+    jeu.ecran.tour(jeu.ecranDuTour.pas({ tour, geste, panneau: panneauOuvert() }));
+}
+
+/** Un geste du joueur passe le tour d'arrivée ; ses blocs reviennent aussitôt. */
+function passerLeTour() {
+    if (!jeu.monde?.tour) return;
+    jeu.monde.passerTour();
+    majTour(true, true);
+}
+
 function entrer(exploration, monde, place) {
     const destination = ici();
     const { scene: plan } = destination;
@@ -1220,7 +1235,7 @@ function entrer(exploration, monde, place) {
         // reculMax : recul maximal du cran de qualité en cours (#521)
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax, joystick: jeu.options.joystick }),
         actif: () => !panneauOuvert(),
-        surGeste: () => { if (!panneauOuvert()) jeu.monde?.passerTour(); },
+        surGeste: () => { if (!panneauOuvert()) passerLeTour(); },
         raccourcis: {
             interagir, carnet: () => carnet(), compagnon: () => boutonDeLou(), lieux: () => boutonDeLou({ tab: true }),
             menu: () => (jeu.ecran.lou.ouverte ? jeu.ecran.lou.fermer() : menu()), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
@@ -1235,6 +1250,9 @@ function entrer(exploration, monde, place) {
     const tour = tourAFaire({ ville: cleLieu(destination), vue: jeu.tourVu, reprise, replace: Boolean(place) });
     jeu.tourVu = tour ? null : cleLieu(destination); // vu une fois qu'on reste ici : l'équipe peut repartir aussitôt (plus bas)
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: tour ? { libre: () => !panneauOuvert() } : null });
+    jeu.ecranDuTour = ecranDuTour();
+    jeu.ouverture = suiviOuverture();
+    majTour(tour && !mouvementsReduits(jeu.options, etatLocal.reduit)); // avant la première image : les blocs n'apparaissent pas pour repartir
     api.bandeau.ecran({ enPartie: true, retour: revenirAuChoix });
     // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
     if (pseudoPossible()) api.bandeau.proposerPseudo(() => avecJoueur('Pour garder ton voyage : ta ville, ton carnet et tes missions.', () => {}));
@@ -1588,6 +1606,12 @@ const coteVers = (prochain, but) => coteDuBut({
     position: jeu.monde.etat, lacet: jeu.commandes.camera.etat().lacet, prochain, but, cache: ({ x, z }) => jeu.monde.cache({ x, y: jeu.monde.sol(x, z) + HAUTEUR_TETE, z }),
 });
 
+/** Où passe maintenant le chemin vers `but`, celui de la flèche : { prochain, but } ; null : la flèche montre autre chose, ou n'a pas de chemin. */
+function surLeChemin(but) {
+    const g = jeu.guidage;
+    return but && g?.etat === 'chemin' && g.but.x === but.x && g.but.z === but.z ? { prochain: g.prochain, but } : null;
+}
+
 /** Point de l'écran où se voit un objet posé au sol. */
 const aLEcran = ({ x, z }) => jeu.monde.projeter({ x, y: jeu.monde.sol(x, z) + 0.2, z });
 
@@ -1620,7 +1644,7 @@ function annoncerObjectif(libre, conseil) {
         // L'étape réussie est déjà annoncée par l'équipe (src/groupe.js)
         const apport = nouvelle ? apportDeLaNouvelle(nouvelle, o) : null;
         const fait = apport?.quoi ? `${nouvelle.joueur} a ${nouvelle.type === 'lieu' ? 'vu' : 'trouvé'} ${apport.quoi}. ` : '';
-        jeu.ecran.nouvelObjectif(`${fait}À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`);
+        jeu.ecran.nouvelObjectif(`${fait}À faire : ${o.texte}${metres ? `, à ${metres}` : ''}.`, { ouvrir: jeu.ouverture.pas(o) });
         if (jeu.compagnon.guide && jeu.compagnon.guideSur !== o.cle) arreterLeGuide(); // Lou menait à l'objectif d'avant
     }
     // Pas pendant le tour de drone : « à gauche » ne vaudrait pas pour ce qu'on voit (#713)
@@ -1638,7 +1662,7 @@ function annoncerObjectif(libre, conseil) {
     if (!parole || jeu.compagnon.guide) return;
     if (objet) {
         const { vers, cote } = coteVers(objet, objet);
-        const dite = direCompagnon('objectifSignale', { cote }, { spontanee: true, cadence: false });
+        const dite = direCompagnon('objectifSignale', { cote }, { spontanee: true, cadence: false, montre: () => ({ prochain: objet, but: objet }) });
         if (!dite) return;
         jeu.compagnon.spontanee = 'signal';
         jeu.signal.dit(signal);
@@ -1647,7 +1671,7 @@ function annoncerObjectif(libre, conseil) {
         return;
     }
     const { vers, ...cote } = o.cible ? coteVers(guidage?.prochain ?? o.cible, o.cible) : {};
-    const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant });
+    const dite = direCompagnon(parole.situation, { ...parole.valeurs, ...cote }, { spontanee: true, cadence: false, avant, montre: () => surLeChemin(o.cible) });
     if (dite && o.cible) monde.compagnon.montrer(vers);
     if (dite && partage) {
         jeu.compagnon.partage = o.mission.id;
@@ -1846,6 +1870,7 @@ const vueDesReperes = suiviCaches();
 function miseAJourInterface() {
     const { etat } = jeu.monde;
     noterPosition();
+    majTour();
     if (enGroupe()) suivreLeFerry();
     const lead = majSuite();
     const secondes = jeu.monde.traversee;
@@ -1898,12 +1923,12 @@ function miseAJourInterface() {
     suivreLaBulle();
     const annonce = majAnnonces();
     const libre = !annonce && !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme && !jeu.ecran.lou.ouverte;
-    // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil et d'une bulle (#685), pas celle du tour d'arrivée (#713)
-    const conseil = majConseil(proche, libre && !jeu.avisMontre && !lead);
+    // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil et d'une bulle (#685), et celle du tour d'arrivée, qui la cache (#828)
+    const conseil = majConseil(proche, libre && !jeu.avisMontre && !lead && !jeu.monde.tour);
     majDirection(!lead && !annonce && !panneauOuvert() && !enTraversee());
     annoncerObjectif(libre && !jeu.finEnCours, conseil);
     jeu.avisMontre = jeu.avis.pas({
-        libre: !annonce && !panneauOuvert() && !jeu.ecran.lou.ouverte && !conseil && !(jeu.aDire && !jeu.avis.premier?.joueur && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible, maintenant: performance.now(),
+        libre: !annonce && !panneauOuvert() && !jeu.ecran.lou.ouverte && !conseil && !(jeu.aDire && !jeu.avis.premier?.joueur && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.monde.tour && !jeu.ecran.bulle?.visible, maintenant: performance.now(),
     });
     jeu.ecran.avis(jeu.avisMontre);
     if (!jeu.avis.attend) jeu.revoila = false;
@@ -1926,7 +1951,8 @@ function miseAJourInterface() {
 
 /**
  * Le compagnon dit une phrase de `situation` (src/logique/repliques.js) dans sa bulle ; `spontanee` : parole de lui-même
- * (une toutes les 20 s au plus, sauf `cadence` faux), sinon réponse à une demande (toujours dite). Rend « Lou : phrase » pour l'annonce aux
+ * (une toutes les 20 s au plus, sauf `cadence` faux), sinon réponse à une demande (toujours dite) ; `montre()` : { prochain, but } du côté qu'elle
+ * dit (`valeurs.cote`), relu à chaque image (#828), ou null. Rend « Lou : phrase » pour l'annonce aux
  * lecteurs d'écran (faite par l'appelant), ou null s'il se tait.
  */
 function direCompagnon(situation, valeurs = {}, options = {}) {
@@ -1937,6 +1963,7 @@ function direCompagnon(situation, valeurs = {}, options = {}) {
     if (jeu.ecran.lou.ouverte) jeu.ecran.lou.dire(phrase);
     else jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
     jeu.compagnon.spontanee = options.spontanee ? 'autre' : null;
+    jeu.compagnon.dit = valeurs.cote && options.montre ? { cote: valeurs.cote, montre: options.montre } : null;
     jeu.compagnon.sujet = parleDeLObjectif(situation) ? sujetDeLObjectif(jeu.objectif) : null;
     return `${jeu.compagnon.reglage.nom} : ${phrase}`;
 }
@@ -1971,10 +1998,20 @@ function annoncerCompagnon(situation, valeurs, options) {
     if (texte) annoncer(texte);
 }
 
+/** Le côté dit par la bulle n'est plus le bon (#828) : le virage est pris, ou la caméra a tourné. */
+function bulleDepassee() {
+    const { dit } = jeu.compagnon;
+    const montre = dit?.montre();
+    if (!montre) return false;
+    return coteContraire(dit.cote, { position: jeu.monde.etat, lacet: jeu.commandes.camera.etat().lacet, vers: coteVers(montre.prochain, montre.but).vers });
+}
+
 /** Après chaque image : bulle au-dessus du compagnon. */
 function placerCompagnon() {
     const lou = jeu.monde.compagnon;
     if (!lou) return;
+    if (!jeu.ecran.bulle.visible) jeu.compagnon.dit = null;
+    else if (bulleDepassee()) jeu.ecran.bulle.cacher();
     if (jeu.ecran.bulle.visible && jeu.compagnon.spontanee && compagnonSeTait()) {
         jeu.ecran.bulle.cacher();
         if (['objectif', 'partage', 'signal'].includes(jeu.compagnon.spontanee)) jeu.aDire = true; // il le redira après
@@ -2028,7 +2065,7 @@ function surCompagnon(evenements) {
         if (e === 'attend') annoncerCompagnon('attente');
         if (e === 'tourne' && point) {
             const { regard } = jeu.monde.compagnon.etat;
-            annoncerCompagnon('tourne', { cote: coteVers(regard, point).cote });
+            annoncerCompagnon('tourne', { cote: coteVers(regard, point).cote }, { montre: () => surLeChemin(point) });
         }
         if (e === 'arrive' && point) {
             annoncerCompagnon(point.type === 'recherche' ? 'arriveRecherche' : 'arrive', { pnj: dansLaPhrase(libelle(point)) });
@@ -2088,7 +2125,7 @@ async function indiceDeLEquipeParLeCompagnon(demande) {
     else {
         const texte = `Indice : ${r.texte}`;
         jeu.ecran.bulle.montrer(texte, dureeBulle(texte));
-        Object.assign(jeu.compagnon, { spontanee: null, sujet: null });
+        Object.assign(jeu.compagnon, { spontanee: null, sujet: null, dit: null });
     }
 }
 
@@ -2119,7 +2156,7 @@ async function indiceParLeCompagnon() {
     }
     const texte = `Indice : ${r.texte}`;
     jeu.ecran?.bulle?.montrer(texte, dureeBulle(texte));
-    Object.assign(jeu.compagnon, { spontanee: null, sujet: null });
+    Object.assign(jeu.compagnon, { spontanee: null, sujet: null, dit: null });
     annoncer(`${jeu.compagnon.reglage.nom} : ${texte}`);
 }
 
@@ -3282,6 +3319,7 @@ function direABord(ferry, tr) {
     jeu.ecran.bulle.montrer(phrase, dureeBulle(phrase));
     c.spontanee = 'autre';
     c.sujet = null;
+    c.dit = null;
     return ` ${c.reglage.nom} : ${phrase}`;
 }
 

@@ -1509,7 +1509,9 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
   guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
-  direction.js    chevrons au bord de l'écran, 2 secondes avant un virage ou pour se retourner (#779)
+  direction.js    chevrons au bord de l'écran, en course, 2 secondes avant un virage ou pour se retourner (#779, #828)
+  bulle-cote.js   la bulle de Lou s'efface quand le côté qu'elle dit n'est plus le bon (#828)
+  tour-ecran.js   blocs de l'écran cachés pendant le tour d'arrivée, puis en fondu (#828)
   carnet.js       carnet de tout le voyage et réglages : lecture sûre de api.memoire (toutes versions), par ville (#694), ajout, écriture
   missions.js     missions (#392) : lecture sûre, pointeur de l'épreuve, ce que propose un point, réponses (choix, objets
                   à donner), repères, enchaînement, onglet du carnet, XP, progression du voyage (#513), mémoire bornée
@@ -3985,8 +3987,8 @@ validée le 28/12.
   caméra ; l'action et le lieu au milieu ; la distance en grand à droite. Sans direction à donner (« ici », objectif sans endroit), le signe
   de l'objectif (« 2/3 », « ! », icône) prend la place de l'aiguille. Aucun texte n'est coupé : les 126 lignes possibles du jeu de données tiennent (74 px
   de haut en paysage, 108 au plus en 360 × 640).
-- **Ouvert, puis replié** (`src/logique/repli.js`) : le bloc s'ouvre à l'arrivée et à chaque nouvel objectif, une fois l'écran libre et le nom de la
-  ville parti. Il se replie dès que le joueur marche. L'étape change pendant qu'il marche (un coéquipier l'a fait avancer) : 4 s pour la
+- **Ouvert, puis replié** (`src/logique/repli.js`) : le bloc s'ouvre seul au début d'une mission (#828 ; avant : à l'arrivée et à chaque nouvel objectif), une fois l'écran libre
+  et le nom de la ville parti. Il se replie dès que le joueur marche. L'étape change pendant qu'il marche (un coéquipier l'a fait avancer) : 4 s pour la
   voir. Un toucher l'ouvre ou le replie ; ouvert ainsi en marchant, il reste jusqu'au départ suivant. Un voyage rapide n'est pas de la marche.
 - **« Suis la flèche ! »** : bulle de la première fois, `tutoriel.bulles.boussole`, dite par Lou s'il y en a une (sa tête, son trait). À plusieurs, la
   phrase « Ce que l'un trouve compte pour toute l'équipe. » s'y ajoute. Sur un petit écran, le bloc attend qu'elle parte pour se déplier. Une exposition
@@ -4088,8 +4090,9 @@ pour toutes les villes, sans réglage.
 - **Aucun chemin**, ou en véhicule : la flèche vise le but à vol d'oiseau, et Lou ne dit rien de la distance.
 - **Chevrons** (`src/logique/direction.js`, `src/ecrans/direction.js`) : trois, sans texte, au bord de l'écran du côté où tourner, 2 secondes avant un vrai
   virage à la vitesse du moment (35° au moins, mesurés sur 12 m avant et après). Ils partent quand le joueur a tourné ou passé le virage. Virages rapprochés :
-  l'un après l'autre. Dans le mauvais sens : du côté le plus court pour se retourner. Jamais sur un bouton. Rien à moins de 8 m du but, avec une fenêtre, ou
-  arrêté depuis 5 s. Lecteurs d'écran : « C'est à gauche. », « Fais demi-tour. ». Mouvements réduits : fixes.
+  l'un après l'autre. Dans le mauvais sens : du côté le plus court pour se retourner. Jamais sur un bouton. Rien à moins de 8 m du but ou avec une fenêtre.
+  Depuis #828 : **en course seulement**, jamais de l'autre côté que la boussole, et aucun virage quand le but se rejoint tout droit (« Retours de Bordeaux », plus bas).
+  Lecteurs d'écran : « C'est à gauche. », « Fais demi-tour. ». Mouvements réduits : fixes.
 - **Lou montre le même point que la flèche** quand elle se tient à côté du joueur (#792, plus bas).
 - **Lou** (`suiviParoles()`), chaque phrase une fois par but, à sa cadence habituelle (20 s entre deux paroles : arrivé vite, on n'entend pas tout) :
 
@@ -4608,6 +4611,29 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
 - **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
   et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
 - **Reste, avant de retirer `enPreparation`** : foule (#757), missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), trois niveaux (#757 à #760).
+
+## Retours de Bordeaux du 31/12 (#828)
+
+Essai du porteur, seul, sur un téléphone Android. Tout vaut pour toutes les villes, sans réglage. La caméra ne change pas.
+
+- **Chevrons d'accord avec la boussole** : ils annoncent le virage d'après, 2 s avant (24 m en super course), pendant que la boussole montre l'étape d'avant. Le virage attend donc que la
+  boussole ne montre plus l'autre côté (10°), et s'efface si elle y repasse. Aucun virage si le but se rejoint tout droit (`toutDroit()` du guide, calculé seulement quand un chevron
+  allait se montrer). Rien à pied.
+- **Joueur imparfait** (`tests/aide-imparfait.js`) : les autres tests suivent la flèche au degré près et ne voyaient rien. Celui-ci part d'un peu partout autour du but, va droit dessus dès qu'il
+  peut, vise à 12° près, réagit en 0,3 s et regarde parfois de côté. Dans les quatre villes, aux deux allures : 246 courses trompeuses sur 1 778 avant, 0 après.
+- **Trajets témoins** : réécrits, seule la colonne « chevron » change (42 trajets sur 254). La flèche, ses mètres, Lou et ses phrases sont identiques.
+- **Lou disait « à droite » alors que c'était à gauche** : la phrase était juste, mais sa bulle reste 5 s. En course, le virage est pris en 1 à 2 s et le suivant part de l'autre côté
+  (Grosse Cloche → pont de pierre : 2,5 s après, la flèche est à 67° à gauche). La bulle s'efface dès que son côté est contraire à la flèche (`src/logique/bulle-cote.js`).
+- **Arrivée** : les blocs de l'écran sont cachés pendant le tour de drone, puis apparaissent en fondu (0,6 s, opacité seule). Un geste qui passe le tour les montre aussitôt, sans appuyer sur le bouton
+  revenu sous le doigt. Pas de tour ou mouvements réduits : là tout de suite. Cachés (`visibility`), ils ne prennent ni le doigt ni le focus. Les cartes d'avis et les conseils
+  attendent la fin du tour (`src/logique/tour-ecran.js`).
+- **Bloc « À faire »** : il ne s'ouvre seul qu'au début d'une mission (`suiviOuverture()`, `src/logique/repli.js`). Ensuite la ligne s'anime, repliée ; l'annonce aux lecteurs d'écran reste.
+- **Carnet** : compteurs et onglets dans le même ordre, objets, missions, monuments (`COMPTEURS`, `src/logique/score.js`, seule source).
+- **« Le savais-tu ? » d'un personnage** : champ facultatif `saviez` (300 caractères), montré sous son dialogue. Pour une date ou un fait qu'il ne peut pas connaître à son époque. Premier usage :
+  Louise, au marché des Capucins (halle en métal de 1881, source `capucins` de `outils/ign/bordeaux/1880.json`).
+
+Tests : `tests/imparfait-villes.test.js` et `-2`, `tests/direction.test.js`, `tests/bulle-cote.test.js`, `tests/tour-ecran.test.js`, `tests/repli.test.js`, `tests/compteurs-carnet.test.js`,
+`tests/fenetres.test.js`. Manifeste **0.153.0**. **Au déploiement : importer le manifeste, puis recharger le jeu de données.** Ressources, socle et librairie : rien.
 
 ## Bordeaux : la porte de Bourgogne (#829)
 

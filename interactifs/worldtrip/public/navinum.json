@@ -1658,6 +1658,13 @@
                       "maxLength": 400,
                       "format": "textarea"
                     }
+                  },
+                  "saviez": {
+                    "title": "Le savais-tu ? (facultatif)",
+                    "type": "string",
+                    "maxLength": 300,
+                    "format": "textarea",
+                    "description": "Sous le dialogue, sans que le personnage le dise : une date ou un fait qu'il ne peut pas connaître à son époque."
                   }
                 }
               }

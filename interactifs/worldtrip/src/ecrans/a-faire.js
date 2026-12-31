@@ -1,7 +1,7 @@
 /*
  * Bloc « À faire » (#690, #766) : l'objectif courant (src/logique/objectif.js), toujours visible en jeu : une boussole dont l'aiguille
  * montre la cible (sans direction à donner : « 2/3 », « ! »… au milieu du cadran), quoi faire, où, et la distance en grand. Déplié : la
- * mission en liste et ses boutons (« Lou, montre-moi »). Il s'ouvre au début de chaque étape et se replie quand le joueur marche
+ * mission en liste et ses boutons (« Lou, montre-moi »). Il s'ouvre au début d'une mission (#828) et se replie quand le joueur marche
  * (src/logique/repli.js) ; un toucher de la ligne ou du chevron l'ouvre ou le replie.
  */
 import { el } from '../affichage/dom.js';
@@ -10,7 +10,7 @@ import { repliEnMarche } from '../logique/repli.js';
 
 const LUS = { faite: 'Fait : ', 'en-cours': 'Maintenant : ', suivante: 'Ensuite : ' };
 
-/** `quitter()` : rend le focus à la scène. Rend { noeud, ligne, annonce, ouvert, montrer(objectif), distance(texte, angle), annoncer(texte), marcher(position) }. */
+/** `quitter()` : rend le focus à la scène. Rend { noeud, ligne, annonce, ouvert, montrer(objectif), distance(texte, angle), annoncer(texte, { ouvrir }), marcher(position) }. */
 export function ligneAFaire({ quitter }) {
     const signe = el('span', { class: 'wt-mission__signe', 'aria-hidden': 'true' });
     const etape = el('span', { class: 'sr-only' });
@@ -89,10 +89,12 @@ export function ligneAFaire({ quitter }) {
             deplier(false);
             if (focus) quitter();
         },
-        /** Autre objectif : le bloc s'ouvre, avec une courte animation (sauf mouvements réduits, styles.css) et une annonce, une seule fois. */
-        annoncer(phrase) {
-            repli.ouvrir(performance.now(), { seul: true });
-            deplier(true);
+        /** Autre objectif : courte animation de la ligne (sauf mouvements réduits, styles.css) et une annonce, une seule fois ; `ouvrir` : le bloc se déplie. */
+        annoncer(phrase, { ouvrir = false } = {}) {
+            if (ouvrir) {
+                repli.ouvrir(performance.now(), { seul: true });
+                deplier(true);
+            }
             annonce.textContent = phrase;
             noeud.classList.remove('wt-mission--nouveau');
             void noeud.offsetWidth; // relance l'animation

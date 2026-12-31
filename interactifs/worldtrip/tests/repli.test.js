@@ -2,7 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DUREE_EN_MARCHE, repliEnMarche } from '../src/logique/repli.js';
+import { parcours, trajetsDe } from './aide-parcours.js';
+import './faux-dom-images.js';
+import { ligneAFaire } from '../src/ecrans/a-faire.js';
+import { DUREE_EN_MARCHE, repliEnMarche, suiviOuverture } from '../src/logique/repli.js';
 
 /** Joueur qui avance de `v` m/s pendant `duree` ms, à 60 images par seconde ; rend l'instant du premier repli demandé, ou null. */
 function partie() {
@@ -67,4 +70,38 @@ test('styles : blocs, panneaux et bulles ont tous la même bordure', () => {
         assert.match(regles, /border: var\(--wt-bordure\) solid/, bloc);
     }
     assert.match(css.match(/^\.wt-panneau__tete \{([^}]*)\}/m)[1], /border-bottom: var\(--wt-bordure\) solid/, 'trait sous le titre');
+});
+
+test('ouverture (#828), toutes les villes : une fois par mission, à son début, jamais aux étapes suivantes ni aux monuments', () => {
+    for (const { nom, d, equipe, niveau } of parcours) {
+        if (equipe) continue;
+        const ouverture = suiviOuverture();
+        const ouvertes = trajetsDe({ d, niveau }).map((t) => t.objectif).filter((o) => ouverture.pas(o));
+        assert.deepEqual(ouvertes.map((o) => o.mission.id), d.missions.map((m) => m.id), nom);
+        assert.ok(ouvertes.every((o) => o.rang === 0), nom);
+    }
+});
+
+test('ouverture : une mission reprise (page rechargée) reste repliée ; rejouée, elle s’ouvre à nouveau', () => {
+    const mission = { id: 'm' };
+    const ouverture = suiviOuverture();
+    assert.equal(ouverture.pas({ mission, rang: 1 }), false);
+    assert.equal(ouverture.pas({ mission, rang: 2 }), false);
+    assert.equal(ouverture.pas({ mission }), false, 'proposée seulement');
+    assert.equal(ouverture.pas({ mission, rang: 0 }), true);
+});
+
+test('le bloc (#828) : un nouvel objectif s’anime et est annoncé, replié ; au début d’une mission il se déplie ; le toucher l’ouvre toujours', () => {
+    const bloc = ligneAFaire({ quitter() {} });
+    bloc.annoncer('À faire : va voir Jules.');
+    assert.equal(bloc.ouvert, false);
+    assert.equal(bloc.annonce.textContent, 'À faire : va voir Jules.');
+    assert.match(bloc.noeud.className ?? '', /wt-mission--nouveau/);
+    bloc.annoncer('À faire : trouve le billet.', { ouvrir: true });
+    assert.equal(bloc.ouvert, true);
+    bloc.ligne.ecoutes.click ? bloc.ligne.ecoutes.click() : bloc.ligne.onclick();
+    assert.equal(bloc.ouvert, false);
+    bloc.ligne.ecoutes.click ? bloc.ligne.ecoutes.click() : bloc.ligne.onclick();
+    assert.equal(bloc.ouvert, true);
+    assert.match(readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), /\{ ouvrir: jeu\.ouverture\.pas\(o\) \}/);
 });

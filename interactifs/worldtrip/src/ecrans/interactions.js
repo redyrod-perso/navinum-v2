@@ -3,11 +3,13 @@
  * voyage. Textes de la configuration (nom, métier, répliques, fiches), déjà revérifiés par
  * src/logique/voyage.js (`point.donnees`) : textContent, jamais du HTML (voir affichage/dom.js).
  */
-import { el } from '../affichage/dom.js';
+import { el, insecable } from '../affichage/dom.js';
 import { REGLE, ouAllerPour } from '../logique/objectif.js';
 import { cleLieu, cleObjet, compteObjets, possede } from '../logique/carnet.js';
 import { texteMedaille } from '../logique/monuments.js';
+import { COMPTEURS } from '../logique/score.js';
 import { ouvrirPanneau } from './panneau.js';
+import { savaisTu } from './savais-tu.js';
 import { couleurDuJoueur, pastilleJoueur } from './pastille.js';
 
 /** Nom affiché d'un point d'intérêt : « Rosa, marchande de poissons », « Les citrons de Menton », « Prendre le bateau ». */
@@ -39,19 +41,19 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
 
 /**
  * Dialogue : la réplique du PNJ, deux réponses au choix, puis sa réplique à la réponse choisie. Bulle en bas en
- * portrait, panneau à droite en paysage (styles.css).
+ * portrait, panneau à droite en paysage (styles.css). « Le savais-tu ? » (`saviez`, #828, facultatif) dessous, dès l'ouverture.
  */
 export function ouvrirDialogue(point, { surFermer }) {
-    const { nom, replique, dialogue } = point.donnees;
+    const { nom, replique, dialogue, saviez } = point.donnees;
     const idReplique = 'wt-replique';
-    const bulle = el('p', { id: idReplique, class: 'wt-dialogue__replique' }, replique);
+    const bulle = el('p', { id: idReplique, class: 'wt-dialogue__replique' }, insecable(replique));
     const choix = el('div', { class: 'wt-dialogue__choix' });
     // La zone `#annonce` de la page est inerte tant que le panneau modal est ouvert : la réponse est lue ici
     const suite = el('div', { class: 'wt-dialogue__suite', 'aria-live': 'polite' });
     const panneau = ouvrirPanneau({
         titre: libelle(point),
         classe: 'wt-panneau--dialogue',
-        contenu: [bulle, suite, choix],
+        contenu: [bulle, suite, choix, saviez ? savaisTu(insecable(saviez)) : null].filter(Boolean),
         decrit: idReplique,
         surFermer,
     });
@@ -65,12 +67,12 @@ export function ouvrirDialogue(point, { surFermer }) {
     const repondre = ({ choix: texte, reponse }) => {
         const bouton = auRevoir();
         suite.replaceChildren(
-            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Toi : '), texte),
-            el('p', { id: 'wt-reponse', class: 'wt-dialogue__replique' }, el('strong', {}, `${nom} : `), reponse));
+            el('p', { class: 'wt-dialogue__joueur' }, el('span', { class: 'nv-doux' }, 'Toi : '), insecable(texte)),
+            el('p', { id: 'wt-reponse', class: 'wt-dialogue__replique' }, el('strong', {}, `${nom} : `), insecable(reponse)));
         bouton.focus();
     };
     // Sans choix configuré (textes vides), seulement « Au revoir »
-    if (dialogue.length) choix.append(...dialogue.map((d) => el('button', { type: 'button', class: 'nv-bouton', onclick: () => repondre(d) }, d.choix)));
+    if (dialogue.length) choix.append(...dialogue.map((d) => el('button', { type: 'button', class: 'nv-bouton', onclick: () => repondre(d) }, insecable(d.choix))));
     else auRevoir();
     choix.querySelector('button').focus();
     return panneau;
@@ -371,6 +373,9 @@ export function pagesMonuments(monuments, voirSurLaCarte, fermer, { depart = nul
     ];
 }
 
+/** Onglets du carnet (null : absent) dans l'ordre des compteurs de l'écran (#828). */
+const dansLOrdre = (liste) => COMPTEURS.flatMap((cle) => liste.find((o) => o?.id === cle) ?? []);
+
 /**
  * Carnet de voyage : par destination, le lieu (visité ou non), les objets ramassés et des cases « à trouver » ; onglet
  * « Missions n/N » quand le voyage en a (#392 : `missions` = `missionsDuCarnet()`) ; onglet « Monuments n/N » quand
@@ -409,13 +414,13 @@ export function ouvrirCarnet(carnet, voyage, { garde, pseudoPossible = false, mi
         contenu: [
             // Seule la liste défile (3 destinations de 6 objets) : le titre, les onglets et la croix restent visibles
             ...(missions?.destinations.length || monuments?.total
-                ? onglets([
+                ? onglets(dansLOrdre([
                     { id: 'objets', titre: 'Objets', contenu: sections },
                     missions?.destinations.length ? { id: 'missions', titre: missions.total ? `Missions ${missions.faites}/${missions.total}` : 'Missions', contenu: listeMissions(missions) } : null,
                     monuments?.total
                         ? { id: 'monuments', titre: `Monuments ${monuments.faites}/${monuments.total}`, contenu: pagesMonuments(monuments, voirSurLaCarte, () => panneau.fermer(), { ...page, surPage: (p) => { courante = p; lire(); } }) }
                         : null,
-                ].filter(Boolean), onglet, (id) => { montre = id; lire(); })
+                ]), onglet, (id) => { montre = id; lire(); })
                 : [el('div', { class: 'wt-carnet__liste' }, sections)]),
             garde ? null : el('p', { class: 'nv-petit nv-doux' }, pseudoPossible
                 ? 'Un pseudo te sera demandé à ta première mission ou à ton premier objet : ton carnet sera alors gardé.'

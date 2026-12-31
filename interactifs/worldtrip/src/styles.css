@@ -109,6 +109,14 @@
 body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; min-height: 0; }
 .wt-scene { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
 .wt-canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+/* Tour d'arrivée (#828) : blocs cachés, sans prendre ni le doigt ni le focus, puis en fondu (opacité seule) ; la scène, le titre de la ville et les
+   annonces des lecteurs d'écran restent */
+.wt-jeu--tour :is(.wt-jeu > :not(.wt-scene, .wt-hud, .sr-only), .wt-hud > :not(.wt-titre)) { visibility: hidden; }
+.wt-jeu--fondu :is(.wt-jeu > :not(.wt-scene, .wt-hud, .sr-only), .wt-hud > :not(.wt-titre)) { animation: wt-blocs 0.6s ease-out; }
+/* Le toucher qui passe le tour n'appuie pas sur le bouton revenu dessous */
+.wt-jeu--geste :not(.wt-scene, .wt-scene *) { pointer-events: none !important; }
+@keyframes wt-blocs { from { opacity: 0; } }
+.wt-jeu--reduit.wt-jeu--fondu :is(.wt-jeu > *, .wt-hud > *) { animation: none; }
 /* Rappel des touches (ordinateur, #513) : bouton « Touches » en bas, la liste se déplie au-dessus */
 .wt-touches { display: flex; flex-direction: column-reverse; align-items: flex-start; gap: var(--nv-esp-1); pointer-events: none; }
 .wt-touches__bouton { display: inline-flex; align-items: center; gap: var(--nv-esp-1); pointer-events: auto; }
@@ -608,6 +616,7 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 .wt-dialogue__replique, .wt-dialogue__joueur { margin-block: 0 var(--nv-esp-2); }
 .wt-dialogue__joueur { font-style: italic; }
 .wt-dialogue__choix { display: grid; gap: var(--nv-esp-2); }
+.wt-dialogue__choix + .wt-etape__savais { margin-top: var(--nv-esp-3); }
 .wt-dialogue__choix .nv-bouton { width: 100%; justify-content: flex-start; padding: var(--nv-esp-2) var(--nv-esp-3); text-align: start; }
 .wt-dialogue__choix .nv-bouton--principal { justify-content: center; }
 .wt-dialogue__choix .nv-bouton:not(.nv-bouton--principal) { background: var(--nv-surface); font-weight: normal; }
