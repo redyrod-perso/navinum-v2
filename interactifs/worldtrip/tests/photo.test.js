@@ -56,6 +56,11 @@ test('carton : le lieu nommé le plus proche, sinon la ville seule ; nom de fich
     const lieux = [{ nom: 'Place', x: 0, z: 0 }, { nom: 'Quai', x: 50, z: 0 }];
     assert.deepEqual(texteDuCarton({ ville: 'Ville', annee: '1880' }, lieux, { x: 40, z: 0 }), { lieu: 'Quai', legende: 'Ville, 1880' });
     assert.equal(texteDuCarton({ ville: 'Ville', annee: '1880' }, lieux, { x: 900, z: 0 }).lieu, '');
+    // Le lieu que la photo montre, même si un autre est plus près du groupe (#759) ; inconnu : le plus proche
+    const autre = lieux.map((l, i) => ({ ...l, id: `l${i}` }));
+    const loin = autre.find((l) => l.nom !== 'Quai');
+    assert.equal(texteDuCarton({ ville: 'Ville', annee: '1880' }, autre, { x: 40, z: 0 }, loin.id).lieu, loin.nom);
+    assert.equal(texteDuCarton({ ville: 'Ville', annee: '1880' }, autre, { x: 40, z: 0 }, 'nulle-part').lieu, 'Quai');
     assert.equal(nomDuFichier({ ville: 'Sète / Port', annee: 'vers 1880' }), 'photo-sete-port-vers-1880.jpg');
     assert.equal(nomDuFichier({ ville: '東京', annee: '…' }), 'photo-souvenir.jpg');
 });

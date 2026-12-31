@@ -549,6 +549,16 @@ const mission = () => ({
             format: 'checkbox',
             default: false,
         },
+        enChemin: {
+            title: 'Monuments à découvrir en chemin (facultatif)',
+            description: 'Avant d\'aller voir le personnage qui confie cette mission : la ligne « À faire », la flèche et le compagnon mènent d\'abord à ces lieux, dans cet '
+                + 'ordre, tant que leur page n\'est pas dans le carnet. Pour faire suivre un parcours sans revenir sur ses pas. Le joueur peut toujours aller droit au personnage.',
+            type: 'array',
+            format: 'table',
+            maxItems: BORNES_MISSIONS.enChemin,
+            default: [],
+            items: lieuxTous('Lieu', 'Un lieu de la carte de cette destination qui a sa page dans le carnet.'),
+        },
         signalerObjet: {
             title: 'Signaler l\'objet de la première étape',
             description: 'Avec « Proposer le véhicule de la ville » : si l\'objet que la première étape fait chercher (« Où chercher ») est tout près et que la mission '

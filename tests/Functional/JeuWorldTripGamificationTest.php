@@ -21,7 +21,7 @@ use Symfony\Component\Clock\MockClock;
  * indice » (uniques). Carnet des monuments (#493) : `monuments.decouverts` quand la dernière page de monuments entre
  * dans le carnet, une médaille unique par niveau de difficulté (#573 : « Premiers pas à Marseille » en Découverte,
  * « Marseille 1880 » en Explorateur) par les règles du manifeste, aucun XP. Bordeaux (#557) a son propre événement,
- * `monuments.decouverts.bordeaux`, et ses deux médailles ; Nantes (#667) et La Rochelle (#724) de même, `monuments.decouverts.nantes` et `monuments.decouverts.la-rochelle`.
+ * `monuments.decouverts.bordeaux`, et ses deux médailles ; Nantes (#667) et La Rochelle (#724) de même, `monuments.decouverts.nantes` et `monuments.decouverts.la-rochelle` ; Paris (#759), `monuments.decouverts.paris`, trois niveaux et trois médailles.
  */
 class JeuWorldTripGamificationTest extends WebTestCase
 {
@@ -53,7 +53,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
         }
         $em->flush(); // avant toute requête : chacune remet le gestionnaire d'entités à zéro
         ksort($this->lancements);
-        $this->assertSame(['bordeaux', 'la-rochelle', 'marche', 'marseille', 'nantes', 'village'], array_keys($this->lancements), 'un placement par voyage');
+        $this->assertSame(['bordeaux', 'la-rochelle', 'marche', 'marseille', 'nantes', 'paris', 'village'], array_keys($this->lancements), 'un placement par voyage');
         foreach ($this->lancements as $jeton) {
             $this->client->jsonRequest('POST', "/api/launch/$jeton/visiteur", [], $this->enTetesJoueur($this->client, 'Lea'));
             $this->assertResponseIsSuccessful();
@@ -229,6 +229,19 @@ class JeuWorldTripGamificationTest extends WebTestCase
         $this->assertSame([], $gains['xp'], 'une médaille, pas d’XP');
         $this->assertSame(['Nantes 1880'], self::medailles($this->monuments(10, 10, 'explorateur', 'nantes')));
         $this->assertSame([], $this->monuments(10, 10, 'explorateur', 'nantes')['medailles'], 'unique');
+    }
+
+    /** #759 : Paris a trois niveaux, une médaille à chacun, une seule fois. */
+    public function testLesMonumentsDeParisDonnentUneMedailleParNiveau(): void
+    {
+        foreach (['decouverte' => [5, 'Premiers pas à Paris'], 'explorateur' => [8, 'Paris se refait'], 'troisieme' => [10, 'Paris 1880']] as $niveau => [$nombre, $medaille]) {
+            $gains = $this->monuments($nombre, $nombre, $niveau, 'paris');
+            $this->assertSame([$medaille], self::medailles($gains), $niveau);
+            $this->assertSame([], $gains['xp']);
+            $this->assertSame([], $this->monuments($nombre, $nombre, $niveau, 'paris')['medailles'], "$niveau : unique");
+        }
+        // Le troisième niveau n'existe pas ailleurs : le serveur le borne à ceux que l'étape propose
+        $this->assertNotContains('Paris 1880', self::medailles($this->monuments(8, 8, 'troisieme', 'la-rochelle')));
     }
 
     /** #724 : La Rochelle aussi ; trois monuments au premier niveau, huit au second. */

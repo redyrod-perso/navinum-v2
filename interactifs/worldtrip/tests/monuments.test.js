@@ -2,7 +2,8 @@
  * Pages de monuments du carnet (#493) : monuments du plan relus (un monument abîmé ou sans lieu est ignoré), pages du
  * voyage découvertes avec leur lieu, événement de la médaille envoyé une seule fois par destination (quand sa dernière
  * page entre dans le carnet, #557), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, une médaille par niveau ;
- * Bordeaux (#557) : neuf, dont trois en Découverte (#745) ; Nantes (#667) : dix, dont quatre en Découverte ; La Rochelle (#724) : huit, dont trois.
+ * Bordeaux (#557) : neuf, dont trois en Découverte (#745) ; Nantes (#667) : dix, dont quatre en Découverte ; La Rochelle (#724) : huit, dont trois ;
+ * Paris (#759) : dix, cinq puis huit puis dix, une médaille à chacun de ses trois niveaux.
  * Voyage par défaut : Marseille vers 1880, sans mission (tous les quartiers ouverts).
  */
 import { test } from 'node:test';
@@ -19,7 +20,8 @@ const lire = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url
 const BORDEAUX = lire('../src/scenes/bordeaux/plan.json');
 const NANTES = lire('../src/scenes/nantes/plan.json');
 const LA_ROCHELLE = lire('../src/scenes/la-rochelle/plan.json');
-const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json'), bordeaux: BORDEAUX, nantes: NANTES, 'la-rochelle': LA_ROCHELLE };
+const PARIS = lire('../src/scenes/paris/plan.json');
+const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json'), bordeaux: BORDEAUX, nantes: NANTES, 'la-rochelle': LA_ROCHELLE, paris: PARIS };
 const manifeste = lire('../public/navinum.json');
 
 const PLAN = {
@@ -196,6 +198,24 @@ test('La Rochelle : huit monuments, chacun sur son propre lieu ; au premier nive
     }
     assert.equal(medailleDuPlan(planDuNiveau(LA_ROCHELLE, 'decouverte')), 'Premiers pas à La Rochelle');
     assert.equal(medailleDuPlan(planDuNiveau(LA_ROCHELLE, 'explorateur')), 'La Rochelle 1880');
+});
+
+test('Paris (#759) : dix monuments, chacun sur son propre lieu et dans un quartier ouvert à son niveau ; trois médailles', () => {
+    const [quartiers, lieux] = [lireQuartiers(PARIS), lireLieux(PARIS)];
+    const attendus = { decouverte: ['pont-neuf', 'tour-de-l-horloge', 'sainte-chapelle', 'hotel-dieu', 'notre-dame'], explorateur: ['hotel-de-ville', 'tour-saint-jacques', 'place-du-chatelet'], troisieme: ['ruines-des-tuileries', 'trocadero'] };
+    const ouverts = { decouverte: ['q1'], explorateur: ['q1', 'q2'], troisieme: ['q1', 'q2', 'q3', 'q4'] };
+    const vus = [];
+    for (const [niveau, nouveaux] of Object.entries(attendus)) {
+        vus.push(...nouveaux);
+        const monuments = lireMonuments(planDuNiveau(PARIS, niveau));
+        assert.deepEqual(monuments.map((m) => m.id), vus, niveau);
+        assert.equal(new Set(monuments.map((m) => m.lieu)).size, monuments.length, 'un lieu par monument');
+        for (const m of monuments) {
+            assert.ok(m.texte && m.saviez, m.id);
+            assert.ok(ouverts[niveau].includes(quartierDe(quartiers, lieux.find((l) => l.id === m.lieu))), `${niveau} : ${m.id}`);
+        }
+    }
+    assert.deepEqual(Object.keys(attendus).map((n) => medailleDuPlan(planDuNiveau(PARIS, n))), ['Premiers pas à Paris', 'Paris se refait', 'Paris 1880']);
 });
 
 test('manifeste : un événement par ville, une médaille unique par ville et par niveau de difficulté', () => {

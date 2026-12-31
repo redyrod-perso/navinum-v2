@@ -4425,7 +4425,7 @@ l'arrêt de la place de la Bourse, à côté du départ ; la première étape es
 
 ## Paris, juillet 1880 : la Seine, l'île et trois niveaux (#750)
 
-Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` : ouverte par `?scene=paris` seulement.
+Cinquième ville de la chaîne (lot #749), partie 1/10. Scène `src/scenes/paris/plan.json`, `enPreparation` jusqu'à #759 : ouverte par `?scene=paris` seulement.
 Origine : le parvis de Notre-Dame. Ville et ponts de 1880 depuis la partie 2 (#751, plus bas) ; monuments, rues, bateau, vie et missions viennent ensuite.
 
 - **Quatre quartiers** : `q1` L'île de la Cité, `q2` La rive droite, `q3` Les Tuileries, `q4` Le Champ-de-Mars, à 4 km. La brume (900 à 1 800 m) le cache
@@ -4681,7 +4681,7 @@ Rien ici n'est propre à Paris : une ville s'en sert en remplissant son plan, se
 - **Nom, durée, phrase et image d'un niveau** : `niveaux` de la version de la ville dans `outils/fiches.js` (`noms`, `durees` facultatifs).
 - **Finir chez quelqu'un d'autre** : rien à régler. Une étape dont l'`emplacement` est un autre personnage se joue avec lui ; si c'est la dernière, il dit la conclusion et le joueur
   ne revient pas voir celui qui a donné la mission (`personnageDeLEtape()`, `src/logique/missions.js`).
-- **Tests** : `tests/niveaux.test.js`, `choix-niveau`, `fin-niveau`, `paris`. Manifeste **0.158.0**, librairie 0.122.0.
+- **Tests** : `tests/niveaux.test.js`, `choix-niveau`, `fin-niveau`, `paris`. Manifeste **0.158.0**, librairie 0.124.0.
 
 ### Le Panthéon et les Invalides (#836)
 
@@ -4735,7 +4735,29 @@ Ces trois parties ont été écrites sur le jeu du 28/12 ; elles sont maintenant
 - **Images par seconde**, « basse », 812 × 375 : 29 à 30 à Paris (75 à 110 appels, 119 à 180 k triangles) ; Bordeaux, même réglage : 184 à 256 appels, 218 à 316 k triangles.
 - **Lieux et emplacements** (#785) : tous s'atteignent à pied depuis le Pont Neuf (`tests/lieux-a-pied.test.js`), ou par le bateau (#756) pour les Tuileries
   et le Champ-de-Mars. Manifeste **0.147.0** (tests et doc seulement).
-- **Reste, avant de retirer `enPreparation`** : missions, relevé des trajets témoins (`tests/temoins-paris.test.js`), fiche et noms des niveaux (#759).
+- **Missions, trajets témoins, fiche et noms des niveaux** : « Missions, trois niveaux, médailles et fiche (#759) », plus bas.
+
+### Missions, trois niveaux, médailles et fiche (#759)
+
+Partie 10/10. La scène n'est plus `enPreparation` : elle est proposée dans l'admin. Textes validés par le porteur, repris mot pour mot ; noms de rues acceptés avec les textes (plus `provisoire`).
+
+| Niveau | Missions | Monuments nouveaux | Marche conseillée | Durée annoncée |
+|---|---|---|---|---|
+| 1 · L'île de la Cité | « La première fête » (Félix), « Vrai ou faux Moyen Âge ? » (Augustine) | 5 | de l'ouest à l'est de l'île ; retours de 99 m au plus | environ 15 min |
+| 2 · La ville qui se refait | « Où sont passées les vieilles rues ? » (Baptiste, finie chez Ernest), « Rien ne se perd » (Ernest) | 3 | 540 m ; retours de 59 m au plus | environ 15 min |
+| 3 · Au fil de la Seine | « La ville brûlée » (Eugénie, `ton: sobre`), « La tour introuvable » (Léon) | 2 | 350 m et deux trajets en bateau ; retours de 96 m au plus | environ 15 à 20 min |
+
+- **Récompenses** : événement `monuments.decouverts.paris`, une règle et une médaille par niveau (« Premiers pas à Paris », « Paris se refait », « Paris 1880 »).
+- **Sans revenir sur ses pas : `enChemin`** d'une mission (champ de l'admin), quatre lieux au plus. Avant d'aller voir le personnage qui confie la mission, la ligne « À faire », la flèche et Lou
+  passent par ces monuments, dans l'ordre, tant que leur page n'est pas au carnet. Au niveau 1, la flèche allait droit de Félix à Augustine et le joueur revenait de 270 m pour l'Horloge. Un
+  lieu inconnu ou absent du niveau est signalé et ignoré. Sans `enChemin`, rien ne change : les autres villes n'en ont pas.
+- **Aucun chemin à pied** (une autre rive) : le véhicule est proposé pour tout objectif, monument compris, et la note ne dit plus « Tu peux aussi y aller à pied ». Descendu, on n'est jamais
+  renvoyé au véhicule : le conseil s'efface dès qu'on est loin de l'arrêt de départ, et ne revient que si le guide ne trouve toujours pas de chemin (`suiviVehicule()`).
+- **Légende de la photo** : `photo.fonds.<emplacement>.lieu` donne le lieu que l'on voit derrière le groupe. Sans lui, c'est le lieu le plus proche (« Hôtel-Dieu » s'écrivait sous Notre-Dame).
+- **Départ du niveau 3** : tourné vers le bateau et la Seine. L'angle d'avant mettait le mur du quai derrière la caméra, qui regardait le sol.
+- **Fiche** : cinq images prises dans le jeu (`outils/vues/paris.json`), au choix du porteur avant la mise en ligne. `bord` d'une vue y arrête le bateau à un instant de sa traversée.
+- **Tests** : `en-chemin`, `temoins-paris`, `guidage-villes-3`, `vehicule-conseille`, `photo`, `monuments`, `fiche-ville` ; `JeuWorldTripParisMissionsTest`, `JeuWorldTripGamificationTest`,
+  `JeuWorldTripVoyageAPlusieursTest`. Manifeste **0.159.0**. Socle et librairie : rien.
 
 ## Retours de Bordeaux du 31/12 (#828)
 

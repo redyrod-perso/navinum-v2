@@ -1750,6 +1750,7 @@ parcours:
                   niveaux: [decouverte]
                   pnj: paris/parvis-marche
                   titre: Vrai ou faux Moyen Âge ?
+                  enChemin: [paris/tour-de-l-horloge, paris/palais-de-justice, paris/hotel-dieu]
                   introduction: "Tout le monde croit que l'île a mille ans. C'est vrai… et c'est faux ! Regarde bien les monuments et dis-moi ce qui est vieux, et ce qui est neuf."
                   conclusion: "Tu as l'œil ! Un monument, c'est comme un bouquet : on enlève, on ajoute, on remplace. De l'autre côté de l'eau, la ville a encore d'autres secrets. Mais d'abord, ne bouge plus : voilà le photographe !"
                   etapes:
@@ -1919,7 +1920,7 @@ parcours:
                       explication: "Pendant longtemps, on a fait le papier avec de vieux chiffons. On les réduisait en bouillie, puis on étalait la bouillie en feuilles. Plus tard, le bois les a remplacés."
                     - type: collecte
                       consigne: "Rapporte à Ernest sa hotte"
-                      aChercher: la hotte d'Ernest
+                      aChercher: la hotte
                       ouChercher: paris/quai-de-gesvres
                       replique: "Un panier plus grand que moi !"
                       texte: "Où ai-je laissé ma hotte ? Sans elle, je ne peux rien porter."

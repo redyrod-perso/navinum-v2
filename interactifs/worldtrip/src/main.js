@@ -1166,7 +1166,7 @@ function majConseil(proche, libre) {
         !suivi.connait('boussole') && cible && distance(jeu.monde.etat, cible) > PORTEE && (jeu.conseils.boussole || !jeu.ecran.bulle?.visible) ? { moment: 'boussole' } : null,
     ].filter((c) => c && texteConseil(c.moment));
     // La règle des monuments (#685) : seulement s'il n'y a rien de plus pressé à dire
-    const monument = jeu.objectif?.type === 'monument' ? jeu.monument?.monument : null;
+    const monument = jeu.objectif?.type === 'monument' ? jeu.restants.find((m) => m.id === jeu.objectif.cible?.monument) : null;
     if (monument && !candidats.length && !jeu.monde.tour && !jeu.avis.attend && jeu.options.conseils !== false && texteConseil('monument')) {
         candidats.push({ moment: 'monument', variables: { monument: dansLaPhrase(nomDuRepere(monument)) } });
     }
@@ -1588,13 +1588,13 @@ function majObjectif(q) {
     jeu.monument = jeu.carte ? choisirMonument(jeu.restants, etat, { ...q, fermes: q.barres, actuel: jeu.monument?.monument?.id }) : null;
     const leader = !enGroupe() || suisLeader();
     // Refait seulement si ce dont il dépend a changé : la ligne ne se redessine pas à chaque image
-    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader, Boolean(leadSuivi())];
+    const depend = [jeu.marques, jeu.monument?.reste, jeu.monument?.monument, jeu.suivant?.id, jeu.suivant?.verrou, jeu.objetsRestants, q.barres, leader, Boolean(leadSuivi()), jeu.trajetConseille?.sans];
     const refait = !jeu.objectif || depend.some((v, i) => v !== jeu.depend[i]);
     const suivi = () => suiviDesOffres(jeu.missions, faitesEnGroupe());
     if (refait) {
         jeu.depend = depend;
         jeu.aPied = objectifCourant({
-            destination: ici(), suivi: suivi(), marques: jeu.marques, monument: jeu.monument, suivant: jeu.suivant, leader,
+            destination: ici(), suivi: suivi(), marques: jeu.marques, monument: jeu.monument, restants: jeu.restants, suivant: jeu.suivant, leader,
             lieux: jeu.carte?.lieux ?? [], objets: jeu.objetsRestants, quartiers: q.quartiers, fermes: q.barres,
         });
     }
@@ -2899,7 +2899,7 @@ function prendreLaPhoto(mission) {
             : [{ ...personne(tenue, mesReglages()), moi: true }];
         const personnes = avecCompagnon(joueurs, monde.compagnon ? { ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom } : null);
         const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence, fond: reglage.fonds?.[point.id] });
-        const textes = texteDuCarton(reglage, lireLieux(plan), seance.position);
+        const textes = texteDuCarton(reglage, lireLieux(plan), seance.position, reglage.fonds?.[point.id]?.lieu);
         let rangee = false;
         const ranger = () => {
             rangee = true;

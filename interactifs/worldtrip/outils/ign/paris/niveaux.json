@@ -31,7 +31,7 @@
     {"vers": "quai-de-gesvres", "fait": "etape"},
     {"vers": "place-du-chatelet", "fait": "etape"}
   ]},
-  {"id": "troisieme", "titre": "Au fil de la Seine", "depart": {"x": 54.1, "z": -328.5, "angle": -1.1}, "mots": 810, "etapes": [
+  {"id": "troisieme", "titre": "Au fil de la Seine", "depart": {"x": 54.1, "z": -328.5, "angle": 0.5}, "mots": 810, "etapes": [
     {"vers": "ponton-tuileries", "fait": "trajet", "bateau": 90},
     {"vers": "jardin-des-tuileries", "fait": "rencontre"},
     {"vers": "jardin-des-tuileries", "fait": "etape"},

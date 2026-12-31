@@ -2090,7 +2090,11 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   « basse » : 239 k triangles, foule comprise (268 k avant). Manifeste 0.155.0. **Socle : rien.**
 - **Trois niveaux possibles, départ et nom de niveau propres à une ville (#760)** : troisième niveau optionnel (`troisieme`), proposé par les seules étapes
   qui le cochent ; départ et phrase d'arrivée par niveau (`niveaux` du plan) ; conclusion dite par le personnage de la dernière étape, même si un autre a donné la mission. Quatre premières villes
-  inchangées. Manifeste 0.158.0, librairie 0.122.0. **Socle : niveau `optionnel`, `nom` et `duree` par contenu** (voir « Niveaux de difficulté au choix »).
+  inchangées. Manifeste 0.158.0, librairie 0.124.0. **Socle : niveau `optionnel`, `nom` et `duree` par contenu** (voir « Niveaux de difficulté au choix »).
+- **Paris, juillet 1880, partie 10/10 (#759) : missions, trois niveaux, médailles et fiche** : six missions (deux par niveau, une au ton sobre), 6 personnages, 5 objets, 10 monuments,
+  événement `monuments.decouverts.paris` et trois médailles ; la scène n'est plus en préparation. Réglages génériques : `enChemin` d'une mission (monuments à découvrir en allant voir le
+  personnage), véhicule proposé pour tout objectif sans chemin à pied, `lieu` d'un fond de photo (légende). Tests : `tests/en-chemin.test.js`, `temoins-paris`, `guidage-villes-3`,
+  `JeuWorldTripParisMissionsTest`. Manifeste 0.159.0, puis jeu de données à recharger. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non
   (`tests/lieux-a-pied.test.js`, aussi en CI) ; les zones qui attendent un véhicule y sont listées avec leur ticket. README du jeu : « Recette d'une ville : par
   où commencer ». Manifeste 0.147.0. **Socle : rien.**

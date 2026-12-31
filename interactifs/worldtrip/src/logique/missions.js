@@ -15,7 +15,7 @@
  */
 
 /** Bornes (schéma de la configuration, revérifiées ici) ; 8 missions par destination, tous niveaux de difficulté compris (#573). */
-export const BORNES_MISSIONS = { parDestination: 8, etapes: 5, choixMin: 2, choixMax: 4 };
+export const BORNES_MISSIONS = { parDestination: 8, etapes: 5, choixMin: 2, choixMax: 4, enChemin: 4 };
 
 /** Types d'étapes : `pour` = où elle se joue (un personnage, un objet). */
 export const TYPES_ETAPES = {
@@ -105,7 +105,7 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, aVoirDe, signal
 
 /**
  * Missions d'une destination (`d.missions` de la configuration) → [{ id, destination, index, pnj, titre,
- * introduction, conclusion, sobre? (ton de la mission, #724), proposerVehicule? et signalerObjet? (#811), etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
+ * introduction, conclusion, sobre? (ton de la mission, #724), proposerVehicule? et signalerObjet? (#811), enChemin? (lieux dont la page est à découvrir en allant voir ce personnage, #759), etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
  * `points` : les points d'intérêt déjà posés de la destination ; `emplacementDe(valeur)` : l'emplacement de la scène
  * désigné par une valeur de la configuration ; `emplacements` : ceux de la scène ([{ id, x, z }], où chercher) ; `lieux` : lieux de la carte à ce niveau ([{ id, x, z, nom }], à voir) ; `ids` : identifiants déjà pris dans le voyage (complété ici) ;
  * `garder(m)` : la mission est-elle du niveau joué (#573) ? Une mission d'un autre niveau est passée sans changer
@@ -142,6 +142,12 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
             if (points.some((p) => p.id === e.point && p.type === 'pnj')) chez = e.point;
             if (chez !== pnj.id) e.chez = chez;
         }
+        // Un lieu absent à ce niveau, ou inconnu, est passé : le joueur va droit au personnage
+        const enChemin = liste(m.enChemin).slice(0, BORNES_MISSIONS.enChemin).flatMap((v) => {
+            const lieu = aVoirDe(v);
+            if (!lieu) ici(`lieu en chemin « ${v} » inconnu de cette destination à ce niveau`);
+            return lieu ? [lieu.id] : [];
+        });
         ids.add(m.id);
         missions.push({
             id: m.id,
@@ -154,6 +160,7 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
             ...(m.ton === 'sobre' ? { sobre: true } : {}),
             ...(m.proposerVehicule === true ? { proposerVehicule: true } : {}),
             ...(m.signalerObjet === true ? { signalerObjet: true } : {}),
+            ...(enChemin.length ? { enChemin } : {}),
             etapes,
         });
         return null;

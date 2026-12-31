@@ -28,7 +28,7 @@ for (const { nom, d, equipe, niveau } of parcours) {
             assert.notEqual(o.cle, avant, `bloqué sur « ${o.texte} »`);
             avant = o.cle;
             const detail = detailDeLObjectif(o, d, p.suivi, null);
-            assert.ok(detail.titre && detail.liste.filter((l) => l.etat === 'en-cours').length === (o.mission ? 1 : 0));
+            assert.ok(detail.titre && detail.liste.filter((l) => l.etat === 'en-cours').length === (o.mission || o.pour ? 1 : 0));
             const parole = paroleDeLObjectif(o);
             if (parole) assert.ok(REPLIQUES[parole.situation], parole.situation);
             if (['libre', 'sortie'].includes(o.type)) break;

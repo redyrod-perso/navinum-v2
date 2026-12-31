@@ -242,7 +242,8 @@ test('toutes les villes : où le véhicule est proposé, sur les vrais chemins ;
         'marseille decouverte': ['passeur-de-1880-decouverte|1'],
         'bordeaux decouverte': vus['bordeaux decouverte'],
         'nantes explorateur': ['offre|boite-de-sardines', 'offre|visages-de-pierre'],
-        'paris troisieme': ['offre|ville-brulee', 'offre|tour-introuvable'],
+        // Au Champ-de-Mars, les monuments restants sont sur une autre rive : le bateau, seul chemin (#759)
+        'paris troisieme': ['offre|ville-brulee', 'offre|tour-introuvable', 'monument|8'],
     });
     assert.ok(vus['bordeaux decouverte'].every((c) => /premier-tramway-decouverte/.test(c)), 'Bordeaux : la mission déjà réglée, rien de plus');
 });

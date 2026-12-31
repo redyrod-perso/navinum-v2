@@ -182,6 +182,9 @@ déplacer le point de départ vers une place dégagée (7 m libres autour).
 **Trois niveaux dans une ville** (#760) : départs dans `niveaux` du plan, quartiers et missions du niveau `troisieme`, `noms` et `durees` dans `fiches.js`, puis cocher le
 niveau dans l'étape. Voir « Trois niveaux, un départ par niveau » dans le README du jeu.
 
+**Recette d'une ville : sans revenir sur ses pas** (#759). Suivre la flèche d'une mission à l'autre et noter les monuments découverts en route (à 30 m). Un monument manqué fait revenir de plus de
+100 m : l'écrire dans `enChemin` de la mission suivante. Descendre du véhicule à chaque arrêt : la ligne « À faire » mène au but, pas à l'arrêt qu'on vient de quitter.
+
 **Une ville de plus** : une entrée dans `ign/villes.py`, `quartiers.json` et `1880.json` à la main dans
 `ign/<ville>/`, un lanceur `blender/<ville>.py` (copie de `bordeaux.py`), `src/scenes/<ville>/plan.json` avec
 `"enPreparation": true` (la scène s'ouvre par `?scene=<ville>` sans être proposée dans l'admin) et une ligne dans
@@ -207,6 +210,7 @@ Le test « aucun personnage les pieds dans le sol » de `tests/paris.test.js` le
 prend chaque vue de `outils/vues/<scène>.json`, couchée (1 600 × 1 000) et debout (1 000 × 1 600). Le jeu de données et les ressources de la ville doivent être
 chargés, et les paquets de `tests/parties` installés. Le format du fichier est en tête du script. Regarder chaque image avant de la convertir : personne coupé, tour entière ;
 `attente` (s) laisse un passant s'éloigner.
+`bord` : `{ "de", "vers", "secondes" }` montre le véhicule de la ville arrêté à cet instant de sa traversée (Paris).
 
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
