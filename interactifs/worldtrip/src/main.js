@@ -69,6 +69,7 @@ import { ecouterCommandes } from './interface/commandes.js';
 import { lieuLePlusProche, positionIci, veillePosition } from './logique/position.js';
 import { cameraDepart } from './logique/camera.js';
 import { tourAFaire } from './logique/drone.js';
+import { ecranDuTour } from './logique/tour-ecran.js';
 import {
     cleLieu, cleObjet, compteObjets, decouvertsDe, decouvrir, estRecente, lireMemoire, marquerLus, marquerNouveaux, memoireAEcrire, memoireSansLaVille, mouvementsReduits, radiansParPixel, ramasser,
     objetsDe, ramassesDe, recevoir, recusDe, reunir, villeCommencee, villeNeuve, visiter,
@@ -1191,6 +1192,18 @@ async function ouvrirLaVille(exploration, monde) {
     setTimeout(() => voile.remove(), 300);
 }
 
+/** Blocs de l'écran cachés pendant le tour d'arrivée (#828), à chaque image. */
+function majTour(tour = Boolean(jeu.monde.tour), geste = jeu.commandes.direction().intensite > 0) {
+    jeu.ecran.tour(jeu.ecranDuTour.pas({ tour, geste, panneau: panneauOuvert() }));
+}
+
+/** Un geste du joueur passe le tour d'arrivée ; ses blocs reviennent aussitôt. */
+function passerLeTour() {
+    if (!jeu.monde?.tour) return;
+    jeu.monde.passerTour();
+    majTour(true, true);
+}
+
 function entrer(exploration, monde, place) {
     const destination = ici();
     const { scene: plan } = destination;
@@ -1220,7 +1233,7 @@ function entrer(exploration, monde, place) {
         // reculMax : recul maximal du cran de qualité en cours (#521)
         options: () => ({ sensibilite: radiansParPixel(jeu.options.sensibilite), inverser: jeu.options.inverser, reculMax: jeu.monde?.reculMax, joystick: jeu.options.joystick }),
         actif: () => !panneauOuvert(),
-        surGeste: () => { if (!panneauOuvert()) jeu.monde?.passerTour(); },
+        surGeste: () => { if (!panneauOuvert()) passerLeTour(); },
         raccourcis: {
             interagir, carnet: () => carnet(), compagnon: () => boutonDeLou(), lieux: () => boutonDeLou({ tab: true }),
             menu: () => (jeu.ecran.lou.ouverte ? jeu.ecran.lou.fermer() : menu()), ...(jeu.carte ? { carte: () => voirLaCarte() } : {}),
@@ -1235,6 +1248,8 @@ function entrer(exploration, monde, place) {
     const tour = tourAFaire({ ville: cleLieu(destination), vue: jeu.tourVu, reprise, replace: Boolean(place) });
     jeu.tourVu = tour ? null : cleLieu(destination); // vu une fois qu'on reste ici : l'équipe peut repartir aussitôt (plus bas)
     jeu.monde.demarrer(jeu.commandes, jeu.commandes.camera, { tour: tour ? { libre: () => !panneauOuvert() } : null });
+    jeu.ecranDuTour = ecranDuTour();
+    majTour(tour && !mouvementsReduits(jeu.options, etatLocal.reduit)); // avant la première image : les blocs n'apparaissent pas pour repartir
     api.bandeau.ecran({ enPartie: true, retour: revenirAuChoix });
     // « Choisir un pseudo » dans le panneau du profil (#677), tant qu'il n'y a pas de joueur
     if (pseudoPossible()) api.bandeau.proposerPseudo(() => avecJoueur('Pour garder ton voyage : ta ville, ton carnet et tes missions.', () => {}));
@@ -1846,6 +1861,7 @@ const vueDesReperes = suiviCaches();
 function miseAJourInterface() {
     const { etat } = jeu.monde;
     noterPosition();
+    majTour();
     if (enGroupe()) suivreLeFerry();
     const lead = majSuite();
     const secondes = jeu.monde.traversee;
@@ -1898,12 +1914,12 @@ function miseAJourInterface() {
     suivreLaBulle();
     const annonce = majAnnonces();
     const libre = !annonce && !panneauOuvert() && !enTraversee() && !jeu.bulleFerry && !bulleFerme && !jeu.ecran.lou.ouverte;
-    // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil et d'une bulle (#685), pas celle du tour d'arrivée (#713)
-    const conseil = majConseil(proche, libre && !jeu.avisMontre && !lead);
+    // Une seule chose à lire à la fois : la carte d'avis attend la fin d'un panneau, d'un conseil et d'une bulle (#685), et celle du tour d'arrivée, qui la cache (#828)
+    const conseil = majConseil(proche, libre && !jeu.avisMontre && !lead && !jeu.monde.tour);
     majDirection(!lead && !annonce && !panneauOuvert() && !enTraversee());
     annoncerObjectif(libre && !jeu.finEnCours, conseil);
     jeu.avisMontre = jeu.avis.pas({
-        libre: !annonce && !panneauOuvert() && !jeu.ecran.lou.ouverte && !conseil && !(jeu.aDire && !jeu.avis.premier?.joueur && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.ecran.bulle?.visible, maintenant: performance.now(),
+        libre: !annonce && !panneauOuvert() && !jeu.ecran.lou.ouverte && !conseil && !(jeu.aDire && !jeu.avis.premier?.joueur && !jeu.monde.tour && !jeu.revoila && libre && jeu.monde.compagnon && !compagnonSeTait()) && !jeu.monde.tour && !jeu.ecran.bulle?.visible, maintenant: performance.now(),
     });
     jeu.ecran.avis(jeu.avisMontre);
     if (!jeu.avis.attend) jeu.revoila = false;
