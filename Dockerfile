@@ -1,4 +1,4 @@
-FROM dunglas/frankenphp:1.14.0-builder-php8.4.28
+FROM dunglas/frankenphp:1.14.1-builder-php8.4.28
 
 # Installer git
 RUN apt-get update && apt-get install -y \
