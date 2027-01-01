@@ -65,8 +65,8 @@ exposition:
     libelle: Les petits jeux
     slug: les-petits-jeux
     ordre: 7
-    synopsis: Une minute suffit pour jouer !
-    description: Des jeux très courts, en gros pixels, à jouer seul avec un doigt ou les flèches du clavier.
+    synopsis: Une ou deux minutes suffisent pour jouer !
+    description: Des jeux très courts, en gros pixels, à jouer seul, sur téléphone ou au clavier.
     logo: '@image:lever-de-rideau'
     illustration: '@image:lever-de-rideau'
     scene:
