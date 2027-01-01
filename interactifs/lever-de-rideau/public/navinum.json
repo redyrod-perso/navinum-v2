@@ -198,7 +198,7 @@
       },
       "spectacle": {
         "title": "Identifiant du spectacle",
-        "description": "Les points d'un spectacle sont donnés une fois par lancement du jeu. Lettres minuscules, chiffres et tirets.",
+        "description": "Les points d'un spectacle sont donnés une fois par jour et par joueur, même en relançant le jeu. Lettres minuscules, chiffres et tirets.",
         "type": "string",
         "pattern": "^[a-z0-9-]{1,40}$",
         "default": "lever-de-rideau"
