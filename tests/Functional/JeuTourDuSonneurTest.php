@@ -30,7 +30,8 @@ class JeuTourDuSonneurTest extends WebTestCase
         $schema = $manifeste['configSchema'];
         $this->assertSame(self::ID, $manifeste['id']);
         $this->assertSame([], ConfigSchema::erreursDuSchema($schema));
-        $this->assertSame(['cloche.sonnee'], array_column($manifeste['events'], 'type'));
+        $this->assertSame(['cloche.sonnee', 'partie.terminee'], array_column($manifeste['events'], 'type'));
+        $this->assertSame(['cloche.sonnee'], $schema['x-navinum']['finDePartie'], 'réussie, la partie est finie (#855)');
         // Ni classement ni médaille : des points fixes, sans valeur déclarée par le navigateur (#477)
         $this->assertSame(['xp' => [['evenement' => 'cloche.sonnee', 'points' => '50', 'typologie' => 'Joueur']], 'medailles' => []], $manifeste['gamification']['regles']);
     }

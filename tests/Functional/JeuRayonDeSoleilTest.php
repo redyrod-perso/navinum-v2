@@ -30,7 +30,8 @@ class JeuRayonDeSoleilTest extends WebTestCase
         $schema = $manifeste['configSchema'];
         $this->assertSame(self::ID, $manifeste['id']);
         $this->assertSame([], ConfigSchema::erreursDuSchema($schema));
-        $this->assertSame(['vitraux.allumes'], array_column($manifeste['events'], 'type'));
+        $this->assertSame(['vitraux.allumes', 'partie.terminee'], array_column($manifeste['events'], 'type'));
+        $this->assertSame(['vitraux.allumes'], $schema['x-navinum']['finDePartie'], 'réussie, la partie est finie (#855)');
         $this->assertSame('navinum-media', $schema['properties']['image']['format']);
         // Ni classement ni médaille : des points fixes, sans valeur déclarée par le navigateur (#477)
         $this->assertSame(['xp' => [['evenement' => 'vitraux.allumes', 'points' => '50', 'typologie' => 'Joueur']], 'medailles' => []], $manifeste['gamification']['regles']);
