@@ -26,7 +26,7 @@ export const evenementDuPlan = (plan) => texte(plan.evenementMonuments);
 export const medailleDuPlan = (plan) => (Array.isArray(plan.medailles) ? plan.medailles : []).map((m) => texte(m?.nom)).find(Boolean) ?? '';
 
 /**
- * Monuments du plan, revérifiés : { id, lieu, nom, texte, saviez, x, z, lieuNom, aussi?, depuis? }. Un monument sans
+ * Monuments du plan, revérifiés : { id, lieu, nom, court?, texte, saviez, x, z, lieuNom, aussi?, depuis? }. Un monument sans
  * identifiant, sans nom, sans texte, en double ou dont le lieu n'existe pas est ignoré (`saviez` peut être vide).
  */
 export function lireMonuments(plan) {
@@ -40,15 +40,16 @@ export function lireMonuments(plan) {
         const aussi = (Array.isArray(m.aussi) ? m.aussi : []).filter((l) => texte(l));
         return [{
             id, lieu: lieu.id, nom: texte(m.nom), texte: texte(m.texte), saviez: texte(m.saviez), x: lieu.x, z: lieu.z, lieuNom: lieu.nom,
+            ...(texte(m.court) ? { court: texte(m.court) } : {}),
             ...(aussi.length ? { aussi } : {}),
             ...(texte(m.depuis) ? { depuis: texte(m.depuis) } : {}),
         }];
     });
 }
 
-/** Lieux de la carte qu'une étape peut demander de voir (#690) : [{ id, x, z, nom }], au nom de leur monument s'ils en ont un. */
+/** Lieux de la carte qu'une étape peut demander de voir (#690) : [{ id, x, z, nom }], au nom de leur monument s'ils en ont un (`court` : son nom pour la ligne « À faire », quand `nom` y est trop long, #852). */
 export function lieuxAVoir(plan) {
-    const noms = new Map(lireMonuments(plan).map((m) => [m.lieu, m.nom]));
+    const noms = new Map(lireMonuments(plan).map((m) => [m.lieu, m.court ?? m.nom]));
     return lireLieux(plan).map(({ id, x, z, nom }) => ({ id, x, z, nom: noms.get(id) ?? nom }));
 }
 

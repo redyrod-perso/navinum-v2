@@ -8,7 +8,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * WorldTrip, Bordeaux vers 1880 (#557) : les missions du parcours `bordeaux-1880` du jeu de données, trois au nord au
- * premier niveau et deux au sud au second (#745), jouées de bout en bout et jugées par le serveur, comme celles de
+ * premier niveau et trois au sud au second (#745, #852), jouées de bout en bout et jugées par le serveur, comme celles de
  * Marseille. Le voyage est vérifié contre la scène (`interactifs/worldtrip/src/scenes/bordeaux/plan.json`) :
  * emplacements connus, et chaque mission faisable à son niveau.
  */
@@ -20,7 +20,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
 
     private const MISSIONS = [
         'decouverte' => ['premier-tramway-decouverte', 'chai-du-negociant', 'lever-de-rideau'],
-        'explorateur' => ['gabarrier-decouverte', 'cloche-de-la-ville'],
+        'explorateur' => ['gabarrier-decouverte', 'jambes-du-sonneur', 'cloche-de-la-ville'],
     ];
 
     protected function setUp(): void
@@ -39,7 +39,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
 
     public function testLaClocheDeLaVille(): void
     {
-        $this->jouer(4, 'cloche-de-la-ville', [
+        $this->jouer(5, 'cloche-de-la-ville', [
             ['2', '1', 'beffroi'],
             ['bordeaux/quai-du-merrain', 'bordeaux/etal-de-louise', 'fondé en 1601'],
             ['2', '3', 'Le sol est marécageux'],
@@ -85,6 +85,28 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
         ]);
     }
 
+    /** Mission du sonneur (#852) : deux questions, puis la tour à grimper. */
+    public function testLesJambesDuSonneur(): void
+    {
+        $this->jouer(4, 'jambes-du-sonneur', [
+            ['1', '2', 'Notre-Dame d\'Aquitaine'],
+            ['2', '3', 'une tour à plomb'],
+            [false, true, 'séparé de sa cathédrale'],
+        ]);
+    }
+
+    public function testLesJambesDuSonneurTourPassee(): void
+    {
+        $chemin = $this->demarrer(4, 'jambes-du-sonneur');
+        foreach (['2', '3'] as $k => $reponse) {
+            $this->assertTrue($this->appel('POST', "$chemin/verifier", 'J4', ['reponse' => $reponse, 'element' => $k])['juste']);
+        }
+        $passe = $this->appel('POST', "$chemin/passer", 'J4', ['elements' => [2]]);
+        $this->assertSame([2], $passe['passes']);
+        $this->assertNotNull($passe['session']['epreuve']['fin'], 'la mission finit quand même');
+        $this->assertSame(2, $passe['session']['players'][0]['score'], 'une étape passée n\'est pas réussie');
+    }
+
     public function testLeVoyageCorrespondALaScene(): void
     {
         [$destination] = $this->voyage['destinations'];
@@ -106,7 +128,8 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
                     continue;
                 }
                 if ('mini-jeu' === $etape['type']) {
-                    $this->assertSame(['lever-de-rideau', ['mini-jeu']], [$etape['miniJeu']['jeu'], $etape['solution']], $ici);
+                    $jeu = ['lever-de-rideau' => 'lever-de-rideau', 'jambes-du-sonneur' => 'tour-du-sonneur'][$mission['id']] ?? null;
+                    $this->assertSame([$jeu, ['mini-jeu']], [$etape['miniJeu']['jeu'], $etape['solution']], $ici);
                     $this->assertNotSame('', $mission['conclusionSiPasse'] ?? '', "$ici : pas de félicitations pour un jeu passé");
                     continue;
                 }
@@ -128,7 +151,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
             $this->assertSame($ids, array_column($missions, 'id'), $niveau);
             $pnj = array_column($duNiveau('pnj', $niveau), 'emplacement');
             $objets = array_column($duNiveau('objets', $niveau), 'emplacement');
-            $this->assertSame('decouverte' === $niveau ? [4, 4] : [7, 6], [\count($pnj), \count($objets)], $niveau);
+            $this->assertSame('decouverte' === $niveau ? [4, 4] : [8, 6], [\count($pnj), \count($objets)], $niveau);
             $noms = array_column($duNiveau('pnj', $niveau), 'nom');
             $this->assertSame($noms, array_unique($noms), "$niveau : Pierrot n'est qu'à un endroit");
             foreach ($missions as $mission) {
@@ -149,7 +172,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
                 }
                 // Les personnages absents du niveau ne sont pas cités : le joueur les chercherait en vain
                 if ('decouverte' === $niveau) {
-                    $this->assertDoesNotMatchRegularExpression('/Pierrot|Louise|Baptiste/', (string) json_encode($mission, \JSON_UNESCAPED_UNICODE));
+                    $this->assertDoesNotMatchRegularExpression('/Pierrot|Louise|Baptiste|Barnabé/', (string) json_encode($mission, \JSON_UNESCAPED_UNICODE));
                 }
             }
         }

@@ -2157,8 +2157,8 @@ Ce que le voyage demande à la scène ; les personnages, les objets et les missi
 
 ## Lot 8, partie 7/8 (2/2) : Bordeaux, les missions (#557)
 
-Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 7 personnages, 6 objets et 5 missions, textes validés par
-le porteur le 23/12 et le 28/12 (#745), repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
+Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 8 personnages, 6 objets et 6 missions, textes validés par
+le porteur le 23/12, le 28/12 (#745) et le 31/12 (#852), repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
 |---|---|---|---|---|
@@ -2166,16 +2166,17 @@ le porteur le 23/12 et le 28/12 (#745), repris mot pour mot. La scène n'est plu
 | Le chai du négociant (`chai-du-negociant`) | 1 | Monsieur Delmas | dialogue, collecte (barrique), quiz | q2 |
 | Lever de rideau (`lever-de-rideau`) | 1 | Madeleine | quiz (Grand-Théâtre), mini-jeu (rattraper les costumes, #850) | q1 |
 | Le gabarrier et la marée (`gabarrier-decouverte`) | 2 | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
+| Les jambes du sonneur (`jambes-du-sonneur`) | 2 | Barnabé | quiz (tour Pey-Berland), quiz, mini-jeu (grimper sonner la cloche, #852) | q5 |
 | La cloche de la ville (`cloche-de-la-ville`) | 2 | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
 
 - **Deux moitiés de ville (#745)** : le nord au niveau 1 (Quinconces, Chartrons, place de la Comédie), le sud puis la rive droite au niveau 2 (quai de
-  la Douane, porte Cailhau, Grosse Cloche, Saint-Michel). Avant, le niveau 2 repassait devant les Quinconces pour aller aux Chartrons.
+  la Douane, porte Cailhau, tour Pey-Berland, Grosse Cloche, Saint-Michel). Avant, le niveau 2 repassait devant les Quinconces pour aller aux Chartrons.
   L'ordre de la liste est celui du trajet : c'est celui que le jeu conseille. Un identifiant garde la progression du joueur : `gabarrier-decouverte`
   n'a donc pas changé de nom en passant au niveau 2.
 - **Pierrot** n'est plus déclaré qu'une fois, sur `quai-amont`, au niveau 2. L'emplacement `pres-du-pont` reste libre. Le fagot de merrain ne sert
   plus à une mission : il se découvre pour le carnet.
 - ⚠️ **Mise à jour d'un site installé** : importer le manifeste, puis recharger le jeu de données. Le rang des missions change : une mission de Bordeaux
-  en cours est à recommencer (y mettre à jour le site hors des heures de visite, une équipe en pleine partie serait gênée). Les missions réussies
+  commencée avant #821 est à recommencer ; depuis, elle garde ses réglages et continue, vérifié avec #852 (y mettre à jour le site hors des heures de visite, une équipe en pleine partie serait gênée). Les missions réussies
   restent, mais un joueur qui avait fini l'ancien niveau 1 doit y faire les deux missions ajoutées pour ouvrir le niveau 2. Le texte de la médaille
   « Premiers pas à Bordeaux » (3 monuments au lieu de 4) se reporte à la main s'il est déjà en base.
 - **Fluidité au niveau 1** (28/12, téléphone simulé 812 × 375, cran « basse », processeur ralenti 4 fois) : 29 à 30 i/s aux Quinconces, aux Chartrons, devant la
@@ -4969,3 +4970,17 @@ Paris, niveau 1, « Vrai ou faux Moyen Âge ? » : deuxième étape sur cinq, en
 - **XP** : mission à 130 (4 × 15 + 50 + 20 sans indice), 80 si le mini-jeu est passé.
 - **Mission commencée avant** la mise à jour : elle garde ses quatre étapes (vérifié, #821).
 - **Tests** : `tests/mini-jeu.test.js`, trajets témoins de Paris réécrits, `JeuWorldTripParisMissionsTest`. Manifeste **0.165.0**, puis jeu de données à recharger. Socle et librairie : rien.
+
+## « La tour du sonneur » dans la mission de Barnabé (#852)
+
+Bordeaux, niveau 2, « Les jambes du sonneur » : entre Pierrot et Baptiste, deux questions puis la tour à grimper.
+
+- **Barnabé** est au pied de la tour (`pied-de-la-tour`, quartier q5), au nord-est, du côté où l'on arrive du quai : sol plat, 6 m libres autour, loin des passants. Il est à plus de
+  30 m du lieu `saint-andre`, qui fait découvrir la tour : d'aussi près, on n'en voit pas le sommet, et la première étape demande justement de le regarder.
+- **`court` d'un monument** (facultatif, plan de la ville) : son nom dans la ligne « À faire » et les phrases de Lou, quand `nom` y dépasse 50 caractères. Le carnet garde `nom`.
+- **Réglage** repris du manifeste du jeu : `duree`. Étages et textes restent ceux du jeu.
+- **XP** : mission à 100 (2 × 15 + 50 + 20 sans indice), 50 si la tour est passée ; `conclusionSiPasse` remplace alors les félicitations.
+- **Mise à jour d'un site installé** : niveau 2 déjà fini, les missions et les XP restent, la nouvelle mission se propose (2/3) ; aucun niveau ne se referme. Les médailles comptent les
+  monuments, pas les missions : rien ne change. Mission de Baptiste en cours : elle reprend à son étape.
+- **Tests** : `tests/mini-jeu.test.js`, `tests/progression-bordeaux.test.js`, trajets témoins de Bordeaux réécrits, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`.
+  Manifeste **0.167.0**, puis jeu de données à recharger. Socle et librairie : rien.

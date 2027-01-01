@@ -1903,8 +1903,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   bâtie), neuf pages de monuments dont trois en Découverte (quatre avant #745), une médaille par niveau dans le plan, douze emplacements de plus,
   cinq formes d'objets (`billet`, `baril`, `plan`, `fagot`, `barrique`). En Découverte, le cœur du port et, depuis #745, les Chartrons. Manifeste
   0.54.0. **Socle : rien.**
-- **Lot 8, partie 7/8, 2/2 (#557) : Bordeaux, les missions** : parcours `bordeaux-1880` du jeu de données (7 personnages, 6 objets,
-  5 missions depuis #745), scène proposée dans l'admin. **Un événement de monuments par ville**, nommé par
+- **Lot 8, partie 7/8, 2/2 (#557) : Bordeaux, les missions** : parcours `bordeaux-1880` du jeu de données (8 personnages, 6 objets,
+  6 missions depuis #852), scène proposée dans l'admin. **Un événement de monuments par ville**, nommé par
   `evenementMonuments` du plan : `monuments.decouverts` (Marseille, inchangé) et `monuments.decouverts.bordeaux`, envoyé quand la
   ville est complète, sans attendre le reste du voyage ; médailles « Premiers pas à Bordeaux » et « Bordeaux 1880 ». Tests :
   `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`, `tests/monuments.test.js`. Manifeste 0.55.0. **Socle : rien.**
@@ -2129,6 +2129,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste 0.164.0, puis jeu de données à recharger.
 - **« Rayon de soleil » à Paris (#851)** : deuxième étape de la mission d'Augustine (niveau 1), jouée devant elle, sans un pas de plus. Nouveau réglage d'une étape mini-jeu,
   `miniJeu.apres` : ce que dit le personnage une fois le jeu réussi, jamais après un passage. Manifeste 0.165.0, puis jeux de données `worldtrip` et `mini-jeux` à recharger. **Socle : rien.**
+- **« La tour du sonneur » à Bordeaux (#852)** : mission de Barnabé (niveau 2, tour Pey-Berland), entre Pierrot et Baptiste ; troisième mini-jeu proposé par WorldTrip. Réglage `court` d'un
+  monument du plan : son nom dans la ligne « À faire » quand il est trop long. Une mission en cours pendant la mise à jour continue (#821). Manifeste 0.167.0, puis jeu de données à recharger. **Socle : rien.**
 - **Mini-jeu passé (#854)** : réglage `conclusionSiPasse` d'une mission, dit à la place de `conclusion` si une étape a été passée, par le joueur ou son équipe (d'après la partie, donc
   aussi après un rechargement) ; absent : la conclusion habituelle. Premier usage : Madeleine, à Bordeaux. Test : `tests/mini-jeu.test.js`. Manifeste 0.166.0, puis jeu de données à recharger. **Socle : rien.**
 - **Photo souvenir prête à l'ouverture (#848)**, toutes les villes : le tirage se fait pendant la séquence du photographe, par petits morceaux ; « Continuer » n'arrive qu'avec la photo, ou après 4 s.
