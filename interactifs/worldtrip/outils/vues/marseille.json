@@ -1,13 +1,8 @@
 {
   "parcours": "Marseille vers 1880",
   "vues": [
-    {"nom": "vieux-port-A", "joueur": [-209, 250], "oeil": [-345, 4.5, -97], "cible": [-250, 45, 500], "champ": 0.55},
-    {"nom": "vieux-port-B", "joueur": [-209, 250], "oeil": [-80, 3.5, -5], "cible": [-400, 24, 95], "champ": 0.6, "attente": 9},
-    {"nom": "ferry-boat-A", "joueur": [-209, 250], "oeil": [-245, 2, -107], "cible": [-242.5, 1.2, -90], "champ": 0.8, "attente": 9},
-    {"nom": "ferry-boat-B", "joueur": [-190, -130], "oeil": [-221, 2.8, -71], "cible": [-242, 1.2, -90], "champ": 0.75},
-    {"nom": "accoules-A", "joueur": [-577, -290], "oeil": [-570.5, 2.4, -288.4], "cible": [-560, 2.9, -290.6], "champ": 0.85},
-    {"nom": "accoules-B", "joueur": [-540, -280], "oeil": [-558.5, 4.6, -288.9], "cible": [-575, 7, -288.9], "champ": 0.9},
-    {"nom": "arrivee-A", "joueur": [-880, -40], "oeil": [-865, 3.5, 130], "cible": [-935, 16, -10], "champ": 0.62},
-    {"nom": "arrivee-B", "joueur": [-720, -560], "oeil": [-880, 8, -400], "cible": [-732, 30, -560], "champ": 0.62}
+    {"nom": "ferry-boat", "joueur": [-209, 250], "oeil": [-245, 2, -107], "cible": [-242.5, 1.2, -90], "champ": 0.8, "attente": 9},
+    {"nom": "accoules", "joueur": [-577, -290], "oeil": [-570.5, 2.4, -288.4], "cible": [-560, 2.9, -290.6], "champ": 0.85},
+    {"nom": "arrivee", "joueur": [-880, -40], "oeil": [-865, 3.5, 130], "cible": [-935, 16, -10], "champ": 0.62}
   ]
 }

@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.166.0",
+  "version": "0.167.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -394,7 +394,7 @@
                 "texte": "Réponds à Marco, puis monte à bord pour traverser le port. Honoré, lui, prépare une bouillabaisse, et il lui manque les poissons.",
                 "image": {
                   "fichier": "fiche/marseille-ferry-boat.webp",
-                  "texteAlternatif": "Marco et son ferry-boat, devant l'hôtel de ville"
+                  "texteAlternatif": "Marco, de dos, devant son ferry-boat au bord du quai"
                 },
                 "niveau": "decouverte"
               },
@@ -403,7 +403,7 @@
                 "texte": "Un cordage a été laissé à la mauvaise porte : aide Titin à le retrouver. À la Consigne sanitaire, un navire arrive d'Orient. Peut-il accoster ?",
                 "image": {
                   "fichier": "fiche/marseille-accoules.webp",
-                  "texteAlternatif": "La montée des Accoules"
+                  "texteAlternatif": "Titin dans la montée des Accoules, entre les hautes maisons"
                 },
                 "niveau": "explorateur",
                 "apres": "decouverte"
@@ -412,21 +412,25 @@
             "arrivee": {
               "titre": "Ton carnet complet",
               "texte": "Huit monuments, du fort Saint-Jean à Notre-Dame-de-la-Garde, et la médaille « Marseille 1880 ».",
-              "niveau": "explorateur"
+              "niveau": "explorateur",
+              "image": {
+                "fichier": "fiche/marseille-arrivee.webp",
+                "texteAlternatif": "Le fort Saint-Jean, à l'entrée du port"
+              }
             },
             "niveaux": {
               "decouverte": {
                 "texte": "Autour du Vieux-Port, avec le patron du ferry-boat et un restaurateur.",
                 "image": {
                   "fichier": "fiche/marseille-ferry-boat.webp",
-                  "texteAlternatif": "Marco et son ferry-boat, devant l'hôtel de ville"
+                  "texteAlternatif": "Marco, de dos, devant son ferry-boat au bord du quai"
                 }
               },
               "explorateur": {
                 "texte": "Du Panier au chantier de la Major, et jusqu'à l'abbaye Saint-Victor.",
                 "image": {
                   "fichier": "fiche/marseille-accoules.webp",
-                  "texteAlternatif": "La montée des Accoules"
+                  "texteAlternatif": "Titin dans la montée des Accoules, entre les hautes maisons"
                 }
               }
             }
@@ -450,7 +454,7 @@
             "texte": "La Garonne dessine un croissant devant la ville : on l'appelle le port de la Lune. Sur les quais, on roule des barriques, et un tramway tout neuf vient d'arriver.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
             "image": {
               "fichier": "fiche/bordeaux-bourse.webp",
-              "texteAlternatif": "La place de la Bourse et la Garonne"
+              "texteAlternatif": "La place de la Bourse et sa fontaine"
             },
             "etapes": [
               {
@@ -458,7 +462,7 @@
                 "texte": "Un billet est tombé près de l'arrêt, place de la Bourse. Rapporte-le à Jules, le cocher, qui doit le contrôler. Aux Chartrons, un navire va partir, et il manque une barrique à Monsieur Delmas.",
                 "image": {
                   "fichier": "fiche/bordeaux-tramway.webp",
-                  "texteAlternatif": "Jules et les chevaux du tramway, sur l'esplanade des Quinconces"
+                  "texteAlternatif": "Le tramway et ses deux chevaux, devant les colonnes des Quinconces"
                 },
                 "niveau": "decouverte"
               },
@@ -467,7 +471,7 @@
                 "texte": "Baptiste veille sur la cloche et ne peut pas quitter sa tour. Sur les quais, Pierrot a perdu un baril.",
                 "image": {
                   "fichier": "fiche/bordeaux-grosse-cloche.webp",
-                  "texteAlternatif": "La Grosse Cloche"
+                  "texteAlternatif": "La Grosse Cloche, au bout de la rue"
                 },
                 "niveau": "explorateur",
                 "apres": "decouverte"
@@ -476,21 +480,25 @@
             "arrivee": {
               "titre": "Ton carnet complet",
               "texte": "Neuf monuments, du Grand-Théâtre à la gare d'Orléans, et la médaille « Bordeaux 1880 ».",
-              "niveau": "explorateur"
+              "niveau": "explorateur",
+              "image": {
+                "fichier": "fiche/bordeaux-arrivee.webp",
+                "texteAlternatif": "Le pont de pierre et la flèche Saint-Michel"
+              }
             },
             "niveaux": {
               "decouverte": {
                 "texte": "Des Quinconces au Grand-Théâtre, en passant par les Chartrons.",
                 "image": {
                   "fichier": "fiche/bordeaux-tramway.webp",
-                  "texteAlternatif": "Jules et les chevaux du tramway, sur l'esplanade des Quinconces"
+                  "texteAlternatif": "Le tramway et ses deux chevaux, devant les colonnes des Quinconces"
                 }
               },
               "explorateur": {
                 "texte": "De la porte Cailhau à la flèche Saint-Michel, et jusqu'à l'autre rive.",
                 "image": {
                   "fichier": "fiche/bordeaux-grosse-cloche.webp",
-                  "texteAlternatif": "La Grosse Cloche"
+                  "texteAlternatif": "La Grosse Cloche, au bout de la rue"
                 }
               }
             }
@@ -554,7 +562,7 @@
             "texte": "La Loire se partage en plusieurs bras, et l'eau passe au milieu de la ville. Sur les quais, un drôle de tramway avance sans chevaux et sans fumée.\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
             "image": {
               "fichier": "fiche/nantes-ile-feydeau.webp",
-              "texteAlternatif": "L'île Feydeau entourée par la Loire"
+              "texteAlternatif": "Un bras de la Loire, le long des façades de l'île Feydeau"
             },
             "etapes": [
               {
@@ -562,7 +570,7 @@
                 "texte": "Où sont passés les chevaux ? À toi de le découvrir. Au marché de la Petite-Hollande, Jeanne cherche le plan perdu d'un voyageur.",
                 "image": {
                   "fichier": "fiche/nantes-tramway.webp",
-                  "texteAlternatif": "Le tramway, place du Commerce"
+                  "texteAlternatif": "Auguste et son tramway, devant le palais de la Bourse"
                 },
                 "niveau": "decouverte"
               },
@@ -571,7 +579,7 @@
                 "texte": "Commencée en 1434, elle n'est toujours pas finie, et Mathurin a perdu son maillet. Sur le port, Perrine attend ses sardines. Sur l'île Feydeau, Anselme te raconte d'où vient la richesse des belles maisons.",
                 "image": {
                   "fichier": "fiche/nantes-cathedrale.webp",
-                  "texteAlternatif": "La cathédrale en travaux"
+                  "texteAlternatif": "La cathédrale en travaux, avec ses échafaudages et sa grue"
                 },
                 "niveau": "explorateur",
                 "apres": "decouverte"
@@ -580,21 +588,25 @@
             "arrivee": {
               "titre": "Ton carnet complet",
               "texte": "Dix monuments, du palais de la Bourse au château des ducs, et la médaille « Nantes 1880 ».",
-              "niveau": "explorateur"
+              "niveau": "explorateur",
+              "image": {
+                "fichier": "fiche/nantes-arrivee.webp",
+                "texteAlternatif": "Le château des ducs de Bretagne"
+              }
             },
             "niveaux": {
               "decouverte": {
                 "texte": "De la place du Commerce à la pointe de l'île Feydeau.",
                 "image": {
                   "fichier": "fiche/nantes-tramway.webp",
-                  "texteAlternatif": "Le tramway, place du Commerce"
+                  "texteAlternatif": "Auguste et son tramway, devant le palais de la Bourse"
                 }
               },
               "explorateur": {
                 "texte": "De l'escalier Sainte-Anne à la cathédrale, par le passage Pommeraye.",
                 "image": {
                   "fichier": "fiche/nantes-cathedrale.webp",
-                  "texteAlternatif": "La cathédrale en travaux"
+                  "texteAlternatif": "La cathédrale en travaux, avec ses échafaudages et sa grue"
                 }
               }
             }
