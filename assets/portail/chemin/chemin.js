@@ -48,6 +48,8 @@ export class Chemin {
      * @param {Array<{v: number, ouverte: boolean}>} [options.haltes] - haltes du chemin, voir halte.js ; `ouverte` relue à
      *   chaque image
      * @param {number} [options.depart] - avancée où commencer (retour sur la page) ; sinon, là où la page est défilée
+     * @param {number} [options.duree] - la page ne défile pas : le chemin est parcouru une fois, tout seul, en tant de secondes
+     *   (#747) ; en mouvement réduit, il l'est déjà
      * @param {string} [options.genre] - taille des scènes, clé de `RAYONS`
      * @param {number} [options.suite] - avancée possible après la dernière scène
      * @param {Window|Element} [options.defileur=window] - ce que le visiteur fait défiler
@@ -63,8 +65,8 @@ export class Chemin {
      * @param {(rang: number) => void} [options.auToucherHalte] - de même pour une halte
      * @param {(rang: number) => void} [options.auToucherPartie] - de même pour la partie greffée sur la scène `rang`
      */
-    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, cadreur = cadrer, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, auToucherPartie = null, depart = null }) {
-        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, cadreur, auDessin, auToucher, haltes, auToucherHalte, auToucherPartie, depart });
+    constructor(toile, { scenes, genre, suite, defileur = window, espace = null, tracer = tracerChemin, cadreur = cadrer, auDessin = null, auToucher = null, haltes = [], auToucherHalte = null, auToucherPartie = null, depart = null, duree = null }) {
+        Object.assign(this, { toile, scenes, genre, suite, defileur, espace, tracer, cadreur, auDessin, auToucher, haltes, auToucherHalte, auToucherPartie, depart, duree });
         /** Jeton du joueur connecté (toile carrée), qui avance sur le chemin ; null : l'anneau de lumière seul. */
         this.joueur = null;
         /** Rang de la ligne où avance ce jeton ; sans effet si elles prennent leur tour (`plan.tourATour`) : il suit celle en cours. */
@@ -120,8 +122,9 @@ export class Chemin {
         return this.immobile || this.preference.matches;
     }
 
-    /** Avancée voulue par le défilement ; un rebond du navigateur au bout de la page ne sort pas du chemin. */
+    /** Avancée voulue par le défilement, ou par le temps (`duree`) ; un rebond du navigateur au bout de la page ne sort pas du chemin. */
     get cible() {
+        if (this.duree) return this.plan.fin * (this.reduit ? 1 : borner(this.temps / this.duree));
         const px = this.defileur === window ? window.scrollY : this.defileur.scrollTop;
         return borner(px / this.plan.pas, 0, this.plan.fin);
     }

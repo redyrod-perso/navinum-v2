@@ -3,7 +3,8 @@
  *
  * L'avancée `v` compte les scènes : 0 sur la première, 1 sur la deuxième… Une ligne est une suite de nœuds `[v, x]`,
  * `v` croissant ; au sol, `z = -ecart × v`. Un « plan » (scènes, lignes, longueurs) suffit au moteur pour dessiner :
- * une autre disposition n'a qu'à rendre un plan de la même forme.
+ * une autre disposition n'a qu'à rendre un plan de la même forme. Un nœud `[v, x, z]` donne sa place au sol : la ligne peut
+ * alors revenir en arrière ou faire une boucle (`ecart` 0 : la caméra ne bouge pas).
  */
 import { SINUS } from './camera.js';
 import { RAYON_HALTE, porteesDesHaltes } from './halte.js';
@@ -55,9 +56,15 @@ export function placeSurLigne(noeuds, v) {
     return noeuds[noeuds.length - 1][1];
 }
 
+/** Place au sol d'une ligne à l'avancée `v`. */
+export function pointDeLigne(noeuds, ecart, v) {
+    const x = placeSurLigne(noeuds, v);
+    return { x, z: noeuds[0]?.length > 2 ? placeSurLigne(noeuds.map(([a, , z]) => [a, z]), v) : -ecart * v };
+}
+
 /**
  * Pointillé à pas régulier le long d'une ligne, angles compris, interrompu sous les scènes.
- * @param {Array<[number, number]>} noeuds
+ * @param {Array<[number, number]|[number, number, number]>} noeuds
  * @param {number} ecart - longueur au sol d'une unité de `v`
  * @param {Array<{x: number, z: number, rayon: number}>} scenes
  * @returns {Array<{v: number, x: number, z: number}>}
@@ -66,13 +73,13 @@ export function pointiller(noeuds, ecart, scenes = []) {
     const points = [];
     let reste = 0; // distance entre le début du segment et son premier point
     for (let i = 1; i < noeuds.length; i++) {
-        const [va, xa] = noeuds[i - 1];
-        const [vb, xb] = noeuds[i];
-        const longueur = Math.hypot(xb - xa, (vb - va) * ecart);
+        const [va, xa, za = -ecart * va] = noeuds[i - 1];
+        const [vb, xb, zb = -ecart * vb] = noeuds[i];
+        const longueur = Math.hypot(xb - xa, zb - za);
         let d = reste;
         for (; d < longueur; d += PAS_POINTS) {
-            const v = melanger(va, vb, d / longueur);
-            const point = { v, x: melanger(xa, xb, d / longueur), z: -ecart * v };
+            const part = d / longueur;
+            const point = { v: melanger(va, vb, part), x: melanger(xa, xb, part), z: melanger(za, zb, part) };
             if (!scenes.some((s) => Math.hypot(s.x - point.x, s.z - point.z) < s.rayon + MARGE_SCENE)) points.push(point);
         }
         reste = d - longueur;

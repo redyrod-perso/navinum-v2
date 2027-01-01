@@ -29,7 +29,7 @@ exposition:
     synopsis: Une exposition pour les tests.
     logo: '@image:medaille'
     debut: '2026-01-01'
-    fin: '2026-12-31'
+    fin: '2099-12-31'
     editeur: '@organisateur:musee'
     diffuseur: '@organisateur:musee'
 
