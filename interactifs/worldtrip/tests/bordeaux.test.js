@@ -807,6 +807,7 @@ test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son
         q1: ['quinconces', 'place-de-la-comedie', 'quai-amont', 'billet-quinconces', 'arret-de-la-bourse', 'quai-de-la-douane', 'devant-la-douane'],
         q2: ['quai-des-chartrons', 'tonnellerie', 'quai-du-merrain', 'devant-la-tonnellerie'],
         q3: ['pres-du-pont', 'marche-des-capucins', 'etal-de-louise', 'grosse-cloche'],
+        q5: ['pied-de-la-tour'],
     };
     for (const [q, ids] of Object.entries(prevus)) {
         for (const id of ids) assert.equal(quartierDe(quartiers, plan.emplacements.find((e) => e.id === id)), q, id);
@@ -814,7 +815,7 @@ test('Bordeaux, contenu à venir (#557) : chaque emplacement prévu est dans son
     const decouverte = planDuNiveau(plan, 'decouverte');
     assert.deepEqual(decouverte.quartiers.map((q) => q.id), ['q1', 'q2']);
     assert.ok([...prevus.q1, ...prevus.q2].every((id) => decouverte.emplacements.some((e) => e.id === id)));
-    assert.ok(prevus.q3.every((id) => !decouverte.emplacements.some((e) => e.id === id)));
+    assert.ok([...prevus.q3, ...prevus.q5].every((id) => !decouverte.emplacements.some((e) => e.id === id)));
     assert.deepEqual(planDuNiveau(plan, 'explorateur').quartiers.length, 5);
 });
 

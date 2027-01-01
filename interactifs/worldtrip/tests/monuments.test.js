@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decouvrir } from '../src/logique/carnet.js';
 import { lireLieux } from '../src/logique/carte.js';
-import { evenementDuPlan, lireMonuments, medailleDuPlan, monumentsDuCarnet, pagesNouvelles, texteMedaille } from '../src/logique/monuments.js';
+import { evenementDuPlan, lieuxAVoir, lireMonuments, medailleDuPlan, monumentsDuCarnet, pagesNouvelles, texteMedaille } from '../src/logique/monuments.js';
 import { planDuNiveau } from '../src/logique/niveaux.js';
 import { lireQuartiers, quartierDe, quartiersFermes } from '../src/logique/quartiers.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -263,4 +263,12 @@ test('voyage par défaut : Marseille vers 1880, ses personnages et ses objets, s
     assert.doesNotMatch(JSON.stringify(destinations.default), /solution|indices|explication/);
     assert.deepEqual(quartiersFermes(lireQuartiers(marseille.scene), { missions: [], reussies: [] }), []);
     assert.equal(monumentsDuCarnet(voyage, { lieux: [], objets: [], decouverts: [] }).total, 8);
+});
+
+test('`court` d’un monument (#852) : son nom pour la ligne « À faire » ; facultatif, le carnet garde `nom`', () => {
+    const plan = (court) => ({ ...PLAN, monuments: [{ id: 'm', lieu: 'tour', nom: 'La tour et la cathédrale', texte: 'Un texte.', ...court }] });
+    const noms = (p) => [lieuxAVoir(p).find((l) => l.id === 'tour').nom, lireMonuments(p)[0].nom];
+    assert.deepEqual(noms(plan({ court: ' La tour ' })), ['La tour', 'La tour et la cathédrale']);
+    for (const sans of [{}, { court: ' ' }, { court: 3 }]) assert.deepEqual(noms(plan(sans)), ['La tour et la cathédrale', 'La tour et la cathédrale']);
+    assert.deepEqual(Object.entries(SCENES).flatMap(([id, p]) => lireMonuments(p).filter((m) => m.court).map((m) => `${id}/${m.id}`)), ['bordeaux/tour-pey-berland']);
 });

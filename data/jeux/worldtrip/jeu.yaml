@@ -3,7 +3,7 @@
 # - « Marseille vers 1880 » (#493) : la grande scène et ses missions (deux au niveau « 1 · Premiers pas », deux autres au niveau « 2 · Toute la ville », #573, #697 ;
 #   voir plus bas), le premier parcours (ordre 1) et le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
 #   configuration ;
-# - « Bordeaux vers 1880 » (#557, #745) : l'autre grande scène, mêmes niveaux : trois missions au nord, puis deux au sud ;
+# - « Bordeaux vers 1880 » (#557, #745) : l'autre grande scène, mêmes niveaux : trois missions au nord, puis trois au sud ;
 # - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658 ;
 # - « La Rochelle vers 1880 » (#724) : la quatrième, deux missions à chaque niveau ; textes validés par le porteur, sources dans #716.
 #   `ton: sobre` : la mission sur l'esclavage.
@@ -510,6 +510,16 @@ parcours:
                   reponses:
                     - "Un peu de tout : des pruneaux, de la farine, du bois… La Garonne est notre grande route."
                     - "Merci ! Mais je ne repars pas à n'importe quelle heure. C'est le fleuve qui décide."
+                - emplacement: bordeaux/pied-de-la-tour
+                  niveaux: [explorateur]
+                  nom: Barnabé
+                  metier: sonneur de la tour Pey-Berland
+                  apparence: ancien
+                  replique: "Tu as vu ma tour ? La cathédrale est là, et le clocher est ici, tout seul. On croirait qu'ils se sont disputés !"
+                  choix: ["Elle est lourde, ta cloche ?", 'Bon courage, Barnabé !']
+                  reponses:
+                    - "Plus de huit tonnes ! On l'a installée en 1869. Ne le répète pas à Baptiste : la sienne en pèse un peu moins."
+                    - "Merci ! Il m'en faut : il y a plus de deux cents marches."
                 - emplacement: bordeaux/marche-des-capucins
                   niveaux: [explorateur]
                   nom: Louise
@@ -661,7 +671,7 @@ parcours:
                   titre: Lever de rideau
                   introduction: "Ce soir, on joue au Grand-Théâtre ! Mon frère Émile est machiniste : c'est lui qui fait bouger les décors. Il cherche quelqu'un de dégourdi. Va d'abord voir la façade, et je te dirai si tu es prêt pour les coulisses."
                   conclusion: "Bravo, Émile va t'adopter ! Le rideau peut se lever. Et quand tu auras aidé tout le monde par ici, descends vers le sud : une autre partie de la ville t'attend."
-                  # PROPOSITION À VALIDER PAR LE PORTEUR (#854) : mini-jeu passé
+                  # Mini-jeu passé (validé par le porteur le 01/01/2027)
                   conclusionSiPasse: "Merci d'avoir essayé ! Émile a ramassé les derniers costumes, et le rideau peut se lever. Et quand tu auras aidé tout le monde par ici, descends vers le sud : une autre partie de la ville t'attend."
                   etapes:
                     - type: quiz
@@ -696,7 +706,7 @@ parcours:
                   pnj: bordeaux/quai-amont
                   titre: Le gabarrier et la marée
                   introduction: "Je viens de décharger ma gabare, et il me manque un baril ! Je l'ai laissé sur le quai de la Douane. Rapporte-le-moi, et je te parlerai du fleuve."
-                  conclusion: "Merci ! Maintenant, tu sais lire le fleuve comme un vrai gabarrier ! Va saluer Baptiste, à la Grosse Cloche : il a un service à te demander."
+                  conclusion: "Merci ! Maintenant, tu sais lire le fleuve comme un vrai gabarrier ! Va voir Barnabé, à la tour Pey-Berland, près de la cathédrale : il cherche quelqu'un qui a de bonnes jambes."
                   etapes:
                     - type: collecte
                       consigne: Rapporte à Pierrot son baril de pruneaux
@@ -729,6 +739,58 @@ parcours:
                         - Le plan parle de l'océan.
                         - "Relis la fiche du plan du bassin à flot : la réponse y est écrite."
                       explication: "Bordeaux est à une centaine de kilomètres de l'océan, mais la marée remonte le fleuve jusqu'à la ville, et même plus loin."
+                - id: jambes-du-sonneur
+                  niveaux: [explorateur]
+                  pnj: bordeaux/pied-de-la-tour
+                  titre: Les jambes du sonneur
+                  introduction: "Une cloche de huit tonnes, ça ne sonne pas tout seul ! Et moi, à mon âge, je compte chaque marche. Avant de te confier ma tour, je veux savoir si tu as l'œil."
+                  conclusion: "Tout Bordeaux t'a entendu ! Merci, tu grimpes mieux qu'un pigeon. Va donc voir Baptiste, à la Grosse Cloche : il a sûrement tendu l'oreille !"
+                  # Mini-jeu passé (validé par le porteur le 01/01/2027)
+                  conclusionSiPasse: "Merci d'avoir essayé ! Je suis monté, une marche après l'autre, et tout Bordeaux a entendu la cloche. Va donc voir Baptiste, à la Grosse Cloche : il a sûrement tendu l'oreille !"
+                  etapes:
+                    - type: quiz
+                      consigne: Va voir la tour Pey-Berland, puis réponds à Barnabé
+                      aVoir: bordeaux/saint-andre
+                      replique: "Lève la tête… encore… encore un peu !"
+                      texte: "Tout en haut de ma tour, quelque chose brille au soleil. Qu'est-ce que c'est ?"
+                      choix:
+                        - texte: "Un coq en cuivre"
+                          reaction: "Un coq ? Sur d'autres clochers, peut-être. Regarde mieux !"
+                        - texte: "Une statue dorée"
+                          reaction: "Hmm… et que porte-t-elle, d'après toi ?"
+                        - texte: "Une lampe pour les bateaux"
+                          reaction: "Le fleuve est trop loin, les marins ne la verraient guère."
+                      solution: ['2']
+                      indices:
+                        - Elle est là depuis 1863.
+                        - Elle a un visage.
+                        - "Relis la page de la tour Pey-Berland dans ton carnet : la réponse y est écrite."
+                      explication: "C'est Notre-Dame d'Aquitaine, une Vierge à l'Enfant. Elle a été installée en 1863, quand on a remis la tour en état."
+                    - type: quiz
+                      consigne: Réponds à la question de Barnabé
+                      replique: "Une tour, ça peut servir à autre chose qu'aux cloches ?"
+                      texte: "Après la Révolution, ma tour a été vendue. Qu'est-ce qu'on y fabriquait ?"
+                      choix:
+                        - texte: "Des bougies pour la cathédrale"
+                          reaction: "De la cire ? Non, c'était bien plus lourd !"
+                        - texte: "Des cordes pour les bateaux"
+                          reaction: "Pour les cordes, il faut de la longueur, pas de la hauteur."
+                        - texte: "Des plombs de chasse"
+                          reaction: "Hmm… pourquoi aurait-on besoin d'une tour pour ça ?"
+                      solution: ['3']
+                      indices:
+                        - C'est tout petit, tout rond et très lourd.
+                        - Les chasseurs s'en servaient.
+                        - "Relis la page de la tour Pey-Berland dans ton carnet : la réponse y est écrite."
+                      explication: "Dans une tour à plomb, on verse du métal fondu tout en haut. Pendant la chute, chaque goutte devient ronde, puis elle durcit."
+                    # Mini-jeu (#852) : le joueur est déjà devant Barnabé, au pied de la tour
+                    - type: mini-jeu
+                      consigne: Monte sonner la cloche
+                      replique: "Moi, je tiens ton chapeau. D'en bas."
+                      texte: "Mes genoux n'en peuvent plus ! Il faut sonner avant la nuit, et les marches sont en travaux… Tu grimperais à ma place ?"
+                      miniJeu: { jeu: tour-du-sonneur }
+                      solution: [mini-jeu]
+                      explication: "Ce clocher est séparé de sa cathédrale, pour ne pas la faire vibrer quand les cloches sonnent."
                 - id: cloche-de-la-ville
                   niveaux: [explorateur]
                   pnj: bordeaux/grosse-cloche
