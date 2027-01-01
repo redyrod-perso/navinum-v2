@@ -5,7 +5,7 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Découverte déjà comptée (#587) : un visiteur, une partie (ou un lancement), un événement et l'élément découvert. La
+ * Découverte déjà comptée (#587) : un visiteur, une partie (ou un lancement, ou un jour), un événement et l'élément découvert. La
  * clé porte sur les quatre : la base refuse un second enregistrement, même envoyé au même instant.
  * Lue et écrite par App\Gamification\Decouvertes (requêtes directes) ; effacée après `Decouvertes::CONSERVATION`.
  */
@@ -19,7 +19,7 @@ class Decouverte
     #[ORM\JoinColumn(name: 'visiteur_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     private Visiteur $visiteur;
 
-    /** Où la découverte compte une fois : `partie:<clé>:<début en ms>` ou `lancement:<id>`. */
+    /** Où la découverte compte une fois : `partie:<clé>:<début en ms>`, `lancement:<id>` ou `jour:<AAAA-MM-JJ>:<interactif>`. */
     #[ORM\Id]
     #[ORM\Column(length: 100)]
     private string $portee;

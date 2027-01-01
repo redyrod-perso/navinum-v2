@@ -7,7 +7,7 @@
     "auteur": "Navinum",
     "licence": "Création Navinum"
   },
-  "version": "1.0.3",
+  "version": "1.1.0",
   "editeur": "Navinum",
   "description": "Le spectacle va commencer et, dans les cintres, tout tombe ! Rattrape les costumes avec ton panier, évite les sacs de sable, puis regarde le rideau se lever. Une minute environ, seul.",
   "source_type": "html5",
@@ -225,7 +225,8 @@
       "decouvertes": {
         "spectacle.reussi": {
           "champ": "spectacle",
-          "parmi": "/spectacle"
+          "parmi": "/spectacle",
+          "parJour": true
         }
       },
       "fiche": {

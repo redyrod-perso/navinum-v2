@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 
 /**
  * #587 : une découverte déclarée par l'interactif (`x-navinum.decouvertes`) rapporte ses points une fois par partie et par
@@ -248,7 +249,7 @@ class DecouvertesTest extends WebTestCase
         $this->jouer($groupe, $lancements);
         $token = fn (string $joueur): LaunchToken => $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $lancements[$joueur]]);
         [$lea, $tom] = [$token('Léa'), $token('Tom')];
-        $service = static fn (\Doctrine\DBAL\Connection $c): Decouvertes => new Decouvertes($c, static::getContainer()->get(\App\Partie\Parties::class));
+        $service = static fn (\Doctrine\DBAL\Connection $c): Decouvertes => new Decouvertes($c, static::getContainer()->get(\App\Partie\Parties::class), static::getContainer()->get('clock'));
         $compter = static fn (\Doctrine\DBAL\Connection $c, LaunchToken $t, callable $traiter): array => $service($c)
             ->compter($t, 'lieu.vu', $declaration, ['lieu' => 'atelier', 'groupe' => $groupe], $t->getVisiteur()->getId()->toRfc4122(), $traiter);
 
@@ -274,6 +275,69 @@ class DecouvertesTest extends WebTestCase
 
         $this->assertSame(['decouverte' => 'nouvelle'], $r);
         $this->assertSame(['decouverte' => 'deja'], $compter($connexion, $lea, $traiterLea));
+        $this->assertSame(0, $gains);
+    }
+
+    /** #854 : `parJour`, une fois par jour (heure de Paris), par joueur et par élément, même en relançant le jeu ou dans une partie. */
+    public function testUneFoisParJour(): void
+    {
+        $this->client->disableReboot();
+        $horloge = new MockClock('2027-07-01 21:50:00 UTC'); // 23 h 50 à Paris
+        static::getContainer()->set('clock', $horloge);
+        $schema = self::schema(['lieu.vu' => self::DECLARATION['lieu.vu'] + ['parJour' => true]]);
+        $interactif = $this->interactif($schema);
+        $atelier = ['lieu' => 'atelier'];
+        $launch = $this->lancer($interactif);
+
+        $this->assertSame([10, 'nouvelle'], $this->voir($launch, $atelier));
+        $this->assertSame([0, 'deja'], $this->voir($launch, $atelier), 'même page');
+        $this->assertSame([0, 'deja'], $this->voir($relance = $this->lancer($interactif), $atelier), 'jeu relancé');
+        $groupe = 'Jour '.$this->s;
+        $this->jouer($groupe, ['Léa' => $relance]);
+        $this->assertSame([0, 'deja'], $this->voir($relance, $atelier + ['groupe' => $groupe]), 'une partie n\'y change rien');
+        $this->assertSame([10, 'nouvelle'], $this->voir($relance, ['lieu' => 'grenier']), 'un autre élément compte');
+        $this->assertSame([10, 'nouvelle'], $this->voir($this->lancer($interactif, 'Tom'), $atelier, 'Tom'), 'un autre joueur aussi');
+        $this->assertSame([10, 'nouvelle'], $this->voir($this->lancer($this->interactif($schema)), $atelier), 'un autre interactif aussi');
+
+        $horloge->modify('+5 minutes'); // 23 h 55
+        $this->assertSame([0, 'deja'], $this->voir($launch, $atelier));
+        $horloge->modify('+10 minutes'); // 0 h 05 à Paris, encore la veille en UTC
+        $this->assertSame([10, 'nouvelle'], $this->voir($launch, $atelier), 'jour suivant, à l\'heure de Paris');
+        $this->assertSame([0, 'deja'], $this->voir($this->lancer($interactif), $atelier));
+    }
+
+    /** #854 : deux onglets, donc deux lancements, envoient au même instant : le second attend le premier, puis ne gagne rien. */
+    public function testUneFoisParJourDeuxLancementsAuMemeInstant(): void
+    {
+        $declaration = self::DECLARATION['lieu.vu'] + ['parJour' => true];
+        $interactif = $this->interactif(self::schema(['lieu.vu' => $declaration]));
+        $jetons = [$this->lancer($interactif), $this->lancer($interactif)];
+        [$un, $deux] = array_map(fn (string $j): LaunchToken => $this->em()->getRepository(LaunchToken::class)->findOneBy(['token' => $j]), $jetons);
+        $connexion = $this->em()->getConnection();
+        $autre = DriverManager::getConnection($connexion->getParams());
+        $horloge = new MockClock('2027-07-01 10:00:00 UTC');
+        $compter = static fn (\Doctrine\DBAL\Connection $c, LaunchToken $t, callable $traiter): array => (new Decouvertes($c, static::getContainer()->get(\App\Partie\Parties::class), $horloge))
+            ->compter($t, 'lieu.vu', $declaration, ['lieu' => 'atelier'], $t->getVisiteur()->getId()->toRfc4122(), $traiter);
+        $gains = 0;
+        $second = static function (bool $compte) use (&$gains): array { $gains += (int) $compte; return []; };
+
+        $r = $compter($autre, $un, function (bool $compte) use ($connexion, $compter, $deux, $second): array {
+            $this->assertTrue($compte);
+            $connexion->executeStatement("SET lock_timeout = '300ms'");
+            try {
+                $compter($connexion, $deux, $second);
+                $this->fail('le second envoi doit attendre la fin du premier');
+            } catch (\Doctrine\DBAL\Exception\DriverException) {
+            } finally {
+                $connexion->executeStatement('SET lock_timeout = 0');
+            }
+
+            return [];
+        });
+        $autre->close();
+
+        $this->assertSame(['decouverte' => 'nouvelle'], $r);
+        $this->assertSame(['decouverte' => 'deja'], $compter($connexion, $deux, $second));
         $this->assertSame(0, $gains);
     }
 
@@ -303,6 +367,8 @@ class DecouvertesTest extends WebTestCase
         yield 'champ absent' => [['lieu.vu' => ['parmi' => '/lieux/*/id']], 'lieu.vu.champ'];
         yield 'chemin inconnu' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/salles/*/id']], 'lieu.vu.parmi'];
         yield 'premier' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/id', 'premier' => 'oui']], 'lieu.vu.premier'];
+        yield 'par jour' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/id', 'parJour' => 1]], 'lieu.vu.parJour'];
+        yield 'premier et par jour' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/id', 'premier' => true, 'parJour' => true]], 'ne vont pas ensemble'];
         yield 'champ secret' => [['lieu.vu' => ['champ' => 'lieu', 'parmi' => '/lieux/*/code']], 'hors des champs secrets'];
     }
 

@@ -7,7 +7,7 @@
     "auteur": "Navinum",
     "licence": "Création Navinum"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "editeur": "Navinum",
   "description": "Grimpe de planche en planche tout en haut de la tour, avant la nuit, et sonne la cloche. Une à deux minutes, seul.",
   "source_type": "html5",
@@ -165,7 +165,8 @@
       "decouvertes": {
         "cloche.sonnee": {
           "champ": "tour",
-          "parmi": "/tour"
+          "parmi": "/tour",
+          "parJour": true
         }
       },
       "fiche": {

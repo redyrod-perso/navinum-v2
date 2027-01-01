@@ -71,7 +71,7 @@ async function ouvrirLeJeu() {
         surEtat: (etat) => api.bandeau.ecran(['jeu', 'pause'].includes(etat)
             ? { enPartie: true, retour: () => page.jeu.accueil() }
             : { enPartie: false, retour: null }),
-        // Points fixes (règles du manifeste), une fois par lancement : la page dit seulement que la partie est réussie
+        // Points fixes (règles du manifeste), une fois par jour (`parJour`) : la page dit seulement que la partie est réussie, sans annoncer de points
         surFin: ({ gagne }) => {
             if (gagne) api.gamification.evenement(interactif.evenement, { [interactif.champ]: page.config[interactif.champ] }).catch(() => null);
         },
@@ -98,7 +98,7 @@ async function demarrer() {
  * @param {object} o.jeu un mini-jeu du paquet, ex. `leverDeRideau`
  * @param {(config: object, base: string) => object} o.reglages configuration de l'admin → réglages du jeu (adresses d'images complètes)
  * @param {string} o.evenement envoyé à chaque partie réussie, déclaré au manifeste
- * @param {string} o.champ champ de la configuration joint à l'événement : ce qui est réussi, une fois par lancement (`x-navinum.decouvertes`)
+ * @param {string} o.champ champ de la configuration joint à l'événement : ce qui est réussi, compté une fois par jour (`x-navinum.decouvertes`, `parJour`)
  */
 export function ouvrirLaPage(o) {
     interactif = o;

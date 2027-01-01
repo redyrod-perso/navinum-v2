@@ -137,6 +137,35 @@ class JeuWorldTripGamificationTest extends WebTestCase
         }
     }
 
+    /** Joué seul, un mini-jeu rapporte une fois par jour (#854) ; comme étape d'une mission, ses XP n'en dépendent pas, même le même jour. */
+    public function testMiniJeuDUneMissionSansPlafondDuJour(): void
+    {
+        $this->chargerJeu('mini-jeux');
+        try {
+            $em = static::getContainer()->get(EntityManagerInterface::class);
+            $entetes = $this->enTetesJoueur($this->client, 'Lea');
+            foreach ([[50], []] as $points) {
+                $seul = new LaunchToken($em->find(Interactif::class, '7a63da07-d8ff-4606-aec3-c19ce57dc792'));
+                $em->persist($seul);
+                $em->flush();
+                $this->client->jsonRequest('POST', "/api/launch/{$seul->getToken()}/visiteur", [], $entetes);
+                $this->client->jsonRequest('POST', "/api/launch/{$seul->getToken()}/events", ['type' => 'spectacle.reussi', 'payload' => ['spectacle' => 'lever-de-rideau']], $entetes);
+                $this->assertSame($points, self::points(json_decode((string) $this->client->getResponse()->getContent(), true)['gamification']));
+            }
+            foreach (['un', 'deux'] as $fois) {
+                $groupe = $this->commencer('bordeaux', "lever-de-rideau-$fois", 2);
+                $this->assertTrue($this->repondre('bordeaux', $groupe, 0, '2'));
+                $this->appel('bordeaux', $groupe, 'commencer', ['element' => 1]);
+                static::getContainer()->get('clock')->sleep(30);
+                $this->assertTrue($this->appel('bordeaux', $groupe, 'verifier', ['reponse' => true, 'element' => 1])['juste']);
+                $this->assertSame([15, 50, 20], self::points($this->fin('bordeaux', $groupe)), $fois);
+            }
+        } finally {
+            static::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->retirerJeu('mini-jeux');
+        }
+    }
+
     public function testMissionDeRosaAvecDeuxIndicesPuisCelleDeMarcoSansIndice(): void
     {
         // Rosa, 3 étapes : deux indices au quiz, des erreurs (elles ne coûtent rien), puis tout juste

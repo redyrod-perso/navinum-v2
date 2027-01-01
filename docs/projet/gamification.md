@@ -141,6 +141,11 @@
   - **Premier de la partie** (#770) : avec `"premier": true`, l'élément ne compte que pour le premier joueur de la partie qui l'envoie, et seulement
     dans une partie commencée où sont au moins deux joueurs (sinon `seul`, aucun gain). L'ordre est celui des enregistrements du serveur : deux
     envois au même instant attendent l'un l'autre (verrou PostgreSQL le temps de la transaction). Premier usage : l'objet de mission de WorldTrip.
+  - **Une fois par jour** (`"parJour": true`, décision du porteur du 01/01/2027, #854) : l'élément ne rapporte qu'une fois par jour et par joueur pour cet
+    interactif, même en relançant le jeu ou dans une autre partie. Le jour est celui du serveur, à l'heure de Paris (portée `jour:<date>:<interactif>` ; même clé
+    primaire, donc deux envois simultanés comptent une fois). Un gain plafonné n'est pas une erreur : 202, événement au journal, `deja`, gains vides.
+    Incompatible avec `premier`. Premier usage : les mini-jeux joués seuls ; dans une mission de WorldTrip, leurs XP viennent de l'épreuve et n'en
+    dépendent pas. Limite connue : le serveur ne vérifie pas que la partie a été jouée. Tests : `DecouvertesTest`, `JeuWorldTripGamificationTest`.
   - **Réponse** : champ `decouverte` en plus, `nouvelle`, `deja`, `inconnue` ou `seul` ; `gamification` garde sa forme (gains
     vides, `totalXp` à jour).
   - **Stockage** : table `decouverte` (visiteur, portée, événement, élément = clé primaire), écrite dans la même

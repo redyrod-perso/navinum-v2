@@ -2310,6 +2310,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - **Bonus du premier qui trouve** (#770) : ajouter `"premier": true` à la déclaration. L'élément ne rapporte alors qu'au premier joueur de la partie,
     une fois ; `deja` pour les suivants, `seul` sans partie à plusieurs. Le serveur décide de l'ordre : afficher le bonus d'après `gamification.xp`
     de la réponse, jamais d'avance.
+  - **Une fois par jour** (#854) : ajouter `"parJour": true`, pour un jeu court que l'on relance souvent. L'élément rapporte une fois par jour (heure de
+    Paris, côté serveur) et par joueur, même après un nouveau lancement ; ensuite `deja`, sans erreur : la partie reste au journal. Ne pas annoncer de
+    points d'avance, ni sur l'écran de fin : seulement ceux de `gamification.xp`. Ne se combine pas avec `premier`.
   - Une fin de partie n'est pas une découverte : elle va dans `scoreSession`. Exemple complet : manifeste des Archives
     oubliées.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur

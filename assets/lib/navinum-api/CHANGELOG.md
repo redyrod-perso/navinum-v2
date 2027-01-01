@@ -15,6 +15,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
   début (`partie.commencerElement(rang)`, à chaque essai) et sa durée. `etat.epreuve.activites` : leurs rangs.
 - `partie.passer([rang])` est toujours permis pour une activité, même sans l'option `passer`.
 - Erreur `TROP_TOT` (409, `attendre` en ms) : activité réussie trop vite ; `reussirActivite()` attend et renvoie d'elle-même.
+- **Découverte comptée une fois par jour** (#854, `"parJour": true` dans `x-navinum.decouvertes`) : documentation de `api.gamification.evenement()`. Au-delà,
+  gains vides (`xp: []`), sans erreur. Aucun changement de code.
 
 ## [0.124.0] - 2026-12-31
 

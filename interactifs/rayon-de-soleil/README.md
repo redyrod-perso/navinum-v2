@@ -14,7 +14,7 @@ node outils/images.mjs                # logo, fiche et scène du portail, dessin
 - **Commandes** : un doigt qui glisse n'importe où, ou les flèches (Q et D aussi) ; Échap met en pause et reprend. Son coupé au départ.
 - **Réglages** : image à révéler, forme des fenêtres, nombre de rayons, vitesse, part de vitres à allumer, consigne, anecdote, titre de fin.
   Pour une autre image que des vitraux, choisir `rectangle` et réécrire les trois textes.
-- **XP** : 50 à la réussite (valeur provisoire, réglable dans Admin › Interactifs › 🏆), une fois par lancement, sans classement ni
+- **XP** : 50 à la réussite (valeur provisoire, réglable dans Admin › Interactifs › 🏆), une fois par jour (`parJour`), sans classement ni
   médaille. Événement `vitraux.allumes`, déclaré comme découverte (`x-navinum.decouvertes`).
 - **Essais** : `?debug` expose `window.miniJeu` (`etat`, `scene.partie`).
 - **Licence** : dessins et sons faits en code pour Navinum, aucune ressource tierce.

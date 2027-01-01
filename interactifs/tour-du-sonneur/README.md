@@ -13,7 +13,7 @@ node outils/images.mjs                # logo, fiche et scène du portail, dessin
 - **Commandes** : trois boutons à l'écran (téléphone, tablette, borne) ; au clavier, flèches pour marcher, flèche du haut ou espace pour sauter. Devant
   une porte, sauter pour entrer. Échap met en pause et reprend. Son coupé au départ.
 - **Réglages** : étages (décor, nom, message, pigeons, gouttes, planches qui cèdent), jour par étage, consigne, fin, anecdote.
-- **XP** : 50 à la réussite (valeur provisoire, réglable dans Admin › Interactifs › 🏆), une fois par lancement, sans classement ni
+- **XP** : 50 à la réussite (valeur provisoire, réglable dans Admin › Interactifs › 🏆), une fois par jour (`parJour`), sans classement ni
   médaille. Événement `cloche.sonnee`, déclaré comme découverte (`x-navinum.decouvertes`, champ `tour`).
 - **Essais** : `?debug` expose `window.miniJeu` (`etat`, `scene.partie`, `scene.camera`).
 - **Licence** : dessins et sons faits en code pour Navinum, aucune ressource tierce.

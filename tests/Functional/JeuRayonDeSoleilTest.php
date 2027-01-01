@@ -36,7 +36,7 @@ class JeuRayonDeSoleilTest extends WebTestCase
         $this->assertSame(['xp' => [['evenement' => 'vitraux.allumes', 'points' => '50', 'typologie' => 'Joueur']], 'medailles' => []], $manifeste['gamification']['regles']);
     }
 
-    public function testJeuDeDonneesPortailEtXpUneFoisParLancement(): void
+    public function testJeuDeDonneesPortailEtXpUneFoisParJour(): void
     {
         $client = static::createClient();
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -58,13 +58,18 @@ class JeuRayonDeSoleilTest extends WebTestCase
             $this->assertSame([3, 92, 'ogive', 'sainte-chapelle'], [$config['rayons'], $config['part'], $config['forme'], $config['lieu']]);
 
             $entetes = $this->enTetesJoueur($client, 'Léa');
-            $jeton = new LaunchToken($em->find(Interactif::class, self::ID));
-            $em->persist($jeton);
-            $em->flush();
-            $client->jsonRequest('POST', '/api/launch/'.$jeton->getToken().'/visiteur', [], $entetes);
-            $this->assertResponseIsSuccessful();
-            foreach ([['autre', [], 'inconnue'], ['sainte-chapelle', [50], 'nouvelle'], ['sainte-chapelle', [], 'deja']] as [$lieu, $points, $decouverte]) {
-                $client->jsonRequest('POST', '/api/launch/'.$jeton->getToken().'/events', ['type' => 'vitraux.allumes', 'payload' => ['lieu' => $lieu, 'score' => 99999]], $entetes);
+            $jetons = [];
+            foreach ([0, 1] as $i) {
+                $jeton = new LaunchToken($em->find(Interactif::class, self::ID));
+                $em->persist($jeton);
+                $em->flush();
+                $client->jsonRequest('POST', '/api/launch/'.$jeton->getToken().'/visiteur', [], $entetes);
+                $this->assertResponseIsSuccessful();
+                $jetons[$i] = $jeton->getToken();
+            }
+            // Dernière ligne : jeu relancé le même jour (#854)
+            foreach ([[0, 'autre', [], 'inconnue'], [0, 'sainte-chapelle', [50], 'nouvelle'], [0, 'sainte-chapelle', [], 'deja'], [1, 'sainte-chapelle', [], 'deja']] as [$lancement, $lieu, $points, $decouverte]) {
+                $client->jsonRequest('POST', '/api/launch/'.$jetons[$lancement].'/events', ['type' => 'vitraux.allumes', 'payload' => ['lieu' => $lieu, 'score' => 99999]], $entetes);
                 $this->assertResponseIsSuccessful();
                 $reponse = json_decode((string) $client->getResponse()->getContent(), true);
                 $this->assertSame([$points, $decouverte], [array_column($reponse['gamification']['xp'], 'points'), $reponse['decouverte']]);

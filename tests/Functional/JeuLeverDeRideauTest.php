@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Scénario du jeu « Lever de rideau » (#746) : manifeste, jeu de données « mini-jeux » (chargement et retrait), page du portail,
- * XP fixe à la réussite, une fois par lancement. Les règles du jeu sont testées dans interactifs/mini-jeux/tests.
+ * XP fixe à la réussite, une fois par jour (#854). Les règles du jeu sont testées dans interactifs/mini-jeux/tests.
  */
 class JeuLeverDeRideauTest extends WebTestCase
 {
@@ -39,7 +39,7 @@ class JeuLeverDeRideauTest extends WebTestCase
         $this->assertSame(['xp' => [['evenement' => 'spectacle.reussi', 'points' => '50', 'typologie' => 'Joueur']], 'medailles' => []], $manifeste['gamification']['regles']);
     }
 
-    public function testJeuDeDonneesPortailEtXpUneFoisParLancement(): void
+    public function testJeuDeDonneesPortailEtXpUneFoisParJour(): void
     {
         $client = static::createClient();
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -75,12 +75,15 @@ class JeuLeverDeRideauTest extends WebTestCase
                 $this->assertResponseIsSuccessful();
                 $reponse = json_decode((string) $client->getResponse()->getContent(), true);
 
+                $this->assertNotNull($reponse['logVisite'], 'partie gardée au journal, avec ou sans gain');
+
                 return [array_column($reponse['gamification']['xp'], 'points'), $reponse['decouverte']];
             };
             $jeton = $lancer();
             $this->assertSame([[], 'inconnue'], $reussir($jeton, ['spectacle' => 'autre']));
             $this->assertSame([[50], 'nouvelle'], $reussir($jeton, ['spectacle' => 'lever-de-rideau', 'score' => 99999]));
             $this->assertSame([[], 'deja'], $reussir($jeton, ['spectacle' => 'lever-de-rideau']), 'rejouer dans la même page ne rapporte plus rien');
+            $this->assertSame([[], 'deja'], $reussir($lancer(), ['spectacle' => 'lever-de-rideau']), 'relancer le jeu le même jour non plus');
         } finally {
             static::getContainer()->get(EntityManagerInterface::class)->clear(); // journal et XP partent avec l'interactif (cascade de la base)
             $this->retirerJeu('mini-jeux');

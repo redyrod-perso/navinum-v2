@@ -970,11 +970,12 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   cartes) est dans le paquet partagé `interactifs/mini-jeux`, importable sans copie par un autre jeu ; options de `monter()` et
   morceaux communs : `interactifs/mini-jeux/README.md`.
 - **Lever de rideau** (`interactifs/lever-de-rideau`) : attraper ce qui tombe, éviter les pièges. Seul, sans partie ni épreuve. Décor, objets,
-  pièges, artistes, durée et vitesse sont réglables. 50 XP à la réussite, une fois par lancement (découverte `spectacle.reussi`).
+  pièges, artistes, durée et vitesse sont réglables. 50 XP à la réussite (découverte `spectacle.reussi`).
 - **Rayon de soleil** (`interactifs/rayon-de-soleil`, #851) : renvoyer un rayon avec un miroir pour allumer des vitraux. Image à révéler, forme des fenêtres, rayons,
   vitesse et part à éclairer réglables. 50 XP à la réussite (découverte `vitraux.allumes`).
 - **La tour du sonneur** (`interactifs/tour-du-sonneur`, #644) : grimper une tour carrée qui pivote, avant la nuit, pour sonner la cloche. De un à quatre étages, chacun avec
   son décor, ses pigeons, ses gouttes et ses planches qui cèdent. Boutons à l'écran ou clavier. 50 XP à la réussite (découverte `cloche.sonnee`).
+- **XP d'un mini-jeu joué seul** : une fois par jour et par joueur, même en relançant le jeu (`parJour`, #854, `gamification.md`). L'écran de fin n'annonce pas de points.
 - **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
 - **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
 
