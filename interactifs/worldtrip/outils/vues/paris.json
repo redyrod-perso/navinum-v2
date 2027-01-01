@@ -1,10 +1,10 @@
 {
   "parcours": "Paris, juillet 1880",
   "vues": [
-    {"nom": "notre-dame", "niveau": "decouverte", "joueur": [-78, -40], "oeil": [-72, 3.5, -4], "cible": [30, 24, 28], "champ": 0.9},
-    {"nom": "felix", "niveau": "decouverte", "joueur": [-575, -414], "oeil": [-574.6, 1.6, -422.6], "cible": [-573.3, 1.3, -428], "champ": 0.6},
+    {"nom": "notre-dame", "niveau": "decouverte", "joueur": [-78, -40], "oeil": [-98.4, 6, 73.1], "cible": [-81.03, 8.63, 63.55], "champ": 1.08},
+    {"nom": "felix", "niveau": "decouverte", "joueur": [-545, -440], "oeil": [-558.5, 1.8, -421.8], "cible": [-572.21, 1.17, -407.25], "champ": 0.28},
     {"nom": "hotel-de-ville", "joueur": [150, -330], "oeil": [150, 3.5, -362], "cible": [225, 15, -330], "champ": 0.95},
-    {"nom": "bateau", "niveau": "troisieme", "joueur": [-1476, -862], "oeil": [-1490, 4, -802], "cible": [-1402, 11, -873], "champ": 0.75, "bord": {"de": "hotel-de-ville", "vers": "tuileries", "secondes": 85}, "debout": {"cible": [-1402, 11, -861], "champ": 0.75}},
+    {"nom": "bateau", "niveau": "troisieme", "joueur": [-1476, -862], "oeil": [-1458, 2.5, -803], "cible": [-1442.95, 2.02, -816.16], "champ": 0.92, "bord": {"de": "hotel-de-ville", "vers": "tuileries", "secondes": 85}},
     {"nom": "arrivee", "niveau": "troisieme", "joueur": [-4014, -650], "oeil": [-4046, 3, -684], "cible": [-4290, 34, -900], "champ": 0.7}
   ]
 }

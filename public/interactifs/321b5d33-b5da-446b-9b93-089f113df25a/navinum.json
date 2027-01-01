@@ -616,7 +616,7 @@
             "texte": "Demain, c'est le tout premier 14 juillet ! On accroche les drapeaux, entre des tours très anciennes, un chantier géant et un palais en ruine. Mais qu'est-il arrivé à cette ville ?\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
             "image": {
               "fichier": "fiche/paris-notre-dame.webp",
-              "texteAlternatif": "Notre-Dame et le parvis couvert de drapeaux"
+              "texteAlternatif": "Notre-Dame et le parvis, vus de l'autre côté de la Seine"
             },
             "etapes": [
               {
@@ -624,7 +624,7 @@
                 "texte": "Félix, le bouquiniste, prépare la fête. Augustine, la marchande de fleurs, te met au défi : sauras-tu séparer le vieux du neuf ?",
                 "image": {
                   "fichier": "fiche/paris-felix.webp",
-                  "texteAlternatif": "Félix, au Pont Neuf"
+                  "texteAlternatif": "Félix et sa caisse de livres, au Pont Neuf"
                 },
                 "niveau": "decouverte"
               },
@@ -665,7 +665,7 @@
                 "texte": "Du Pont Neuf à Notre-Dame, avec un bouquiniste et une marchande de fleurs.",
                 "image": {
                   "fichier": "fiche/paris-felix.webp",
-                  "texteAlternatif": "Félix, au Pont Neuf"
+                  "texteAlternatif": "Félix et sa caisse de livres, au Pont Neuf"
                 }
               },
               "explorateur": {

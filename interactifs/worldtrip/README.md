@@ -4973,7 +4973,7 @@ Paris, niveau 1, « Vrai ou faux Moyen Âge ? » : deuxième étape sur cinq, en
 ## Images des fiches de Marseille, Bordeaux et Nantes (#707)
 
 Affiche, image de chaque niveau et image d'arrivée, choisies par le porteur entre deux propositions. Le Vieux-Port garde son image du 27/12 ; les autres se
-refont avec `outils/vues/{marseille,bordeaux,nantes}.json`. Comme à La Rochelle, l'image d'arrivée n'a qu'une description, lue par les lecteurs d'écran.
+refont avec `outils/vues/{marseille,bordeaux,nantes,paris}.json`. Comme à La Rochelle, l'image d'arrivée n'a qu'une description, lue par les lecteurs d'écran.
 
 - **Cadrer pour la fiche, pas pour l'image seule** : la fiche recadre et pose son texte dessus. En parts de l'image (1 600 × 1 000) :
   - affiche : sujet entre 50 et 73 % de la largeur (couché, le texte prend la moitié gauche ; debout, on ne voit que 26 à 74 %) et sous 15 % de la hauteur (en-tête) ;

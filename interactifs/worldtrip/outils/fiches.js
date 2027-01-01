@@ -83,7 +83,7 @@ export const TEXTES = {
         durees: ['environ 15 min', 'environ 15 min', 'environ 15 à 20 min'],
         niveaux: ['Du Pont Neuf à Notre-Dame, avec un bouquiniste et une marchande de fleurs.', 'De l\'Hôtel de Ville au Châtelet, avec un tailleur de pierre et un chiffonnier.',
             'En bateau à vapeur, des Tuileries au Champ-de-Mars.'],
-        images: ['Notre-Dame et le parvis couvert de drapeaux', 'Félix, au Pont Neuf', 'L\'Hôtel de Ville derrière ses échafaudages', 'Le bateau rouge devant les ruines des Tuileries',
+        images: ['Notre-Dame et le parvis, vus de l\'autre côté de la Seine', 'Félix et sa caisse de livres, au Pont Neuf', 'L\'Hôtel de Ville derrière ses échafaudages', 'Le bateau rouge devant les ruines des Tuileries',
             'Le palais du Trocadéro, vu du Champ-de-Mars'],
         sujets: ['notre-dame', 'felix', 'hotel-de-ville', 'bateau', 'arrivee'],
     },
