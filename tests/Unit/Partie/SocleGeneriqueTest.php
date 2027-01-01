@@ -26,7 +26,7 @@ final class SocleGeneriqueTest extends TestCase
      */
     private const NOMS_DE_JEUX = '/\b(quiz\w*|questions?|trouvailles?|diff[ée]rences|différence|themes|d[ée]voilement'
         .'|sept[- _]?diff\w*|[ée]nigmes?|restaurateur|faussaire|pile sur la carte|loupe du conservateur|archives[- _]?oubli[ée]es'
-        .'|malle [àa] ranger|world[- _]?trip|lever[- _]?de[- _]?rideau|rayon[- _]?de[- _]?soleil|mini[- _]?jeux?)\b/iu';
+        .'|malle [àa] ranger|world[- _]?trip|lever[- _]?de[- _]?rideau|rayon[- _]?de[- _]?soleil|tour[- _]?du[- _]?sonneur|mini[- _]?jeux?)\b/iu';
 
     /**
      * Noms sans ambiguïté, cherchés aussi À L'INTÉRIEUR des identifiants (`getQuizId`, `jeu_devoilement`), que les
