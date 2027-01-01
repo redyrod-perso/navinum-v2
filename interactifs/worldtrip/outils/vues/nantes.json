@@ -1,0 +1,13 @@
+{
+  "parcours": "Nantes vers 1880",
+  "vues": [
+    {"nom": "ile-feydeau-A", "joueur": [-60, 80], "oeil": [20, 3, 16], "cible": [150, 7, 6], "champ": 0.72},
+    {"nom": "ile-feydeau-B", "joueur": [150, -130], "oeil": [110, 3, -48], "cible": [190, 7, -16], "champ": 0.85},
+    {"nom": "tramway-A", "joueur": [-60, -26], "oeil": [16, 2, -16], "cible": [1.5, 2.6, -3], "champ": 0.66, "bord": {"de": "place-du-commerce", "vers": "bouffay", "secondes": -60}},
+    {"nom": "tramway-B", "joueur": [-60, -26], "oeil": [-14, 2, 3], "cible": [8, 2.9, 4], "champ": 0.62, "bord": {"de": "place-du-commerce", "vers": "bouffay", "secondes": -60}},
+    {"nom": "cathedrale-A", "joueur": [400, -540], "oeil": [451, 2.5, -546], "cible": [580, 31, -598], "champ": 1.25},
+    {"nom": "cathedrale-B", "joueur": [560, -520], "oeil": [640, 3, -510], "cible": [586, 15, -560], "champ": 1.1},
+    {"nom": "arrivee-A", "joueur": [530, -385], "oeil": [546, 3, -376], "cible": [578, 11, -345], "champ": 1.1},
+    {"nom": "arrivee-B", "joueur": [-1505, 1250], "oeil": [-1470, 5, 1235], "cible": [-1080, 2, 870], "champ": 0.55}
+  ]
+}
