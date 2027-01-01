@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { leverDeRideau } from '@navinum/mini-jeux/lever-de-rideau';
 import { rayonDeSoleil } from '@navinum/mini-jeux/rayon-de-soleil';
 import { MINI_JEUX, PASSER_APRES, essaiPerdu, lireMiniJeu } from '../src/logique/mini-jeux.js';
-import { etapeDeLaPartie, missionsDuVoyage } from '../src/logique/missions.js';
+import { etapeDeLaPartie, miniJeuPerdu, missionsDuVoyage } from '../src/logique/missions.js';
 import { notificationDe } from '../src/logique/annonces.js';
 import { texteDeLaSuite } from '../src/logique/conversation.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -96,6 +96,15 @@ test('essais perdus : comptés jusqu’à « Passer », gardés avec les choix e
     for (let i = 0; i < 4; i += 1) { const n = essaiPerdu(essais); if (!essais.includes(n)) essais.push(n); }
     assert.deepEqual(essais, [1, 2]);
     assert.equal(PASSER_APRES, 2);
+});
+
+test('essai perdu après qu’un coéquipier a réglé l’étape : rien de noté sur la suivante (aucun choix grisé)', () => {
+    const suivi = { reussies: [], enCours: { id: 'atelier', etape: 1, essais: [], indices: [], e: [], n: 0 } };
+    assert.deepEqual(miniJeuPerdu(suivi, { id: 'atelier', etape: 1 }).enCours.essais, [1]);
+    const avancee = { ...suivi, enCours: { ...suivi.enCours, etape: 2 } };
+    assert.equal(miniJeuPerdu(avancee, { id: 'atelier', etape: 1 }), avancee);
+    assert.equal(miniJeuPerdu(suivi, { id: 'autre', etape: 1 }), suivi);
+    assert.deepEqual(miniJeuPerdu({ reussies: [], enCours: null }, { id: 'atelier', etape: 1 }).enCours, null);
 });
 
 test('textes : « Continuer » vers un mini-jeu ; coéquipier qui passe l’étape', () => {

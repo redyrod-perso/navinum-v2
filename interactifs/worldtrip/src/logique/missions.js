@@ -16,7 +16,7 @@
  *   avance la mission comme une étape réussie (`epreuve.passes`).
  */
 
-import { lireMiniJeu } from './mini-jeux.js';
+import { essaiPerdu, lireMiniJeu } from './mini-jeux.js';
 
 /** Bornes (schéma de la configuration, revérifiées ici) ; 8 missions par destination, tous niveaux de difficulté compris (#573). */
 export const BORNES_MISSIONS = { parDestination: 8, etapes: 5, choixMin: 2, choixMax: 4, enChemin: 4 };
@@ -569,6 +569,12 @@ export function indiceRevele(suivi, texteIndice) {
 export function choixEssaye(suivi, valeur) {
     const c = suivi.enCours;
     return c.essais.includes(valeur) ? suivi : { ...suivi, enCours: { ...c, essais: [...c.essais, valeur] } };
+}
+
+/** Essai perdu au mini-jeu de l'étape `etape` de la mission `id` (#850) : gardé, sauf si un coéquipier a réglé l'étape entre-temps (il griserait un choix de la suivante). */
+export function miniJeuPerdu(suivi, { id, etape }) {
+    const c = suivi.enCours;
+    return c?.id === id && c.etape === etape ? choixEssaye(suivi, essaiPerdu(c.essais)) : suivi;
 }
 
 /** Nouvelle mission en cours (acceptée), à sa première étape. */

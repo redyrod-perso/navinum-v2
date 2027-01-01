@@ -89,11 +89,10 @@ import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { programmeDuNiveau } from './logique/programme.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
-    bonusGagne, choixEssaye, consigneDeLEtape, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, missionAcceptee, objetsAvantLEtape,
+    bonusGagne, choixEssaye, consigneDeLEtape, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, miniJeuPerdu, missionAcceptee, objetsAvantLEtape,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, personnageDeLEtape, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
-import { essaiPerdu } from './logique/mini-jeux.js';
 import { TENUE_COMPAGNON, TENUE_PAR_DEFAUT, avecCompagnon, estFlou, lireTenue, nomDuFichier, tenueDuGenre, texteDeLaPhoto, texteDuCarton } from './logique/photo.js';
 import { creerTemps } from './logique/photo-equipe.js';
 import { carnetQuiCompte, ramasserIci, recevoirIci, voirEnPartie } from './logique/carnet-partie.js';
@@ -2674,7 +2673,7 @@ function jouerEtape(point, mission, rang, dans = null) {
             majBandeau();
             return r;
         },
-        miniJeu: miniJeu ? miniJeuDeLEtape(miniJeu, rang, (r) => {
+        miniJeu: miniJeu ? miniJeuDeLEtape(miniJeu, mission.id, rang, (r) => {
             reussie = true;
             if (!aPlusieurs) jeu.missions = etapeReussie(jeu.missions, r.explication);
             sauver();
@@ -2712,11 +2711,11 @@ function jouerEtape(point, mission, rang, dans = null) {
 }
 
 /**
- * Mini-jeu de l'étape `rang` (#850), pour ouvrirEtape() : il s'ouvre par-dessus la ville, qui s'arrête. Chaque essai est dit au serveur ; un
+ * Mini-jeu de l'étape `rang` de la mission `id` (#850), pour ouvrirEtape() : il s'ouvre par-dessus la ville, qui s'arrête. Chaque essai est dit au serveur ; un
  * essai perdu est gardé en mémoire (« Passer » reste proposé après un rechargement) ; gagné, le serveur est prévenu tout de suite, sans attendre
  * que l'écran se referme : `reglee(r)` met la mission à jour.
  */
-function miniJeuDeLEtape(miniJeu, rang, reglee) {
+function miniJeuDeLEtape(miniJeu, id, rang, reglee) {
     let ouvert = null;
     let envoi = null; // réussite en route
     let quitte = false; // le panneau s'est refermé pendant que le jeu se chargeait
@@ -2745,8 +2744,8 @@ function miniJeuDeLEtape(miniJeu, rang, reglee) {
                     reduit: sansMouvement(),
                     surDebut: () => { if (!envoi) commencerActivite(rang); },
                     surPerdu: () => {
-                        if (!jeu.missions.enCours || envoi) return;
-                        jeu.missions = choixEssaye(jeu.missions, essaiPerdu(jeu.missions.enCours.essais));
+                        if (envoi) return;
+                        jeu.missions = miniJeuPerdu(jeu.missions, { id, etape: rang });
                         sauver();
                     },
                     surGagne: () => { reussir().catch(() => {}); }, // l'erreur est dite au retour dans le panneau
