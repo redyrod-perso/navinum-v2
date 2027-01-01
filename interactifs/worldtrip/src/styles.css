@@ -1105,6 +1105,11 @@ body:has(.wt-panneau--reussite) .nv-celebration { visibility: hidden; } /* la m�
 #app:has(> .wt-jeu--reduit) .wt-panneau--reussite .wt-panneau__titre { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wt-fete__confettis { display: none; } #app .wt-panneau--reussite .wt-panneau__titre { animation: none; } }
 .wt-reussite__bilan { margin-block: 0 var(--nv-esp-2); color: var(--nv-texte-doux); }
+/* Mini-jeu (#850) : tout l'écran, par-dessus le panneau de l'étape ; ses propres styles viennent de @navinum/mini-jeux/cadre.css */
+.wt-minijeu { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--nv-fond); }
+.wt-minijeu::backdrop { background: var(--nv-fond); }
+.wt-minijeu__scene { position: absolute; inset: 0; }
+.wt-etape__geste { margin: var(--nv-esp-2) 0 0; color: var(--nv-texte-doux); }
 /* Collecte : « Donner… » les objets portés, dessin et nom */
 .wt-etape__donner { margin: 0; }
 .wt-etape__choix--objets { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
@@ -1336,6 +1341,7 @@ summary.wt-carnet__niveau-titre { cursor: pointer; } /* 44 px de haut, triangle 
     .wt-panneau--etape > .wt-panneau__corps { flex: 1; display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr; gap: var(--nv-esp-3); overflow: hidden; }
     .wt-panneau--etape > .wt-panneau__corps:has(.wt-etape__choix:empty) { grid-template-columns: 1fr auto; } /* réussie : l'explication prend la place */
     .wt-etape__textes, .wt-etape__commandes { overflow: auto; min-height: 0; overscroll-behavior: contain; }
+    .wt-etape__commandes > .wt-panneau__actions { flex-direction: column; align-items: flex-start; } /* « Jouer » et « Passer » (#850) : la place aux textes */
     .wt-etape__choix--objets { grid-template-columns: 1fr; }
     .wt-panneau--etape .wt-parole { grid-template-columns: 40px minmax(0, 1fr); gap: var(--nv-esp-2); }
     .wt-panneau--etape .wt-parole__visage { width: 40px; height: 40px; }

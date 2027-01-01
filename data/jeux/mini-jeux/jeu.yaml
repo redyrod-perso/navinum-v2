@@ -1,0 +1,100 @@
+# Mini-jeux d'une minute (#746) : une exposition et un parcours, une étape par mini-jeu. Chacun est un interactif à part
+# entière, dont le cœur (interactifs/mini-jeux) peut aussi servir d'étape à un autre jeu. Format : data/jeux/README.md.
+#
+# Images : dessinées par les jeux eux-mêmes (interactifs/<mini-jeu>/outils/images.mjs), aucune ressource tierce.
+#
+# TEXTES À VALIDER PAR LE PORTEUR : noms et présentation de l'exposition et du parcours.
+titre: Mini-jeux
+description: "Les mini-jeux d'une minute, une exposition et un parcours : « Lever de rideau », « Rayon de soleil » et « La tour du sonneur »."
+environnements: [dev, prod, test]
+
+image:
+  lever-de-rideau:
+    fichier: images/lever-de-rideau.webp
+    titre: Lever de rideau, le final
+    texteAlternatif: "Une scène de théâtre en gros pixels : un roi, Arlequin, une comédienne et une danseuse saluent devant une toile peinte."
+    auteur: Navinum
+    licence: Création Navinum
+  scene-couronne:
+    fichier: images/scene/couronne.webp
+    titre: Couronne de théâtre
+    texteAlternatif: Une couronne dorée en gros pixels.
+    auteur: Navinum
+    licence: Création Navinum
+  scene-masque:
+    fichier: images/scene/masque.webp
+    titre: Masque de théâtre
+    texteAlternatif: Un masque rouge en gros pixels.
+    auteur: Navinum
+    licence: Création Navinum
+  scene-eventail:
+    fichier: images/scene/eventail.webp
+    titre: Éventail
+    texteAlternatif: Un éventail clair en gros pixels.
+    auteur: Navinum
+    licence: Création Navinum
+
+  rayon-de-soleil:
+    fichier: images/rayon-de-soleil.webp
+    titre: Rayon de soleil, les vitraux allumés
+    texteAlternatif: "L'intérieur d'une chapelle en gros pixels : cinq grands vitraux allumés colorent le sol."
+    auteur: Navinum
+    licence: Création Navinum
+
+  tour-du-sonneur:
+    fichier: images/tour-du-sonneur.webp
+    titre: La tour du sonneur, le sommet
+    texteAlternatif: "Le haut d'une tour de pierre en gros pixels, avec sa cloche, sa flèche et sa statue dorée, au-dessus des toits au couchant."
+    auteur: Navinum
+    licence: Création Navinum
+
+organisateur:
+  navinum:
+    libelle: Navinum (mini-jeux)
+
+interactif:
+  lever-de-rideau:
+    manifeste: public/interactifs/7a63da07-d8ff-4606-aec3-c19ce57dc792/navinum.json
+  rayon-de-soleil:
+    manifeste: public/interactifs/2af14cba-6e72-47b0-9653-2d838fdde507/navinum.json
+  tour-du-sonneur:
+    manifeste: public/interactifs/dac7d970-c870-4bad-8be6-35ef756c052a/navinum.json
+
+exposition:
+  petits-jeux:
+    libelle: Les petits jeux
+    slug: les-petits-jeux
+    ordre: 7
+    synopsis: Une ou deux minutes suffisent pour jouer !
+    description: Des jeux très courts, en gros pixels, à jouer seul, sur téléphone ou au clavier.
+    logo: '@image:lever-de-rideau'
+    illustration: '@image:lever-de-rideau'
+    scene:
+      sol: { image: '@image:lever-de-rideau', cadrage: { x: 8, y: 36, largeur: 84, hauteur: 50 } }
+      couleur: '#e9c46a'
+      objets:
+        - { image: '@image:scene-masque', taille: 0.8, animation: aucune }
+        - { image: '@image:scene-eventail', taille: 0.8, animation: flotte }
+        - { image: '@image:scene-couronne', taille: 1, animation: flotte }
+    publics: Tout public, dès 6 ans
+    langues: fr
+    debut: '2026-01-01'
+    fin: '2027-12-31'
+    editeur: '@organisateur:navinum'
+    diffuseur: '@organisateur:navinum'
+
+parcours:
+  une-minute:
+    libelle: Une minute pour jouer
+    ordre: 1
+    expositions: ['@exposition:petits-jeux']
+    interactifs:
+      - interactif: '@interactif:lever-de-rideau'
+        ordre: 1
+        titre: Lever de rideau
+      - interactif: '@interactif:rayon-de-soleil'
+        ordre: 2
+        titre: Rayon de soleil
+      - interactif: '@interactif:tour-du-sonneur'
+        ordre: 3
+        titre: La tour du sonneur

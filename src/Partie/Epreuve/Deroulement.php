@@ -23,6 +23,7 @@ use App\Partie\Retour;
  * activations `[{ joueur, a }]` encore dans la fenêtre, `joueur` : identifiant du visiteur, son rang dans l'état publié) s'il y a des éléments conjoints ; et, par joueur, `score`, `erreurs`, `indices`, `resolus` (rangs des éléments réglés par
  * le joueur), `essais` (réponses fausses par élément visé), `indicesVus` (rang → indices texte révélés au joueur,
  * s'il en a demandé), `debuts` (rang → heure où l'élément lui a été montré, `commencer()`, #566 : interne au serveur).
+ * Activités (#850, `Activite`) : `epreuve.activites` (rang → durée la plus courte, ms).
  * Indices d'équipe : `epreuve.indices` (rang → `[{ texte, joueur, a }]`). Tirage (#345) :
  * `epreuve.lots` (`[{ elements, propositions? }]`) ; `passer` : `epreuve.passer = true` et `epreuve.passes` (rang →
  * `{ joueur, a, revele }`, épreuve partagée) ou `passes` du joueur (rangs). Temps limité par élément (#586, `Limite`) :
@@ -58,6 +59,9 @@ final class Deroulement
             $session['epreuve']['limite'] = $regles['limite']['duree'];
             $session['epreuve']['tolerance'] = $regles['limite']['tolerance'];
         }
+        if ([] !== ($regles['activites'] ?? [])) {
+            $session['epreuve']['activites'] = (object) $regles['activites']; // objet JSON : garde les rangs
+        }
         if (true === ($regles['passer'] ?? false)) {
             $session['epreuve']['passer'] = true;
             $session['epreuve']['passes'] = new \stdClass();
@@ -83,7 +87,8 @@ final class Deroulement
     /**
      * Début d'un élément pour un joueur (#566) : l'heure où il lui a été montré la première fois. Un nouvel appel (page
      * rechargée) rend le même début : un temps limité par élément ne repart pas de zéro. Une réponse n'est refusée passé
-     * ce temps que si l'épreuve déclare une limite (`Limite`, #586) ; sinon, la durée est l'affaire du jeu.
+     * ce temps que si l'épreuve déclare une limite (`Limite`, #586) ; sinon, la durée est l'affaire du jeu. Activité (#850) : chaque
+     * appel est un nouvel essai, son début remplace le précédent.
      *
      * @return array{session: array, debut: int, nouveau: bool} `nouveau` : début noté par cet appel (à enregistrer)
      */
@@ -91,7 +96,7 @@ final class Deroulement
     {
         $debuts = (array) ($session['players'][$joueur]['debuts'] ?? []);
         $debut = $debuts[(string) $element] ?? null;
-        if (\is_int($debut)) {
+        if (\is_int($debut) && !Activite::est($session, $element)) {
             return ['session' => $session, 'debut' => $debut, 'nouveau' => false];
         }
         $debuts[(string) $element] = $maintenant;

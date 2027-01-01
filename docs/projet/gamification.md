@@ -90,7 +90,8 @@
   `duree` (secondes, côté serveur), `restant` (secondes qui restaient avant l'échéance à la fin, null sans échéance),
   `indicesEquipe` (indices demandés par tout le groupe), `cooperation` (indice de coopération du joueur, #283, #263),
   `joueurs`, et pour un tirage par lots d'une épreuve partagée `lotsTrouves` (lots tout trouvés par le groupe) et
-  `lotsSansErreur` (ceux-là sans aucune réponse fausse) (#348, null sinon), plus les **seuils** `medailles.*` de la configuration du lancement (une
+  `lotsSansErreur` (ceux-là sans aucune réponse fausse) (#348, null sinon), `activitesReussies` et `activitesPassees`
+  (éléments joués dans le navigateur, #850 ; 0 hors épreuve), plus les **seuils** `medailles.*` de la configuration du lancement (une
   règle `score >= lynxMin` est ainsi réglable par `configSchema`, jamais par le navigateur).
   Si le jeu envoie `gagnant` (Quiz), le journal et le webhook `partie.terminee` ont celui du serveur, calculé à la fin, même
   pour le joueur qui a fini le premier (#629) ; null à égalité, en coopératif ou avant la fin.
@@ -140,6 +141,11 @@
   - **Premier de la partie** (#770) : avec `"premier": true`, l'élément ne compte que pour le premier joueur de la partie qui l'envoie, et seulement
     dans une partie commencée où sont au moins deux joueurs (sinon `seul`, aucun gain). L'ordre est celui des enregistrements du serveur : deux
     envois au même instant attendent l'un l'autre (verrou PostgreSQL le temps de la transaction). Premier usage : l'objet de mission de WorldTrip.
+  - **Une fois par jour** (`"parJour": true`, décision du porteur du 01/01/2027, #854) : l'élément ne rapporte qu'une fois par jour et par joueur pour cet
+    interactif, même en relançant le jeu ou dans une autre partie. Le jour est celui du serveur, à l'heure de Paris (portée `jour:<date>:<interactif>` ; même clé
+    primaire, donc deux envois simultanés comptent une fois). Un gain plafonné n'est pas une erreur : 202, événement au journal, `deja`, gains vides.
+    Incompatible avec `premier`. Premier usage : les mini-jeux joués seuls ; dans une mission de WorldTrip, leurs XP viennent de l'épreuve et n'en
+    dépendent pas. Limite connue : le serveur ne vérifie pas que la partie a été jouée. Tests : `DecouvertesTest`, `JeuWorldTripGamificationTest`.
   - **Réponse** : champ `decouverte` en plus, `nouvelle`, `deja`, `inconnue` ou `seul` ; `gamification` garde sa forme (gains
     vides, `totalXp` à jour).
   - **Stockage** : table `decouverte` (visiteur, portée, événement, élément = clé primaire), écrite dans la même

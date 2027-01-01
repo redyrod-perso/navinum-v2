@@ -55,7 +55,8 @@ export class Gamification {
      * placement, sinon le niveau par défaut (avec `payload.groupe`, le niveau de la partie du joueur l'emporte).
      *
      * Découvertes (`x-navinum.decouvertes`) : une découverte (élément vu, zone parcourue) rapporte ses points une fois
-     * par partie et par élément ; envoyer `payload.groupe` pendant une partie (sans lui : une fois par lancement). Un
+     * par partie et par élément ; envoyer `payload.groupe` pendant une partie (sans lui : une fois par lancement).
+     * Déclarée avec `parJour`, elle compte une fois par jour (heure de Paris), même après un nouveau lancement. Un
      * envoi répété rend des gains vides, avec `totalXp` à jour.
      *
      * @param {string} type - Type d'événement

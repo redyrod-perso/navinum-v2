@@ -959,7 +959,7 @@ const medailles = await api.gamification.medailles(); // catalogue de l'interact
   événement : `evenement('salle.exploree', { difficulte: 'balade' })`, et `groupe` à plusieurs (le niveau de la partie
   l'emporte) ; absent ou non proposé par le placement, le niveau par défaut compte.
 - **Découvertes** (#587, jeu qui déclare `x-navinum.decouvertes`) : `evenement('objet.examine', { objet: 'globe', groupe })`
-  rapporte ses points une fois par partie et par élément (une fois par lancement sans `groupe`). Un envoi répété rend des
+  rapporte ses points une fois par partie et par élément (une fois par lancement sans `groupe` ; une fois par jour si elle est déclarée avec `parJour`, #854). Un envoi répété rend des
   gains vides, avec `totalXp` à jour. Format de la déclaration : kit du développeur, « Le manifeste ».
 - `medailles()` : médailles de l'interactif (définies dans l'admin ou son manifeste), avec `obtenue` pour le joueur
   connecté (null sans joueur) — de quoi afficher « à gagner » et « déjà gagnées ». Null en mode autonome.
@@ -1944,6 +1944,26 @@ chrono.demarrer(Math.max(0, 20000 - ecoule));                   // à 0 : partie
 - Rien n'est publié aux autres joueurs. Une nouvelle épreuve (`epreuveSuivante`) efface les débuts.
 - Erreurs : `VALIDATION` (élément hors de la partie), `VERROUILLE`, `PARTIE_TERMINEE`.
 
+#### Activité : un élément qui se joue (`partie.reussirActivite`)
+
+> Depuis la version 0.125.0 (#850)
+
+Un élément sans réponse à trouver, réussi en jouant dans le navigateur : un jeu d'adresse au milieu d'un quiz. Déclaration, sur le champ
+secret de l'épreuve : `"x-navinum": { "epreuve": { "activite": { "champ": "type", "valeur": "atelier", "dureeMin": 15 } } }`. Est une activité
+tout élément dont le champ `champ` vaut `valeur` ; `dureeMin` : la plus courte réussite possible (secondes).
+
+```javascript
+jeu.surDebut(() => partie.commencerElement(rang).catch(() => {}));       // au début de CHAQUE essai : le temps repart de zéro
+jeu.surReussite(async () => montrer((await partie.reussirActivite(rang)).revele));
+jeu.surAbandon(() => partie.passer([rang]));                             // toujours permis, sans point
+```
+
+- Le serveur ne juge pas la partie. Il contrôle que les éléments d'avant sont réglés (`VERROUILLE`), qu'un essai a commencé et qu'il a duré
+  au moins `dureeMin` (`TROP_TOT`) : la librairie attend le temps qui manque, puis renvoie la réussite. **Ne pas en faire un classement.**
+- Essai perdu : rien à envoyer. Épreuve partagée : une réussite, ou un passage, vaut pour tout le groupe.
+- `etat.epreuve.activites` : rangs des activités ; `etat.epreuve.passes` : celles qui ont été passées.
+- Gamification (`scoreSession`) : `activitesReussies` et `activitesPassees`, comptées par le serveur.
+
 #### Épreuves enchaînées dans une même partie (`x-navinum.partie.enchainement`)
 
 > Depuis la version 0.70.0 (#467)
@@ -2234,6 +2254,7 @@ Le serveur peut imposer le code : `{ "error": "…", "code": "PARTIE_EN_COURS" }
 | `DIFFICULTE_FIGEE` | niveau de difficulté déjà fixé pour cette partie (#571) | non | `AUCUNE` |
 | `TEMPS_ECOULE` | réponse arrivée après le temps de l'élément, tolérance comprise (#586) | non | `AUCUNE` |
 | `ELEMENT_NON_COMMENCE` | élément au temps limité pas encore commencé, `partie.commencerElement()` (#586) | oui | `REESSAYER` |
+| `TROP_TOT` | activité réussie plus vite que possible, `partie.reussirActivite()` (#850) | oui | `REESSAYER` |
 | `PROFIL_CACHE` | parties ouvertes : le compte ne se montre pas aux autres visiteurs (#498) | non | `AUCUNE` |
 | `SCORE_REFUSE` | score non plausible (hors partie, saut de plus d'un point) | non | `AUCUNE` |
 | `MEDAILLE_NON_ATTRIBUABLE` | médaille absente des `attribuables` de l'interactif | non | `AUCUNE` |

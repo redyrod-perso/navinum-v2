@@ -75,6 +75,29 @@ export async function repondre(rang, valeur) {
     return { juste: r.juste || r.deja, explication: typeof r.revele?.explication === 'string' ? r.revele.explication : '' };
 }
 
+/** Étape à jouer (mini-jeu, #850) : un essai commence. Perdu en route : la librairie rattrape à la réussite. */
+export const commencerActivite = (rang) => partie.commencerElement(rang).catch((e) => console.warn('Début du mini-jeu non noté :', e));
+
+/** Mini-jeu de l'étape `rang` réussi → { juste: true, explication } ; déjà réglée, ou épreuve finie entre-temps : pareil. Le serveur contrôle son tour et sa durée. */
+export const reussirActivite = (rang) => reglerActivite(rang, true, async () => (await partie.reussirActivite(rang)).revele);
+
+/** Mini-jeu de l'étape `rang` passé : la mission continue, sans point → { juste: false, explication }. */
+export const passerActivite = (rang) => reglerActivite(rang, false, async () => (await partie.passer([rang])).revele[rang]);
+
+async function reglerActivite(rang, juste, envoyer) {
+    let revele;
+    try {
+        revele = await envoyer();
+    } catch (e) {
+        if (!erreurs.est(e, 'PARTIE_TERMINEE') || !epreuveFinie(partie.etat())) throw e;
+    }
+    repereVerdict(api, { etape: rang, juste });
+    return { juste, explication: typeof revele?.explication === 'string' ? revele.explication : '' };
+}
+
+/** Une étape de la mission a-t-elle été passée ? D'après le serveur : vrai aussi après un rechargement, avant de quitter la partie. */
+export const etapePassee = () => Boolean(partie?.etat().epreuve?.passes?.length);
+
 /** Indice suivant de l'étape `rang` → { texte, reste }, ou null s'il n'y en a plus (ou aucun). */
 export async function demanderIndice(rang) {
     try {

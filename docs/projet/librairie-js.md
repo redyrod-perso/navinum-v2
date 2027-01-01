@@ -175,6 +175,7 @@ api.multijoueur.partie({ objectif })      // rejoindre(), demarrer(), marquerPoi
                                           // reprendre() : retour après un rechargement (#276, x-navinum.retour.delai ; lancée seul : .seul, #809), etat.reprise
 partie.commencerElement(rang)             // { element, debut, ecoule } : temps limité par élément, repris après rechargement (#566) ;
                                           // etat.epreuve.limite (s) : la même durée pour le jeu et le serveur (#586)
+partie.reussirActivite(rang)              // élément qui se joue (#850, x-navinum.epreuve.activite) : { juste, revele } ; attend si TROP_TOT
 api.multijoueur.partie({ interactif })    // épreuve : demarrer(variante, { epreuve }), verifier(reponse, { element }), indice()
                                           // épreuves enchaînées (#467) : epreuveSuivante(cle), onEpreuve(), terminer() du leader
 partie.regler({ difficulte, figer }) / figerDifficulte() // niveau de la partie (#572) : etat.difficulte { id, figee } ou null

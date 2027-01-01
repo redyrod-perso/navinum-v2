@@ -1,0 +1,323 @@
+{
+  "id": "7a63da07-d8ff-4606-aec3-c19ce57dc792",
+  "libelle": "Lever de rideau",
+  "logo": {
+    "fichier": "logo.webp",
+    "texteAlternatif": "Une scène de théâtre en gros pixels : un voyageur tend un panier sous une couronne qui tombe.",
+    "auteur": "Navinum",
+    "licence": "Création Navinum"
+  },
+  "version": "1.1.0",
+  "editeur": "Navinum",
+  "description": "Le spectacle va commencer et, dans les cintres, tout tombe ! Rattrape les costumes avec ton panier, évite les sacs de sable, puis regarde le rideau se lever. Une minute environ, seul.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "spectacle.reussi",
+      "description": "Assez d'artistes habillés à la fin d'une partie. Payload : { spectacle (identifiant du spectacle, champ `spectacle` de la configuration) }"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "consigne": {
+        "title": "Consigne",
+        "description": "Lue sur la carte de départ. À adapter si vous changez le nombre d'artistes ou les pièges.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 220,
+        "default": "Le spectacle va commencer et, là-haut, Émile fait tout tomber ! Rattrape les costumes des quatre artistes. Gare aux sacs de sable !"
+      },
+      "anecdote": {
+        "title": "Le savais-tu ?",
+        "description": "Montré à la fin d'une partie réussie.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 260,
+        "default": "L’endroit caché au-dessus de la scène s’appelle les cintres. Des cordes, des treuils et des contrepoids aident les machinistes à y faire monter les décors."
+      },
+      "duree": {
+        "title": "Durée (secondes)",
+        "description": "Temps pendant lequel les objets tombent.",
+        "type": "integer",
+        "minimum": 20,
+        "maximum": 120,
+        "default": 50
+      },
+      "vitesse": {
+        "title": "Vitesse",
+        "description": "1 : normale ; 0,5 : deux fois plus lente ; 1,5 : très rapide. Le joueur peut toujours choisir « Vitesse douce ».",
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1.5,
+        "default": 1
+      },
+      "objetsParArtiste": {
+        "title": "Objets attendus par artiste",
+        "description": "Réduit tout seul si la durée est trop courte pour les rattraper.",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3,
+        "default": 3
+      },
+      "reussite": {
+        "title": "Artistes à habiller pour réussir",
+        "description": "Ramené au nombre d'artistes s'il le dépasse.",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "default": 3
+      },
+      "artistes": {
+        "title": "Artistes",
+        "description": "De 1 à 4, de gauche à droite au final. Chacun attend son objet.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 4,
+        "items": {
+          "type": "object",
+          "required": [
+            "personnage",
+            "objet"
+          ],
+          "properties": {
+            "personnage": {
+              "title": "Personnage",
+              "type": "string",
+              "enum": [
+                "roi",
+                "arlequin",
+                "comedienne",
+                "danseuse"
+              ]
+            },
+            "objet": {
+              "title": "Objet attendu",
+              "description": "Dessin livré avec le jeu, utilisé sans image.",
+              "type": "string",
+              "enum": [
+                "couronne",
+                "masque",
+                "eventail",
+                "chaussons"
+              ]
+            },
+            "image": {
+              "title": "Image de l'objet (facultative)",
+              "description": "Remplace le dessin. Image détourée (fond transparent) et simple : elle est réduite à une quinzaine de pixels.",
+              "type": "string",
+              "format": "navinum-media",
+              "default": ""
+            },
+            "pret": {
+              "title": "Message quand il est prêt",
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        },
+        "default": [
+          {
+            "personnage": "roi",
+            "objet": "couronne",
+            "pret": "Le roi est prêt !"
+          },
+          {
+            "personnage": "arlequin",
+            "objet": "masque",
+            "pret": "Arlequin est prêt !"
+          },
+          {
+            "personnage": "comedienne",
+            "objet": "eventail",
+            "pret": "La comédienne est prête !"
+          },
+          {
+            "personnage": "danseuse",
+            "objet": "chaussons",
+            "pret": "La danseuse est prête !"
+          }
+        ]
+      },
+      "pieges": {
+        "title": "Pièges",
+        "description": "Ce qu'il faut éviter : un piège reçu fait perdre un objet. Liste vide : aucun piège.",
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "object",
+          "required": [
+            "message"
+          ],
+          "properties": {
+            "image": {
+              "title": "Image du piège (facultative)",
+              "description": "Sans image : un sac de sable. Image détourée et simple.",
+              "type": "string",
+              "format": "navinum-media",
+              "default": ""
+            },
+            "message": {
+              "title": "Message quand il fait perdre un objet",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        },
+        "default": [
+          {
+            "message": "Aïe ! Le sac de sable a fait tomber un costume."
+          }
+        ]
+      },
+      "frequencePieges": {
+        "title": "Fréquence des pièges",
+        "description": "0 : aucun ; 1 : normale ; 2 : deux fois plus.",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 2,
+        "default": 1
+      },
+      "decor": {
+        "title": "Décor",
+        "type": "object",
+        "properties": {
+          "image": {
+            "title": "Toile peinte au fond de la scène (facultative)",
+            "description": "Sans image : une clairière au couchant. Format paysage conseillé ; elle est montrée en gros pixels.",
+            "type": "string",
+            "format": "navinum-media",
+            "default": ""
+          }
+        },
+        "default": {
+          "image": ""
+        }
+      },
+      "spectacle": {
+        "title": "Identifiant du spectacle",
+        "description": "Les points d'un spectacle sont donnés une fois par jour et par joueur, même en relançant le jeu. Lettres minuscules, chiffres et tirets.",
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$",
+        "default": "lever-de-rideau"
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son nom sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu l'en-tête commun (retour, nom, XP, profil).",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "x-navinum": {
+      "joueurs": {
+        "min": 1,
+        "max": 1,
+        "seul": true
+      },
+      "decouvertes": {
+        "spectacle.reussi": {
+          "champ": "spectacle",
+          "parmi": "/spectacle",
+          "parJour": true
+        }
+      },
+      "fiche": {
+        "duree": "Environ 1 min",
+        "texte": "Le spectacle va commencer et, là-haut, tout tombe ! Aide les artistes à retrouver leurs costumes.",
+        "etapes": [
+          {
+            "titre": "Rattrape les costumes",
+            "texte": "Glisse le doigt, ou utilise les flèches : ton panier suit. Chaque artiste attend trois objets.",
+            "image": {
+              "fichier": "fiche/panier.webp",
+              "texteAlternatif": "Un voyageur tend son panier sous une couronne qui tombe des cintres."
+            }
+          },
+          {
+            "titre": "Évite les sacs de sable",
+            "texte": "Regarde l’ombre au sol : elle est rouge sous un sac."
+          }
+        ],
+        "arrivee": {
+          "titre": "Le rideau se lève",
+          "texte": "Tu vois ce que tu as sauvé… et ce qui manque. De l’XP si le spectacle est réussi."
+        },
+        "image": {
+          "fichier": "fiche/affiche.webp",
+          "texteAlternatif": "Une scène de théâtre en gros pixels : un roi, Arlequin, une comédienne et une danseuse saluent devant une toile peinte."
+        }
+      },
+      "scene": {
+        "sol": {
+          "image": "scene/sol.webp"
+        },
+        "couleur": "#e9c46a",
+        "objets": [
+          {
+            "image": "scene/masque.webp",
+            "taille": 0.8,
+            "animation": "aucune"
+          },
+          {
+            "image": "scene/eventail.webp",
+            "taille": 0.8,
+            "animation": "flotte"
+          },
+          {
+            "image": "scene/couronne.webp",
+            "taille": 1,
+            "animation": "flotte"
+          }
+        ]
+      },
+      "ui": {
+        "onglets": [
+          {
+            "id": "partie",
+            "titre": "Partie",
+            "champs": [
+              "duree",
+              "vitesse",
+              "objetsParArtiste",
+              "reussite",
+              "frequencePieges",
+              "spectacle"
+            ]
+          },
+          {
+            "id": "contenu",
+            "titre": "Spectacle",
+            "champs": [
+              "consigne",
+              "anecdote",
+              "artistes",
+              "pieges",
+              "decor"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "spectacle.reussi",
+          "points": "50",
+          "typologie": "Joueur"
+        }
+      ],
+      "medailles": []
+    },
+    "medailles": []
+  }
+}

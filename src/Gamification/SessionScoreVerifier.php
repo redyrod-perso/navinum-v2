@@ -5,6 +5,7 @@ namespace App\Gamification;
 use App\Entity\LaunchToken;
 use App\Partie\ConfigurationPartie;
 use App\Partie\Difficultes;
+use App\Partie\Epreuve\Activite;
 use App\Partie\Epreuve\Cooperation;
 use App\Partie\Epreuve\Deroulement;
 use App\Partie\Epreuve\Enchainement;
@@ -27,7 +28,8 @@ use Symfony\Component\Uid\Uuid;
  *   qui restaient avant l'échéance à la fin, null sans échéance ou partie en cours), `indicesEquipe` (indices demandés
  *   par tout le groupe), `cooperation` (indice de coopération du joueur, #283), `joueurs`, `lotsTrouves` et
  *   `lotsSansErreur` (tirage par lots d'une épreuve partagée, #348 : lots tout trouvés par le groupe, et ceux-là sans
- *   aucune réponse fausse ; null sans lots), et les seuils
+ *   aucune réponse fausse ; null sans lots), `activitesReussies` et `activitesPassees` (#850, par le groupe dans une épreuve partagée ; 0 sans
+ *   activité), et les seuils
  *   `medailles.*` de la configuration de la partie, gardée à son départ (#821) (les règles de médailles peuvent ainsi être réglées par
  *   `configSchema`) ; `gagnant` (libellé, null à égalité, en coopératif ou avant la fin), seulement si le jeu l'envoie (#629) ;
  * - partie sans épreuve : seuls `score` (contrôlé point par point, +1 au plus par appel) et `joueurs` sont fiables ;
@@ -247,7 +249,7 @@ final class SessionScoreVerifier
             }
         }
         if (null === $joueur) {
-            return ['score' => 0, 'victoire' => false, 'difficulte' => null, 'verifie' => false];
+            return ['score' => 0, 'activitesReussies' => 0, 'activitesPassees' => 0, 'victoire' => false, 'difficulte' => null, 'verifie' => false];
         }
 
         $score = max(0, (int) ($joueur['score'] ?? 0));
@@ -263,6 +265,8 @@ final class SessionScoreVerifier
         return [
             'score' => Regles::declarees($token->getInteractif()->getConfigSchema() ?? []) ? 0 : $score,
             'total' => null,
+            'activitesReussies' => 0, // jamais crues du navigateur (#850)
+            'activitesPassees' => 0,
             'victoire' => false,
             'joueurs' => \count($session['players'] ?? []),
             'difficulte' => Difficultes::niveau($session),
@@ -288,6 +292,8 @@ final class SessionScoreVerifier
             }
         }
 
+        $activites = Activite::comptes($session, $rang);
+
         return [
             'score' => $score,
             'total' => (int) ($epreuve['total'] ?? 0),
@@ -303,6 +309,8 @@ final class SessionScoreVerifier
             'indicesEquipe' => array_sum(array_map(static fn (array $j): int => max(0, (int) ($j['indices'] ?? 0)), $session['players'] ?? [])),
             'cooperation' => Cooperation::cooperation($session, $rang),
             'joueurs' => \count($session['players'] ?? []),
+            'activitesReussies' => $activites['reussies'],
+            'activitesPassees' => $activites['passees'],
             'lotsTrouves' => $lots['trouves'] ?? null,
             'lotsSansErreur' => $lots['sansErreur'] ?? null,
             'difficulte' => Difficultes::niveau($session),

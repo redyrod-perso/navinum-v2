@@ -1423,8 +1423,9 @@ export async function creerMonde(canvas, {
         arrete: () => arrete,
     });
 
+    let suspendu = false; // un mini-jeu couvre la ville (#850)
     const surVisibilite = () => {
-        if (document.hidden) {
+        if (document.hidden || suspendu) {
             engine.stopRenderLoop();
         } else {
             derniere = null;
@@ -1487,6 +1488,12 @@ export async function creerMonde(canvas, {
             document.addEventListener('visibilitychange', surVisibilite);
             window.addEventListener('resize', surTaille);
             if (!document.hidden) engine.runRenderLoop(image);
+        },
+        /** La ville s'arrête (rien n'est dessiné) tant qu'un mini-jeu la couvre (#850), puis repart où elle en était. */
+        suspendre(oui) {
+            if (arrete || oui === suspendu) return;
+            suspendu = oui;
+            surVisibilite();
         },
         /** Avant demarrer() : le personnage là où il était (#687, `position` gardée, revérifiée ici). Rend sa place, ou null : il est au départ. */
         reprendre(position) {

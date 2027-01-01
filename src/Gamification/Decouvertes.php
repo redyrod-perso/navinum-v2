@@ -4,9 +4,11 @@ namespace App\Gamification;
 
 use App\Entity\LaunchToken;
 use App\Partie\Parties;
+use App\Schedule;
 use App\Service\ConfigSchema;
 use App\Service\ParcoursSchema;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 
 /**
  * Découvertes (#587) : un événement qui dit « le joueur a découvert tel élément » (un élément vu, une zone parcourue)
@@ -18,10 +20,13 @@ use Doctrine\DBAL\Connection;
  * - `parmi` : où sont les identifiants permis dans la configuration du lancement (pointeur JSON, `*` = chaque élément
  *   d'une liste). Jamais un champ secret ;
  * - `premier` (facultatif, #770) : vrai si l'élément ne compte que pour le **premier joueur** de la partie qui le découvre,
- *   et seulement dans une partie commencée à plusieurs. L'ordre est celui des enregistrements du serveur.
+ *   et seulement dans une partie commencée à plusieurs. L'ordre est celui des enregistrements du serveur ;
+ * - `parJour` (facultatif, #854) : vrai si l'élément compte **une fois par jour** et par joueur pour cet interactif, quels que
+ *   soient le lancement et la partie. Le jour est celui du serveur, à l'heure de Paris. Incompatible avec `premier`.
  *
  * Portée : la partie commencée du `groupe` nommé par l'événement, si le visiteur crédité y joue (reconnu par le serveur,
  * jamais par le nom annoncé) ; sinon le lancement. Rejouer (nouvelle partie, même dans le même groupe) compte à nouveau.
+ * Avec `parJour`, la portée est le jour et l'interactif.
  *
  * Une découverte déjà comptée, ou dont l'identifiant n'est pas dans la configuration, est gardée au journal sans rien
  * rapporter. La réponse à l'interactif porte `decouverte` : `nouvelle`, `deja` (avec `premier` : par n'importe quel joueur
@@ -43,13 +48,14 @@ final class Decouvertes
     public function __construct(
         private readonly Connection $connexion,
         private readonly Parties $parties,
+        private readonly ClockInterface $clock,
     ) {
     }
 
     /**
      * Déclaration de l'événement `$type`, ou null si ce n'est pas une découverte.
      *
-     * @return array{champ: string, parmi: string, premier?: bool}|null
+     * @return array{champ: string, parmi: string, premier?: bool, parJour?: bool}|null
      */
     public static function declaration(?array $schema, string $type): ?array
     {
@@ -86,8 +92,13 @@ final class Decouvertes
             if (!\is_string($parmi) || !self::cheminPublic($schema, $parmi)) {
                 $erreurs[] = "$ou.$type.parmi : chemin d'identifiants de la configuration attendu (ex. « /elements/*/id »), hors des champs secrets.";
             }
-            if (!\is_bool($declaration['premier'] ?? false)) {
-                $erreurs[] = "$ou.$type.premier : vrai ou faux attendu.";
+            foreach (['premier', 'parJour'] as $option) {
+                if (!\is_bool($declaration[$option] ?? false)) {
+                    $erreurs[] = "$ou.$type.$option : vrai ou faux attendu.";
+                }
+            }
+            if (true === ($declaration['premier'] ?? false) && true === ($declaration['parJour'] ?? false)) {
+                $erreurs[] = "$ou.$type : « premier » (par partie) et « parJour » ne vont pas ensemble.";
             }
         }
 
@@ -95,11 +106,11 @@ final class Decouvertes
     }
 
     /**
-     * Traite une découverte : `$traiter` est appelé avec `true` si elle compte (première fois pour cette partie ou ce
-     * lancement), `false` sinon. L'enregistrement et les gains sont dans la même transaction : deux envois simultanés
+     * Traite une découverte : `$traiter` est appelé avec `true` si elle compte (première fois pour cette partie, ce
+     * lancement ou ce jour), `false` sinon. L'enregistrement et les gains sont dans la même transaction : deux envois simultanés
      * n'en comptent qu'un (le second attend le premier), et un échec n'enregistre rien.
      *
-     * @param array{champ: string, parmi: string, premier?: bool} $declaration
+     * @param array{champ: string, parmi: string, premier?: bool, parJour?: bool} $declaration
      * @param string|null                              $visiteur visiteur crédité, null si personne ne l'est
      * @param callable(bool): array<string, mixed>     $traiter  enregistre l'événement et rend la réponse à l'interactif
      *
@@ -119,7 +130,7 @@ final class Decouvertes
             return $traiter(true); // personne à créditer : rien à retenir
         }
 
-        $portee = $this->portee($token, $payload, $session);
+        $portee = ($declaration['parJour'] ?? false) ? $this->porteeDuJour($token) : $this->portee($token, $payload, $session);
         $premier = $declaration['premier'] ?? false;
         if ($premier && \count($session['players'] ?? []) < 2) {
             return $traiter(false) + ['decouverte' => 'seul'];
@@ -170,6 +181,14 @@ final class Decouvertes
         return null !== $session
             ? 'partie:'.Parties::cle((string) SessionScoreVerifier::partie($token, $payload)).':'.$session['debut']
             : 'lancement:'.$token->getId()->toRfc4122();
+    }
+
+    /** Le jour du serveur, à l'heure de Paris, et l'interactif : ni le lancement ni la partie n'y changent rien. */
+    private function porteeDuJour(LaunchToken $token): string
+    {
+        $jour = $this->clock->now()->setTimezone(new \DateTimeZone(Schedule::FUSEAU))->format('Y-m-d');
+
+        return "jour:$jour:".$token->getInteractif()->getId()->toRfc4122();
     }
 
     /** @return list<string> identifiants de la configuration désignés par `$chemin` (`*` : chaque élément d'une liste) */

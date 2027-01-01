@@ -11,6 +11,7 @@ import { teteCompagnon } from './compagnon.js';
 import { pastilleJoueur } from './pastille.js';
 import { libelle, nomCourt } from './interactions.js';
 import { titreDesEtapes } from '../logique/missions.js';
+import { PASSER_APRES } from '../logique/mini-jeux.js';
 import { deQui } from '../logique/objectif.js';
 import { portraitLivre } from '../logique/tutoriel.js';
 import { ouvrirPanneau } from './panneau.js';
@@ -101,8 +102,11 @@ const imageObjet = (objet) => objet.image ?? `images/${objet.forme}.svg`;
  * panneau ; « Demander un indice à Lou · −5 XP » remplace « Indice »
  * et l'indice révélé s'affiche dans sa bulle ; après chaque verdict, `reagir(juste)` rend sa phrase (ou null : il se
  * tait), dite après la réaction du personnage.
+ * `miniJeu` (#850, étape « mini-jeu ») : { geste (promesse : comment on joue), jouer() (l'ouvre par-dessus la ville → 'gagne', 'passe' ou 'quitte'
+ * une fois refermé), perdus() (essais perdus), reussir(), passer() (le disent au serveur → { juste, explication }), arreter() } : « Jouer » à la place
+ * des choix et de l'indice ; « Passer et continuer » après PASSER_APRES essais perdus, ou si le jeu ne s'ouvre pas.
  */
-export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, texteSuite, surSuite, surFermer, compagnon = null, dans = null, consigne = () => mission.etapes[rang].consigne }) {
+export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indices, repondre, demanderIndice, texteSuite, surSuite, surFermer, compagnon = null, dans = null, consigne = () => mission.etapes[rang].consigne, miniJeu = null }) {
     const etape = mission.etapes[rang];
     const collecte = etape.type === 'collecte';
     const nomPnj = pnj.donnees.nom;
@@ -144,14 +148,16 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
     indices.forEach(ajouterIndice);
     const boutonIndice = el('button', { type: 'button', class: 'nv-bouton wt-etape__indice', onclick: () => indice() }, texteIndice());
     const choix = el('div', { class: `wt-dialogue__choix wt-etape__choix${collecte ? ' wt-etape__choix--objets' : ''}` });
-    const actions = el('div', { class: 'wt-panneau__actions' }, boutonIndice);
+    const boutonJouer = miniJeu && el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => jouer() }, 'Jouer');
+    const boutonPasser = miniJeu && el('button', { type: 'button', class: 'nv-bouton', hidden: miniJeu.perdus() < PASSER_APRES, onclick: () => regler(miniJeu.passer) }, 'Passer et continuer');
+    const actions = el('div', { class: 'wt-panneau__actions' }, miniJeu ? [boutonJouer, boutonPasser] : boutonIndice);
     const occupe = (oui) => {
-        for (const b of [...choix.querySelectorAll('button'), boutonIndice]) {
+        for (const b of miniJeu ? [boutonJouer, boutonPasser] : [...choix.querySelectorAll('button'), boutonIndice]) {
             if (oui) b.setAttribute('aria-disabled', 'true');
             else b.removeAttribute('aria-disabled');
         }
     };
-    const enAttente = () => boutonIndice.getAttribute('aria-disabled') === 'true';
+    const enAttente = () => (boutonJouer ?? boutonIndice).getAttribute('aria-disabled') === 'true';
 
     const griser = (bouton) => {
         bouton.disabled = true;
@@ -173,18 +179,22 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         choix.append(el('p', { class: 'wt-etape__donner nv-petit' }, boutons.length ? 'Donner…' : 'Tu n’as encore aucun objet de ce lieu dans ton carnet : explore, ramasse, puis reviens.'));
     }
     choix.append(...boutons);
+    // Comment on joue : lu avant, le jeu commence tout de suite
+    const geste = miniJeu && el('p', { class: 'wt-etape__geste nv-petit', hidden: true });
+    miniJeu?.geste.then((t) => { geste.textContent = t; geste.hidden = false; }, () => {}); // pas chargé : « Jouer » réessaie et le dit
 
     /** Téléphone couché : le verdict est sous les textes, qui défilent. */
     const montrerStatut = () => statut.scrollIntoView?.({ block: 'nearest' });
 
     /** Étape réussie (par moi, ou par un coéquipier) : l'explication et le bouton de la suite. */
-    function reussir(bravo, explication) {
+    function reussir(bravo, explication, jeuReussi = false) {
         fini = true;
         continuer = el('button', {
             type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => { if (continuer.getAttribute('aria-disabled') !== 'true') surSuite(); },
         }, texteSuite());
         statut.replaceChildren(...[
             el('p', { class: 'wt-etape__bravo' }, bravo),
+            jeuReussi && etape.miniJeu.apres ? parole(point, nomCourt(point), etape.miniJeu.apres) : null, // le personnage voit le résultat (#851)
             explication ? savaisTu(explication) : null,
         ].filter(Boolean));
         choix.replaceChildren();
@@ -192,6 +202,58 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
         panneau.garder(); // un double toucher sur la réponse ne saute pas l'explication
         montrerStatut();
         continuer.focus();
+    }
+
+    /** Mini-jeu ouvert, joué, puis refermé : gagné ou passé, le serveur le note ; quitté, le panneau attend un nouvel essai. */
+    async function jouer() {
+        if (fini || enAttente()) return;
+        occupe(true);
+        statut.replaceChildren(el('p', { class: 'nv-doux' }, 'Ouverture du jeu…'));
+        let issue;
+        try {
+            issue = await miniJeu.jouer();
+        } catch (e) {
+            console.warn(e);
+            occupe(false);
+            boutonPasser.hidden = false;
+            if (fini) return;
+            statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Le jeu ne s’ouvre pas (connexion ?). Réessaie, ou passe cette étape.'));
+            montrerStatut();
+            return;
+        }
+        occupe(false);
+        if (fini) { // un coéquipier l'a réglée pendant ce temps
+            continuer.focus();
+            return;
+        }
+        if (issue !== 'quitte') {
+            await regler(issue === 'gagne' ? miniJeu.reussir : miniJeu.passer);
+            return;
+        }
+        statut.replaceChildren();
+        boutonPasser.hidden = miniJeu.perdus() < PASSER_APRES;
+        boutonJouer.focus();
+    }
+
+    /** Dit au serveur que le mini-jeu est réussi, ou passé ; un envoi perdu se refait sans rejouer. */
+    async function regler(envoyer) {
+        if (fini || enAttente()) return;
+        occupe(true);
+        statut.replaceChildren(el('p', { class: 'nv-doux' }, 'Vérification…'));
+        try {
+            const { juste, explication } = await envoyer();
+            if (fini) return;
+            reussir(juste ? 'Bravo, c’est réussi !' : 'On continue !', explication, juste);
+            louDit(juste ? compagnon?.reagir(true) : 'Pas grave, tu pourras réessayer plus tard.', juste ? 1500 : 0);
+        } catch (e) {
+            console.warn(e);
+            if (fini) return;
+            occupe(false);
+            const encore = el('button', { type: 'button', class: 'nv-bouton', onclick: () => regler(envoyer) }, 'Renvoyer');
+            statut.replaceChildren(el('p', { class: 'nv-alerte nv-alerte--erreur' }, 'Résultat non envoyé (connexion ?). Tu n’as pas à rejouer.'), encore);
+            montrerStatut();
+            encore.focus();
+        }
     }
 
     async function choisir(reponse, bouton) {
@@ -267,13 +329,17 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
                     el('strong', {}, rangDit), ` · ${mission.titre} · `, quoiFaire),
                 enTete,
                 texte,
+                geste,
                 fiche,
                 encart,
                 statut),
             el('div', { class: 'wt-etape__commandes' }, choix, actions),
         ],
-        focus: boutons.find((b) => !b.disabled) ?? boutonIndice,
-        surQuitter: () => clearTimeout(minuterieLou),
+        focus: boutonJouer ?? boutons.find((b) => !b.disabled) ?? boutonIndice,
+        surQuitter: () => {
+            clearTimeout(minuterieLou);
+            miniJeu?.arreter();
+        },
         surFermer,
     });
     louDit(compagnon?.parole, 300);
@@ -284,10 +350,18 @@ export function ouvrirEtape(point, mission, rang, { pnj, reponses, essais, indic
             if (continuer && continuer.textContent !== texteSuite()) continuer.textContent = texteSuite();
         },
         attendre: () => continuer?.setAttribute('aria-disabled', 'true'),
-        resolue({ par, texte: reponse, explication }) {
+        resolue({ par, texte: reponse, explication, passee = false, moi = false }) {
             if (fini) return;
+            if (miniJeu && moi) { // mon envoi, revenu par l'état de la partie
+                reussir(passee ? 'On continue !' : 'Bravo, c’est réussi !', explication, !passee);
+                return;
+            }
+            if (passee) {
+                reussir(`${par} a passé l’étape.`, explication);
+                return;
+            }
             const quoi = collecte ? 'a donné' : 'a répondu';
-            reussir(reponse ? `${par} ${quoi} : ${reponse}` : `${par} a réussi l’étape.`, explication);
+            reussir(reponse ? `${par} ${quoi} : ${reponse}` : `${par} a réussi l’étape.`, explication, Boolean(miniJeu));
         },
         /** Indices révélés à l'équipe : textes, ou { texte, joueur } (#530 : joueur = coéquipier qui l'a demandé, ou ''). */
         indices(liste) {

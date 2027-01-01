@@ -129,9 +129,13 @@ visiteurs ; `SessionScoreVerifier` reprend le score du visiteur crédité par l'
 - `POST /api/session/{id}/passer` - Épreuve avec `passer` (#345) : `{ elements: [rangs] }`, éléments réglés sans point
   (voir « Tirage par lots et éléments passés »)
 - `POST /api/session/{id}/commencer` - Début d'un élément pour un joueur (#566) : `{ element }` → `{ debut, ecoule }`,
-  gardé au premier appel (`players[].debuts`, `Deroulement::commencer()`, retiré de l'état publié), effacé à l'épreuve
+  gardé au premier appel (sauf activité, ci-dessous ; `players[].debuts`, `Deroulement::commencer()`, retiré de l'état publié), effacé à l'épreuve
   suivante. Avec `limite` (#586, `App\Partie\Epreuve\Limite`), `verifier` compte le temps depuis ce début :
   `TEMPS_ECOULE` au-delà de la durée et de la tolérance, élément réglé sans point ; règle figée au démarrage
+- **Activité** (#850, `x-navinum.epreuve.activite: { champ, valeur, dureeMin }`, `App\Partie\Epreuve\Activite`) : élément que le joueur réussit
+  en jouant dans son navigateur, sans réponse à trouver. `commencer` note chaque essai ; `verifier` avec `reponse: true` n'est accepté qu'à son
+  tour, après un début et au bout de `dureeMin` secondes ; `passer` est toujours permis. Le serveur ne voit pas la partie jouée : récompense
+  fixe, jamais de classement. Tests : `PartieActiviteTest`
 - `POST /api/session/{id}/reset`, `POST /api/sessions/clear` - maintenance, **réservées à `ROLE_ADMIN`**
 
 **Création de groupe (#105).** Chaque groupe a un **code** de 4 caractères (#426 ; sans I, O, 0, 1 ;
@@ -960,6 +964,21 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   (`x-navinum.editeur`, `"secrets": true` pour voir les zones) : images de la médiathèque, zones posées et déplacées
   à la souris, au doigt ou au clavier, contrôle, aperçu jouable sans partie ni score. Détails : README du jeu et kit.
 
+### Mini-jeux (#746)
+
+- **Principe** : des jeux d'environ une minute, chacun un interactif à part entière, jouable depuis le portail. Leur cœur (règles, dessin,
+  cartes) est dans le paquet partagé `interactifs/mini-jeux`, importable sans copie par un autre jeu ; options de `monter()` et
+  morceaux communs : `interactifs/mini-jeux/README.md`.
+- **Lever de rideau** (`interactifs/lever-de-rideau`) : attraper ce qui tombe, éviter les pièges. Seul, sans partie ni épreuve. Décor, objets,
+  pièges, artistes, durée et vitesse sont réglables. 50 XP à la réussite (découverte `spectacle.reussi`).
+- **Rayon de soleil** (`interactifs/rayon-de-soleil`, #851) : renvoyer un rayon avec un miroir pour allumer des vitraux. Image à révéler, forme des fenêtres, rayons,
+  vitesse et part à éclairer réglables. 50 XP à la réussite (découverte `vitraux.allumes`).
+- **La tour du sonneur** (`interactifs/tour-du-sonneur`, #644) : grimper une tour carrée qui pivote, avant la nuit, pour sonner la cloche. De un à quatre étages, chacun avec
+  son décor, ses pigeons, ses gouttes et ses planches qui cèdent. Boutons à l'écran ou clavier. 50 XP à la réussite (découverte `cloche.sonnee`).
+- **XP d'un mini-jeu joué seul** : une fois par jour et par joueur, même en relançant le jeu (`parJour`, #854, `gamification.md`). L'écran de fin n'annonce pas de points.
+- **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
+- **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
+
 ### Dévoilement (#177)
 
 **Emplacement :** `public/interactifs/579aa144-dca7-4ed9-bb5a-c82d218a5154/` (**build**, ne pas modifier à la main) ;
@@ -1532,7 +1551,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   destination : réussies (XP, « Choses apprises » repliées ; sans explication gardée, la réussite seule), en cours
   (étape, consigne), à découvrir. **Gamification** (règles du manifeste, `scoreSession`) : `mission.terminee`
   `{ groupe, joueur, mission }` envoyé à la fin de chaque mission, **avant** de quitter la partie ; XP
-  `max(10, total * 15 - indicesEquipe * 5)` plus 20 sans indice (`si: termine` ; `indicesEquipe` depuis #530 : à
+  `max(10, total * 15 - indicesEquipe * 5)` (depuis #850, sans compter les mini-jeux : 50 chacun s'il est réussi, 0 s'il est passé) plus 20 sans indice (`si: termine` ; `indicesEquipe` depuis #530 : à
   plusieurs, l'indice d'un joueur coûte à toute l'équipe, compté une fois ; seul, = `indices`) ; médailles « Première mission » et « Mission
   sans indice » (uniques ; « Sans un indice » est déjà celle des Archives oubliées) ; à plusieurs, bonus de 20 XP par mission et
   médaille « En équipe » (#502). XP et médailles s'affichent dans
@@ -2103,6 +2122,15 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `JeuWorldTripParisMissionsTest`. Manifeste 0.159.0 (mis en ligne avec les parties 8 et 9 en 0.163.0), puis jeu de données à recharger. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
+- **Étape « mini-jeu » (#850)** : un personnage propose un mini-jeu du paquet `interactifs/mini-jeux`, ouvert par-dessus la ville arrêtée, sans son accueil ni partie
+  à part. Quel jeu et quels réglages : configuration de l'étape (`miniJeu`). « Passer et continuer » après deux essais perdus (gardés après un rechargement) ; à plusieurs,
+  chacun joue sur son écran, une réussite suffit. XP : 50 réussi (provisoire), 0 passé. Premier usage : « Lever de rideau » à Bordeaux, niveau 1. Une mission commencée avant la
+  mise à jour garde sa question (#821). Socle : activité dans une épreuve, librairie 0.125.0. Tests : `tests/mini-jeu.test.js`, `PartieActiviteTest`,
+  `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste 0.164.0, puis jeu de données à recharger.
+- **« Rayon de soleil » à Paris (#851)** : deuxième étape de la mission d'Augustine (niveau 1), jouée devant elle, sans un pas de plus. Nouveau réglage d'une étape mini-jeu,
+  `miniJeu.apres` : ce que dit le personnage une fois le jeu réussi, jamais après un passage. Manifeste 0.165.0, puis jeux de données `worldtrip` et `mini-jeux` à recharger. **Socle : rien.**
+- **Mini-jeu passé (#854)** : réglage `conclusionSiPasse` d'une mission, dit à la place de `conclusion` si une étape a été passée, par le joueur ou son équipe (d'après la partie, donc
+  aussi après un rechargement) ; absent : la conclusion habituelle. Premier usage : Madeleine, à Bordeaux. Test : `tests/mini-jeu.test.js`. Manifeste 0.166.0, puis jeu de données à recharger. **Socle : rien.**
 - **Photo souvenir prête à l'ouverture (#848)**, toutes les villes : le tirage se fait pendant la séquence du photographe, par petits morceaux ; « Continuer » n'arrive qu'avec la photo, ou après 4 s.
   Tests : `tests/photo-ecran.test.js`, `tests/photo.test.js`. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non

@@ -30,10 +30,10 @@ test('aucune fenêtre sans fond ni bordure : seules la séquence du photographe 
     assert.deepEqual(nues, ['.wt-panneau--reussite.wt-panneau--grand', '.wt-panneau--sequence']);
 });
 
-test('toutes les fenêtres passent par ouvrirPanneau() ; en grand : carte, mission réussie, photo, tutoriel et séquence seulement', () => {
+test('toutes les fenêtres passent par ouvrirPanneau(), sauf le mini-jeu (#850, tout l’écran) ; en grand : carte, mission réussie, photo, tutoriel et séquence seulement', () => {
     const fichiers = readdirSync(new URL('../src/ecrans/', import.meta.url)).map((f) => [f, lire(`ecrans/${f}`)]);
     const contenant = (texte) => fichiers.filter(([, code]) => code.includes(texte)).map(([f]) => f).sort();
-    assert.deepEqual(contenant("el('dialog'"), ['panneau.js']);
+    assert.deepEqual(contenant("el('dialog'"), ['mini-jeu.js', 'panneau.js']);
     assert.deepEqual(contenant('wt-panneau--grand wt-'), ['carte.js', 'missions.js', 'photo.js', 'sequence.js', 'tutoriel.js']);
 });
 

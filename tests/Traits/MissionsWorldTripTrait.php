@@ -58,9 +58,34 @@ trait MissionsWorldTripTrait
      * chaque étape, `[mauvaise réponse, bonne réponse, extrait de l'explication]` : la mauvaise est refusée sans rien
      * révéler, la bonne est acceptée avec son explication ; la partie finit à la dernière étape.
      *
-     * @param list<array{0: string, 1: string, 2: string}> $etapes
+     * @param list<array{0: string|false, 1: string|true, 2: string}> $etapes mini-jeu : `false` (perdu), `true` (réussi)
      */
     private function jouer(int $rang, string $id, array $etapes): void
+    {
+        $chemin = $this->demarrer($rang, $id);
+        $joueur = 'J'.$rang;
+        $this->assertSame(\count($etapes), $this->appel('GET', $chemin, $joueur)['session']['epreuve']['total']);
+
+        foreach ($etapes as $k => [$faux, $juste, $extrait]) {
+            $refus = $this->appel('POST', "$chemin/verifier", $joueur, ['reponse' => $faux, 'element' => $k]);
+            $this->assertFalse($refus['juste'], "$id, étape $k : « ".json_encode($faux).' » refusé');
+            $this->assertNull($refus['revele'] ?? null, 'aucune explication avant la réussite');
+            $this->assertStringNotContainsString($extrait, (string) $this->client->getResponse()->getContent());
+            if (true === $juste) { // mini-jeu (#850) : un essai assez long
+                $this->appel('POST', "$chemin/commencer", $joueur, ['element' => $k]);
+                static::getContainer()->get('clock')->sleep(30);
+            }
+            $succes = $this->appel('POST', "$chemin/verifier", $joueur, ['reponse' => $juste, 'element' => $k]);
+            $this->assertTrue($succes['juste'], "$id, étape $k : « ".json_encode($juste).' » accepté');
+            $this->assertStringContainsString($extrait, $succes['revele']['explication']);
+            $this->assertSame($k + 1, $succes['session']['players'][0]['score'], 'l\'étape en cours du jeu = le score');
+            $fin = $succes['session']['epreuve']['fin'];
+            $k === \count($etapes) - 1 ? $this->assertNotNull($fin, "$id réussie : partie finie") : $this->assertNull($fin);
+        }
+    }
+
+    /** Partie solo de la mission de rang `$rang` : rend le chemin de l'API. */
+    private function demarrer(int $rang, string $id): string
     {
         $joueur = 'J'.$rang;
         $nom = 'Mission '.$this->s.' '.$joueur;
@@ -68,22 +93,9 @@ trait MissionsWorldTripTrait
         $chemin = '/api/session/'.rawurlencode($nom);
         $this->appel('POST', "$chemin/start", $joueur, ['playerName' => $joueur, 'variante' => $id, 'epreuve' => "/destinations/0/missions/$rang/etapes"]);
         $this->assertResponseIsSuccessful();
-        $session = $this->appel('GET', $chemin, $joueur)['session'];
-        $this->assertSame(\count($etapes), $session['epreuve']['total']);
-        $this->assertSame($id, $session['variante']);
+        $this->assertSame($id, $this->appel('GET', $chemin, $joueur)['session']['variante']);
 
-        foreach ($etapes as $k => [$faux, $juste, $extrait]) {
-            $refus = $this->appel('POST', "$chemin/verifier", $joueur, ['reponse' => $faux, 'element' => $k]);
-            $this->assertFalse($refus['juste'], "$id, étape $k : « $faux » refusé");
-            $this->assertNull($refus['revele'] ?? null, 'aucune explication avant la réussite');
-            $this->assertStringNotContainsString($extrait, (string) $this->client->getResponse()->getContent());
-            $succes = $this->appel('POST', "$chemin/verifier", $joueur, ['reponse' => $juste, 'element' => $k]);
-            $this->assertTrue($succes['juste'], "$id, étape $k : « $juste » accepté");
-            $this->assertStringContainsString($extrait, $succes['revele']['explication']);
-            $this->assertSame($k + 1, $succes['session']['players'][0]['score'], 'l\'étape en cours du jeu = le score');
-            $fin = $succes['session']['epreuve']['fin'];
-            $k === \count($etapes) - 1 ? $this->assertNotNull($fin, "$id réussie : partie finie") : $this->assertNull($fin);
-        }
+        return $chemin;
     }
 
     public function testLaConfigurationPubliqueNeContientNiSolutionNiIndiceNiExplication(): void
@@ -100,7 +112,7 @@ trait MissionsWorldTripTrait
         }
         foreach ($this->voyage['destinations'][0]['missions'] as $mission) {
             foreach ($mission['etapes'] as $etape) {
-                foreach ([$etape['explication'], ...$etape['indices']] as $secret) {
+                foreach ([$etape['explication'], ...($etape['indices'] ?? [])] as $secret) {
                     $this->assertStringNotContainsString($secret, $publie);
                 }
                 // La réplique du compagnon (publique) ne trahit pas la bonne réponse
@@ -112,8 +124,8 @@ trait MissionsWorldTripTrait
         }
         $manifeste = (string) file_get_contents(static::getContainer()->getParameter('kernel.project_dir').'/public/interactifs/321b5d33-b5da-446b-9b93-089f113df25a/navinum.json');
         foreach ($this->voyage['destinations'][0]['missions'] as $mission) {
-            // L'identifiant entier : un emplacement de la scène peut porter le même mot (« scène/emplacement »)
-            $this->assertStringNotContainsString('"'.$mission['id'].'"', $manifeste);
+            // L'identifiant entier : un emplacement de la scène (« scène/emplacement ») ou un mini-jeu proposé (#850) peut porter le même mot
+            $this->assertDoesNotMatchRegularExpression('/"id":\s*"'.preg_quote($mission['id'], '/').'"/', $manifeste);
         }
     }
 }

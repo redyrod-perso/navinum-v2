@@ -661,6 +661,8 @@ parcours:
                   titre: Lever de rideau
                   introduction: "Ce soir, on joue au Grand-Théâtre ! Mon frère Émile est machiniste : c'est lui qui fait bouger les décors. Il cherche quelqu'un de dégourdi. Va d'abord voir la façade, et je te dirai si tu es prêt pour les coulisses."
                   conclusion: "Bravo, Émile va t'adopter ! Le rideau peut se lever. Et quand tu auras aidé tout le monde par ici, descends vers le sud : une autre partie de la ville t'attend."
+                  # PROPOSITION À VALIDER PAR LE PORTEUR (#854) : mini-jeu passé
+                  conclusionSiPasse: "Merci d'avoir essayé ! Émile a ramassé les derniers costumes, et le rideau peut se lever. Et quand tu auras aidé tout le monde par ici, descends vers le sud : une autre partie de la ville t'attend."
                   etapes:
                     - type: quiz
                       consigne: Va voir le Grand-Théâtre, puis réponds à Madeleine
@@ -680,23 +682,14 @@ parcours:
                         - Neuf d'entre elles inspirent les artistes.
                         - "Relis la page du Grand-Théâtre dans ton carnet : la réponse y est écrite."
                       explication: "Les neuf Muses protègent les arts : la musique, la danse, le théâtre… Junon, Vénus et Minerve les accompagnent. Chaque statue mesure plus de deux mètres."
-                    - type: quiz
-                      consigne: Réponds à la question de Madeleine
-                      replique: "Un décor entier, ça ne se cache pas dans une poche…"
-                      texte: "Pendant le spectacle, une forêt disparaît et un palais arrive. Où Émile range-t-il ses grandes toiles peintes ?"
-                      choix:
-                        - texte: "Sous les fauteuils du public"
-                          reaction: "Et le public, il s'assoit où ?"
-                        - texte: "Dehors, sur la place"
-                          reaction: "Avec la pluie, adieu la peinture !"
-                        - texte: "Au-dessus de la scène"
-                          reaction: "Hmm… pense à un endroit que le public ne voit pas."
-                      solution: ['3']
-                      indices:
-                        - Émile tire sur des cordes.
-                        - Le décor ne part ni à gauche, ni à droite.
-                        - Cherche en hauteur.
-                      explication: "Cet endroit caché s'appelle les cintres. Des cordes, des treuils et des contrepoids aident les machinistes à y faire monter les décors, puis à les faire redescendre."
+                    # Mini-jeu (#850) : passé après deux essais perdus, la mission continue
+                    - type: mini-jeu
+                      consigne: Aide Émile en coulisses
+                      replique: "Un panier ? Je croyais qu'on allait au théâtre…"
+                      texte: "Vite, Émile est dans les cintres et il fait tout tomber ! Prends ce panier et rattrape les costumes."
+                      miniJeu: { jeu: lever-de-rideau }
+                      solution: [mini-jeu]
+                      explication: "L'endroit caché au-dessus de la scène s'appelle les cintres. Des cordes, des treuils et des contrepoids aident les machinistes à y faire monter les décors."
                 # Second niveau : le sud, puis la rive droite en visite libre
                 - id: gabarrier-decouverte
                   niveaux: [explorateur]
@@ -1771,6 +1764,14 @@ parcours:
                         - "Les autres ponts de l'île ont été refaits."
                         - "Un nom peut tromper !"
                       explication: "Le Pont Neuf est fini en 1607. Il était neuf… à cette époque ! Son nom est resté. Les autres ponts ont été refaits, et lui est devenu le plus vieux de tous."
+                    # Mini-jeu (#851) : ici, entre le palais, longé en venant, et Notre-Dame ; le joueur est déjà devant Augustine et n'a pas à bouger
+                    - type: mini-jeu
+                      consigne: Rallume les vitraux
+                      replique: "De la lumière qui rebondit ? J'adore !"
+                      texte: "La chapelle est toute sombre ce matin. Prends ce miroir : un seul rayon de soleil suffit, si tu sais le renvoyer !"
+                      miniJeu: { jeu: rayon-de-soleil, apres: "Regarde le sol : on marche sur les couleurs !" }
+                      solution: [mini-jeu]
+                      explication: "La Sainte-Chapelle a quinze grandes verrières, avec 1 113 scènes en verre coloré."
                     - type: quiz
                       consigne: "Approche-toi de Notre-Dame, puis réponds à Augustine"
                       aVoir: paris/notre-dame

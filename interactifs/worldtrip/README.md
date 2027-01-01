@@ -2164,7 +2164,7 @@ le porteur le 23/12 et le 28/12 (#745), repris mot pour mot. La scène n'est plu
 |---|---|---|---|---|
 | Le premier tramway (`premier-tramway-decouverte`) | 1 | Jules | collecte (billet, #811), quiz (colonnes) | q1 |
 | Le chai du négociant (`chai-du-negociant`) | 1 | Monsieur Delmas | dialogue, collecte (barrique), quiz | q2 |
-| Lever de rideau (`lever-de-rideau`) | 1 | Madeleine | quiz (Grand-Théâtre), quiz (les cintres) | q1 |
+| Lever de rideau (`lever-de-rideau`) | 1 | Madeleine | quiz (Grand-Théâtre), mini-jeu (rattraper les costumes, #850) | q1 |
 | Le gabarrier et la marée (`gabarrier-decouverte`) | 2 | Pierrot | collecte (baril), quiz devant le plan du bassin | q1 |
 | La cloche de la ville (`cloche-de-la-ville`) | 2 | Baptiste | dialogue, collecte (panier), quiz (flèche) | q3 |
 
@@ -3217,7 +3217,9 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
    le même personnage ou objet sans avoir à bouger.
 11. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
    personnage lisibles à la suite (« Va voir Armand, pilote du port »), et `sobre` pour une mission grave.
-12. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
+12. Étape `mini-jeu` (#850) : le personnage la propose dans `texte`, le geste s'affiche seul ; `explication` est lue même si le joueur passe. `conclusion`
+   de la mission : elle se lit aussi après un passage, sauf si `conclusionSiPasse` est écrite (#854).
+13. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
 ### Lou sait ce qui est fait (#708)
@@ -4923,3 +4925,47 @@ Retour du porteur : la fenêtre s'ouvrait vide avec « Continuer » ; un joueur 
 - **Clavier et lecteur d'écran** : le focus est d'abord sur le titre (`focus: 'titre'` de `ouvrirPanneau()`), pas sur la croix, qu'Entrée aurait fermée. Il passe à « Continuer » quand il arrive, sauf si le
   joueur l'a mis ailleurs. Le texte « Le photographe développe la plaque… » décrit la fenêtre.
 - **Tests** : `tests/photo-ecran.test.js`, `tests/photo.test.js`.
+
+## Étape « mini-jeu » : « Lever de rideau » à Bordeaux (#850)
+
+Quatrième type d'étape, à côté de `quiz`, `dialogue` et `collecte` : un personnage propose un mini-jeu, ouvert par-dessus la ville.
+
+```yaml
+- type: mini-jeu
+  consigne: Aide Émile en coulisses
+  texte: "Vite, …"                     # ce que dit le personnage
+  miniJeu: { jeu: lever-de-rideau, leverDeRideau: { duree: 50, vitesse: 1 } }   # réglages facultatifs : ceux du jeu par défaut
+  solution: [mini-jeu]                 # « Mini-jeu réussi », obligatoire dans l'admin, ignorée par le serveur
+  explication: "…"                     # montrée après, réussi ou passé
+```
+
+Sur la mission, à côté de `conclusion` : `conclusionSiPasse: "…"` (facultatif, #854), dite à sa place si une étape a été passée, par le joueur ou son équipe
+(`motDeLaFin()`, d'après la partie du serveur). À écrire dès que `conclusion` félicite pour le mini-jeu ; Augustine, à Paris, n'en parle pas : rien à ajouter.
+
+- **Code** : `src/logique/mini-jeux.js` (jeux connus, réglages repris), `src/ecrans/mini-jeu.js` (écran), `miniJeuDeLEtape()` dans `src/main.js`. Le cœur vient de
+  `interactifs/mini-jeux` (`npm ci` l'installe), chargé quand l'étape s'ouvre, dans son propre fichier. **Ajouter un jeu** : une ligne dans `MINI_JEUX`, une dans `COEURS`, puis
+  `node outils/schema.js` (réglages, bornes et valeurs par défaut viennent du manifeste de son interactif).
+- **Déroulé** : le panneau dit le geste ; « Jouer » commence tout de suite, sans carte de départ. La 3D s'arrête (`monde.suspendre()`). Échap ou le geste « retour » : pause, avec
+  « Quitter le jeu ». Quitter ramène au panneau, l'étape reste à faire.
+- **Jamais bloquant** : « Passer et continuer » après `PASSER_APRES` (2) essais perdus, gardés dans `enCours.essais` (rechargement compris), ou si le jeu ne se charge pas. Réussite
+  non envoyée (réseau) : « Renvoyer », sans rejouer.
+- **À plusieurs** : chacun joue sur son écran ; la première réussite règle l'étape. Un passage aussi : il vaut pour toute l'équipe. Celui qui joue encore est prévenu dans son jeu et
+  finit quand il veut ; ses essais perdus après coup ne sont plus notés (`miniJeuPerdu()`), sinon ils griseraient un choix de l'étape suivante.
+- **Serveur** : règle générique `x-navinum.epreuve.activite` (kit, « Un élément qui se joue ») ; `dureeMin` 15 s (la plus courte partie gagnée simulée dure 24 s aux réglages par défaut, 9 s
+  aux réglages les plus courts : la librairie attend alors le reste).
+- **XP** : 50 réussi au lieu de 15, 0 passé ; mission de Madeleine : 85 XP (15 + 50 + 20 sans indice), 35 si le mini-jeu est passé.
+- **Tests** : `tests/mini-jeu.test.js` ; côté Symfony, `PartieActiviteTest`, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste **0.164.0** (0.166.0 pour `conclusionSiPasse`), puis jeu de données à
+  recharger. Une mission commencée avant garde sa deuxième question (#821).
+
+## « Rayon de soleil » dans la mission d'Augustine (#851)
+
+Paris, niveau 1, « Vrai ou faux Moyen Âge ? » : deuxième étape sur cinq, entre la question sur le Pont Neuf et celle sur Notre-Dame.
+
+- **Pourquoi là** : la Sainte-Chapelle est à 240 m du marché aux fleurs, vers l'ouest ; y jouer l'étape ferait revenir sur ses pas. Le joueur vient de la longer (`enChemin`),
+  et les étapes suivent sa route : Pont Neuf, chapelle, Notre-Dame. Il est déjà devant Augustine : aucun pas de plus. Le jeu montre l'intérieur.
+- **`miniJeu.apres`** (facultatif, public) : ce que dit le personnage quand le mini-jeu est réussi, par le joueur ou un coéquipier ; jamais après un passage. L'`explication`, elle,
+  se lit toujours.
+- **Réglages** repris de son manifeste : `rayons`, `vitesse`, `part`, `forme`. Aux plus faciles, une partie peut finir avant `dureeMin` (15 s) : la librairie attend le reste.
+- **XP** : mission à 130 (4 × 15 + 50 + 20 sans indice), 80 si le mini-jeu est passé.
+- **Mission commencée avant** la mise à jour : elle garde ses quatre étapes (vérifié, #821).
+- **Tests** : `tests/mini-jeu.test.js`, trajets témoins de Paris réécrits, `JeuWorldTripParisMissionsTest`. Manifeste **0.165.0**, puis jeu de données à recharger. Socle et librairie : rien.

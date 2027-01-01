@@ -1,0 +1,18 @@
+{
+  "name": "@navinum/interactif-lever-de-rideau",
+  "private": true,
+  "version": "1.1.0",
+  "description": "Interactif « Lever de rideau » (#746) : mini-jeu solo, page Navinum autour du cœur partagé @navinum/mini-jeux",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  },
+  "dependencies": {
+    "@navinum/mini-jeux": "file:../mini-jeux"
+  }
+}

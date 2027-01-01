@@ -8,6 +8,7 @@ use App\Partie\CanalPartie;
 use App\Partie\ConfigurationPartie;
 use App\Partie\Difficultes;
 use App\Partie\EnregistrementPartie;
+use App\Partie\Epreuve\Activite;
 use App\Partie\Epreuve\Conjoint;
 use App\Partie\Epreuve\Dependances;
 use App\Partie\Epreuve\Deroulement;
@@ -307,6 +308,10 @@ class PartieEpreuveController extends AbstractController
      * après le temps et la tolérance : 409 `TEMPS_ECOULE` `{ error, code, index, revele, session }`, l'élément
      * est réglé sans point, comme avec `reponse: null` (temps écoulé dit par le jeu, jamais refusé). Élément que le
      * joueur n'a pas commencé (`/commencer`) : 409 `ELEMENT_NON_COMMENCE`, rien ne change.
+     *
+     * Activité (#850, `x-navinum.epreuve.activite`, voir `Activite`) : `reponse: true` dit que le joueur l'a réussie. Refusée, sans
+     * rien changer, si un élément d'avant n'est pas réglé (409 `VERROUILLE`), si aucun essai n'a commencé (409
+     * `ELEMENT_NON_COMMENCE`) ou s'il a duré trop peu (409 `TROP_TOT` `{ error, code, attendre }`, ms).
      */
     #[Route('/api/session/{sessionId}/verifier', name: 'api_session_verifier', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function verifier(string $sessionId, Request $request): JsonResponse
@@ -325,13 +330,22 @@ class PartieEpreuveController extends AbstractController
             if (null !== $cible && \in_array($cible, $verrouilles, true)) {
                 return self::elementVerrouille();
             }
-            if (null !== $cible && Limite::active($session)) {
+            $activite = null !== $cible && Activite::est($session, $cible);
+            if ($activite && !Verdict::resolu($session, $joueur, $cible)) {
+                $refus = $this->activiteRefusee($session, $joueur, $cible, $data['reponse'] ?? null);
+                if (null !== $refus) {
+                    return $refus;
+                }
+            }
+            if (null !== $cible && !$activite && Limite::active($session)) {
                 $refus = $this->dansLeTemps($sessionId, $session, $joueur, $cible, $elements, $data['reponse'] ?? null);
                 if (null !== $refus) {
                     return $refus;
                 }
             }
-            $trouve = Verdict::chercher($elements, $data['reponse'] ?? null, $cible, [...$verrouilles, ...self::nonTires($session, $elements)]);
+            $trouve = $activite
+                ? (true === ($data['reponse'] ?? null) ? $cible : null)
+                : Verdict::chercher($elements, $data['reponse'] ?? null, $cible, [...$verrouilles, ...self::nonTires($session, $elements), ...Activite::rangs($session)]);
             $attente = null;
             if (null !== $trouve && null !== Conjoint::requisConjoint($session, $trouve) && !Verdict::resolu($session, $joueur, $trouve)) {
                 // Élément conjoint (#258) : trouvé seulement quand assez de joueurs l'ont activé dans la fenêtre
@@ -365,6 +379,25 @@ class PartieEpreuveController extends AbstractController
                 'debloques' => array_values(array_diff($verrouilles, Dependances::verrouilles($r['session'], $joueur))),
             ] + (null !== $attente ? ['attente' => $attente] : []));
         }));
+    }
+
+    /** Activité (#850) : le refus d'une réussite que le serveur sait impossible, sinon null. Un essai perdu n'est jamais refusé à son tour. */
+    private function activiteRefusee(array $session, int $joueur, int $element, mixed $reponse): ?JsonResponse
+    {
+        if (!Activite::aSonTour($session, $joueur, $element)) {
+            return self::elementVerrouille();
+        }
+        if (true !== $reponse) {
+            return null;
+        }
+        $attente = Activite::attente($session, $joueur, $element, $this->horloge->maintenant());
+        if (null === $attente) {
+            return Refus::erreur('Cet élément n\'a pas encore commencé pour ce joueur.', 'ELEMENT_NON_COMMENCE', 409);
+        }
+
+        return $attente > 0
+            ? new JsonResponse(['error' => 'Réussite trop rapide : elle n\'est pas encore acceptée.', 'code' => 'TROP_TOT', 'attendre' => $attente], 409)
+            : null;
     }
 
     /**
@@ -459,7 +492,8 @@ class PartieEpreuveController extends AbstractController
      * → `{ passes, revele, session }` : `passes` = éléments réglés par cet appel (ceux déjà réglés sont ignorés),
      * `revele` = rang → champs publics de chaque élément passé (`x-navinum.revele`). L'épreuve se termine quand tous
      * les éléments joués sont trouvés ou passés. Option absente : 409 `CONFLIT` ; rang hors de la partie (non tiré,
-     * inconnu) : 400 `VALIDATION` ; élément verrouillé : 409 `VERROUILLE`.
+     * inconnu) : 400 `VALIDATION` ; élément verrouillé : 409 `VERROUILLE`. Une activité (#850) se passe toujours, même sans
+     * l'option, dès que les éléments d'avant sont réglés (sinon 409 `VERROUILLE`).
      */
     #[Route('/api/session/{sessionId}/passer', name: 'api_session_passer', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function passer(string $sessionId, Request $request): JsonResponse
@@ -467,10 +501,12 @@ class PartieEpreuveController extends AbstractController
         $sessionId = $this->acces->cle($sessionId, $request); // partie = interactif + nom du groupe (#146)
 
         return $this->sessions->sousVerrou($sessionId, fn () => $this->avecEpreuve($sessionId, $request, function (array $session, int $joueur, array $elements, array $data) use ($sessionId): JsonResponse {
-            if (true !== ($session['epreuve']['passer'] ?? false)) {
+            $rangs = $data['elements'] ?? null;
+            $activites = Activite::rangs($session);
+            $seulementActivites = \is_array($rangs) && [] !== $rangs && [] === array_filter($rangs, static fn (mixed $rang): bool => !\in_array($rang, $activites, true));
+            if (true !== ($session['epreuve']['passer'] ?? false) && !$seulementActivites) {
                 return Refus::erreur('Cette partie ne permet pas de passer un élément.', 'CONFLIT', 409);
             }
-            $rangs = $data['elements'] ?? null;
             if (!\is_array($rangs) || [] === $rangs || !array_is_list($rangs) || \count($rangs) > \count($elements)) {
                 return Refus::erreur('Éléments à passer invalides : une liste de rangs est attendue.', 'VALIDATION', 400);
             }
@@ -481,6 +517,11 @@ class PartieEpreuveController extends AbstractController
             }
             if ([] !== array_intersect($rangs, Dependances::verrouilles($session, $joueur))) {
                 return self::elementVerrouille();
+            }
+            foreach (array_intersect($rangs, $activites) as $rang) {
+                if (!Activite::aSonTour($session, $joueur, $rang, $rangs)) {
+                    return self::elementVerrouille();
+                }
             }
             $reveles = [];
             foreach ($rangs as $rang) {
@@ -500,7 +541,8 @@ class PartieEpreuveController extends AbstractController
      * premier appel, par joueur et par élément ; les suivants (page rechargée) la rendent inchangée. Corps `{ element }`
      * → `{ element, debut, ecoule }` : `debut` en heure du serveur (ms), `ecoule` depuis ce début (ms, sans dépendre de
      * l'horloge de l'appareil). Rien n'est publié au groupe. Élément hors de la partie : 400 `VALIDATION` ; verrouillé :
-     * 409 `VERROUILLE`.
+     * 409 `VERROUILLE`. Activité (#850) : chaque appel est un nouvel essai, qui repart de zéro ; 409 `VERROUILLE` si un élément
+     * d'avant n'est pas réglé.
      */
     #[Route('/api/session/{sessionId}/commencer', name: 'api_session_commencer', methods: ['POST'], defaults: PorteeDeSession::JEU)]
     public function commencer(string $sessionId, Request $request): JsonResponse
@@ -512,7 +554,8 @@ class PartieEpreuveController extends AbstractController
             if (!\is_int($element) || !isset($elements[$element]) || !Tirage::joue($session, $element)) {
                 return self::elementInconnu();
             }
-            if (\in_array($element, Dependances::verrouilles($session, $joueur), true)) {
+            if (\in_array($element, Dependances::verrouilles($session, $joueur), true)
+                || (Activite::est($session, $element) && !Activite::aSonTour($session, $joueur, $element))) {
                 return self::elementVerrouille();
             }
             $maintenant = $this->horloge->maintenant();
