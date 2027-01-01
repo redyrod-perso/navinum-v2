@@ -11,7 +11,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
   `immeubles_zinc.py` (#751) : façades et toits de zinc, appelé par `ville.py` ;
   `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
-  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py` et `paris.py` → `ressources/` (hors Git, ci-dessous) : cinq lanceurs de `ville.py`, le
+  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py` et `paris.py` → `ressources/` (modèles hors Git, terrains dans Git, ci-dessous) : cinq lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -30,9 +30,9 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
 
 ## Marseille vers 1880 : régénérer les ressources (#487)
 
-Les modèles et terrains de Marseille sont trop lourds pour le build et pour l'historique du dépôt public : ils vivent
-dans `ressources/` (ignoré par Git) et sont publiés à part (#485, `docs/projet/kit-developpeur.md`, « Ressources
-lourdes hors du build »). Tout se régénère depuis les fichiers versionnés de `outils/ign/` :
+Les modèles de Marseille sont trop lourds pour le build et pour l'historique du dépôt public : ils vivent dans
+`ressources/` (ignoré par Git) et sont publiés à part (#485, `docs/projet/kit-developpeur.md`, « Ressources lourdes
+hors du build »). Les **terrains**, petits, sont publiés avec eux mais aussi **suivis par Git** (#794), pour les tests. Tout se régénère depuis les fichiers versionnés de `outils/ign/` :
 
 | Fichier versionné | Rôle |
 |---|---|
@@ -80,7 +80,8 @@ python3 outils/ign/retouches.py [--plan /tmp/plans-1880]
 # 3. Publication (depuis la racine du dépôt) : copie locale dans public/ressources/, manifestes mis à jour
 cd ../.. && bin/publier-ressources interactifs/worldtrip
 #    (refus si un fichier du manifeste manque dans ressources/ : récupérez-le, voir docs/projet/kit-developpeur.md)
-#    puis : montez la version du jeu, npm run build, commitez les deux navinum.json (jamais les fichiers)
+#    puis : montez la version du jeu, npm run build, commitez les deux navinum.json et les terrains changés
+#    (`git status` les montre ; les modèles et les images, jamais)
 ```
 
 Les mêmes entrées donnent les mêmes octets (graine fixe, export glTF et compression déterministes) : publier deux

@@ -1,8 +1,8 @@
 /*
  * Halles de Noailles (#491, partie 2) : halle des Capucins (fruits, légumes, épices) et halles Delacroix (poissons),
  * dessinées par outils/blender/marseille.py (halles()). Leurs piliers, étals et mobilier sont notés dans
- * outils/ign/marche.json (versionné) ; les emplacements du plan sont dans les allées. Sur les vrais terrains (
- * tests ignorés s'ils sont absents) : on entre dans chaque halle et on circule entre les étals sans rester
+ * outils/ign/marche.json (versionné) ; les emplacements du plan sont dans les allées. Sur les vrais terrains (tests
+ * ignorés s'ils sont absents) : on entre dans chaque halle et on circule entre les étals sans rester
  * bloqué, aucune poche fermée sous la halle.
  */
 import { test } from 'node:test';

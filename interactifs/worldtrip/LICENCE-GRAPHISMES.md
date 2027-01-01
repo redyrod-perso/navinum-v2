@@ -12,6 +12,9 @@ Ils sont placés dans le **domaine public** : [CC0 1.0 Universel](https://creati
 Chacun peut les copier, modifier, distribuer et utiliser, même à des fins commerciales, sans demander l'autorisation
 ni citer l'auteur.
 
+**Terrains des grandes villes** (`ressources/terrains/*.bin`, relief et obstacles, dans Git depuis #794) : **Source : IGN, BD TOPO, RGE ALTI, Licence Ouverte
+Etalab 2.0**, retouchés pour 1880 ; les sources de chaque ville sont citées ci-dessous.
+
 **Grande scène « Marseille vers 1880 »** (`outils/blender/marseille.py`, modèles et terrains de `ressources/`,
 publiés hors Git, #487) : construite d'après les données ouvertes de l'IGN (extrait `outils/ign/vieux-port.json`) :
 **Source : IGN, BD TOPO, RGE ALTI, BD ORTHO, Licence Ouverte Etalab 2.0** (tracés des rues nommées : BD TOPO,
