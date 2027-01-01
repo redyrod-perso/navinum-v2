@@ -800,7 +800,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 
 ## Lot 7, partie 7/8 (2/2) : carnet des monuments, Marseille voyage par défaut (#493)
 
-- **Pages de monuments** : `monuments` du plan de la scène, `[{ id, lieu, nom, texte, saviez }]`, chacun lié à un lieu
+- **Pages de monuments** : `monuments` du plan de la scène, `[{ id, lieu, nom, court?, texte, saviez }]` (`court`, #852 : nom pour la ligne « À faire »), chacun lié à un lieu
   nommé (`lieux`, #492). Un monument est **découvert avec son lieu** (à moins de 30 m) : rien de plus n'est gardé en
   mémoire (version 5 inchangée). Un monument sans nom, sans texte, en double ou sur un lieu inconnu est ignoré
   (`src/logique/monuments.js`).
