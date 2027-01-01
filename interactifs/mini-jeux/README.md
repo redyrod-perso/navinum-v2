@@ -49,6 +49,8 @@ jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et 
 `exports` du `package.json`. `creer()` rend `{ allure, adoucir, avancer, attendre, dessiner, redimensionner, info }`. Exemple :
 `src/lever-de-rideau/index.js`. Pour des boutons à l'écran au lieu du doigt qui glisse : `commandes: creerCommandes` (exemple :
 `src/tour-du-sonneur/index.js`) ; `avancer(dt, entrees)` reçoit alors `entrees.saut`, vrai un seul pas par appui. Puis son interactif : copier `interactifs/rayon-de-soleil` (moins de cent lignes à lui, manifeste à part).
+Son manifeste déclare l'événement de réussite dans `x-navinum.finDePartie` et `partie.terminee` (partie perdue, envoyé par la page) : sans cela, le
+portail garderait le jeu « En cours » (#855).
 Simuler des parties sur les vraies tailles d'écran : un téléphone debout donne 225 × 454 à 250 × 542 pixels du jeu, couché 320 × 180 à 488 × 192.
 
 ## Rayon de soleil (#851)
