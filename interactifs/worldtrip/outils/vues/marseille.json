@@ -1,0 +1,8 @@
+{
+  "parcours": "Marseille vers 1880",
+  "vues": [
+    {"nom": "ferry-boat", "joueur": [-209, 250], "oeil": [-245, 2, -107], "cible": [-242.5, 1.2, -90], "champ": 0.8, "attente": 9},
+    {"nom": "accoules", "joueur": [-577, -290], "oeil": [-570.5, 2.4, -288.4], "cible": [-560, 2.9, -290.6], "champ": 0.85},
+    {"nom": "arrivee", "joueur": [-880, -40], "oeil": [-865, 3.5, 130], "cible": [-935, 16, -10], "champ": 0.62}
+  ]
+}

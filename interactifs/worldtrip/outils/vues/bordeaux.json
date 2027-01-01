@@ -1,0 +1,9 @@
+{
+  "parcours": "Bordeaux vers 1880",
+  "vues": [
+    {"nom": "bourse", "joueur": [0, 70], "oeil": [-41, 1.8, 10], "cible": [-90, 5, -14], "champ": 0.85},
+    {"nom": "tramway", "joueur": [-90, -500], "oeil": [-92, 2, -422], "cible": [-113.5, 3.4, -437.5], "champ": 0.62, "bord": {"de": "quinconces", "vers": "bourse", "secondes": -60}},
+    {"nom": "grosse-cloche", "joueur": [-171, 745], "oeil": [-167, 2.2, 702], "cible": [-175, 14.5, 665], "champ": 1.3},
+    {"nom": "arrivee", "joueur": [560, 100], "oeil": [570, 3.5, 200], "cible": [440, 16, 430], "champ": 0.6}
+  ]
+}

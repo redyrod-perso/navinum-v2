@@ -3552,7 +3552,7 @@ La fiche, le choix du niveau et le tutoriel parlaient des trois villes à la foi
 - **« S'ouvre quand le niveau 1 est fini »** sur la fiche : le portail le retire d'après `niveauxFinis` { ville: [niveaux] } de la mémoire du
   joueur, répété depuis `villes[ville].finis` (`src/logique/carnet.js`). Un joueur d'avant #706 le voit disparaître à sa prochaine visite du jeu.
 - **Images** : `public/fiche/<scène>-<sujet>.webp` (1 600 × 1 000), vues prises dans le jeu ; celles de Marseille, Bordeaux et Nantes
-  sont provisoires, #707 les remplace sous les mêmes noms.
+  sont définitives depuis #707 (voir « Images des fiches »).
 - **Tests** : `tests/fiche-ville.test.js`, chaque ville du jeu de données et une ville fictive. Manifeste **0.114.0**, librairie **0.116.0**.
 
 ### Recette d'une ville : la fiche et le choix du niveau
@@ -4969,3 +4969,15 @@ Paris, niveau 1, « Vrai ou faux Moyen Âge ? » : deuxième étape sur cinq, en
 - **XP** : mission à 130 (4 × 15 + 50 + 20 sans indice), 80 si le mini-jeu est passé.
 - **Mission commencée avant** la mise à jour : elle garde ses quatre étapes (vérifié, #821).
 - **Tests** : `tests/mini-jeu.test.js`, trajets témoins de Paris réécrits, `JeuWorldTripParisMissionsTest`. Manifeste **0.165.0**, puis jeu de données à recharger. Socle et librairie : rien.
+
+## Images des fiches de Marseille, Bordeaux et Nantes (#707)
+
+Affiche, image de chaque niveau et image d'arrivée, choisies par le porteur entre deux propositions. Le Vieux-Port garde son image du 27/12 ; les autres se
+refont avec `outils/vues/{marseille,bordeaux,nantes,paris}.json`. Comme à La Rochelle, l'image d'arrivée n'a qu'une description, lue par les lecteurs d'écran.
+
+- **Cadrer pour la fiche, pas pour l'image seule** : la fiche recadre et pose son texte dessus. En parts de l'image (1 600 × 1 000) :
+  - affiche : sujet entre 50 et 73 % de la largeur (couché, le texte prend la moitié gauche ; debout, on ne voit que 26 à 74 %) et sous 15 % de la hauteur (en-tête) ;
+  - étapes 1 et 3 : sujet entre 4 et 46 % de la largeur (texte à droite) ; étape 2 : dans la moitié droite ;
+  - toute étape : sujet entre 28 et 66 % de la hauteur, sinon le téléphone couché coupe la tête ou les pieds.
+- **Descriptions** (`images` de `TEXTES`) : elles disent ce que montre la vue ; à relire à chaque image changée.
+- **Tests** : `tests/fiche-ville.test.js` (chaque grande ville a son image d'arrivée, décrite). Manifeste **0.167.0**. Socle et librairie : rien.

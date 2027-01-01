@@ -2131,6 +2131,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `miniJeu.apres` : ce que dit le personnage une fois le jeu réussi, jamais après un passage. Manifeste 0.165.0, puis jeux de données `worldtrip` et `mini-jeux` à recharger. **Socle : rien.**
 - **Mini-jeu passé (#854)** : réglage `conclusionSiPasse` d'une mission, dit à la place de `conclusion` si une étape a été passée, par le joueur ou son équipe (d'après la partie, donc
   aussi après un rechargement) ; absent : la conclusion habituelle. Premier usage : Madeleine, à Bordeaux. Test : `tests/mini-jeu.test.js`. Manifeste 0.166.0, puis jeu de données à recharger. **Socle : rien.**
+- **Images des fiches de Marseille, Bordeaux, Nantes et Paris (#707)** : vues choisies par le porteur (le Vieux-Port, l’Hôtel de Ville et le Trocadéro gardent la leur), et une image d'arrivée pour chacune, décrite pour les
+  lecteurs d'écran. Où placer le sujet pour que la fiche ne le coupe pas, debout comme couché : README du jeu, « Images des fiches ». Test : `tests/fiche-ville.test.js`. Manifeste 0.167.0. **Socle : rien.**
 - **Photo souvenir prête à l'ouverture (#848)**, toutes les villes : le tirage se fait pendant la séquence du photographe, par petits morceaux ; « Continuer » n'arrive qu'avec la photo, ou après 4 s.
   Tests : `tests/photo-ecran.test.js`, `tests/photo.test.js`. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non

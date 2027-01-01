@@ -1,0 +1,9 @@
+{
+  "parcours": "Nantes vers 1880",
+  "vues": [
+    {"nom": "ile-feydeau", "joueur": [-60, 80], "oeil": [20, 3, 16], "cible": [150, 7, 6], "champ": 0.72},
+    {"nom": "tramway", "joueur": [-60, -26], "oeil": [16, 2, -16], "cible": [1.5, 2.6, -3], "champ": 0.66, "bord": {"de": "place-du-commerce", "vers": "bouffay", "secondes": -60}},
+    {"nom": "cathedrale", "joueur": [560, -520], "oeil": [640, 3, -510], "cible": [586, 15, -560], "champ": 1.1},
+    {"nom": "arrivee", "joueur": [530, -385], "oeil": [546, 3, -376], "cible": [578, 11, -345], "champ": 1.1}
+  ]
+}

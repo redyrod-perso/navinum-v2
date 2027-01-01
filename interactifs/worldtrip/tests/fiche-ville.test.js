@@ -94,6 +94,7 @@ for (const ville of GRANDES) {
     const fiche = FICHE.versions[ville.id];
     test(`${ville.id} : nombres, médailles, missions et personnages égaux au contenu réel`, () => {
         verifier(ville, fiche, VILLES);
+        assert.ok(fiche.arrivee.image, 'une image à l\'arrivée (#707)');
         assert.deepEqual(fiche.etapes.map((e) => [e.niveau, e.apres ?? null]), niveauxDeLaVille(ville).map((n, i, tous) => [n, tous[i - 1] ?? null]));
         const tous = new Set(ville.config.destinations[0].pnj.map((p) => p.nom));
         fiche.etapes.forEach((etape) => {

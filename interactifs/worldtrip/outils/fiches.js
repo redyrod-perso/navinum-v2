@@ -7,7 +7,7 @@
  * plan de la scène (nombre de monuments, médaille) y est pris, jamais recopié. Une scène sans texte ici n'a pas de version : elle montre
  * la fiche commune, sans rien d'une autre ville.
  *
- * Images : public/fiche/<scène>-<sujet>.webp, prises dans le jeu (outils/vues) ; provisoires pour Marseille, Bordeaux et Nantes en attendant #707. `sujets` : [affiche, une par étape, arrivée (facultative)] ; celles
+ * Images : public/fiche/<scène>-<sujet>.webp, prises dans le jeu (outils/vues) et choisies par le porteur (#707). `sujets` : [affiche, une par étape, arrivée (facultative)] ; celles
  * des étapes servent aussi aux niveaux 1, 2 et 3.
  */
 import { lireMonuments, medailleDuPlan } from '../src/logique/monuments.js';
@@ -30,8 +30,9 @@ export const TEXTES = {
         ],
         du: 'du Grand-Théâtre à la gare d\'Orléans',
         niveaux: ['Des Quinconces au Grand-Théâtre, en passant par les Chartrons.', 'De la porte Cailhau à la flèche Saint-Michel, et jusqu\'à l\'autre rive.'],
-        images: ['La place de la Bourse et la Garonne', 'Jules et les chevaux du tramway, sur l\'esplanade des Quinconces', 'La Grosse Cloche'],
-        sujets: ['bourse', 'tramway', 'grosse-cloche'],
+        images: ['La place de la Bourse et sa fontaine', 'Le tramway et ses deux chevaux, devant les colonnes des Quinconces', 'La Grosse Cloche, au bout de la rue',
+            'Le pont de pierre et la flèche Saint-Michel'],
+        sujets: ['bourse', 'tramway', 'grosse-cloche', 'arrivee'],
     },
     marseille: {
         affiche: 'Le Vieux-Port est plein de voiliers, de vapeurs et de marchands. Entre les deux quais, un ferry-boat fait sa toute première saison.',
@@ -41,8 +42,9 @@ export const TEXTES = {
         ],
         du: 'du fort Saint-Jean à Notre-Dame-de-la-Garde',
         niveaux: ['Autour du Vieux-Port, avec le patron du ferry-boat et un restaurateur.', 'Du Panier au chantier de la Major, et jusqu\'à l\'abbaye Saint-Victor.'],
-        images: ['Le Vieux-Port et Notre-Dame-de-la-Garde', 'Marco et son ferry-boat, devant l\'hôtel de ville', 'La montée des Accoules'],
-        sujets: ['vieux-port', 'ferry-boat', 'accoules'],
+        images: ['Le Vieux-Port et Notre-Dame-de-la-Garde', 'Marco, de dos, devant son ferry-boat au bord du quai', 'Titin dans la montée des Accoules, entre les hautes maisons',
+            'Le fort Saint-Jean, à l\'entrée du port'],
+        sujets: ['vieux-port', 'ferry-boat', 'accoules', 'arrivee'],
     },
     nantes: {
         affiche: 'La Loire se partage en plusieurs bras, et l\'eau passe au milieu de la ville. Sur les quais, un drôle de tramway avance sans chevaux et sans fumée.',
@@ -52,8 +54,9 @@ export const TEXTES = {
         ],
         du: 'du palais de la Bourse au château des ducs',
         niveaux: ['De la place du Commerce à la pointe de l\'île Feydeau.', 'De l\'escalier Sainte-Anne à la cathédrale, par le passage Pommeraye.'],
-        images: ['L\'île Feydeau entourée par la Loire', 'Le tramway, place du Commerce', 'La cathédrale en travaux'],
-        sujets: ['ile-feydeau', 'tramway', 'cathedrale'],
+        images: ['Un bras de la Loire, le long des façades de l\'île Feydeau', 'Auguste et son tramway, devant le palais de la Bourse',
+            'La cathédrale en travaux, avec ses échafaudages et sa grue', 'Le château des ducs de Bretagne'],
+        sujets: ['ile-feydeau', 'tramway', 'cathedrale', 'arrivee'],
     },
     'la-rochelle': {
         affiche: 'La mer est partie, et les bateaux dorment sur la vase, entre deux grosses tours. Juste à côté, un bassin reste plein d\'eau. Comment est-ce possible ?',
@@ -80,7 +83,7 @@ export const TEXTES = {
         durees: ['environ 15 min', 'environ 15 min', 'environ 15 à 20 min'],
         niveaux: ['Du Pont Neuf à Notre-Dame, avec un bouquiniste et une marchande de fleurs.', 'De l\'Hôtel de Ville au Châtelet, avec un tailleur de pierre et un chiffonnier.',
             'En bateau à vapeur, des Tuileries au Champ-de-Mars.'],
-        images: ['Notre-Dame et le parvis couvert de drapeaux', 'Félix, au Pont Neuf', 'L\'Hôtel de Ville derrière ses échafaudages', 'Le bateau rouge devant les ruines des Tuileries',
+        images: ['Notre-Dame et le parvis, vus de l\'autre côté de la Seine', 'Félix et sa caisse de livres, au Pont Neuf', 'L\'Hôtel de Ville derrière ses échafaudages', 'Le bateau rouge devant les ruines des Tuileries',
             'Le palais du Trocadéro, vu du Champ-de-Mars'],
         sujets: ['notre-dame', 'felix', 'hotel-de-ville', 'bateau', 'arrivee'],
     },
