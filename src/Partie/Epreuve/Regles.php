@@ -20,7 +20,8 @@ use App\Service\ParcoursSchema;
  * - `Conjoint` : éléments trouvés à plusieurs joueurs (#258) ;
  * - `Indices` : indices texte (#259) et compte des indices ;
  * - `Cooperation` : indice de coopération (#283) ;
- * - `Limite` : temps limité par élément (#586).
+ * - `Limite` : temps limité par élément (#586) ;
+ * - `Activite` : éléments joués dans le navigateur, sans réponse à juger (#850).
  *
  * ## Éléments
  * `cle` (pointeur JSON) désigne soit un **secret** (une liste d'éléments, ex. des zones à trouver dans une image), soit
@@ -33,7 +34,7 @@ use App\Service\ParcoursSchema;
  * - `mode` (défaut `/mode`) et `duree` (défaut `/duree`, secondes) : pointeurs vers le mode et la durée
  *   (`Deroulement`) ;
  * - `requiert` (`Dependances`), `conjoint` (`Conjoint`), `indices` (`Indices`), `tirage` (`Tirage`), `passer`
- *   (`Verdict`), `limite` (`Limite`).
+ *   (`Verdict`), `limite` (`Limite`), `activite` (`Activite`).
  */
 final class Regles
 {
@@ -115,6 +116,7 @@ final class Regles
                 'indices' => Indices::indicesTexte($elements, $schemaElement, $regles['indices'] ?? null),
                 'tirage' => Tirage::reglesTirage($regles['tirage'] ?? null, $lire),
                 'passer' => true === ($regles['passer'] ?? false),
+                'activites' => Activite::regle($regles['activite'] ?? null, $elements),
                 'limite' => Limite::regle($regles['limite'] ?? null, false !== ($regles['partage'] ?? true), static fn (string $pointeur): mixed => $lire($pointeur, '')),
             ],
         ];

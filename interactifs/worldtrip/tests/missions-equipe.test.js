@@ -51,8 +51,20 @@ test('mission de l’équipe : lue dans l’épreuve partagée de la partie de v
     assert.deepEqual(m.indicesPar, [{ texte: 'Pense au sel.', joueur: 'Tom', reste: null }, { texte: 'Le port.', joueur: 'Léa', reste: null }], 'avec qui les a demandés (#530)');
     assert.equal(m.n, 3, 'indices demandés par l’équipe pour la mission');
     assert.deepEqual(m.explications, ['Parce que.']);
-    assert.deepEqual(m.resolus.get(0), { joueur: 'Léa', solution: ['2'], explication: 'Parce que.' });
+    assert.deepEqual(m.resolus.get(0), { joueur: 'Léa', solution: ['2'], explication: 'Parce que.', passee: false });
     assert.equal(m.resolus.has(9), false);
+});
+
+test('mini-jeu passé (#850) : l’étape est réglée pour l’équipe, notée passée ; réussie par un autre, la réussite l’emporte', () => {
+    const passes = [{ index: 0, joueur: 'Tom', revele: { solution: ['mini-jeu'], explication: 'Les cintres.' } }];
+    const m = missionDuGroupe(voyage, partie({ resolus: [], passes }));
+    assert.equal(m.etape, 1);
+    assert.deepEqual(m.resolus.get(0), { joueur: 'Tom', solution: ['mini-jeu'], explication: 'Les cintres.', passee: true });
+    assert.deepEqual(m.explications, ['Les cintres.']);
+    const deux = missionDuGroupe(voyage, partie({ resolus: [{ index: 0, joueur: 'Léa', revele: {} }], passes }));
+    assert.deepEqual([deux.resolus.get(0).joueur, deux.resolus.get(0).passee], ['Léa', false]);
+    const toutes = [1, 2].map((index) => ({ index, joueur: 'Léa', revele: {} }));
+    assert.equal(missionDuGroupe(voyage, partie({ resolus: toutes, passes })).fini, true);
 });
 
 test('mission de l’équipe finie : épreuve close (fin), ou toutes les étapes réglées', () => {

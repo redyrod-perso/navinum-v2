@@ -12,7 +12,11 @@
  *   les suivantes, c'est la mission entière qui est ignorée (et signalée en mode debug).
  * - Réponse envoyée au serveur : le numéro du choix (quiz, dialogue), ou l'emplacement « scène/emplacement » de l'objet
  *   donné (collecte, partie 2) ; `solution` en accepte un ou plusieurs.
+ * - Mini-jeu (#850) : rien à répondre, le joueur réussit en jouant, ou passe. Une étape passée est réglée sans point : elle
+ *   avance la mission comme une étape réussie (`epreuve.passes`).
  */
+
+import { essaiPerdu, lireMiniJeu } from './mini-jeux.js';
 
 /** Bornes (schéma de la configuration, revérifiées ici) ; 8 missions par destination, tous niveaux de difficulté compris (#573). */
 export const BORNES_MISSIONS = { parDestination: 8, etapes: 5, choixMin: 2, choixMax: 4, enChemin: 4 };
@@ -22,6 +26,7 @@ export const TYPES_ETAPES = {
     quiz: { libelle: 'Quiz : une question et ses choix', pour: ['pnj', 'objet'] },
     dialogue: { libelle: 'Dialogue : une réplique et les réponses du joueur', pour: ['pnj'] },
     collecte: { libelle: 'Collecte : rapporter un objet à un personnage', pour: ['pnj'] },
+    'mini-jeu': { libelle: 'Mini-jeu : réussir un petit jeu d’adresse', pour: ['pnj'] },
 };
 
 /**
@@ -94,6 +99,11 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, aVoirDe, signal
         const collecte = lireCollecte(e, n, { pointDe, objets, lieuDe, signaler });
         return typeof collecte === 'string' ? collecte : { ...commun, ...collecte };
     }
+    if (e.type === 'mini-jeu') {
+        const miniJeu = lireMiniJeu(e.miniJeu);
+        if (!miniJeu) return `étape ${n} : mini-jeu « ${objet(e.miniJeu).jeu} » inconnu`;
+        return { ...commun, choix: [], miniJeu, ...lireAvant(e, n, { objets, lieuDe, aVoirDe, signaler }) };
+    }
     const choix = liste(e.choix).map((c) => objet(c)).map((c) => ({ texte: texte(c.texte, 120), reaction: texte(c.reaction, 300) }));
     if (choix.length < BORNES_MISSIONS.choixMin || choix.length > BORNES_MISSIONS.choixMax) {
         return `étape ${n} : ${BORNES_MISSIONS.choixMin} à ${BORNES_MISSIONS.choixMax} choix attendus`;
@@ -105,7 +115,7 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, aVoirDe, signal
 
 /**
  * Missions d'une destination (`d.missions` de la configuration) → [{ id, destination, index, pnj, titre,
- * introduction, conclusion, sobre? (ton de la mission, #724), proposerVehicule? et signalerObjet? (#811), enChemin? (lieux dont la page est à découvrir en allant voir ce personnage, #759), etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
+ * introduction, conclusion, conclusionSiPasse? (dite à la place si une étape a été passée), sobre? (ton de la mission, #724), proposerVehicule? et signalerObjet? (#811), enChemin? (lieux dont la page est à découvrir en allant voir ce personnage, #759), etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
  * `points` : les points d'intérêt déjà posés de la destination ; `emplacementDe(valeur)` : l'emplacement de la scène
  * désigné par une valeur de la configuration ; `emplacements` : ceux de la scène ([{ id, x, z }], où chercher) ; `lieux` : lieux de la carte à ce niveau ([{ id, x, z, nom }], à voir) ; `ids` : identifiants déjà pris dans le voyage (complété ici) ;
  * `garder(m)` : la mission est-elle du niveau joué (#573) ? Une mission d'un autre niveau est passée sans changer
@@ -157,6 +167,7 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
             titre: texte(m.titre, 60) || 'Mission',
             introduction: texte(m.introduction, 600),
             conclusion: texte(m.conclusion, 600),
+            ...(texte(m.conclusionSiPasse, 600) ? { conclusionSiPasse: texte(m.conclusionSiPasse, 600) } : {}),
             ...(m.ton === 'sobre' ? { sobre: true } : {}),
             ...(m.proposerVehicule === true ? { proposerVehicule: true } : {}),
             ...(m.signalerObjet === true ? { signalerObjet: true } : {}),
@@ -168,6 +179,9 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
     return missions;
 }
 
+/** Ce que dit le personnage à la fin de la mission ; `passee` : une étape (un mini-jeu) a été passée, par le joueur ou son équipe. */
+export const motDeLaFin = (mission, passee) => (passee && mission.conclusionSiPasse) || mission.conclusion;
+
 /** Toutes les missions du voyage, dans l'ordre. */
 export const missionsDuVoyage = (voyage) => voyage.flatMap((d) => d.missions ?? []);
 
@@ -177,10 +191,11 @@ export function missionDeLaPartie(voyage, etat) {
     return missionsDuVoyage(voyage).find((m) => cleEpreuve(m) === cle && m.id === etat.variante) ?? null;
 }
 
-/** Étape en cours (rang) d'après l'état de la partie : le nombre d'étapes réussies (score du joueur), borné. */
+/** Étape en cours (rang) d'après l'état de la partie : le nombre d'étapes réussies (score du joueur) ou passées (#850), borné. */
 export function etapeDeLaPartie(mission, etat) {
     const score = Number.isInteger(etat?.score) ? etat.score : 0;
-    return Math.max(0, Math.min(score, mission.etapes.length));
+    const passees = Array.isArray(etat?.epreuve?.passes) ? etat.epreuve.passes.length : 0;
+    return Math.max(0, Math.min(score + passees, mission.etapes.length));
 }
 
 /**
@@ -558,6 +573,12 @@ export function indiceRevele(suivi, texteIndice) {
 export function choixEssaye(suivi, valeur) {
     const c = suivi.enCours;
     return c.essais.includes(valeur) ? suivi : { ...suivi, enCours: { ...c, essais: [...c.essais, valeur] } };
+}
+
+/** Essai perdu au mini-jeu de l'étape `etape` de la mission `id` (#850) : gardé, sauf si un coéquipier a réglé l'étape entre-temps (il griserait un choix de la suivante). */
+export function miniJeuPerdu(suivi, { id, etape }) {
+    const c = suivi.enCours;
+    return c?.id === id && c.etape === etape ? choixEssaye(suivi, essaiPerdu(c.essais)) : suivi;
 }
 
 /** Nouvelle mission en cours (acceptée), à sa première étape. */

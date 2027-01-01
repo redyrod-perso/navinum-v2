@@ -1042,6 +1042,33 @@ try {
 - Un joueur absent entre deux éléments n'est pas pénalisé : le temps court à partir de `commencerElement`.
 - Sans `limite`, rien ne change : la durée reste l'affaire du jeu et le serveur accepte la réponse à tout moment.
 
+### Un élément qui se joue (`activite`, `partie.reussirActivite`, 0.125.0, #850)
+
+Pour mêler un jeu d'adresse aux questions d'une épreuve : l'élément n'a pas de réponse, le joueur le réussit en jouant.
+
+```json
+"epreuve": { "activite": { "champ": "type", "valeur": "atelier", "dureeMin": 15 } }
+```
+
+```js
+partie.commencerElement(rang).catch(() => {});                 // à CHAQUE essai : l'heure repart de zéro
+const { revele } = await partie.reussirActivite(rang);          // réussi ; un essai perdu ne s'envoie pas
+const passe = await partie.passer([rang]);                      // toujours permis, sans l'option `passer` : sans point
+```
+
+- **`dureeMin`** : la plus courte réussite possible, en secondes, un peu en dessous de la réalité (la mesurer en simulant des parties). Une
+  réussite plus rapide est refusée (`TROP_TOT`) ; la librairie attend le temps qui manque et la renvoie : montrer « Vérification… ».
+- **Ce que le serveur contrôle** : les éléments d'avant sont réglés (`VERROUILLE`), un essai a commencé, il a duré assez longtemps. Il ne voit pas
+  la partie : donner une récompense **fixe**, jamais un score ni un classement.
+- **Essais illimités** : `essais` et `limite` ne s'appliquent pas à une activité ; un essai perdu ne la règle jamais.
+- **Jamais bloquant** : proposer de passer après quelques essais, et aussi quand le jeu ne se charge pas.
+- **Réseau coupé à la fin** : garder la réussite et proposer « Renvoyer », sans faire rejouer.
+- **À plusieurs** (épreuve partagée) : une réussite ou un passage vaut pour tous. Ne pas fermer la partie de l'autre sous ses doigts : le prévenir.
+- **Gamification** (`scoreSession`) : `activitesReussies` et `activitesPassees`. Une activité réussie compte aussi dans `score` et `total`.
+- Un champ `solution` obligatoire dans le schéma peut recevoir n'importe quelle valeur : elle est ignorée pour une activité.
+
+Exemple : l'étape `mini-jeu` de WorldTrip (`src/partie.js`, `src/ecrans/mini-jeu.js`), qui importe un cœur de `interactifs/mini-jeux`.
+
 ### Éléments à actionner ensemble (`conjoint`, `partie.onAttente`, 0.44.0, #258)
 
 Deux leviers à abaisser en même temps, « appuyez ensemble » : dans `x-navinum.epreuve` du secret,
@@ -2283,6 +2310,9 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   - **Bonus du premier qui trouve** (#770) : ajouter `"premier": true` à la déclaration. L'élément ne rapporte alors qu'au premier joueur de la partie,
     une fois ; `deja` pour les suivants, `seul` sans partie à plusieurs. Le serveur décide de l'ordre : afficher le bonus d'après `gamification.xp`
     de la réponse, jamais d'avance.
+  - **Une fois par jour** (#854) : ajouter `"parJour": true`, pour un jeu court que l'on relance souvent. L'élément rapporte une fois par jour (heure de
+    Paris, côté serveur) et par joueur, même après un nouveau lancement ; ensuite `deja`, sans erreur : la partie reste au journal. Ne pas annoncer de
+    points d'avance, ni sur l'écran de fin : seulement ceux de `gamification.xp`. Ne se combine pas avec `premier`.
   - Une fin de partie n'est pas une découverte : elle va dans `scoreSession`. Exemple complet : manifeste des Archives
     oubliées.
 - `gamification.regles` : `xp`, `medailles` (conditions sur le payload), `scoreSession` (événements dont le serveur
@@ -2296,7 +2326,7 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   récompenser un résultat le fait juger par le serveur : `scoreSession` et, pour un total ou une victoire, une épreuve. Avec une épreuve, les
   règles disposent aussi de `trouvesEquipe`, `indices`, `indicesEquipe`, `duree`, `restant` (secondes restantes à la
   fin), `cooperation` (#263), `lotsTrouves` et `lotsSansErreur` (tirage par lots d'une épreuve partagée : manches tout
-  trouvées, et sans erreur, #348) et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des
+  trouvées, et sans erreur, #348), `activitesReussies` et `activitesPassees` (#850), et des seuils `medailles.*` de la configuration. Exemples complets : manifestes des
   Archives oubliées (événement `mission.terminee`) et de la malle à ranger (`rangement.termine`).
   Un événement de `scoreSession` ne rapporte que s'il nomme une partie commencée où joue le joueur (#587) ; dans un jeu
   à épreuve, une partie lancée sans épreuve (entraînement) a un `score` de 0.
@@ -2467,6 +2497,13 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
   commiter les builds avec le moteur (une seule PR).
 - **Version** : le moteur a sa version (CHANGELOG court dans son README) ; chaque jeu garde la sienne (manifeste
   et `package.json`).
+
+**Exemple livré : `interactifs/mini-jeux`** (#746), cœurs de jeux d'une minute montés dans n'importe quel élément de la page
+(`monter(element, jeu, options)`), avec cadence fixe, entrées, sons, pause et cartes communs. À reprendre pour un petit jeu d'arcade en
+canvas 2D : ses règles se testent sans écran. Le moteur ne parle pas à Navinum ; la page commune (`interactifs/mini-jeux/src/page`, #851)
+montre l'essentiel d'un jeu solo sans partie : joueur, écran du musée, borne, en-tête, XP. Pour marcher et sauter, des boutons à l'écran déjà faits
+(`src/commun/commandes.js`, #644) : deux pouces à la fois, moitié d'écran sensible, place gardée sous la scène au téléphone debout. Le même cœur s'ouvre dans une mission de WorldTrip
+(#850) : chargé par `import()` seulement quand l'étape arrive, dans un `<dialog>` plein écran.
 
 ## Règles à respecter (vérifiées par la CI)
 

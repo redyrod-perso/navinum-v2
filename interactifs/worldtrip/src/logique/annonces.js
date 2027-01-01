@@ -56,6 +56,6 @@ export function textesDeLaProposition({ par, moi, lancer, leader, presents }) {
 export function notificationDe(nouvelle, m, presents) {
     const apport = apportDeLaNouvelle(nouvelle, { mission: m.mission, rang: m.etape });
     if (!apport) return null;
-    const fait = { etape: `a réussi l’étape ${m.etape}`, objet: `a trouvé ${apport.quoi}`, lieu: `a vu ${apport.quoi}` }[nouvelle.type];
+    const fait = { etape: `a ${nouvelle.passee ? 'passé' : 'réussi'} l’étape ${m.etape}`, objet: `a trouvé ${apport.quoi}`, lieu: `a vu ${apport.quoi}` }[nouvelle.type];
     return { titre: `${nouvelle.joueur} ${fait} !`, detail: `Ça compte pour ${tous(presents)}.` };
 }

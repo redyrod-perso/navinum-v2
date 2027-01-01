@@ -1,0 +1,259 @@
+{
+  "id": "dac7d970-c870-4bad-8be6-35ef756c052a",
+  "libelle": "La tour du sonneur",
+  "logo": {
+    "fichier": "logo.webp",
+    "texteAlternatif": "Une tour de pierre en gros pixels : un voyageur grimpe de planche en planche devant la ville au couchant.",
+    "auteur": "Navinum",
+    "licence": "Création Navinum"
+  },
+  "version": "1.1.0",
+  "editeur": "Navinum",
+  "description": "Grimpe de planche en planche tout en haut de la tour, avant la nuit, et sonne la cloche. Une à deux minutes, seul.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "cloche.sonnee",
+      "description": "Cloche sonnée avant la nuit. Payload : { tour (identifiant de la tour, champ `tour` de la configuration) }"
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "consigne": {
+        "title": "Consigne",
+        "description": "Lue sur la carte de départ.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 220,
+        "default": "Le sonneur t’attend tout en haut de la tour Pey-Berland. Grimpe avant la nuit pour sonner la cloche !"
+      },
+      "anecdote": {
+        "title": "Le savais-tu ?",
+        "description": "Montré à la fin d'une partie réussie.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 260,
+        "default": "Ce clocher est séparé de sa cathédrale, pour ne pas la faire vibrer quand les cloches sonnent. Après la Révolution, on y a même fabriqué des plombs de chasse !"
+      },
+      "bravo": {
+        "title": "Titre de la fin réussie",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "default": "La cloche sonne !"
+      },
+      "reussite": {
+        "title": "Phrase de la fin réussie",
+        "description": "Suivie du temps de jour qui restait.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 90,
+        "default": "Tout Bordeaux t’entend."
+      },
+      "duree": {
+        "title": "Jour par étage (secondes)",
+        "description": "La nuit tombe après ce temps, multiplié par le nombre d'étages : une tour plus haute laisse plus de temps. La « Vitesse douce » en ajoute.",
+        "type": "integer",
+        "minimum": 30,
+        "maximum": 120,
+        "default": 48
+      },
+      "etages": {
+        "title": "Étages",
+        "description": "De 1 à 4, de bas en haut : un étage, une époque.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 4,
+        "items": {
+          "type": "object",
+          "required": [
+            "decor",
+            "nom"
+          ],
+          "properties": {
+            "decor": {
+              "title": "Décor et chemin",
+              "description": "chantier : échafaudage en bois ; fabrique : fourneaux et corniches de pierre. Repris plus haut, le chemin tourne d'un mur.",
+              "type": "string",
+              "enum": [
+                "chantier",
+                "fabrique"
+              ]
+            },
+            "nom": {
+              "title": "Nom de l'étage",
+              "description": "Montré en haut de l'écran.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "annonce": {
+              "title": "Message en arrivant à l'étage (facultatif)",
+              "type": "string",
+              "maxLength": 90,
+              "default": ""
+            },
+            "pigeons": {
+              "title": "Pigeons",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "default": 0
+            },
+            "gouttes": {
+              "title": "Gouttes qui tombent",
+              "description": "Du plomb fondu à la fabrique, du mortier au chantier.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "default": 0
+            },
+            "planches": {
+              "title": "Planches qui cèdent",
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "default": [
+          {
+            "decor": "chantier",
+            "nom": "Le chantier, vers 1440",
+            "annonce": "",
+            "pigeons": 2,
+            "gouttes": 0,
+            "planches": true
+          },
+          {
+            "decor": "fabrique",
+            "nom": "La fabrique de plombs",
+            "annonce": "Un autre siècle : la fabrique de plombs. Attention aux gouttes !",
+            "pigeons": 0,
+            "gouttes": 3,
+            "planches": true
+          }
+        ]
+      },
+      "tour": {
+        "title": "Identifiant de la tour",
+        "description": "Les points d'une tour sont donnés une fois par jour et par joueur, même en relançant le jeu. Lettres minuscules, chiffres et tirets.",
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$",
+        "default": "pey-berland"
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son nom sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu l'en-tête commun (retour, nom, XP, profil).",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "x-navinum": {
+      "joueurs": {
+        "min": 1,
+        "max": 1,
+        "seul": true
+      },
+      "decouvertes": {
+        "cloche.sonnee": {
+          "champ": "tour",
+          "parmi": "/tour",
+          "parJour": true
+        }
+      },
+      "fiche": {
+        "duree": "1 à 2 min",
+        "texte": "Le sonneur t’attend tout en haut. Grimpe avant la nuit !",
+        "etapes": [
+          {
+            "titre": "Grimpe de planche en planche",
+            "texte": "Deux boutons pour marcher, un pour sauter, ou les flèches et espace. À chaque angle, la tour pivote.",
+            "image": {
+              "fichier": "fiche/montee.webp",
+              "texteAlternatif": "Un voyageur saute vers une planche accrochée au mur d’une tour ; un pigeon passe."
+            }
+          },
+          {
+            "titre": "Prends les portes",
+            "texte": "Devant une porte, saute : elle traverse la tour. Attention aux planches qui cèdent."
+          }
+        ],
+        "arrivee": {
+          "titre": "Sonne la cloche",
+          "texte": "Une chute te fait redescendre un peu, jamais tout perdre. De l’XP si tu sonnes avant la nuit."
+        },
+        "image": {
+          "fichier": "fiche/affiche.webp",
+          "texteAlternatif": "Le haut d’une tour de pierre en gros pixels, avec sa cloche, sa flèche et sa statue dorée, au-dessus des toits au couchant."
+        }
+      },
+      "scene": {
+        "sol": {
+          "image": "scene/sol.webp"
+        },
+        "couleur": "#e9a35a",
+        "objets": [
+          {
+            "image": "scene/sonneur.webp",
+            "taille": 0.8,
+            "animation": "aucune"
+          },
+          {
+            "image": "scene/pigeon.webp",
+            "taille": 0.8,
+            "animation": "flotte"
+          },
+          {
+            "image": "scene/cloche.webp",
+            "taille": 1,
+            "animation": "flotte"
+          }
+        ]
+      },
+      "ui": {
+        "onglets": [
+          {
+            "id": "partie",
+            "titre": "Partie",
+            "champs": [
+              "duree",
+              "tour"
+            ]
+          },
+          {
+            "id": "contenu",
+            "titre": "Tour",
+            "champs": [
+              "consigne",
+              "etages",
+              "bravo",
+              "reussite",
+              "anecdote"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "cloche.sonnee",
+          "points": "50",
+          "typologie": "Joueur"
+        }
+      ],
+      "medailles": []
+    },
+    "medailles": []
+  }
+}

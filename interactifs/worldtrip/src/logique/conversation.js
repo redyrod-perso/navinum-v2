@@ -35,7 +35,7 @@ export function suiteApresEtape(destination, point, { mission, rang }, suivi, { 
 
 /** Bouton qui mène à cette suite. */
 export function texteDeLaSuite({ type, mission, etape }) {
-    if (type === 'etape') return mission.etapes[etape].type === 'collecte' ? 'Continuer' : 'Question suivante';
+    if (type === 'etape') return ['collecte', 'mini-jeu'].includes(mission.etapes[etape].type) ? 'Continuer' : 'Question suivante';
     return { fiche: 'Voir l’objet', fin: 'Terminer la mission', bouger: 'J’y vais' }[type];
 }
 

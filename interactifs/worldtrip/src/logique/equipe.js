@@ -339,7 +339,7 @@ const textesIndices = (liste) => indicesDe(liste).map((i) => i.texte);
  * configuration). → { mission, rang (rang de l'épreuve dans la partie), etape (première étape pas encore réglée),
  * fini, indices (textes révélés de l'étape en cours), indicesPar (les mêmes avec qui les a demandés : [{ texte, joueur, reste }],
  * #530), plusDIndice (le dernier indice révélé de l'étape était le dernier : `reste` 0, vu par toute l'équipe), n (indices demandés par l'équipe pour la mission, chacun compté une fois), explications
- * (des étapes réglées, dans l'ordre), resolus: Map rang de l'étape → { joueur, solution } }.
+ * (des étapes réglées, dans l'ordre), resolus: Map rang de l'étape → { joueur, solution, explication, passee } } ; `passee` (#850) : mini-jeu passé, pas réussi.
  */
 export function missionDuGroupe(voyage, etat) {
     const e = etat?.epreuve;
@@ -348,13 +348,15 @@ export function missionDuGroupe(voyage, etat) {
     if (!mission) return null;
     const total = mission.etapes.length;
     const resolus = new Map();
-    for (const r of Array.isArray(e.resolus) ? e.resolus : []) {
+    const reglees = [...(Array.isArray(e.passes) ? e.passes : []).map((r) => ({ ...r, passee: true })), ...(Array.isArray(e.resolus) ? e.resolus : [])];
+    for (const r of reglees) {
         if (!Number.isInteger(r?.index) || r.index < 0 || r.index >= total) continue;
         const sol = r.revele?.solution;
         resolus.set(r.index, {
             joueur: typeof r.joueur === 'string' ? r.joueur : '',
             solution: (Array.isArray(sol) ? sol : [sol]).filter((v) => typeof v === 'string' || Number.isInteger(v)).map(String),
             explication: typeof r.revele?.explication === 'string' ? r.revele.explication : '',
+            passee: r.passee === true,
         });
     }
     let etape = 0;

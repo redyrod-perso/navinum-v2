@@ -103,7 +103,8 @@ final class Verdict
                 $erreurs[(string) $cible] = ($erreurs[(string) $cible] ?? 0) + 1;
                 $session['epreuve']['erreurs'] = (object) $erreurs;
             }
-            $essais = $session['epreuve']['essais'];
+            // Un essai perdu ne règle jamais une activité (#850) : réglée sans point, elle serait comptée réussie
+            $essais = null !== $cible && Activite::est($session, $cible) ? null : $session['epreuve']['essais'];
             if (null !== $cible && null !== $essais) {
                 $compte = (array) ($session['players'][$joueur]['essais'] ?? []);
                 $compte[(string) $cible] = ($compte[(string) $cible] ?? 0) + 1;

@@ -13,6 +13,7 @@
  * Missions (#392) : leurs étapes forment l'épreuve d'une partie solo. `solution`, `indices` et `explication` sont des
  * champs secrets (`x-navinum.secret`) : jamais envoyés au navigateur, jamais de `default` (le manifeste est public).
  * L'exemple de Rosa est donc dans le jeu de données `data/jeux/worldtrip`, pas dans les valeurs par défaut.
+ * Mini-jeu (#850) : réglages repris du manifeste de l'interactif de ce jeu (MINI_JEUX, src/logique/mini-jeux.js).
  *
  * Tutoriel (#581) : écran « Ta mission » dans chaque destination (`accueilTutoriel`), écrans des commandes dans l'onglet
  * « Tutoriel » (`tutoriel.ecrans`), bulles dans le jeu (`tutoriel.bulles`, #582) ; textes mis en forme (`navinum-texte`), par défaut ceux de la maquette validée.
@@ -23,6 +24,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { COMPAGNON_PAR_DEFAUT, NOM_MAX } from '../src/logique/compagnon.js';
 import { BORNES_MISSIONS, RAYON_RECHERCHE, TYPES_ETAPES } from '../src/logique/missions.js';
+import { MINI_JEUX } from '../src/logique/mini-jeux.js';
 import { APPAREILS, BORNES_TUTORIEL, ELEMENTS, MODELES, MOMENTS } from '../src/logique/tutoriel.js';
 import { CONSIGNE, PLANS } from '../src/logique/sequence.js';
 import { APPARENCES, APPARENCE_PAR_DEFAUT, FORMES, LIMITES } from '../src/logique/voyage.js';
@@ -414,13 +416,31 @@ function lieuxTous(title, description) {
     return choixParmi(title, liste.map((l) => l.id), liste.map((l) => l.libelle), { description, default: '' });
 }
 
-/** Réponses possibles d'une étape : le numéro d'un choix (quiz, dialogue) ou l'emplacement d'un objet (collecte). */
+/** Réponses possibles d'une étape : le numéro d'un choix (quiz, dialogue), l'emplacement d'un objet (collecte), ou le mini-jeu réussi (#850, jugé à part). */
 function reponsesPossibles() {
     const objets = plans.flatMap((p) => p.emplacements.filter((e) => e.pour.includes('objet'))
         .map((e) => ({ id: `${p.id}/${e.id}`, libelle: `Objet : ${p.titre} · ${e.libelle}` })));
     const choix = Array.from({ length: BORNES_MISSIONS.choixMax }, (_, i) => ({ id: String(i + 1), libelle: `Choix ${i + 1}` }));
-    return [...choix, ...objets];
+    return [...choix, { id: 'mini-jeu', libelle: 'Mini-jeu réussi' }, ...objets];
 }
+
+/** Mini-jeu d'une étape : lequel, et ses réglages, ceux de son propre interactif. */
+const miniJeu = () => ({
+    title: 'Mini-jeu',
+    description: 'Pour une étape « Mini-jeu ». Il se joue aussi seul, depuis le portail ; ses réglages d\'ici ne valent que pour cette étape.',
+    type: 'object',
+    required: ['jeu'],
+    properties: {
+        jeu: choixParmi('Jeu', Object.keys(MINI_JEUX), Object.values(MINI_JEUX).map((m) => m.libelle)),
+        apres: chaine('Ce que dit le personnage une fois le mini-jeu réussi (facultatif)', 0, 300, { description: 'Jamais dit si l\'étape est passée.' }),
+        ...Object.fromEntries(Object.values(MINI_JEUX).map((m) => {
+            const { properties } = JSON.parse(readFileSync(new URL(`../${m.manifeste}/public/navinum.json`, racine), 'utf8')).configSchema;
+            return [m.champ, {
+                title: m.libelle.split(' : ')[0], type: 'object', properties: Object.fromEntries(m.reglages.map((r) => [r, properties[r]])),
+            }];
+        })),
+    },
+});
 
 /** Étape d'une mission (#392) : champs publics, puis les secrets jugés et révélés par le serveur. */
 const etape = () => ({
@@ -434,7 +454,7 @@ const etape = () => ({
         consigne: chaine('Consigne', 1, 120, {
             description: 'Courte, affichée dans la liste des étapes et le bandeau de mission : « Réponds à la question de Rosa ».',
         }),
-        emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz, dialogue, collecte) ou l\'objet (quiz) de cette '
+        emplacement: emplacementsTous('Où se joue l\'étape', 'Le personnage (quiz, dialogue, collecte, mini-jeu) ou l\'objet (quiz) de cette '
             + 'destination devant lequel l\'étape se joue. Vide : le personnage qui confie la mission. Collecte : le personnage '
             + 'à qui rapporter l\'objet. Un objet déjà mis dans le carnet : l\'étape se joue avec le personnage de la mission.'),
         ouChercher: emplacementsTous('Où chercher l\'objet (facultatif)', 'Collecte, ou objet à ramasser avant de répondre à un quiz ou à un dialogue. L\'endroit de cette destination vers lequel le compagnon '
@@ -449,7 +469,7 @@ const etape = () => ({
             + '« À faire », le repère et le compagnon y mènent d\'abord, puis au personnage une fois ce lieu découvert. À remplir quand la consigne '
             + 'dit « Va voir…, puis réponds ».'),
         texte: chaine('Question ou réplique', 1, 400, {
-            description: 'Quiz : la question. Dialogue : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
+            description: 'Quiz : la question. Dialogue, mini-jeu : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',
         }),
         replique: chaine('Réplique du compagnon (facultative)', 0, 200, {
@@ -476,6 +496,7 @@ const etape = () => ({
                 },
             },
         },
+        miniJeu: miniJeu(),
         reaction: chaine('Réaction à un mauvais objet (collecte)', 0, 300, {
             description: 'Ce que dit le personnage en rendant un objet qui n\'est pas le bon. Vide : une réaction par défaut.',
         }),
@@ -497,7 +518,7 @@ const etape = () => ({
         },
         solution: {
             title: 'Bonne réponse (secrète)',
-            description: 'Quiz, dialogue : le numéro du bon choix. Collecte : l\'objet (ou les objets) accepté. Jugée par le serveur, '
+            description: 'Quiz, dialogue : le numéro du bon choix. Collecte : l\'objet (ou les objets) accepté. Mini-jeu : « Mini-jeu réussi ». Jugée par le serveur, '
                 + 'jamais envoyée au navigateur.',
             type: 'array',
             minItems: 1,
@@ -507,9 +528,11 @@ const etape = () => ({
                 const r = reponsesPossibles();
                 return choixParmi('Réponse acceptée', r.map((x) => x.id), r.map((x) => x.libelle));
             })(),
+            // Mini-jeu (#850) : une activité, réussie en jouant ; le serveur contrôle son tour, son début et sa durée. Partie la plus courte
+            // gagnée sur 150 simulées : 24 s avec les réglages d'origine ; plus courte avec les réglages les plus faciles, la librairie attend alors le reste
             // Épreuve partagée (#406) : à plusieurs, une étape réglée l'est pour toute l'équipe (le premier qui répond juste), sa
             // bonne réponse et son explication sont révélées à tous ; indices communs à l'équipe. Seul : même chose, à un.
-            'x-navinum': { secret: true, verification: { type: 'egalite' }, revele: ['solution', 'explication'], epreuve: { partage: true, indices: { equipe: true } } },
+            'x-navinum': { secret: true, verification: { type: 'egalite' }, revele: ['solution', 'explication'], epreuve: { partage: true, indices: { equipe: true }, activite: { champ: 'type', valeur: 'mini-jeu', dureeMin: 15 } } },
         },
         indices: {
             title: 'Indices (secrets)',
@@ -570,6 +593,9 @@ const mission = () => ({
         titre: chaine('Titre', 1, 60),
         introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
         conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),
+        conclusionSiPasse: chaine('Conclusion si le mini-jeu a été passé (facultatif)', 0, 600, {
+            description: 'Dite à la place de la conclusion quand une étape « Mini-jeu » a été passée, par le joueur ou par son équipe. Vide : la conclusion habituelle.', format: 'textarea',
+        }),
         etapes: {
             title: 'Étapes',
             description: `1 à ${BORNES_MISSIONS.etapes}, jouées dans cet ordre.`,

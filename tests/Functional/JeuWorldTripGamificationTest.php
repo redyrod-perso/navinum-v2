@@ -17,7 +17,7 @@ use Symfony\Component\Clock\MockClock;
  * WorldTrip, gamification des missions (#392, partie 2) : règles du manifeste, avec le VRAI jeu de données (un
  * placement par voyage). Le jeu envoie `mission.terminee` à la fin de chaque mission, avant de quitter sa partie
  * solo ; le serveur reprend le résultat de la partie (`scoreSession`) : étapes (`total`), indices, `termine`.
- * XP : max(10, étapes × 15 − indices × 5), plus 20 sans indice ; médailles « Première mission » et « Mission sans
+ * XP : max(10, étapes × 15 − indices × 5), plus 20 sans indice ; un mini-jeu (#850) réussi vaut 50 au lieu de 15, passé rien ; médailles « Première mission » et « Mission sans
  * indice » (uniques). Carnet des monuments (#493) : `monuments.decouverts` quand la dernière page de monuments entre
  * dans le carnet, une médaille unique par niveau de difficulté (#573 : « Premiers pas à Marseille » en Découverte,
  * « Marseille 1880 » en Explorateur) par les règles du manifeste, aucun XP. Bordeaux (#557) a son propre événement,
@@ -101,7 +101,7 @@ class JeuWorldTripGamificationTest extends WebTestCase
     private function fin(string $voyage, string $groupe): array
     {
         $this->client->jsonRequest('POST', "/api/launch/{$this->lancements[$voyage]}/events", ['type' => 'mission.terminee', 'payload' => [
-            'groupe' => $groupe, 'joueur' => 'Lea', 'mission' => 'x', 'total' => 99, 'indices' => 0, 'termine' => true,
+            'groupe' => $groupe, 'joueur' => 'Lea', 'mission' => 'x', 'total' => 99, 'indices' => 0, 'termine' => true, 'activitesReussies' => 9,
         ]], $this->enTetesJoueur($this->client, 'Lea'));
         $this->assertResponseIsSuccessful();
 
@@ -118,6 +118,52 @@ class JeuWorldTripGamificationTest extends WebTestCase
     private static function medailles(array $gains): array
     {
         return array_map(static fn (array $m): string => $m['libelle'], $gains['medailles']);
+    }
+
+    /** Mission de Madeleine (#850) : 50 XP pour le mini-jeu réussi, aucun s'il est passé ; ce que déclare le navigateur est ignoré. */
+    public function testMiniJeuReussiOuPasse(): void
+    {
+        foreach (['reussi' => [15, 50, 20], 'passe' => [15, 20]] as $issue => $points) {
+            $groupe = $this->commencer('bordeaux', "lever-de-rideau-$issue", 2);
+            $this->assertTrue($this->repondre('bordeaux', $groupe, 0, '2'));
+            if ('reussi' === $issue) {
+                $this->appel('bordeaux', $groupe, 'commencer', ['element' => 1]);
+                static::getContainer()->get('clock')->sleep(30);
+                $this->assertTrue($this->appel('bordeaux', $groupe, 'verifier', ['reponse' => true, 'element' => 1])['juste']);
+            } else {
+                $this->assertSame([1], $this->appel('bordeaux', $groupe, 'passer', ['elements' => [1]])['passes']);
+            }
+            $this->assertSame($points, self::points($this->fin('bordeaux', $groupe)), $issue);
+        }
+    }
+
+    /** Joué seul, un mini-jeu rapporte une fois par jour (#854) ; comme étape d'une mission, ses XP n'en dépendent pas, même le même jour. */
+    public function testMiniJeuDUneMissionSansPlafondDuJour(): void
+    {
+        $this->chargerJeu('mini-jeux');
+        try {
+            $em = static::getContainer()->get(EntityManagerInterface::class);
+            $entetes = $this->enTetesJoueur($this->client, 'Lea');
+            foreach ([[50], []] as $points) {
+                $seul = new LaunchToken($em->find(Interactif::class, '7a63da07-d8ff-4606-aec3-c19ce57dc792'));
+                $em->persist($seul);
+                $em->flush();
+                $this->client->jsonRequest('POST', "/api/launch/{$seul->getToken()}/visiteur", [], $entetes);
+                $this->client->jsonRequest('POST', "/api/launch/{$seul->getToken()}/events", ['type' => 'spectacle.reussi', 'payload' => ['spectacle' => 'lever-de-rideau']], $entetes);
+                $this->assertSame($points, self::points(json_decode((string) $this->client->getResponse()->getContent(), true)['gamification']));
+            }
+            foreach (['un', 'deux'] as $fois) {
+                $groupe = $this->commencer('bordeaux', "lever-de-rideau-$fois", 2);
+                $this->assertTrue($this->repondre('bordeaux', $groupe, 0, '2'));
+                $this->appel('bordeaux', $groupe, 'commencer', ['element' => 1]);
+                static::getContainer()->get('clock')->sleep(30);
+                $this->assertTrue($this->appel('bordeaux', $groupe, 'verifier', ['reponse' => true, 'element' => 1])['juste']);
+                $this->assertSame([15, 50, 20], self::points($this->fin('bordeaux', $groupe)), $fois);
+            }
+        } finally {
+            static::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->retirerJeu('mini-jeux');
+        }
     }
 
     public function testMissionDeRosaAvecDeuxIndicesPuisCelleDeMarcoSansIndice(): void

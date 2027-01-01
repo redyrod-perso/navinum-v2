@@ -56,6 +56,7 @@ export const CODES = Object.freeze({
     PARTIE_TERMINEE: { titre: 'Partie terminée', message: 'La partie est terminée : plus aucune réponse n’est acceptée.', reessayable: false, action: ACTIONS.AUCUNE },
     TEMPS_ECOULE: { titre: 'Temps écoulé', message: 'Le temps est écoulé : cette réponse n’est pas prise en compte.', reessayable: false, action: ACTIONS.AUCUNE },
     ELEMENT_NON_COMMENCE: { titre: 'Pas encore commencé', message: 'Cet élément n’a pas encore commencé.', reessayable: true, action: ACTIONS.REESSAYER },
+    TROP_TOT: { titre: 'Trop rapide', message: 'Cette partie a été trop courte pour compter.', reessayable: true, action: ACTIONS.REESSAYER },
     JOUEURS_INSUFFISANTS: { titre: 'Pas assez de joueurs', message: 'Il manque des joueurs pour lancer la partie : attends qu’ils arrivent.', reessayable: true, action: ACTIONS.ATTENDRE },
     GROUPE_COMPLET: { titre: 'Groupe complet', message: 'Ce groupe est complet : choisis-en un autre.', reessayable: false, action: ACTIONS.CHOISIR_AUTRE_GROUPE },
     NOM_DEJA_PRIS: { titre: 'Nom déjà pris', message: 'Un autre joueur du groupe porte déjà ce nom : choisis-en un autre.', reessayable: false, action: ACTIONS.CORRIGER },

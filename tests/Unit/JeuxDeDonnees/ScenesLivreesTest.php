@@ -74,7 +74,7 @@ class ScenesLivreesTest extends TestCase
     /** Chaque exposition montrée aux visiteurs a sa scène (#605). */
     public function testExpositionsAvecScene(): void
     {
-        foreach (['demo-musee' => ['impressionnistes', 'monde-marin'], 'sept-differences' => ['curiosites'], 'worldtrip' => ['villes-de-1880'], 'rangement-voyage' => ['entrepots-du-monde'], 'devoilement' => ['monuments'], 'passion-cuisine' => ['cuisine'], 'passion-faune-marine' => ['faune-marine'], 'passion-peintres' => ['peintres']] as $jeu => $expositions) {
+        foreach (['demo-musee' => ['impressionnistes', 'monde-marin'], 'sept-differences' => ['curiosites'], 'worldtrip' => ['villes-de-1880'], 'rangement-voyage' => ['entrepots-du-monde'], 'devoilement' => ['monuments'], 'passion-cuisine' => ['cuisine'], 'passion-faune-marine' => ['faune-marine'], 'passion-peintres' => ['peintres'], 'mini-jeux' => ['petits-jeux']] as $jeu => $expositions) {
             $def = Yaml::parseFile(self::DOSSIER."/$jeu/jeu.yaml");
             foreach ($expositions as $cle) {
                 $this->assertNotEmpty($def['exposition'][$cle]['scene']['objets'] ?? null, "$jeu, $cle");
@@ -90,7 +90,7 @@ class ScenesLivreesTest extends TestCase
     {
         $racine = \dirname(self::DOSSIER, 2);
         $etapes = 0;
-        foreach (['demo-musee', 'sept-differences', 'worldtrip', 'rangement-voyage', 'devoilement', 'archives-oubliees', 'passion-cuisine', 'passion-faune-marine', 'passion-peintres'] as $jeu) {
+        foreach (['demo-musee', 'sept-differences', 'worldtrip', 'rangement-voyage', 'devoilement', 'archives-oubliees', 'passion-cuisine', 'passion-faune-marine', 'passion-peintres', 'mini-jeux'] as $jeu) {
             $def = Yaml::parseFile(self::DOSSIER."/$jeu/jeu.yaml");
             foreach ($def['parcours'] as $cle => $parcours) {
                 foreach ($parcours['interactifs'] as $etape) {
@@ -109,7 +109,7 @@ class ScenesLivreesTest extends TestCase
                 }
             }
         }
-        $this->assertSame(24, $etapes);
+        $this->assertSame(27, $etapes);
     }
 
     private function assertObjetDetoure(string $fichier): void

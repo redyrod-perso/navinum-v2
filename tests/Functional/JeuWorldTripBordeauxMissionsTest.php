@@ -58,8 +58,23 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
     {
         $this->jouer(2, 'lever-de-rideau', [
             ['1', '2', 'Junon, Vénus et Minerve'],
-            ['1', '3', 'les cintres'],
+            [false, true, 'les cintres'],
         ]);
+    }
+
+    /** Mini-jeu (#850) : passé, la mission finit quand même ; ni réponse devinée, ni réussite sans jouer. */
+    public function testLeverDeRideauPasse(): void
+    {
+        $chemin = $this->demarrer(2, 'lever-de-rideau');
+        $this->assertSame('VERROUILLE', $this->appel('POST', "$chemin/verifier", 'J2', ['reponse' => true, 'element' => 1])['code'], 'la question d\'abord');
+        $this->appel('POST', "$chemin/verifier", 'J2', ['reponse' => '2', 'element' => 0]);
+        $this->assertSame('ELEMENT_NON_COMMENCE', $this->appel('POST', "$chemin/verifier", 'J2', ['reponse' => true, 'element' => 1])['code']);
+        $this->assertFalse($this->appel('POST', "$chemin/verifier", 'J2', ['reponse' => 'mini-jeu', 'element' => 1])['juste'], 'la solution écrite dans la configuration ne vaut rien');
+        $passe = $this->appel('POST', "$chemin/passer", 'J2', ['elements' => [1]]);
+        $this->assertSame([1], $passe['passes']);
+        $this->assertStringContainsString('les cintres', $passe['revele'][1]['explication']);
+        $this->assertNotNull($passe['session']['epreuve']['fin']);
+        $this->assertSame(1, $passe['session']['players'][0]['score'], 'une étape passée n\'est pas réussie');
     }
 
     public function testLeGabarrierEtLaMaree(): void
@@ -90,6 +105,11 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
                     $this->assertArrayNotHasKey('reactions', $etape, $ici);
                     continue;
                 }
+                if ('mini-jeu' === $etape['type']) {
+                    $this->assertSame(['lever-de-rideau', ['mini-jeu']], [$etape['miniJeu']['jeu'], $etape['solution']], $ici);
+                    $this->assertNotSame('', $mission['conclusionSiPasse'] ?? '', "$ici : pas de félicitations pour un jeu passé");
+                    continue;
+                }
                 $this->assertCount(3, $etape['choix'], $ici);
                 $this->assertNotContains('', array_map(static fn (array $c): string => $c['reaction'] ?? '', $etape['choix']), "$ici : chaque choix a sa réaction");
             }
@@ -117,7 +137,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
                     $devant = $etape['emplacement'] ?? $mission['pnj'];
                     $this->assertContains($devant, 'quiz' === $etape['type'] ? [...$pnj, ...$objets] : $pnj, $ici);
                     // Le gabarrier garde ses 3 indices du premier niveau (#745)
-                    $this->assertCount('cloche-de-la-ville' === $mission['id'] ? 2 : 3, $etape['indices'], $ici);
+                    $this->assertCount('mini-jeu' === $etape['type'] ? 0 : ('cloche-de-la-ville' === $mission['id'] ? 2 : 3), $etape['indices'] ?? [], $ici);
                     $aRapporter = 'collecte' === $etape['type'] ? $etape['solution'] : [];
                     $this->assertSame([], array_diff($aRapporter, $objets), "$ici : un objet du niveau");
                     foreach ([$mission['pnj'], $devant, ...$aRapporter] as $emplacement) {

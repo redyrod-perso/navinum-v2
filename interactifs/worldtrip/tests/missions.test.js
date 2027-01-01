@@ -211,14 +211,14 @@ test('schéma : missions et étapes ; solution, indices et explication secrets, 
     assert.equal(missions.maxItems, 8, "8 missions, tous niveaux compris (#573)");
     const etapeSchema = missions.items.properties.etapes.items;
     assert.deepEqual(missions.items.properties.etapes.maxItems, 5);
-    assert.deepEqual(etapeSchema.properties.type.enum, ['quiz', 'dialogue', 'collecte']);
+    assert.deepEqual(etapeSchema.properties.type.enum, ['quiz', 'dialogue', 'collecte', 'mini-jeu']);
     // Bonne réponse : un numéro de choix ou l'emplacement d'un objet (collecte), choisi dans une liste
     const reponses = etapeSchema.properties.solution.items.enum;
     assert.deepEqual(reponses.slice(0, 4), ['1', '2', '3', '4']);
     assert.ok(reponses.includes('marche/pres-fontaine') && !reponses.includes('marche/etal-poissons'), 'objets seulement');
     assert.deepEqual(etapeSchema.required, ['type', 'consigne', 'texte', 'solution']);
     const { solution, indices, explication } = etapeSchema.properties;
-    assert.deepEqual(solution['x-navinum'], { secret: true, verification: { type: 'egalite' }, revele: ['solution', 'explication'], epreuve: { partage: true, indices: { equipe: true } } });
+    assert.deepEqual(solution['x-navinum'], { secret: true, verification: { type: 'egalite' }, revele: ['solution', 'explication'], epreuve: { partage: true, indices: { equipe: true }, activite: { champ: 'type', valeur: 'mini-jeu', dureeMin: 15 } } });
     for (const champ of [solution, indices, explication]) {
         assert.equal(champ['x-navinum'].secret, true);
         assert.equal(champ.default, undefined);
@@ -398,7 +398,9 @@ test('manifeste : XP et médailles des missions par les règles, résultat repri
     const { regles, medailles } = manifeste.gamification;
     assert.deepEqual(regles.scoreSession, ['mission.terminee']);
     // #530 : indices de l'équipe, chacun compté une fois (seul : ceux du joueur)
-    assert.deepEqual(regles.xp.map((r) => [r.points, r.si]), [['max(10, total * 15 - indicesEquipe * 5)', 'termine'], ['20', 'termine and indicesEquipe == 0'],
+    assert.deepEqual(regles.xp.map((r) => [r.points, r.si]), [['max(10, (total - activitesReussies - activitesPassees) * 15 - indicesEquipe * 5)', 'termine'],
+        ['50 * activitesReussies', 'termine and activitesReussies > 0'], // mini-jeu réussi (#850) ; passé : rien
+        ['20', 'termine and indicesEquipe == 0'],
         ['20', 'termine and joueurs > 1'], // bonus « En équipe » (#502)
         ['5', undefined]]); // premier à trouver l'objet (#770), jugé par x-navinum.decouvertes
     assert.deepEqual(regles.medailles.map((r) => [r.medaille, r.si]), [
