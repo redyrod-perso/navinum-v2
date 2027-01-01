@@ -1,0 +1,13 @@
+{#
+    Toutes les erreurs (#747), codes HTTP inchangés ; aperçu en local : /_error/404. L'API n'arrive pas ici
+    (App\EventListener\ErreursDeLApi). Rien de l'erreur ni de l'adresse demandée n'est montré. 5xx : la page sobre, qui ne
+    demande rien à l'application, peut-être en panne.
+#}
+{% set adresse = app.request ? app.request.pathInfo : '/' %}
+{% if adresse matches '#^/(admin|login|logout)(/|$)#' %}
+{{ include('@Twig/Exception/_admin.html.twig') }}
+{% elseif status_code >= 500 %}
+{{ include('@Twig/Exception/_sobre.html.twig', with_context: false) }}
+{% else %}
+{{ include('@Twig/Exception/_portail.html.twig', with_context: false) }}
+{% endif %}

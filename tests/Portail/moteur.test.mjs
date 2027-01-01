@@ -548,3 +548,36 @@ test('aperçu : le cadre peut venir de la page', () => {
     assert.ok(Math.abs(chemin.cadre.facteur - 0.6) < 1e-9);
     assert.ok(chemin.cadre.large);
 });
+
+test('chemin qui se parcourt seul : une fois, en tant de secondes, sans défilement ; ce qui reste à parcourir est caché', () => {
+    const p = page();
+    const noeuds = [[0, -1, 0], [2, 1, 0], [4, 1, -2], [6, -1, -2]];
+    const points = noeuds.map(([v, x, z]) => ({ v, x, z }));
+    const tracer = (nombre, cadre) => ({ scenes: [], haltes: [], lignes: [{ noeuds, points, debut: 0, fin: 6, cachee: true }], ecart: 0, fin: 6, pas: 1, hauteurPage: cadre.hauteur });
+    const etats = [];
+    const chemin = new Chemin(p.toile, { scenes: [], duree: 2, tracer, auDessin: (e) => etats.push(e.avancee) });
+    const dessines = () => { p.appels.ellipse = []; p.jouer(); return p.appels.ellipse.length; };
+    assert.equal(etats.at(-1), 0);
+    assert.equal(dessines(), 1, 'le premier point seulement');
+    p.jouer(62);
+    assert.ok(etats.at(-1) > 2 && etats.at(-1) < 3.2, `à mi-temps : ${etats.at(-1)}`);
+    assert.equal(dessines(), 2);
+    p.jouer(200);
+    assert.equal(etats.at(-1), 6);
+    assert.equal(dessines(), 4);
+    p.defiler(0);
+    p.jouer(5);
+    assert.equal(etats.at(-1), 6, 'ne recommence pas');
+    chemin.arreter();
+});
+
+test('chemin qui se parcourt seul, mouvement réduit : déjà parcouru, puis plus rien ne bouge', () => {
+    const p = page({ reduit: true });
+    const noeuds = [[0, 0, 0], [3, 1, 1]];
+    const tracer = (nombre, cadre) => ({ scenes: [], lignes: [{ noeuds, points: [], debut: 0, fin: 3, cachee: true }], ecart: 0, fin: 3, pas: 1, hauteurPage: cadre.hauteur });
+    const etats = [];
+    new Chemin(p.toile, { scenes: [], duree: 2, tracer, auDessin: (e) => etats.push(e.avancee) });
+    assert.equal(etats[0], 3);
+    p.jouer(2);
+    assert.equal(p.jouer(5), 0);
+});

@@ -1,0 +1,23 @@
+{# Erreur 4xx du portail (#747) : le message, le bouton, et le chemin qui dessine « 4 0 4 » puis va au bouton (portail--erreur) #}
+{% set poste = poste_si_connu() %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14213d">
+    <meta name="robots" content="noindex">
+    <title>Le chemin s'arrête ici · Navinum</title>
+    <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/theme/navinum.css">
+    <link rel="stylesheet" href="{{ asset('styles/portail.css') }}">
+    <script src="/build/navinum-api.js"></script>
+    {{ importmap('portail') }}
+</head>
+{# Écran du musée (#5) : badge et fin de session d'un joueur parti, comme sur ses autres pages #}
+<body class="nv portail portail-erreur" data-controller="portail--erreur{{ poste ? ' portail--poste' }}"{{ poste ? ' data-poste' }}>
+<canvas class="portail-erreur-toile" data-portail--erreur-target="toile" aria-hidden="true"></canvas>
+{{ include('@Twig/Exception/_message.html.twig') }}
+{% if poste %}{{ include('portail/_poste.html.twig', with_context: false) }}{% endif %}
+</body>
+</html>

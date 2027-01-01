@@ -5,7 +5,7 @@
 import { SINUS, projeter, versLeSol } from './camera.js';
 import { estClaire, melangerCouleurs, teinte } from './couleurs.js';
 import { TOUR, borner } from './outils.js';
-import { placeSurLigne } from './trace.js';
+import { pointDeLigne } from './trace.js';
 
 /** Écart entre deux croix du sol. */
 const MAILLE = 1.05;
@@ -125,9 +125,10 @@ export function dessinerSol(ctx, vue, { couleurs, scenes, pointeur, ondes = [] }
     }
 }
 
-/** Pointillé d'une ligne : la partie déjà parcourue est plus grosse et plus vive ; avant `debut`, la ligne attend son tour. */
+/** Pointillé d'une ligne : la partie déjà parcourue est plus grosse et plus vive ; avant `debut`, la ligne attend son tour.
+ *  `cachee` : ce qui reste à parcourir ne se voit pas, la ligne se dessine. */
 export function dessinerLigne(ctx, vue, ligne, couleur, avancee) {
-    for (const parcouru of [false, true]) {
+    for (const parcouru of ligne.cachee ? [true] : [false, true]) {
         ctx.beginPath();
         for (const point of ligne.points) {
             if ((point.v >= ligne.debut && point.v <= avancee) !== parcouru) continue;
@@ -157,8 +158,7 @@ export function visibiliteRepere(x, z, scenes) {
  */
 export function dessinerRepere(ctx, vue, plan, ligne, { couleur, eclat, avancee, temps }) {
     if (avancee < ligne.debut || avancee > ligne.fin) return null;
-    const x = placeSurLigne(ligne.noeuds, avancee);
-    const z = -plan.ecart * avancee;
+    const { x, z } = pointDeLigne(ligne.noeuds, plan.ecart, avancee);
     const opacite = visibiliteRepere(x, z, [...plan.scenes, ...(plan.haltes ?? [])]);
     if (opacite <= 0) return null;
     halo(ctx, vue, x, z, 1.2, couleur, 0.35 * opacite);
