@@ -529,7 +529,7 @@ const etape = () => ({
                 return choixParmi('Réponse acceptée', r.map((x) => x.id), r.map((x) => x.libelle));
             })(),
             // Mini-jeu (#850) : une activité, réussie en jouant ; le serveur contrôle son tour, son début et sa durée. Partie la plus courte
-            // gagnée sur 150 simulées : 24 s avec les réglages d'origine, 19 s à la vitesse la plus grande
+            // gagnée sur 150 simulées : 24 s avec les réglages d'origine ; plus courte avec les réglages les plus faciles, la librairie attend alors le reste
             // Épreuve partagée (#406) : à plusieurs, une étape réglée l'est pour toute l'équipe (le premier qui répond juste), sa
             // bonne réponse et son explication sont révélées à tous ; indices communs à l'équipe. Seul : même chose, à un.
             'x-navinum': { secret: true, verification: { type: 'egalite' }, revele: ['solution', 'explication'], epreuve: { partage: true, indices: { equipe: true }, activite: { champ: 'type', valeur: 'mini-jeu', dureeMin: 15 } } },

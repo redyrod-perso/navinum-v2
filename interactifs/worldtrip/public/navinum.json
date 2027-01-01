@@ -51,7 +51,7 @@
   "events": [
     {
       "type": "mission.terminee",
-      "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie (scoreSession) : total (étapes), indicesEquipe (indices demandés pour la mission : par le joueur seul, ou par toute l'équipe à plusieurs, chacun compté une fois),activitesReussies et activitesPassees (mini-jeux réussis, ou passés sans XP), termine."
+      "description": "Mission réussie (toutes ses étapes réglées), envoyée une fois par mission. Payload : { groupe, joueur, mission (identifiant) }. Le serveur reprend le résultat de la partie (scoreSession) : total (étapes), indicesEquipe (indices demandés pour la mission : par le joueur seul, ou par toute l'équipe à plusieurs, chacun compté une fois), activitesReussies et activitesPassees (mini-jeux réussis, ou passés sans XP), termine."
     },
     {
       "type": "objet.trouve",

@@ -4947,9 +4947,9 @@ Quatrième type d'étape, à côté de `quiz`, `dialogue` et `collecte` : un per
 - **Jamais bloquant** : « Passer et continuer » après `PASSER_APRES` (2) essais perdus, gardés dans `enCours.essais` (rechargement compris), ou si le jeu ne se charge pas. Réussite
   non envoyée (réseau) : « Renvoyer », sans rejouer.
 - **À plusieurs** : chacun joue sur son écran ; la première réussite règle l'étape. Un passage aussi : il vaut pour toute l'équipe. Celui qui joue encore est prévenu dans son jeu et
-  finit quand il veut.
+  finit quand il veut ; ses essais perdus après coup ne sont plus notés (`miniJeuPerdu()`), sinon ils griseraient un choix de l'étape suivante.
 - **Serveur** : règle générique `x-navinum.epreuve.activite` (kit, « Un élément qui se joue ») ; `dureeMin` 15 s (la plus courte partie gagnée simulée dure 24 s aux réglages par défaut, 9 s
-  au plus rapide des réglages : la librairie attend alors le reste).
+  aux réglages les plus courts : la librairie attend alors le reste).
 - **XP** : 50 réussi au lieu de 15, 0 passé ; mission de Madeleine : 85 XP (15 + 50 + 20 sans indice), 35 si le mini-jeu est passé.
 - **Tests** : `tests/mini-jeu.test.js` ; côté Symfony, `PartieActiviteTest`, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste **0.164.0**, puis jeu de données à
   recharger. Une mission commencée avant garde sa deuxième question (#821).
