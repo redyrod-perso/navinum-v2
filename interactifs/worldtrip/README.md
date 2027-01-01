@@ -4993,6 +4993,9 @@ Bordeaux, niveau 2, « Les jambes du sonneur » : entre Pierrot et Baptiste, deu
 - **Réglage** repris du manifeste du jeu : `duree`. Étages et textes restent ceux du jeu.
 - **XP** : mission à 100 (2 × 15 + 50 + 20 sans indice), 50 si la tour est passée ; `conclusionSiPasse` remplace alors les félicitations.
 - **Mise à jour d'un site installé** : niveau 2 déjà fini, les missions et les XP restent, la nouvelle mission se propose (2/3) ; aucun niveau ne se referme. Les médailles comptent les
-  monuments, pas les missions : rien ne change. Mission de Baptiste en cours : elle reprend à son étape.
+  monuments, pas les missions : rien ne change. Mission de Baptiste en cours : elle reprend à son étape, seul ou à deux, page rechargée ou non ; Barnabé n'apparaît qu'une fois
+  la page rechargée, et pour une équipe après la fin de sa partie (limite connue de #821).
+- **Fluidité** (01/01/2027, téléphone simulé 812 × 375, cran « basse », processeur ralenti 4 fois, vue qui fait le tour) : 50 à 60 i/s au pied de la tour, 60 à la Grosse Cloche ;
+  1 % lent 38 à 49 ms contre 38 ; 263 000 triangles au plus fort contre 238 000.
 - **Tests** : `tests/mini-jeu.test.js`, `tests/progression-bordeaux.test.js`, trajets témoins de Bordeaux réécrits, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`.
   Manifeste **0.168.0**, puis jeu de données à recharger. Socle et librairie : rien.
