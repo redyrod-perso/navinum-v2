@@ -1,6 +1,6 @@
 /*
  * Plan de drone dans chaque ville (#670) : tour d'arrivée au point de départ, et trajets de tous les véhicules, sur les vrais
- * obstacles. Toute scène de src/scenes/ est parcourue, une ville nouvelle comprise ; sans ses terrains (hors Git, #485), seuls
+ * obstacles. Toute scène de src/scenes/ est parcourue, une ville nouvelle comprise ; sans ses terrains (dans Git, #794), seuls
  * les obstacles de son plan comptent.
  */
 import { test } from 'node:test';
@@ -39,7 +39,7 @@ for (const ville of villes) {
         assert.ok(cercle.distance >= 7 && cercle.tangage >= TANGAGE_DRONE, JSON.stringify(cercle));
     });
 
-    test(`${ville} : à pied, la caméra reste au-dessus du sol dans les pentes, même rapprochée par un mur (#665, #678)`, { skip: terrains ? false : 'terrains absents (hors Git)' }, () => {
+    if (plan.quartiers) test(`${ville} : à pied, la caméra reste au-dessus du sol dans les pentes, même rapprochée par un mur (#665, #678)`, { skip: terrains ? false : 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const auSol = indexer(obstaclesAuSol([...plan.obstacles, ...terrains.obstacles, { nom: 'mer', mer: terrains.relief }]));
         const { minX, maxX, minZ, maxZ } = plan.limites;
         const points = [];

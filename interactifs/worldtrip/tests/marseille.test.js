@@ -1,6 +1,5 @@
 /*
- * Grande scène « Marseille vers 1880 » (#488) : on marche sur les vrais terrains des quartiers (ressources hors Git,
- * générés par outils/blender/marseille.py ; tests sautés s'ils sont absents), comme dans le jeu (src/scene/monde.js) :
+ * Grande scène « Marseille vers 1880 » (#488) : on marche sur les vrais terrains des quartiers (générés par outils/blender/marseille.py ; tests ignorés s'ils sont absents), comme dans le jeu (src/scene/monde.js) :
  * obstacles des terrains et mer rangés dans une grille, 30 images par seconde, suivreTrajet() et pasPersonnage().
  */
 import { test } from 'node:test';
@@ -15,7 +14,7 @@ import { terrainsDe } from './aide-terrains.js';
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plan.json', import.meta.url)));
 const terrains = terrainsDe(plan);
-const absent = !terrains && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py)';
+const absent = !terrains && 'terrains absents (voir tests/terrains.test.js)';
 const tous = terrains ? obstaclesAuSol([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }]) : [];
 const obstacles = indexer(tous);
 

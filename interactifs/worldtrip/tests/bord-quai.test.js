@@ -97,10 +97,10 @@ test('bord du quai (extrait) : posé au bord, le joueur peut repartir le long du
     assert.ok(Math.hypot(repart.x - fin.x, repart.z - fin.z) > 0.15);
 });
 
-/* ---- Sur les vrais terrains (ressources hors Git, tests sautés s'ils sont absents) ---- */
+/* ---- Sur les vrais terrains (tests ignorés s'ils sont absents) ---- */
 
 const terrains = terrainsDe(plan);
-const absent = !terrains && 'ressources/terrains absent (python3 outils/ign/terrain.py)';
+const absent = !terrains && 'terrains absents (voir tests/terrains.test.js)';
 const obstacles = terrains ? indexer(obstaclesAuSol([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }])) : [];
 const zone = terrains ? [plan.limites.minX, plan.limites.minZ, plan.limites.maxX, plan.limites.maxZ] : null;
 

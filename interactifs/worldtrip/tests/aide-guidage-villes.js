@@ -16,7 +16,7 @@ export function guiderDansLesVilles(choisie) {
     for (const { nom, d, equipe, niveau } of parcours) {
         if (equipe || !choisie(d.scene.id)) continue; // à plusieurs : les mêmes trajets
         const terrains = terrainsDe(d.plan);
-        test(`${nom} : la flèche est sur le chemin ; la suivre ne fait jamais dire « on s’éloigne » ni montrer un demi-tour`, { skip: d.plan.quartiers && !terrains && 'terrains non générés' }, () => {
+        test(`${nom} : la flèche est sur le chemin ; la suivre ne fait jamais dire « on s’éloigne » ni montrer un demi-tour`, { skip: d.plan.quartiers && !terrains && 'terrains absents (voir tests/terrains.test.js)' }, () => {
             const { plan } = d;
             const fixes = obstaclesAuSol([...plan.obstacles, ...(terrains?.obstacles ?? []), ...obstaclesDesPostes(lireVie(plan)), ...(terrains ? [{ nom: 'mer', mer: terrains.relief }] : [])]);
             const trajets = trajetsDe({ d, niveau });

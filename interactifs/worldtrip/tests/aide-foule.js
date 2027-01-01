@@ -64,7 +64,7 @@ function traverserLaFoule(de, etapes, f, { obstacles, limites, debut, reduit }) 
 
 /** Villes `choisie(id)` qui ont une vie : [id, plan, foule, ses parcours joués seul, skip]. */
 const villesAnimees = (choisie) => Object.entries(SCENES).filter(([id]) => choisie(id)).map(([id, plan]) => [id, plan, fouleDe(plan), parcours.filter((p) => p.d.scene.id === id),
-    Boolean(plan.quartiers) && !terrainsDe(plan) && 'terrains non générés']).filter(([, , f]) => f.trajets.length + f.circuits.length);
+    Boolean(plan.quartiers) && !terrainsDe(plan) && 'terrains absents (voir tests/terrains.test.js)']).filter(([, , f]) => f.trajets.length + f.circuits.length);
 
 /** Marches à pied des missions d'une ville : [{ quoi, i (rang), depart, etapes, obstacles, limites }]. */
 function marchesDe({ d, niveau }) {

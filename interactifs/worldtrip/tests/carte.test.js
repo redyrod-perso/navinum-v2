@@ -326,7 +326,7 @@ test('Marseille : plaques de rue écrites par outils/ign/carte.py, au moins deux
 
 const terrains = terrainsDe(MARSEILLE);
 test('Marseille (terrains générés) : chaque lieu du voyage rapide est libre (ni bâtiment ni mer) pour y poser le personnage',
-    { skip: terrains ? false : 'terrains non générés (outils/README.md)' }, () => {
+    { skip: terrains ? false : 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const obstacles = indexer([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }]);
         for (const l of lireLieux(MARSEILLE)) {
             assert.ok(libre(l.x, l.z, RAYON + 0.5, obstacles), `${l.id} (${l.x}, ${l.z})`);
