@@ -59,6 +59,17 @@ final class PosteCourant
         return null === $request ? null : $this->pour($request);
     }
 
+    /** Pour une page d'erreur (#747), qui s'affiche aussi sans la base : l'écran est alors un visiteur ordinaire. */
+    #[AsTwigFunction('poste_si_connu')]
+    public function siConnu(): ?Poste
+    {
+        try {
+            return $this->actuel();
+        } catch (ErreurDeBase) {
+            return null;
+        }
+    }
+
     /** Cookie de l'écran. `Lax` : envoyé aussi au retour d'une connexion par un fournisseur (OAuth). */
     public function cookie(#[\SensitiveParameter] string $secret): Cookie
     {

@@ -1,0 +1,18 @@
+{# Erreur dans l'admin (#747) : Bootstrap, sans base ni JavaScript #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Erreur {{ status_code }} · Navinum</title>
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap/dist/css/bootstrap.min.css') }}">
+</head>
+<body>
+<main class="container py-5">
+    <h1 class="h3">{{ status_code == 404 ? 'Page introuvable' : status_code == 403 ? 'Accès refusé' : 'Cette page n\'a pas pu s\'afficher' }}</h1>
+    <p class="text-body-secondary">Erreur {{ status_code }}</p>
+    <a class="btn btn-primary" href="/admin">Revenir à l'administration</a>
+</main>
+</body>
+</html>

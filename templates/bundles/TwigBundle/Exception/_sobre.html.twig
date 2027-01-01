@@ -1,0 +1,19 @@
+{# Panne (#747) : ni base, ni session, ni service, ni JavaScript ; la seule feuille de style est un fichier fixe #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <title>Le chemin s'arrête ici · Navinum</title>
+    <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/theme/navinum.css">
+    <style>
+        body { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: var(--nv-esp-4); box-sizing: border-box; text-align: center; }
+        h1 { margin: 0 0 var(--nv-esp-5); text-wrap: balance; }
+    </style>
+</head>
+<body class="nv">
+{{ include('@Twig/Exception/_message.html.twig') }}
+</body>
+</html>
