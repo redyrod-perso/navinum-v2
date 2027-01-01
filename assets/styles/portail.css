@@ -971,3 +971,14 @@ li:nth-child(5n+5) > .portail-pastille { background: var(--nv-joueur-5); }
     .portail-clavier-rangee, .portail-clavier-bas { gap: 6px; }
     .portail-touche, .portail-pseudo-actions .nv-bouton { font-size: 1.1rem; }
 }
+
+/* ------------------------------------------------------------------ Page d'erreur (#747)
+   Le message et le bouton, sous la place du « 4 0 4 » que le chemin dessine sur la toile (assets/portail/erreur.js). */
+body.portail-erreur { display: grid; place-items: center; min-height: 100vh; min-height: 100svh; box-sizing: border-box; }
+.portail-erreur-toile { position: fixed; inset: 0; width: 100%; height: 100%; height: 100lvh; }
+.portail-erreur-message {
+    /* Marges : le chemin descend jusqu'au bouton à côté du texte */
+    position: relative; box-sizing: border-box; padding: calc(min(32svh, 36vw) + var(--nv-esp-6)) 56px var(--nv-esp-4); text-align: center;
+}
+.portail-erreur-message h1 { margin: 0 0 var(--nv-esp-5); text-wrap: balance; text-shadow: 0 1px 8px var(--nv-fond-profond); }
+@media (scripting: none) { .portail-erreur-message { padding-top: var(--nv-esp-4); } }

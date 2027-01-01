@@ -527,8 +527,24 @@
     repos, même contenu. **Onglet caché** : rien ne tourne.
   - **Thème** : `--nv-ligne-1` à `--nv-ligne-5`, une couleur par parcours d'une exposition (dans les deux variantes ;
     distinctes et lisibles en texte, testé par `CouleursJoueursThemeTest`). Thème changé page ouverte : `chemin.mesurer()`.
+  - **Chemin qui se parcourt seul** (#747) : l'option `duree` (secondes) remplace le défilement, une seule fois ; mouvement réduit :
+    déjà parcouru. Un nœud `[v, x, z]` donne sa place au sol (boucles, retours en arrière), avec `ecart: 0` dans le plan pour
+    une caméra immobile. `lignes[j].cachee` : ce qui reste à parcourir ne se voit pas.
   - **Tests** : `node --test tests/Portail/*.test.mjs` (CI et `bin/verifier-pr.sh`). Page d'essai sans Symfony, avec les
     images par seconde : `tests/Portail/essai-chemin.html` (mode d'emploi en tête du fichier).
+- **Pages d'erreur (#747)** : `templates/bundles/TwigBundle/Exception/`. Un seul message pour toutes les erreurs, en ligne comme sur
+  un écran du musée : « Le chemin s'arrête ici. » et « Revenir à l'accueil ». Codes HTTP inchangés ; ni le code, ni l'adresse
+  demandée, ni l'erreur ne sont montrés.
+  - **4xx** (`_portail.html.twig`) : le chemin dessine « 4 0 4 » d'un trait puis va au bouton, tout seul, en 5 s (`portail--erreur`,
+    tracé dans `assets/portail/erreur.js`, moteur ci-dessus). Décor caché aux lecteurs d'écran ; message et bouton sont dans la
+    page dès le départ. Sur un écran du musée, `portail--poste` y tourne aussi : badge, et fin de session d'un joueur parti (#5).
+    Pas d'autre retour automatique. Base injoignable : l'écran est traité comme un visiteur ordinaire (`poste_si_connu()`).
+  - **5xx** (`_sobre.html.twig`) : mêmes mots, sans base, session, service ni JavaScript.
+  - **Bouton** : `/poste`, l'accueil de l'écran du musée ; sur un autre appareil, il renvoie à l'accueil du portail.
+  - **Admin** (`/admin`, `/login`, `/logout`) : page Bootstrap à part. **API** : toujours en JSON, même demandée par un navigateur
+    (`App\EventListener\ErreursDeLApi`).
+  - **Voir la page en local** : `/_error/404`, `/_error/500` (en mise au point, une vraie erreur montre la page de Symfony). Tests :
+    `PagesDErreurTest`, `tests/Portail/erreur.test.mjs`.
 - **« En ce moment » : présence du portail (#400)** : service `App\Portail\EnCeMoment`, sans table.
   - **Collecte** : chaque page (portail, jeu) demande `POST /api/portail/presence/abonnement` `{ exposition?, interactif?, lancement? }`
     (Bearer facultatif ; 120/min par visiteur connecté, sinon 600/min par adresse : les visiteurs d'un musée sortent souvent
