@@ -661,6 +661,8 @@ parcours:
                   titre: Lever de rideau
                   introduction: "Ce soir, on joue au Grand-Théâtre ! Mon frère Émile est machiniste : c'est lui qui fait bouger les décors. Il cherche quelqu'un de dégourdi. Va d'abord voir la façade, et je te dirai si tu es prêt pour les coulisses."
                   conclusion: "Bravo, Émile va t'adopter ! Le rideau peut se lever. Et quand tu auras aidé tout le monde par ici, descends vers le sud : une autre partie de la ville t'attend."
+                  # PROPOSITION À VALIDER PAR LE PORTEUR (#854) : mini-jeu passé
+                  conclusionSiPasse: "Merci d'avoir essayé ! Émile a ramassé les derniers costumes, et le rideau peut se lever. Et quand tu auras aidé tout le monde par ici, descends vers le sud : une autre partie de la ville t'attend."
                   etapes:
                     - type: quiz
                       consigne: Va voir le Grand-Théâtre, puis réponds à Madeleine

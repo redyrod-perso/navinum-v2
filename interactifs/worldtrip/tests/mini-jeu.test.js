@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { leverDeRideau } from '@navinum/mini-jeux/lever-de-rideau';
 import { rayonDeSoleil } from '@navinum/mini-jeux/rayon-de-soleil';
 import { MINI_JEUX, PASSER_APRES, essaiPerdu, lireMiniJeu } from '../src/logique/mini-jeux.js';
-import { etapeDeLaPartie, miniJeuPerdu, missionsDuVoyage } from '../src/logique/missions.js';
+import { etapeDeLaPartie, miniJeuPerdu, missionsDuVoyage, motDeLaFin } from '../src/logique/missions.js';
 import { notificationDe } from '../src/logique/annonces.js';
 import { texteDeLaSuite } from '../src/logique/conversation.js';
 import { lireVoyage } from '../src/logique/voyage.js';
@@ -53,9 +53,9 @@ const SCENES = Object.fromEntries(readdirSync(dossier, { withFileTypes: true }).
 const manifeste = (chemin) => JSON.parse(readFileSync(new URL(chemin, import.meta.url)));
 const quiz = { type: 'quiz', consigne: 'Réponds', texte: 'Pourquoi ?', choix: [{ texte: 'A' }, { texte: 'B' }] };
 const atelier = (miniJeu) => ({ type: 'mini-jeu', consigne: 'Rattrape les costumes', texte: 'Aide-moi !', miniJeu });
-const lire = (etapes, signaler) => missionsDuVoyage(lireVoyage({ destinations: [{
+const lire = (etapes, signaler, plus = {}) => missionsDuVoyage(lireVoyage({ destinations: [{
     scene: 'marche', pnj: [{ emplacement: 'marche/etal-poissons', nom: 'Rosa' }],
-    missions: [{ id: 'atelier', pnj: 'marche/etal-poissons', titre: 'L’atelier', introduction: 'Viens !', etapes }],
+    missions: [{ id: 'atelier', pnj: 'marche/etal-poissons', titre: 'L’atelier', introduction: 'Viens !', etapes, ...plus }],
 }] }, SCENES, { parDefaut: 'marche', signaler }));
 
 test('étape lue : le jeu et ses seuls réglages connus ; sans choix ; jeu inconnu : mission ignorée et signalée', () => {
@@ -181,6 +181,17 @@ test('ce que dit le personnage une fois réussi (#851) : par moi ou par un coéq
         const p = ouvrir([], o);
         p.vue.resolue({ texte: '', explication: 'Les cintres.', ...r });
         assert.equal(/Quelle lumière/.test(p.racine.textContent), attendu, JSON.stringify(r));
+    }
+});
+
+test('mot de la fin (#854) : autre phrase si une étape a été passée ; sans elle, la conclusion habituelle', () => {
+    const etapes = [quiz, atelier({ jeu: 'lever-de-rideau' })];
+    const [avec] = lire(etapes, undefined, { conclusion: 'Bravo !', conclusionSiPasse: 'Merci !' });
+    assert.deepEqual([motDeLaFin(avec, false), motDeLaFin(avec, true)], ['Bravo !', 'Merci !']);
+    for (const conclusionSiPasse of [undefined, '', 3]) {
+        const [sans] = lire(etapes, undefined, { conclusion: 'Bravo !', conclusionSiPasse });
+        assert.equal('conclusionSiPasse' in sans, false);
+        assert.equal(motDeLaFin(sans, true), 'Bravo !');
     }
 });
 

@@ -95,6 +95,9 @@ async function reglerActivite(rang, juste, envoyer) {
     return { juste, explication: typeof revele?.explication === 'string' ? revele.explication : '' };
 }
 
+/** Une étape de la mission a-t-elle été passée ? D'après le serveur : vrai aussi après un rechargement, avant de quitter la partie. */
+export const etapePassee = () => Boolean(partie?.etat().epreuve?.passes?.length);
+
 /** Indice suivant de l'étape `rang` → { texte, reste }, ou null s'il n'y en a plus (ou aucun). */
 export async function demanderIndice(rang) {
     try {

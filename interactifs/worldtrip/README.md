@@ -3218,7 +3218,7 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 11. Rien à régler pour « Prochaine mission » et « Nouvelle mission » (#769) : titres de mission courts (une ligne en 360 px), `nom` et `metier` du
    personnage lisibles à la suite (« Va voir Armand, pilote du port »), et `sobre` pour une mission grave.
 12. Étape `mini-jeu` (#850) : le personnage la propose dans `texte`, le geste s'affiche seul ; `explication` est lue même si le joueur passe. `conclusion`
-   de la mission : elle se lit aussi après un passage.
+   de la mission : elle se lit aussi après un passage, sauf si `conclusionSiPasse` est écrite (#854).
 13. `npm test` relit toutes les étapes ; puis jouer la ville en suivant seulement la boussole, en 360 × 740 et 640 × 360, une fois en prenant
    l'objet **avant** d'accepter la mission.
 
@@ -4939,6 +4939,9 @@ Quatrième type d'étape, à côté de `quiz`, `dialogue` et `collecte` : un per
   explication: "…"                     # montrée après, réussi ou passé
 ```
 
+Sur la mission, à côté de `conclusion` : `conclusionSiPasse: "…"` (facultatif, #854), dite à sa place si une étape a été passée, par le joueur ou son équipe
+(`motDeLaFin()`, d'après la partie du serveur). À écrire dès que `conclusion` félicite pour le mini-jeu ; Augustine, à Paris, n'en parle pas : rien à ajouter.
+
 - **Code** : `src/logique/mini-jeux.js` (jeux connus, réglages repris), `src/ecrans/mini-jeu.js` (écran), `miniJeuDeLEtape()` dans `src/main.js`. Le cœur vient de
   `interactifs/mini-jeux` (`npm ci` l'installe), chargé quand l'étape s'ouvre, dans son propre fichier. **Ajouter un jeu** : une ligne dans `MINI_JEUX`, une dans `COEURS`, puis
   `node outils/schema.js` (réglages, bornes et valeurs par défaut viennent du manifeste de son interactif).
@@ -4951,7 +4954,7 @@ Quatrième type d'étape, à côté de `quiz`, `dialogue` et `collecte` : un per
 - **Serveur** : règle générique `x-navinum.epreuve.activite` (kit, « Un élément qui se joue ») ; `dureeMin` 15 s (la plus courte partie gagnée simulée dure 24 s aux réglages par défaut, 9 s
   aux réglages les plus courts : la librairie attend alors le reste).
 - **XP** : 50 réussi au lieu de 15, 0 passé ; mission de Madeleine : 85 XP (15 + 50 + 20 sans indice), 35 si le mini-jeu est passé.
-- **Tests** : `tests/mini-jeu.test.js` ; côté Symfony, `PartieActiviteTest`, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste **0.164.0**, puis jeu de données à
+- **Tests** : `tests/mini-jeu.test.js` ; côté Symfony, `PartieActiviteTest`, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste **0.164.0** (0.166.0 pour `conclusionSiPasse`), puis jeu de données à
   recharger. Une mission commencée avant garde sa deuxième question (#821).
 
 ## « Rayon de soleil » dans la mission d'Augustine (#851)

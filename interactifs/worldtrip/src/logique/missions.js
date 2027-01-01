@@ -115,7 +115,7 @@ function lireEtape(e0, n, { pointDe, pnjMission, objets, lieuDe, aVoirDe, signal
 
 /**
  * Missions d'une destination (`d.missions` de la configuration) → [{ id, destination, index, pnj, titre,
- * introduction, conclusion, sobre? (ton de la mission, #724), proposerVehicule? et signalerObjet? (#811), enChemin? (lieux dont la page est à découvrir en allant voir ce personnage, #759), etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
+ * introduction, conclusion, conclusionSiPasse? (dite à la place si une étape a été passée), sobre? (ton de la mission, #724), proposerVehicule? et signalerObjet? (#811), enChemin? (lieux dont la page est à découvrir en allant voir ce personnage, #759), etapes }]. `destination` et `index` : rangs dans la configuration (pointeur de l'épreuve).
  * `points` : les points d'intérêt déjà posés de la destination ; `emplacementDe(valeur)` : l'emplacement de la scène
  * désigné par une valeur de la configuration ; `emplacements` : ceux de la scène ([{ id, x, z }], où chercher) ; `lieux` : lieux de la carte à ce niveau ([{ id, x, z, nom }], à voir) ; `ids` : identifiants déjà pris dans le voyage (complété ici) ;
  * `garder(m)` : la mission est-elle du niveau joué (#573) ? Une mission d'un autre niveau est passée sans changer
@@ -167,6 +167,7 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
             titre: texte(m.titre, 60) || 'Mission',
             introduction: texte(m.introduction, 600),
             conclusion: texte(m.conclusion, 600),
+            ...(texte(m.conclusionSiPasse, 600) ? { conclusionSiPasse: texte(m.conclusionSiPasse, 600) } : {}),
             ...(m.ton === 'sobre' ? { sobre: true } : {}),
             ...(m.proposerVehicule === true ? { proposerVehicule: true } : {}),
             ...(m.signalerObjet === true ? { signalerObjet: true } : {}),
@@ -177,6 +178,9 @@ export function lireMissions(valeur, { destination, points, emplacementDe, empla
     });
     return missions;
 }
+
+/** Ce que dit le personnage à la fin de la mission ; `passee` : une étape (un mini-jeu) a été passée, par le joueur ou son équipe. */
+export const motDeLaFin = (mission, passee) => (passee && mission.conclusionSiPasse) || mission.conclusion;
 
 /** Toutes les missions du voyage, dans l'ordre. */
 export const missionsDuVoyage = (voyage) => voyage.flatMap((d) => d.missions ?? []);

@@ -107,6 +107,7 @@ class JeuWorldTripBordeauxMissionsTest extends WebTestCase
                 }
                 if ('mini-jeu' === $etape['type']) {
                     $this->assertSame(['lever-de-rideau', ['mini-jeu']], [$etape['miniJeu']['jeu'], $etape['solution']], $ici);
+                    $this->assertNotSame('', $mission['conclusionSiPasse'] ?? '', "$ici : pas de félicitations pour un jeu passé");
                     continue;
                 }
                 $this->assertCount(3, $etape['choix'], $ici);

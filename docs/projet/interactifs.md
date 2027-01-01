@@ -2129,6 +2129,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`. Manifeste 0.164.0, puis jeu de données à recharger.
 - **« Rayon de soleil » à Paris (#851)** : deuxième étape de la mission d'Augustine (niveau 1), jouée devant elle, sans un pas de plus. Nouveau réglage d'une étape mini-jeu,
   `miniJeu.apres` : ce que dit le personnage une fois le jeu réussi, jamais après un passage. Manifeste 0.165.0, puis jeux de données `worldtrip` et `mini-jeux` à recharger. **Socle : rien.**
+- **Mini-jeu passé (#854)** : réglage `conclusionSiPasse` d'une mission, dit à la place de `conclusion` si une étape a été passée, par le joueur ou son équipe (d'après la partie, donc
+  aussi après un rechargement) ; absent : la conclusion habituelle. Premier usage : Madeleine, à Bordeaux. Test : `tests/mini-jeu.test.js`. Manifeste 0.166.0, puis jeu de données à recharger. **Socle : rien.**
 - **Photo souvenir prête à l'ouverture (#848)**, toutes les villes : le tirage se fait pendant la séquence du photographe, par petits morceaux ; « Continuer » n'arrive qu'avec la photo, ou après 4 s.
   Tests : `tests/photo-ecran.test.js`, `tests/photo.test.js`. **Socle : rien.**
 - **Trajets de toutes les scènes (#785)** : chaque lieu et emplacement s'atteint à pied, depuis le départ ou un arrêt de véhicule, missions écrites ou non

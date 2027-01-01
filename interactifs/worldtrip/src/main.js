@@ -89,7 +89,7 @@ import { quartiersHorsNiveau } from './logique/niveaux.js';
 import { programmeDuNiveau } from './logique/programme.js';
 import { rejoindrePermis } from './logique/equipe.js';
 import {
-    bonusGagne, choixEssaye, consigneDeLEtape, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, miniJeuPerdu, missionAcceptee, objetsAvantLEtape,
+    bonusGagne, choixEssaye, consigneDeLEtape, etapeDeLaPartie, etapeReussie, indiceRevele, lieuDeLEtape, marquesDeMission, miniJeuPerdu, missionAcceptee, motDeLaFin, objetsAvantLEtape,
     missionAuPoint, missionDeLaPartie, missionRefaite, missionReussie, missionsDuCarnet, missionsDuVoyage, personnageDeLEtape, reponsesDeLEtape,
     suiviDesOffres, texteDeLaReponse, trouvaillesDuJoueur, voyageFini, xpDeMission, xpDesGains, xpDuVoyage, progressionDuVoyage,
 } from './logique/missions.js';
@@ -130,7 +130,7 @@ import {
     allerAuCompte, appareilPartage, choisirPseudo, garderEnAttente, pseudoPossible, pseudoPropose, remplacerVoyage, retrouverJoueur, voyageEnAttente,
 } from './joueur.js';
 import {
-    commencerActivite, commencerMission, demanderIndice, epreuveFinie, partieEnCours, passerActivite, preparerPartie, quitterPartie, repondre, reprendrePartie,
+    commencerActivite, commencerMission, demanderIndice, epreuveFinie, etapePassee, partieEnCours, passerActivite, preparerPartie, quitterPartie, repondre, reprendrePartie,
     reussirActivite, signalerFin, signalerTrouvaille,
 } from './partie.js';
 import { SCENES, SCENE_PAR_DEFAUT } from './scenes/index.js';
@@ -2827,7 +2827,7 @@ function terminerMissionDuGroupe(suite = {}) {
     if (!attente) return;
     const { m, gains, refaite, derniere } = attente;
     jeu.missions = { ...jeu.missions, enCours: { id: m.mission.id, etape: m.mission.etapes.length, essais: [], indices: [], e: m.explications, n: m.n } };
-    finirMission(m.mission, { gainsEnvoyes: gains, refaite, rang: m.rang, derniere, ...suite });
+    finirMission(m.mission, { passee: [...m.resolus.values()].some((r) => r.passee), gainsEnvoyes: gains, refaite, rang: m.rang, derniere, ...suite });
 }
 
 /**
@@ -2836,10 +2836,11 @@ function terminerMissionDuGroupe(suite = {}) {
  * XP et médailles gagnés s'affichent dans le panneau de réussite et les XP restent dans le carnet. `refaite` (#503) : déjà
  * réussie avant, refaite avec l'équipe ; le carnet garde la première fois. `rang` : celui de l'épreuve de l'équipe, ou null seul.
  * `derniere` (#684) : elle termine le niveau (celles de l'équipe à plusieurs, les miennes seul) ; alors seulement, la photo, puis le bilan.
+ * `passee` (#854) : une étape a été passée ; le personnage conclut autrement si la mission le prévoit.
  * `point`, `dans` (#712) : où s'est jouée la dernière étape, et son panneau si la réussite y prend la suite.
  */
 async function finirMission(mission, {
-    gainsEnvoyes = null, refaite = false, rang = null, point = null, dans = null, derniere = derniereDuNiveau(ici(), reussiesSeul(), mission.id),
+    passee = etapePassee(), gainsEnvoyes = null, refaite = false, rang = null, point = null, dans = null, derniere = derniereDuNiveau(ici(), reussiesSeul(), mission.id),
 } = {}) {
     const { monde } = jeu;
     const present = pointDe(personnageDeLEtape(mission, mission.etapes.length - 1)); // il conclut, sans retour chez un autre (#760)
@@ -2866,7 +2867,7 @@ async function finirMission(mission, {
             if (!dans) avantPanneau();
             monde.occuper(present);
             majObjectif(quartiersIci());
-            reussite = ouvrirReussite(mission, present, {
+            reussite = ouvrirReussite({ ...mission, conclusion: motDeLaFin(mission, passee) }, present, {
                 dans, explications, indices, surFermer: () => { apresPanneau(); fermer(); }, compagnon: lou ? { nom: jeu.compagnon.reglage.nom, phrase: bravo } : null,
                 equipe: presentsDeLEquipe(),
                 suite: suiteDeLaMission(jeu.objectif, { derniere, photo: Boolean(ici().photo) }),

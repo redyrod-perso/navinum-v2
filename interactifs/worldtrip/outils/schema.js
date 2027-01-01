@@ -593,6 +593,9 @@ const mission = () => ({
         titre: chaine('Titre', 1, 60),
         introduction: chaine('Introduction', 1, 600, { description: 'Ce que dit le personnage en confiant la mission.', format: 'textarea' }),
         conclusion: chaine('Conclusion', 0, 600, { description: 'Ce qu\'il dit quand la mission est réussie.', format: 'textarea' }),
+        conclusionSiPasse: chaine('Conclusion si le mini-jeu a été passé (facultatif)', 0, 600, {
+            description: 'Dite à la place de la conclusion quand une étape « Mini-jeu » a été passée, par le joueur ou par son équipe. Vide : la conclusion habituelle.', format: 'textarea',
+        }),
         etapes: {
             title: 'Étapes',
             description: `1 à ${BORNES_MISSIONS.etapes}, jouées dans cet ordre.`,
