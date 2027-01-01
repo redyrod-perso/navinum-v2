@@ -13,7 +13,8 @@ namespace App\Partie\Epreuve;
  * - **À son tour** : tous les éléments joués d'avant sont réglés pour le joueur ({@see aSonTour()}).
  * - **Partie commencée** : `commencer` note l'heure de chaque nouvel essai (contrairement à un élément ordinaire, dont le premier
  *   début reste) ; une réussite sans début, ou arrivée avant `dureeMin`, est refusée ({@see attente()}).
- * - **Réussie** : `verifier` avec la réponse `true` ; toute autre réponse est un essai perdu.
+ * - **Réussie** : `verifier` avec la réponse `true` ; toute autre réponse est un essai perdu, qui ne règle rien : ni le nombre
+ *   d'essais (`essais`) ni le temps limité par élément (`limite`) ne s'appliquent à une activité.
  * - **Jamais bloquante** : `passer` est toujours permis pour une activité, même sans la règle `passer`. Passée, elle est réglée
  *   sans point, et comptée à part ({@see comptes()}).
  *

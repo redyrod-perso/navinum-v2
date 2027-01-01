@@ -3,6 +3,8 @@
 namespace App\Tests\Functional;
 
 use App\Entity\Interactif;
+use App\Partie\Epreuve\Activite;
+use App\Partie\Parties;
 use App\Tests\Traits\JoueursTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,6 +26,7 @@ class PartieActiviteTest extends WebTestCase
     private MockClock $horloge;
     private string $interactif;
     private string $chemin;
+    private string $groupe;
 
     protected function setUp(): void
     {
@@ -38,7 +41,7 @@ class PartieActiviteTest extends WebTestCase
     private function partie(array $regles = []): array
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $groupe = 'Activites '.bin2hex(random_bytes(4));
+        $groupe = $this->groupe = 'Activites '.bin2hex(random_bytes(4));
         $jeu = (new Interactif())->setLibelle($groupe)
             ->setVariable((string) json_encode(['type' => 'object', 'properties' => [
                 'etapes' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => [
@@ -172,7 +175,40 @@ class PartieActiviteTest extends WebTestCase
         $this->horloge->sleep(15);
         $this->assertTrue($this->verifier('Alice', true, 1)['juste']);
         $this->verifier('Bob', 'a', 0);
-        $this->assertFalse($this->passer('Bob', [1])['session']['players'][1]['score'] > 1);
+        $this->assertSame(1, $this->passer('Bob', [1])['session']['players'][1]['score'], 'passée : aucun point');
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, mixed}> */
+    public static function reglesQuiReglentUnElementPerdu(): iterable
+    {
+        yield 'un seul essai' => [['essais' => 1], false];
+        yield 'temps limité' => [['limite' => ['duree' => 5, 'tolerance' => 0]], null];
+    }
+
+    /** Un essai perdu ne règle jamais une activité : réglée sans point, elle serait comptée réussie par les règles d'XP. */
+    #[DataProvider('reglesQuiReglentUnElementPerdu')]
+    public function testEssaiPerduJamaisCompteReussi(array $regles, mixed $perdu): void
+    {
+        $this->partie(['partage' => false] + $regles);
+        $this->commencer('Alice', 0);
+        $this->verifier('Alice', 'a', 0);
+        $perdue = $this->verifier('Alice', $perdu, 1);
+        $this->assertSame([false, null], [$perdue['juste'], $perdue['revele']]);
+        $this->assertSame(['reussies' => 0, 'passees' => 0], $this->comptes());
+
+        $this->commencer('Alice');
+        $this->horloge->sleep(20);
+        $reussie = $this->verifier('Alice', true, 1);
+        $this->assertSame([true, false, 2], [$reussie['juste'], $reussie['deja'], $reussie['session']['players'][0]['score']]);
+        $this->assertSame(['reussies' => 1, 'passees' => 0], $this->comptes());
+    }
+
+    /** Activités d'Alice, comme les règles d'XP les comptent. */
+    private function comptes(): array
+    {
+        $session = static::getContainer()->get(Parties::class)->get(Parties::id($this->groupe, $this->interactif));
+
+        return Activite::comptes($session, 0);
     }
 
     /** Une épreuve sans la règle garde ses réponses et son premier début. */

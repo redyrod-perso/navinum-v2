@@ -337,7 +337,7 @@ class PartieEpreuveController extends AbstractController
                     return $refus;
                 }
             }
-            if (null !== $cible && Limite::active($session)) {
+            if (null !== $cible && !$activite && Limite::active($session)) {
                 $refus = $this->dansLeTemps($sessionId, $session, $joueur, $cible, $elements, $data['reponse'] ?? null);
                 if (null !== $refus) {
                     return $refus;

@@ -1060,6 +1060,7 @@ const passe = await partie.passer([rang]);                      // toujours perm
   réussite plus rapide est refusée (`TROP_TOT`) ; la librairie attend le temps qui manque et la renvoie : montrer « Vérification… ».
 - **Ce que le serveur contrôle** : les éléments d'avant sont réglés (`VERROUILLE`), un essai a commencé, il a duré assez longtemps. Il ne voit pas
   la partie : donner une récompense **fixe**, jamais un score ni un classement.
+- **Essais illimités** : `essais` et `limite` ne s'appliquent pas à une activité ; un essai perdu ne la règle jamais.
 - **Jamais bloquant** : proposer de passer après quelques essais, et aussi quand le jeu ne se charge pas.
 - **Réseau coupé à la fin** : garder la réussite et proposer « Renvoyer », sans faire rejouer.
 - **À plusieurs** (épreuve partagée) : une réussite ou un passage vaut pour tous. Ne pas fermer la partie de l'autre sous ses doigts : le prévenir.
