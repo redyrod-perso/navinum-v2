@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.167.0",
+  "version": "0.168.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -1214,6 +1214,7 @@
                     "bordeaux/marche-des-capucins",
                     "bordeaux/etal-de-louise",
                     "bordeaux/grosse-cloche",
+                    "bordeaux/pied-de-la-tour",
                     "la-rochelle/quai-duperre",
                     "la-rochelle/pied-de-la-grosse-horloge",
                     "la-rochelle/carte-des-fonds",
@@ -1327,6 +1328,7 @@
                       "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                       "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                       "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                      "Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                       "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                       "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                       "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
@@ -1619,6 +1621,7 @@
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
                       "bordeaux/grosse-cloche",
+                      "bordeaux/pied-de-la-tour",
                       "la-rochelle/quai-duperre",
                       "la-rochelle/pied-de-la-grosse-horloge",
                       "la-rochelle/carte-des-fonds",
@@ -1731,6 +1734,7 @@
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                         "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                         "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                         "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                         "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
@@ -1979,6 +1983,7 @@
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
                       "bordeaux/grosse-cloche",
+                      "bordeaux/pied-de-la-tour",
                       "la-rochelle/quai-duperre",
                       "la-rochelle/pied-de-la-grosse-horloge",
                       "la-rochelle/carte-des-fonds",
@@ -2089,6 +2094,7 @@
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                         "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                         "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                         "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                         "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
@@ -2319,6 +2325,7 @@
                       "bordeaux/marche-des-capucins",
                       "bordeaux/etal-de-louise",
                       "bordeaux/grosse-cloche",
+                      "bordeaux/pied-de-la-tour",
                       "la-rochelle/quai-duperre",
                       "la-rochelle/pied-de-la-grosse-horloge",
                       "la-rochelle/carte-des-fonds",
@@ -2431,6 +2438,7 @@
                         "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                         "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                         "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                        "Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                         "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                         "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                         "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
@@ -2828,6 +2836,7 @@
                             "bordeaux/marche-des-capucins",
                             "bordeaux/etal-de-louise",
                             "bordeaux/grosse-cloche",
+                            "bordeaux/pied-de-la-tour",
                             "la-rochelle/quai-duperre",
                             "la-rochelle/pied-de-la-grosse-horloge",
                             "la-rochelle/carte-des-fonds",
@@ -2942,6 +2951,7 @@
                               "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                               "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                               "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                              "Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                               "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                               "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                               "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
@@ -3062,6 +3072,7 @@
                             "bordeaux/marche-des-capucins",
                             "bordeaux/etal-de-louise",
                             "bordeaux/grosse-cloche",
+                            "bordeaux/pied-de-la-tour",
                             "la-rochelle/quai-duperre",
                             "la-rochelle/pied-de-la-grosse-horloge",
                             "la-rochelle/carte-des-fonds",
@@ -3176,6 +3187,7 @@
                               "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                               "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                               "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                              "Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                               "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                               "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                               "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
@@ -3445,12 +3457,14 @@
                               "type": "string",
                               "enum": [
                                 "lever-de-rideau",
-                                "rayon-de-soleil"
+                                "rayon-de-soleil",
+                                "tour-du-sonneur"
                               ],
                               "options": {
                                 "enum_titles": [
                                   "Lever de rideau : rattraper les costumes qui tombent",
-                                  "Rayon de soleil : allumer des vitraux avec un miroir"
+                                  "Rayon de soleil : allumer des vitraux avec un miroir",
+                                  "La tour du sonneur : grimper sonner la cloche avant la nuit"
                                 ]
                               }
                             },
@@ -3546,6 +3560,20 @@
                                   "default": "ogive"
                                 }
                               }
+                            },
+                            "tourDuSonneur": {
+                              "title": "La tour du sonneur",
+                              "type": "object",
+                              "properties": {
+                                "duree": {
+                                  "title": "Jour par étage (secondes)",
+                                  "description": "La nuit tombe après ce temps, multiplié par le nombre d'étages : une tour plus haute laisse plus de temps. La « Vitesse douce » en ajoute.",
+                                  "type": "integer",
+                                  "minimum": 30,
+                                  "maximum": 120,
+                                  "default": 48
+                                }
+                              }
                             }
                           }
                         },
@@ -3626,6 +3654,7 @@
                                   "bordeaux/marche-des-capucins",
                                   "bordeaux/etal-de-louise",
                                   "bordeaux/grosse-cloche",
+                                  "bordeaux/pied-de-la-tour",
                                   "la-rochelle/quai-duperre",
                                   "la-rochelle/pied-de-la-grosse-horloge",
                                   "la-rochelle/carte-des-fonds",
@@ -3736,6 +3765,7 @@
                                     "Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                                     "Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                                     "Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                                    "Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                                     "La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                                     "La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                                     "La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",
@@ -3872,6 +3902,7 @@
                               "bordeaux/marche-des-capucins",
                               "bordeaux/etal-de-louise",
                               "bordeaux/grosse-cloche",
+                              "bordeaux/pied-de-la-tour",
                               "la-rochelle/quai-duperre",
                               "la-rochelle/pied-de-la-grosse-horloge",
                               "la-rochelle/carte-des-fonds",
@@ -3987,6 +4018,7 @@
                                 "Objet : Bordeaux, le port de la Lune · au marché des Capucins, entre les étals",
                                 "Objet : Bordeaux, le port de la Lune · au marché des Capucins, devant un étal",
                                 "Objet : Bordeaux, le port de la Lune · au pied de la Grosse Cloche",
+                                "Objet : Bordeaux, le port de la Lune · au pied de la tour Pey-Berland",
                                 "Objet : La Rochelle vers 1880 · quai Duperré, devant les bateaux couchés",
                                 "Objet : La Rochelle vers 1880 · au pied de la Grosse Horloge, côté port",
                                 "Objet : La Rochelle vers 1880 · au pied de la Grosse Horloge, sur une caisse",

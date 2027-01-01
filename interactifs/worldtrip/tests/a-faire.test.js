@@ -24,7 +24,7 @@ for (const { nom, d, equipe, niveau } of parcours) {
             const o = p.objectif();
             types.add(o.type);
             assert.ok(o.texte && o.texte.length <= LIGNE_MAX, `« ${o.texte} » : ${o.texte.length} caractères`);
-            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Continue|Relis|Compare|Sépare|Rallume|Tout est fait)/, 'un verbe d’abord');
+            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Continue|Relis|Compare|Sépare|Rallume|Monte|Tout est fait)/, 'un verbe d’abord');
             assert.notEqual(o.cle, avant, `bloqué sur « ${o.texte} »`);
             avant = o.cle;
             const detail = detailDeLObjectif(o, d, p.suivi, null);
@@ -106,7 +106,7 @@ test('Bordeaux (#745) : le nord au premier niveau, le sud au second, sans repass
     assert.deepEqual(un.missions, ['premier-tramway-decouverte', 'chai-du-negociant', 'lever-de-rideau']);
     assert.ok(un.lieux.every((l) => l.z <= 10), 'tout est place de la Bourse ou au nord');
     const deux = etapes('explorateur');
-    assert.deepEqual(deux.missions, ['gabarrier-decouverte', 'cloche-de-la-ville']);
+    assert.deepEqual(deux.missions, ['gabarrier-decouverte', 'jambes-du-sonneur', 'cloche-de-la-ville']);
     assert.ok(deux.lieux.length > 4 && deux.lieux.every((l) => l.z >= 0 && Math.hypot(l.x - x, l.z - z) > 400), 'tout est au sud');
 });
 

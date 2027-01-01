@@ -10,6 +10,7 @@ import { PASSER_APRES } from '../logique/mini-jeux.js';
 const COEURS = {
     'lever-de-rideau': () => import('@navinum/mini-jeux/lever-de-rideau').then((m) => m.leverDeRideau),
     'rayon-de-soleil': () => import('@navinum/mini-jeux/rayon-de-soleil').then((m) => m.rayonDeSoleil),
+    'tour-du-sonneur': () => import('@navinum/mini-jeux/tour-du-sonneur').then((m) => m.tourDuSonneur),
 };
 
 /** Charge le cadre et le jeu `id` → { monter, jeu }. Un échec (connexion) est levé ; l'appel suivant réessaie. */

@@ -20,6 +20,12 @@ export const MINI_JEUX = {
         manifeste: 'rayon-de-soleil',
         reglages: ['rayons', 'vitesse', 'part', 'forme'],
     },
+    'tour-du-sonneur': {
+        libelle: 'La tour du sonneur : grimper sonner la cloche avant la nuit',
+        champ: 'tourDuSonneur',
+        manifeste: 'tour-du-sonneur',
+        reglages: ['duree'],
+    },
 };
 
 /** Mini-jeu d'une étape de la configuration → { jeu, reglages (bornés par le mini-jeu lui-même), apres (ce que dit le personnage une fois réussi, absent si vide) }, ou null s'il est inconnu. */

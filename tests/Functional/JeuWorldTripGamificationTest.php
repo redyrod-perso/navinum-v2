@@ -137,6 +137,24 @@ class JeuWorldTripGamificationTest extends WebTestCase
         }
     }
 
+    /** Mission du sonneur (#852) : deux questions, puis la tour, 50 XP réussie, aucun si elle est passée. */
+    public function testTourDuSonneurReussieOuPassee(): void
+    {
+        foreach (['reussi' => [30, 50, 20], 'passe' => [30, 20]] as $issue => $points) {
+            $groupe = $this->commencer('bordeaux', "jambes-du-sonneur-$issue", 4);
+            $this->assertTrue($this->repondre('bordeaux', $groupe, 0, '2'));
+            $this->assertTrue($this->repondre('bordeaux', $groupe, 1, '3'));
+            if ('reussi' === $issue) {
+                $this->appel('bordeaux', $groupe, 'commencer', ['element' => 2]);
+                static::getContainer()->get('clock')->sleep(30);
+                $this->assertTrue($this->appel('bordeaux', $groupe, 'verifier', ['reponse' => true, 'element' => 2])['juste']);
+            } else {
+                $this->assertSame([2], $this->appel('bordeaux', $groupe, 'passer', ['elements' => [2]])['passes']);
+            }
+            $this->assertSame($points, self::points($this->fin('bordeaux', $groupe)), $issue);
+        }
+    }
+
     /** Joué seul, un mini-jeu rapporte une fois par jour (#854) ; comme étape d'une mission, ses XP n'en dépendent pas, même le même jour. */
     public function testMiniJeuDUneMissionSansPlafondDuJour(): void
     {

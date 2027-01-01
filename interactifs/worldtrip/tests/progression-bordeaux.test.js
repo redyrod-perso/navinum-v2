@@ -48,7 +48,7 @@ test('ancien premier niveau fini : le joueur revient au premier niveau, à la mi
     assert.equal(niveauALArrivee(niveaux, lu.dernierNiveau, 0, ids(lu)), un);
     assert.deepEqual(niveauxFinis(niveaux, 0, ids(lu)), []);
     assert.deepEqual(progressionDuVoyage(voyages.get(un), lu.missions).segments.map((s) => s.etat), ['reussie', 'a-faire', 'a-faire']);
-    assert.deepEqual(progressionDuVoyage(voyages.get(deux), lu.missions).segments.map((s) => s.etat), ['reussie', 'a-faire']);
+    assert.deepEqual(progressionDuVoyage(voyages.get(deux), lu.missions).segments.map((s) => s.etat), ['reussie', 'a-faire', 'a-faire']);
 });
 
 test('mission en cours à une étape qui n’existe plus : reprise au début ; une partie d’avant n’est reprise que si son épreuve est la même', () => {
@@ -61,4 +61,19 @@ test('mission en cours à une étape qui n’existe plus : reprise au début ; u
     const gabarrier = missionDeLaPartie(complet, partie(3, 'gabarrier-decouverte', 1));
     assert.equal(gabarrier?.id, 'gabarrier-decouverte');
     assert.equal(etapeDeLaPartie(gabarrier, partie(3, 'gabarrier-decouverte', 1)), 1);
+});
+
+test('mission du sonneur ajoutée au niveau 2 (#852) : niveau déjà fini ou commencé, rien de perdu, rien de fermé, la nouvelle mission se propose', () => {
+    const premier = ['premier-tramway-decouverte', 'chai-du-negociant', 'lever-de-rideau'];
+    const fini = relire([...premier, 'gabarrier-decouverte', 'cloche-de-la-ville']);
+    assert.equal(fini.missions.reussies.length, 5);
+    assert.ok(fini.missions.reussies.every((r) => r.x === 50));
+    assert.deepEqual(niveauxFinis(niveaux, 0, ids(fini)), [un]);
+    assert.equal(verrouDuNiveau(niveaux, deux, 0, { reussies: ids(fini) }), '');
+    assert.equal(niveauALArrivee(niveaux, fini.dernierNiveau, 0, ids(fini)), deux);
+    assert.deepEqual(progressionDuVoyage(voyages.get(deux), fini.missions).segments.map((s) => s.etat), ['reussie', 'a-faire', 'reussie']);
+    assert.deepEqual(niveauxFinis(niveaux, 0, [...ids(fini), 'jambes-du-sonneur']), [un, deux]);
+    // Mission de Baptiste en cours : gardée à son étape, dans la mémoire du joueur
+    const enCours = relire([...premier, 'gabarrier-decouverte'], { enCours: { id: 'cloche-de-la-ville', etape: 1, essais: [], indices: [], e: ['Le beffroi'], n: 0 } });
+    assert.deepEqual([enCours.missions.enCours.id, enCours.missions.enCours.etape], ['cloche-de-la-ville', 1]);
 });
