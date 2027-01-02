@@ -28,11 +28,11 @@ const CLIN = `
 
 const derouler = (texte) => texte.trim().split(/\s+/).map((ligne) => ligne.replace(/(\d+)([a-z])/g, (_, n, lettre) => lettre.repeat(Number(n))));
 
-/** Les deux dessins, en lignes de lettres : { ouvert, clin }. */
-export function lignesDuLion() {
+/** Les deux dessins, en lignes de lettres : { ouvert, clin } ; clin : null sans œil qui cligne dans les réglages (0). */
+export function lignesDuLion({ oeilLigne, oeilCase }) {
     const ouvert = derouler(OUVERT);
     const ferme = derouler(CLIN);
-    return { ouvert, clin: ouvert.map((ligne, y) => ferme[y - DEBUT_CLIN] ?? ligne) };
+    return { ouvert, clin: oeilLigne && oeilCase ? ouvert.map((ligne, y) => ferme[y - DEBUT_CLIN] ?? ligne) : null };
 }
 
 export const paletteDuLion = ({ soie, fond }) => ({ ...TEINTES, f: fond, s: soie });

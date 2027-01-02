@@ -976,7 +976,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 - **La tour du sonneur** (`interactifs/tour-du-sonneur`, #644) : grimper une tour carrée qui pivote, avant la nuit, pour sonner la cloche. De un à quatre étages, chacun avec
   son décor, ses pigeons, ses gouttes et ses planches qui cèdent. Boutons à l'écran ou clavier. 50 XP à la réussite (découverte `cloche.sonnee`).
 - **Cartons percés** (`interactifs/cartons-perces`, #867) : percer les cartons d'un métier à tisser, ligne après ligne, pour faire apparaître un dessin en soie. Dessin, couleurs, rythme et
-  part à réussir réglables. Cases à toucher ou clavier. 50 XP à la réussite (découverte `etoffe.tissee`). WorldTrip sait l'ouvrir comme étape (`cartons-perces`).
+  part à réussir réglables. Cases à toucher ou clavier. À la réussite, une image plus fine remplace l'étoffe et cligne de l'œil : celle des réglages (`imageFin`, `imageFinClin`), sinon le lion du jeu. 50 XP à la
+  réussite (découverte `etoffe.tissee`). WorldTrip sait l'ouvrir comme étape (`cartons-perces`).
 - **XP d'un mini-jeu joué seul** : une fois par jour et par joueur, même en relançant le jeu (`parJour`, #854, `gamification.md`). L'écran de fin n'annonce pas de points.
 - **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
 - **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
@@ -2142,8 +2143,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   événement `monuments.decouverts.lyon` et trois médailles. Réglage générique `passerPar` d'une étape : un monument à découvrir sur le chemin du personnage. Mémoire du jeu bornée à 31 000 octets.
   Scène proposée dans l'admin, parcours dans une exposition en préparation jusqu'à #869. Manifeste 0.178.0, puis jeu de données à recharger. **Socle : `enPreparation` d'une exposition dans un jeu de données.**
 - **Lyon, dernier ticket (#869) : photos, fiche et scène du portail** : trois photos de fin aux lumignons allumés, fiche et noms des niveaux, scène du portail. Réglages génériques : `photo.fonds.<emplacement>.depuis`
-  (photo prise ailleurs qu'à la fin de la mission) et `avant` d'une fiche. Corrigé : fenêtres éteintes sur la photo. Images de la fiche à choisir par le porteur, Lyon reste cachée. Manifeste 0.179.0, puis jeu de
-  données à recharger. **Socle : rien.**
+  (photo prise ailleurs qu'à la fin de la mission) et `avant` d'une fiche. Corrigé : fenêtres éteintes sur la photo. Images de la fiche choisies par le porteur. Lyon reste cachée, dans son exposition en préparation : où la
+  montrer reste à décider. Manifeste 0.180.0, puis jeu de données à recharger. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
 - **Étape « mini-jeu » (#850)** : un personnage propose un mini-jeu du paquet `interactifs/mini-jeux`, ouvert par-dessus la ville arrêtée, sans son accueil ni partie

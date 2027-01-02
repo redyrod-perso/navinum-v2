@@ -129,7 +129,7 @@ test('image de fin : le lion fin pour le dessin du jeu seulement, ou l’image d
 });
 
 test('lion fin : 80 × 96 fils, tous d’une couleur connue ; seul son œil droit change quand il cligne', () => {
-    const { ouvert, clin } = lignesDuLion();
+    const { ouvert, clin } = lignesDuLion(DEFAUTS);
     const palette = paletteDuLion(DEFAUTS);
     for (const lignes of [ouvert, clin]) {
         assert.equal(lignes.length, 96);
@@ -138,6 +138,7 @@ test('lion fin : 80 × 96 fils, tous d’une couleur connue ; seul son œil droi
     const changes = ouvert.flatMap((ligne, y) => [...ligne].flatMap((c, x) => (c === clin[y][x] ? [] : [[x, y]])));
     assert.ok(changes.length > 10 && changes.every(([x, y]) => x >= 42 && x <= 54 && y >= 40 && y <= 50), JSON.stringify(changes));
     assert.deepEqual([palette.f, palette.s], [DEFAUTS.fond, DEFAUTS.soie]);
+    for (const cle of ['oeilLigne', 'oeilCase']) assert.equal(lignesDuLion({ ...DEFAUTS, [cle]: 0 }).clin, null, 'aucun œil : il ne cligne pas');
 });
 
 test('image fine : la carte de fin attend qu’elle soit tissée, à la réussite seulement', () => {

@@ -15,9 +15,9 @@ const GAMME = [392, 440, 523, 587, 659];
 function imageDeFin(reglages, charge) {
     if (charge?.ouvert) return charge;
     if (reglages.dessinFin !== 'lion') return null;
-    const { ouvert, clin } = lignesDuLion();
+    const { ouvert, clin } = lignesDuLion(reglages);
     const palette = paletteDuLion(reglages);
-    return { ouvert: creerImage(ouvert, palette), clin: creerImage(clin, palette) };
+    return { ouvert: creerImage(ouvert, palette), clin: clin && creerImage(clin, palette) };
 }
 
 export const cartonsPerces = {
