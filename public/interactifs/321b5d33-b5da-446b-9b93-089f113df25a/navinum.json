@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.169.0",
+  "version": "0.170.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -702,9 +702,9 @@
           "sha256": "deb361be5313d3148f5901c7a65fa009e508cde82ca2d71ac9ee6fce4cb12d2f"
         },
         "images/lyon-carte.webp": {
-          "fichier": "lyon-carte-af0997a6.webp",
-          "taille": 160036,
-          "sha256": "af0997a68d337f810be9aa39010066d188740a034b53ab6fd700025758e48bd7"
+          "fichier": "lyon-carte-47c7dc6d.webp",
+          "taille": 184208,
+          "sha256": "47c7dc6d27c0ee28322563b2f5382391c6d80be6f040aac05707e1071b076ce8"
         },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-f68b0890.webp",
@@ -842,34 +842,34 @@
           "sha256": "384b2c90f1935ee68df9f49f2b820b5fdbd9e6cbab1ecf95fbbca166dd3213e2"
         },
         "modeles/lyon-q1-allege.glb": {
-          "fichier": "lyon-q1-allege-6dd9cfbf.glb",
-          "taille": 1772040,
-          "sha256": "6dd9cfbf2a0b95b21361a9ff605ee6441a36d931d8dea9808a3353990df27cbc"
+          "fichier": "lyon-q1-allege-3baf19cf.glb",
+          "taille": 1952312,
+          "sha256": "3baf19cf0fa2a6dd29dde8e2e76030fbc18013ac9be4f7f2569c037d543c03ae"
         },
         "modeles/lyon-q1.glb": {
-          "fichier": "lyon-q1-bc89f7fb.glb",
-          "taille": 3415512,
-          "sha256": "bc89f7fb5d28555eee3fc8d70e9db93ba0bfb75378dba50087297c6c7316b4f7"
+          "fichier": "lyon-q1-fc72a778.glb",
+          "taille": 3809940,
+          "sha256": "fc72a77827ee3ab9ab000f83d0f65ef5641b5e6f5e65de1d6fbea0294ae19c49"
         },
         "modeles/lyon-q2-allege.glb": {
-          "fichier": "lyon-q2-allege-1c125eaa.glb",
-          "taille": 896444,
-          "sha256": "1c125eaad47c076d6bacd932c8e9d4bc3acd3e0c5be9a8a8fec1e95903ddae1f"
+          "fichier": "lyon-q2-allege-041d9e4b.glb",
+          "taille": 1051552,
+          "sha256": "041d9e4bd33b5de8101644bfca64a5fa14b685e92197fe97930edb82069b1004"
         },
         "modeles/lyon-q2.glb": {
-          "fichier": "lyon-q2-b89479c1.glb",
-          "taille": 2436572,
-          "sha256": "b89479c1b3bf4e9ddce67d72ad138420742d5390fc570008f2313ae47a4e1859"
+          "fichier": "lyon-q2-958e1fd9.glb",
+          "taille": 3278320,
+          "sha256": "958e1fd96353152c128db0e737f5c6cb55cee73bf7db7f1b1ed35dd78a7383b3"
         },
         "modeles/lyon-q3-allege.glb": {
-          "fichier": "lyon-q3-allege-49d00faf.glb",
-          "taille": 863744,
-          "sha256": "49d00faf4ca143511f8ff26214984cee2c99f035b14a95da98b46ffb91dfd819"
+          "fichier": "lyon-q3-allege-e5e61b64.glb",
+          "taille": 952536,
+          "sha256": "e5e61b6401c79598bc86a5f42fa2ec8d3e75ff72dfa69e5f1d32a1bdee98c7f9"
         },
         "modeles/lyon-q3.glb": {
-          "fichier": "lyon-q3-8191bef5.glb",
-          "taille": 2191936,
-          "sha256": "8191bef5d9d7e0a7708b50f8cbc9ca240310a3943e5ce6813cdbffd462385320"
+          "fichier": "lyon-q3-d409c556.glb",
+          "taille": 3141604,
+          "sha256": "d409c556a51e84b2b468ee3b337c7e9983165836b483ca669220bc2536f6b46f"
         },
         "modeles/marseille-lointain.glb": {
           "fichier": "marseille-lointain-b924e31d.glb",
@@ -1042,19 +1042,19 @@
           "sha256": "fa1c46c36ef56392d3e955f7a371348b8c8c6bbbe394141e855dc0bb474ca1c9"
         },
         "terrains/lyon-q1.bin": {
-          "fichier": "lyon-q1-659f9dc5.bin",
-          "taille": 25411,
-          "sha256": "659f9dc5eec43d55b7c7c7112bd4f964c5bf89d335efb989a5d1f7bd88c7ce18"
+          "fichier": "lyon-q1-7aa5f3d2.bin",
+          "taille": 30429,
+          "sha256": "7aa5f3d28efb125fb90a1f914c0c48a53def7dd359cf1efcc8d8752a46043084"
         },
         "terrains/lyon-q2.bin": {
-          "fichier": "lyon-q2-066775ff.bin",
-          "taille": 49480,
-          "sha256": "066775ff86c4f279806be7ed5c4ce2255801c0033ff851be905c4ddec9868ba2"
+          "fichier": "lyon-q2-d94c8af7.bin",
+          "taille": 54476,
+          "sha256": "d94c8af7ed8afc2453db3bb985ad5f9487125502a3734de9983b98c5b270b17c"
         },
         "terrains/lyon-q3.bin": {
-          "fichier": "lyon-q3-9a6fd2e8.bin",
-          "taille": 25389,
-          "sha256": "9a6fd2e8cfa8139640d8a3291959d840a0a08bc0c3711654374f0a1809950337"
+          "fichier": "lyon-q3-5619ed16.bin",
+          "taille": 29156,
+          "sha256": "5619ed16a6267216c74c6a2fc098b351ec946b73b8c228bcb6f2a25a30373865"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",

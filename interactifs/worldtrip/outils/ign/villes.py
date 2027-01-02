@@ -32,6 +32,9 @@ Clés d'une ville :
 - `photo` (#750) : largeur en pixels de la photo aérienne où se lit la couleur des toits ; absent : 2 400 ;
 - `paysage` (#859) : { zone : (x0, z0, x1, z1), pas } : vrai relief de tout ce qui entoure la ville, jusque dans la brume, en m du jeu
   (extraire.py --paysage → paysage.json ; dessiné par blender/paysage.py) : collines, autre rive, fleuves. Remplace les `terres` ;
+- `immeubles` : 'zinc' (#751, blender/immeubles_zinc.py) ou 'hauts' (#860, blender/immeubles_hauts.py) ; absent : enduit, volets et tuiles ;
+- `rues_facades` (#860, avec 'hauts') : [{ style, zone, facades }] : sorte de façades ('ancien' ou 'classique') et couleurs dans une zone ; ailleurs,
+  'classique' et `facades` ;
 - `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
 """
 import os
@@ -145,8 +148,12 @@ VILLES = {
         'bras_etroits': True,
         'pointes': True,
         'couleur_eau': (0.14, 0.16, 0.12),  # la Saône, lente et verte
-        # Enduits ocres, roses et jaunes patinés, pierre claire : teintes plausibles, sans source (#859)
-        'facades': ['#e6cfa6', '#dcb98c', '#e3c3a4', '#ead9b8', '#d9b79a', '#cfae84', '#e9dcc4', '#d8c3a0'],
+        # Immeubles de quatre à six étages, hautes fenêtres sans volets, longues cheminées : photographie des quais vers 1870 (#860)
+        'immeubles': 'hauts',
+        # Presqu'île : pierre et enduits clairs ; rive droite : ocres, roses et jaunes patinés. Teintes plausibles, sans source
+        'facades': ['#e9dfca', '#ded2ba', '#e4d6bb', '#d5c8b0', '#ece4d4', '#d9cdb9', '#e2d3b4', '#cfc3ad'],
+        'rues_facades': [{'style': 'ancien', 'zone': [[-400, 200], [-400, -820], [40, -760], [120, -637], [162, -480], [163, -300], [110, -40], [60, 200]],
+                          'facades': ['#e4c6a2', '#dbb09a', '#e6d4ae', '#d2ab8c', '#e6d0b8', '#dabf9c', '#dcb7a6', '#eadcc2']}],
         'bateaux': None,
         'carte': {'echelle': 2},
         # Fourvière à l'ouest, la Croix-Rousse au nord, le Rhône à l'est ; au-delà de la brume (1 800 m) partout

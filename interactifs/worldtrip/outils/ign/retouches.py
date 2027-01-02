@@ -22,6 +22,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   le bâtiment d'aujourd'hui rend la hauteur de ses voisins d'alors (médiane des bâtiments d'avant `annee_min` à moins de
   `voisins` m), s'il est plus haut qu'eux. `avant` : l'année des voisins, pour une règle sans `annee_min` (bâtiments
   récents que l'IGN ne date pas, désignés par leur `zone` et leur `hauteur_min`).
+- `aspects` (#860) : [{ id, raison, sources, provisoire?, aspect, natures?, points? }] : bâtiments (natures IGN, ou ceux qui contiennent l'un des
+  `points`) dessinés autrement ; `aspect: 'pierre'` : volume simple d'un futur monument, sans fenêtre (blender/immeubles_hauts.py). Obstacle inchangé.
 - `rives` (#552) : [{ id, raison, sources, provisoire?, trace }] : le bord du bassin est remplacé, entre les deux points
   du bord les plus proches des extrémités de `trace` ([[x, z], …]), par cette ligne (une rive avancée depuis 1880). Une
   trace qui remonte un bras comblé et revient par l'autre rive rouvre ce bras (#659).
@@ -97,6 +99,7 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   barrière de bois arrête le personnage (l'autre rive n'est qu'un décor). `decor: true` (#552) : pont de
   fer hors du contour, dessiné seulement (`arches` : un pont à arches, comme ci-dessous ; sinon poutres en croix de Saint-André de
   `poutre` m de haut, `travees` travées) ; on n'y marche pas, seules arrêtent ses culées dans le contour.
+  `style: 'suspendu'` (#860) : piles, pylônes, câbles et suspentes (blender/pont_suspendu.py) ; `portees` d'un bout à l'autre du pont, `fleche` (m).
   `style` (#751) : `pierre` (bandeau d'arche, corniche, avant-becs) ou `fer` (arcs minces, garde-corps à jour) ; les `arches` se partagent alors
   la partie du pont qui passe au-dessus de l'eau ; `pile` : largeur d'une pile (m), `naissance` : altitude des naissances ;
   `portees` (#755) : largeurs relatives des arches depuis `de`, quand elles ne sont pas égales.
@@ -108,7 +111,7 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `paysage` (#859) : { raison, sources, provisoire?, plaine, pente, rive } : couleurs du relief qui entoure la ville (`paysage` de villes.py,
   outils/blender/paysage.py) : sol plat, versant, bord des fleuves. Remplace `terres`.
 - `passages` (#859) : [{ id, nom, raison, sources, provisoire?, trace, entrees }] : tracé réservé d'un passage sous les maisons, `entrees` : les deux
-  emplacements du plan. Rien n'est construit : les scripts l'ignorent.
+  emplacements du plan. `portes` (#860) : [[x, z], …], un point dans la rue par porte fermée, posée sur le mur le plus proche (blender/portes.py).
 - `rampes` (#665) : [{ id, nom, raison, sources, provisoire?, monument, de, a, largeur, profil, creux? }] : escalier ou galerie où l'on
   marche, de `de` à `a`, large de `largeur` m, à l'altitude `profil` (comme un pont). Le relief au pas de 10 m ne sait faire ni un
   palier ni une volée étroite : recopiez la rampe dans `rampes` de src/scenes/<ville>/plan.json, le jeu y suit le profil exact.
@@ -569,6 +572,10 @@ def appliquer(donnees, retouches):
             gardes.append(b)
     for regle in retouches.get('remplacer', []):
         gardes, bilan[regle['id']] = remplacer(gardes, regle, bassin)
+    for regle in retouches.get('aspects', []):
+        vus = [b for b in gardes if b.get('nature') in regle.get('natures', []) or any(dans(x, z, b['emprise']) for x, z in regle.get('points', []))]
+        gardes = [dict(b, aspect=regle['aspect']) if b in vus else b for b in gardes]
+        bilan[regle['id']] = len(vus)
     occupe = Grille()
     for b in gardes:
         if len(b['emprise']) >= 3:
@@ -624,7 +631,7 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres', 'horizon', 'paysage'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres', 'horizon', 'paysage', 'passages'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
             bilan[cle] = len(retouches[cle]) if cle not in ('horizon', 'paysage') else 1

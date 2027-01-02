@@ -2123,6 +2123,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lyon, décembre 1880, premier ticket (#859) : terrain, Saône, quais et trois quartiers** : sixième ville de la chaîne, de la place Saint-Jean à la place Sathonay, murs de quai d'avant les
   voies sur berge, deux bas-ports, trajets des trois niveaux. Les scripts savent dessiner le vrai relief autour d'une ville (`paysage`) : Fourvière, la Croix-Rousse, le Rhône. Cachée des
   visiteurs (`enPreparation`, `?scene=lyon`). Manifeste 0.169.0. Détail : `interactifs/worldtrip/README.md`, « Lyon, décembre 1880 ». **Socle : rien.**
+- **Lyon, deuxième ticket (#860) : la ville** : immeubles hauts et étroits à façades colorées, ponts et passerelles de 1880 en dessin simple, rues sous leurs noms d'alors, portes fermées des
+  passages, monuments en volume simple. Toujours cachée. Manifeste 0.170.0. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
 - **Étape « mini-jeu » (#850)** : un personnage propose un mini-jeu du paquet `interactifs/mini-jeux`, ouvert par-dessus la ville arrêtée, sans son accueil ni partie

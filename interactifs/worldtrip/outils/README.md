@@ -445,7 +445,7 @@ partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : repr
 conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
 modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.
 
-## Lyon, décembre 1880 : des collines autour de la ville (#859)
+## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859, #860)
 
 Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs savent faire de plus (les cinq autres villes sont identiques à l'octet près) :
 
@@ -454,7 +454,12 @@ Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs sav
   ville et le bord des fleuves. Prenez une zone qui dépasse la brume (1 800 m) depuis tout point du `contour`. Décor seulement : aucun obstacle, pas de texture.
 - **`decor` sur une pente** : avec un `paysage`, chaque bâtiment du décor léger est posé sur son propre sol, et ses murs descendent 6 m plus bas. Toits de tuile si
   la ville n'a pas d'`immeubles` de zinc.
-- **`passages`** (`1880.json`) : tracé et entrées d'un passage réservé, sans rien construire. Les scripts l'ignorent ; un test vérifie que le détour par les rues existe.
+- **`passages`** (`1880.json`) : tracé et entrées d'un passage réservé, sans rien construire ; un test vérifie que le détour par les rues existe. `portes` (#860) : un point dans la
+  rue par porte fermée, posée par `blender/portes.py` sur le mur le plus proche (6 m au plus, sinon la construction s'arrête).
+- **`'immeubles': 'hauts'`** (`ign/villes.py`, `blender/immeubles_hauts.py`, #860) : une seule texture de 512 × 2048 pour deux sortes de façades, `ancien` et `classique`, réparties par
+  zone (`rues_facades`). Les murs mitoyens ne sont pas dessinés : c'est là que se gagnent les triangles d'une ville serrée. Pas de grain fin dans la texture : il coûtait 1 Mo par quartier.
+- **`aspects`** (`1880.json`) : `pierre` fait d'un bâtiment un volume simple sans fenêtre, en attendant son monument ; l'obstacle ne change pas.
+- **`style: 'suspendu'`** d'un pont (`blender/pont_suspendu.py`) : piles, pylônes, câbles ancrés dans des massifs, suspentes, tablier de planches. `portees` relatives, `fleche` en mètres.
 - **Photographie de 1950-1965** : elle montre les murs de quai d'avant les voies sur berge et les parkings. Plus nette que la carte de l'état-major, qui sert de contrôle.
 - **Point de la limite sur un mur de quai** : calculez-le (croisement de la trace de `rives` et du `contour`), puis mettez le même point dans les deux fichiers.
 - **Objet à rapporter et retour sur ses pas** : trois allers-retours dans la même rue s'additionnent, même courts (164 m ici). Décaler un personnage de 12 m, de l'autre

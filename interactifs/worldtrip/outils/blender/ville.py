@@ -62,8 +62,11 @@ sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import galeries  # noqa: E402
+import immeubles_hauts  # noqa: E402
 import immeubles_zinc  # noqa: E402
 import paysage  # noqa: E402
+import pont_suspendu  # noqa: E402
+import portes  # noqa: E402
 import retouches  # noqa: E402
 import terrain  # noqa: E402
 import villes  # noqa: E402
@@ -83,6 +86,7 @@ GRAINE = 7
 VILLE = villes.courante()
 FACADES = VILLE['facades']
 ZINC = VILLE.get('immeubles') == 'zinc'  # immeubles de pierre à toit de zinc (#751) ; sinon façades enduites et toits de tuiles
+HAUTS = VILLE.get('immeubles') == 'hauts'  # immeubles hauts et étroits, une texture pour deux sortes de façades (#860)
 D, QUARTIERS = terrain.charger()
 R = D['relief']
 BASSIN = max(D['bassin'], key=len)
@@ -800,7 +804,9 @@ def decor_leger(lots, detail):
             n += 1
             continue
         cle, toit = f'{quartier(cx, cz)}-loin', rgb(TOITS_DECOR[graine % 3], 0.9)
-        murs(lots, cle, poly, sol_ - DECOR_PIED if PAYSAGE else DECOR_BAS, haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
+        if HAUTS and detail:  # de vraies façades : on passe devant, au bord de la promenade (#860)
+            immeubles_hauts.decor(sys.modules[__name__], lots, cle, poly, sol_, haut, graine, 0.8 + (graine % 5) / 40)
+        murs(lots, cle, poly, sol_ - DECOR_PIED if PAYSAGE else DECOR_BAS, sol_ if HAUTS and detail else haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
         k = len(poly)
         if convexe(poly) and k <= 6 and largeur_min(poly) > 5:  # comble à pans coupés
             faite = decaler(poly, -min(0.3 * largeur_min(poly), 3.5))
@@ -1021,7 +1027,7 @@ def ponts_decor(lots, detail, obstacles):
     Saint-André, piles et culées de pierre."""
     fer, pierre = rgb('#4d4a48'), rgb(PIERRE)
     for pont in D.get('ponts_decor', []):
-        if 'arches' in pont:  # arches : voir ponts()
+        if 'arches' in pont or pont.get('style') == 'suspendu':  # voir ponts()
             continue
         xa, za, ux, uz, lg = terrain.repere_pont(pont)
         travee, demi, haut = lg / pont['travees'], pont['largeur'] / 2, pont['poutre']
@@ -1074,9 +1080,12 @@ def ponts(lots, detail):
     """Ponts praticables (`ponts` de 1880.json) : tablier au niveau du relief (terrain.poser_ponts()), arches en plein
     ou anse de panier, piles et parapets. Un dessin simple, qu'un monument fait à la main peut remplacer."""
     pierre, sombre = rgb(PIERRE, 1.12), rgb(PIERRE, 0.8)
-    au_loin = [dict(p, ferme=None) for p in D.get('ponts_decor', []) if 'arches' in p]  # hors de la promenade (#751)
+    au_loin = [dict(p, ferme=None) for p in D.get('ponts_decor', []) if 'arches' in p or p.get('style') == 'suspendu']  # hors de la promenade (#751)
     for pont in PONTS + au_loin:
         if pont.get('monument'):  # dessiné par le script de son monument (#553)
+            continue
+        if pont.get('style') == 'suspendu':
+            pont_suspendu.dessiner(sys.modules[__name__], lots, pont, detail)
             continue
         if pont.get('style'):
             pont_soigne(lots, pont, detail)
@@ -1454,7 +1463,7 @@ def murs(lots, cle, poly, y0, y1, matiere, couleur, pas_v, largeur_motif=1, vu=N
     lots.ajouter(cle, matiere, couleur, sommets, faces, uvs if matiere != 'couleurs' else None)
 
 
-def batiment(lots, b, centres, tuiles, stats, detail):
+def batiment(lots, b, centres, tuiles, stats, detail, voisins=None):
     poly = galeries.simplifier(b['emprise'])
     if len(poly) < 3:
         return
@@ -1478,6 +1487,12 @@ def batiment(lots, b, centres, tuiles, stats, detail):
         return
     tuile = tuiles[min(range(len(centres)), key=lambda g: sum((a - c) ** 2 for a, c in zip(b['toit'], centres[g])))] \
         if b.get('toit') else tuiles[0]
+    if HAUTS:
+        poly = immeubles_zinc.contour_simple(b['emprise'], 0.2) or poly
+        pentu = immeubles_hauts.immeuble(sys.modules[__name__], lots, cle, poly, bas + 0.6, haut, graine, detail, tuile, voisins, b['emprise'], b.get('aspect') == 'pierre',
+                                         immeubles_zinc.contour_simple(b['emprise'], 0.8))
+        stats['pentes' if pentu else 'plats'] += 1
+        return
     # Murs : rez-de-chaussée, puis étages (sauf construction basse) ; murs unis en allégé
     if not detail:
         murs(lots, cle, poly, bas, haut, 'couleurs', facade, None)
@@ -2279,15 +2294,20 @@ def construire(detail, habiller, amarres=()):
     nb_rails = rails(lots, detail)
     batiments = [b for b in D['batiments'] if len(b['emprise']) >= 3]
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b.get('toit')], PALETTE_TOITS)
+    tuiles = immeubles_hauts.tuiles(tuiles) if HAUTS else tuiles
     stats = {'pentes': 0, 'plats': 0}
+    voisins = immeubles_hauts.Voisins(sys.modules[__name__], [b for b in batiments if not b.get('monument')]) if HAUTS else None
     for b in batiments:
         if not b.get('monument'):  # dessiné par le script de son monument
-            batiment(lots, b, centres, tuiles, stats, detail)
+            batiment(lots, b, centres, tuiles, stats, detail, voisins)
+    nb_portes = portes.dessiner(sys.modules[__name__], lots, D.get('passages', []), batiments) if detail else 0
     barques, voiliers = bateaux(lots, detail, amarres) if VILLE['bateaux'] else (0, 0)
     nb_arbres = arbres(lots, obstacles, detail)
     habillage = habiller(lots, obstacles, detail)
     if nb_rails or nb_arbres:
         habillage += f', {nb_rails} lignes de rails, {nb_arbres} arbres'
+    if nb_portes:
+        habillage += f', {nb_portes} portes de passages'
     if nb_decor:
         habillage += f', {nb_decor} bâtiments de décor'
     if detail:
@@ -2299,10 +2319,13 @@ def construire(detail, habiller, amarres=()):
     if detail and ZINC:
         matieres['facade'] = matiere_couleurs('facade', immeubles_zinc.image_facade(bpy))
         matieres['zinc'] = matiere_couleurs('zinc', texture('zinc', 128, immeubles_zinc.dessin_zinc))
+    if detail and HAUTS:
+        matieres['facade'] = matiere_couleurs('facade', immeubles_hauts.image_facade(sys.modules[__name__], bpy))
     if detail:
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
-        matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
-        matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
+        if not HAUTS:
+            matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
+            matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
         # Quais et toits (#520, partie 3) : mêmes textures que les monuments (partagées, pas de mémoire en plus)
         matieres['pierre'] = matiere_couleurs('pierre', texture('pierre', 128, dessin_pierre))
         matieres['tuiles'] = matiere_couleurs('tuiles', texture('tuiles', 128, dessin_tuiles))

@@ -44,7 +44,7 @@ villes.choisir('lyon')
 import terrain
 d, q = terrain.charger()
 terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})
-print(json.dumps({'bassin': max(d['bassin'], key=len), 'batiments': d['batiments'],
+print(json.dumps({'bassin': max(d['bassin'], key=len), 'batiments': d['batiments'], 'rues': d['rues'],
     'tabliers': [[terrain.point_pont(p, t, v)[:2] for t, v in ((-2, -p['largeur'] / 2 - 1), (terrain.repere_pont(p)[4] + 2, -p['largeur'] / 2 - 1),
         (terrain.repere_pont(p)[4] + 2, p['largeur'] / 2 + 1), (-2, p['largeur'] / 2 + 1))] for p in d['ponts'] + d['ports']]}))`);
     octets = plan.quartiers.map((q) => readFileSync(path.join(dossier, path.basename(q.terrain))));
@@ -98,13 +98,17 @@ test('Lyon : les quartiers de quartiers.json, publiés, au plus 5 Mo en détail 
     assert.ok(!schema.properties.destinations.items.properties.scene.enum.includes('lyon'));
 });
 
-test('on ne marche jamais sur la Saône ; on passe les deux ponts, on descend aux deux bas-ports et on en remonte', { skip: absent }, () => {
+test('on ne marche jamais sur la Saône ; on passe les deux ponts, pas les deux passerelles, on descend aux deux bas-ports et on en remonte', { skip: absent }, () => {
     assert.ok(promenade().size > 100000, `${promenade().size} m² seulement`);
     for (const cle of promenade()) {
         const [x, z] = cle.split(',').map(Number);
         assert.ok(!dansPolygone(x, z, ville.bassin) || surTablier(x, z), `sur la Saône en ${cle}`);
     }
-    for (const p of retouches.ponts) assert.ok(pres((p.de[0] + p.a[0]) / 2, (p.de[1] + p.a[1]) / 2), p.id);
+    for (const p of retouches.ponts) {
+        const milieu = pres((p.de[0] + p.a[0]) / 2, (p.de[1] + p.a[1]) / 2);
+        assert.equal(milieu, !p.ferme && !p.decor, p.id);
+        if (p.ferme) assert.ok(pres(p.de[0] + (p.a[0] - p.de[0]) * 0.03, p.de[1] + (p.a[1] - p.de[1]) * 0.03), `${p.id} : on avance jusqu'à la barrière`);
+    }
     for (const p of retouches.ports) {
         const au = (t) => [p.de[0] + (p.a[0] - p.de[0]) * t, p.de[1] + (p.a[1] - p.de[1]) * t];
         assert.ok(pres(...au(0.9)), `${p.id} : bas du quai`);
@@ -128,10 +132,13 @@ test('les bas-ports du plan sont ceux du terrain, et leur haut est au niveau de 
 
 test('aucun mur invisible : seuls arrêtent un bâtiment, le bord de l\'eau, un parapet et la limite de la ville', { skip: absent }, () => {
     const bords = [...cotes(ville.bassin), ...cotes(decoupage.contour), ...ville.batiments.flatMap((b) => cotes(b.emprise)), ...ville.tabliers.flatMap(cotes)];
-    const mobilier = lire('../outils/ign/lyon/marche.json').map((o) => o.polygone).filter(Boolean);
+    const marche = lire('../outils/ign/lyon/marche.json');
+    const mobilier = marche.map((o) => o.polygone).filter(Boolean);
+    const ronds = marche.map((o) => o.cercle).filter(Boolean); // becs de gaz, poteaux de plaques
     for (let x = limites.minX; x < limites.maxX; x += 5) for (let z = limites.minZ; z < limites.maxZ; z += 5) {
         if (!dansPolygone(x, z, decoupage.contour) || dansPolygone(x, z, ville.bassin) || libre(x, z, RAYON, terrain.obstacles)) continue;
         assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1.6)
+            || ronds.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + RAYON + 0.05)
             || mobilier.some((o) => cotes(o).some((c) => distance(x, z, c) < RAYON + 0.05)), `arrêté par rien en ${x}, ${z}`);
     }
 });
@@ -224,4 +231,70 @@ test('soleil de fin de matinée : possible à cette latitude un 8 décembre', ()
     const latitude = (45.76 * Math.PI) / 180;
     const declinaison = Math.asin(Math.sin(latitude) * Math.sin(hauteur) + Math.cos(latitude) * Math.cos(hauteur) * Math.cos(azimut));
     assert.ok(Math.abs((declinaison * 180) / Math.PI + 22.7) < 2, `${(declinaison * 180) / Math.PI}`);
+});
+
+test('aucun immeuble plus récent que 1880 ne dépasse les maisons d\'alors ; monuments à venir en volume simple', { skip: absent }, () => {
+    const regle = retouches.remplacer.find((r) => r.id === 'apres-1880');
+    const garde = (b) => (regle.garder.natures ?? []).includes(b.nature) || regle.garder.points.some(([x, z]) => dansPolygone(x, z, b.emprise));
+    const centre = (b) => b.emprise.reduce(([x, z], [a, c]) => [x + a / b.emprise.length, z + c / b.emprise.length], [0, 0]);
+    const anciens = ville.batiments.filter((b) => b.annee && b.annee < regle.annee_min);
+    const recents = ville.batiments.filter((b) => b.annee >= regle.annee_min && !garde(b));
+    assert.ok(anciens.length > 300 && recents.length > 50, `${anciens.length} anciens, ${recents.length} récents`);
+    for (const b of recents) {
+        const [x, z] = centre(b);
+        const voisins = anciens.filter((a) => Math.hypot(centre(a)[0] - x, centre(a)[1] - z) < regle.voisins + 20).map((a) => a.hauteur);
+        if (voisins.length) assert.ok(b.hauteur <= Math.max(...voisins) + 0.1, `${b.hauteur} m en ${x.toFixed()}, ${z.toFixed()}`);
+    }
+    for (const a of retouches.aspects) {
+        assert.ok(a.raison && a.sources.every((s) => retouches.sources[s]), a.id);
+        for (const [x, z] of a.points) {
+            const b = ville.batiments.find((v) => dansPolygone(x, z, v.emprise));
+            assert.equal(b?.aspect, a.aspect, `${a.id} : ${x}, ${z}`);
+        }
+    }
+});
+
+test('ponts et passerelles de 1880 : une source chacun, un seul dessin marqué provisoire, des portées qui font toute la longueur', () => {
+    assert.deepEqual(retouches.ponts.map((p) => p.id), ['pont-la-feuillee', 'pont-du-change', 'passerelle-du-palais', 'passerelle-saint-vincent']);
+    for (const p of retouches.ponts) {
+        assert.ok(p.raison && p.provisoire && p.sources.length && p.sources.every((s) => retouches.sources[s]), p.id);
+        const longueur = Math.hypot(p.a[0] - p.de[0], p.a[1] - p.de[1]);
+        assert.ok(Math.abs(p.profil.at(-1)[0] - longueur) < 1, `${p.id} : ${longueur}`);
+        if (p.style === 'suspendu') assert.ok(p.portees.every((t) => t > 0) && p.fleche < 10, p.id);
+    }
+});
+
+test('passages : chaque porte fermée tombe sur un mur, près de son entrée', { skip: absent }, () => {
+    const portes = retouches.passages.flatMap((p) => p.portes.map((porte) => ({ porte, entrees: p.entrees })));
+    const murs = python(`sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/', import.meta.url).pathname)})
+import villes
+villes.choisir('lyon')
+import portes, terrain
+d, _ = terrain.charger()
+print(json.dumps([portes.mur_proche(d['batiments'], x, z)[0] for x, z in ${JSON.stringify(portes.map((p) => p.porte))}]))`);
+    assert.equal(murs.length, 5);
+    portes.forEach(({ porte, entrees }, k) => {
+        assert.ok(Math.hypot(murs[k][0] - porte[0], murs[k][1] - porte[1]) < 6, `${porte}`);
+        assert.ok(pres(porte[0], porte[1], 2), `${porte} : on y va à pied`);
+        assert.ok(entrees.every((id) => plan.emplacements.some((e) => e.id === id)), entrees.join());
+    });
+});
+
+test('rues de 1880 : chaque voie d\'aujourd\'hui classée ; une source ou l\'aveu du doute', { skip: absent }, () => {
+    const { noms, absentes } = retouches.rues;
+    const classees = [...noms.flatMap((n) => n.aujourdhui), ...absentes.map((a) => a.aujourdhui)];
+    assert.equal(new Set(classees).size, classees.length, 'une voie classée deux fois');
+    const connues = new Set(lire('../outils/ign/lyon/voies.json').voies.map((v) => v.nom));
+    for (const n of classees) assert.ok(connues.has(n), `${n} : absente de voies.json`);
+    for (const a of absentes) assert.ok(a.raison, a.aujourdhui);
+    for (const n of noms) {
+        const aujourdhui = [n.aujourdhui].flat();
+        for (const s of n.sources ?? []) assert.ok(retouches.sources[s], `${n.nom} : ${s}`);
+        if (n.raison) assert.ok(n.raison.length > 10, aujourdhui[0]);
+    }
+    const dans = (v) => v.lignes.flat().some(([x, z]) => dansPolygone(x, z, decoupage.contour));
+    const oubliees = lire('../outils/ign/lyon/voies.json').voies.filter((v) => dans(v) && !classees.includes(v.nom)).map((v) => v.nom);
+    assert.deepEqual(oubliees, []);
+    const plaques = JSON.stringify(lire('../src/scenes/lyon/plaques.json'));
+    for (const recent of ['Pradel', 'Juin', 'Neyret', 'Herriot', 'Blandan', 'Chenavard']) assert.ok(!plaques.includes(recent), recent);
 });

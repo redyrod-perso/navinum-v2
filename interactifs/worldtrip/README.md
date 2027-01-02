@@ -5019,10 +5019,10 @@ ignorait plus de 140 tests (guidage, trajets témoins, caméra dans les pentes, 
 
 Jeu, manifeste et build : inchangés. Socle et librairie : rien.
 
-## Lyon, décembre 1880 : la Saône, le pied de Fourvière et trois niveaux (#859)
+## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859, #860)
 
-Sixième ville de la chaîne (lot #798), premier ticket. Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
-l'admin. Encore à venir : ville et ponts de 1880 (#860), monuments (#861 à #863), 8 décembre (#865), missions (#868). Aujourd'hui, ce sont les bâtiments de l'IGN.
+Sixième ville de la chaîne (lot #798), terrain (#859) puis ville (#860). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
+l'admin. Encore à venir : monuments (#861 à #863), passages (#864), 8 décembre (#865), missions (#868).
 
 - **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
   bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
@@ -5032,7 +5032,15 @@ l'admin. Encore à venir : ville et ponts de 1880 (#860), monuments (#861 à #86
 - **Trois quartiers** : `q1` Le Vieux-Lyon, `q2` Saint-Paul et Saint-Nizier (dès le niveau 2), `q3` Les Terreaux (niveau 3).
 - **La Saône** : eau à 162,1 m NGF, quais hauts 5 à 7 m au-dessus. Aujourd'hui, parkings et voies basses avancent de 10 à 30 m sur l'eau ; les murs sont ramenés à leur
   place de la photographie de 1950. **Deux bas-ports**, à 1,80 m de l'eau, chacun au bout d'une rampe. **Places de 1880, niveau de l'eau et hauteurs : non trouvés, dessin plausible.**
-- **Ponts où l'on marche** : La Feuillée (7 m de large) et le Change, en premier dessin simple, à reprendre dans #860. Les passerelles ne sont pas encore là.
+- **Immeubles** (#860) : bâtiments de l'IGN, hauts et étroits, quatre à six étages, toits de tuiles. Deux sortes de façades : `ancien` rive droite (enduits colorés, arcs au
+  rez-de-chaussée), `classique` ailleurs (hautes fenêtres, devantures). Teintes plausibles, sans source. 76 immeubles d'après 1880 ramenés à la hauteur de leurs voisins ;
+  édicules et petits bâtiments récents retirés. Églises, palais de justice, temple du Change et gare Saint-Paul : volumes de pierre sans fenêtre, en attendant leurs tickets.
+- **Ponts de 1880, tous `provisoire`** : **le Change** (pierre ; six arches plausibles, cinq visibles sur la photographie de 1870) et **La Feuillée** (suspendu : déduit de sa travée de
+  67 m, aucune image d'avant 1910 trouvée) se traversent ; **passerelle du palais** fermée par une barrière (travées publiées : 88 m ; murs de quai : 157 m ; proportions gardées) ;
+  **passerelle Saint-Vincent** vue de loin. Le pont au sud de la cathédrale, hors de la promenade, n'est pas dessiné.
+- **Passages** : cinq portes simples et fermées (longue allée, cour de la rue Juiverie, passage des Terreaux). Rien derrière avant #864.
+- **Rues** : noms vers 1880 d'après la table des voies anciennes des Archives municipales ; un nom sans `sources` dans `1880.json` n'est pas vérifié, une voie sans ancien nom trouvé
+  n'a pas de plaque.
 - **Collines** : Fourvière (120 m au-dessus du quai), la Croix-Rousse et le Rhône, en vrai relief (`outils/blender/paysage.py`). On ne monte pas à Fourvière : la promenade s'arrête au pied.
 - **Longue allée** : tracé et deux entrées réservés (`longue-allee-saint-jean`, `rue-du-boeuf`), rien de construit. Le détour par les rues fait 160 m. La canette, prévue dans la
   cour, attend la décision sur les traboules.
@@ -5048,12 +5056,12 @@ l'admin. Encore à venir : ville et ponts de 1880 (#860), monuments (#861 à #86
 
 | Quartier | Détaillé | Allégé | Terrain |
 |---|---|---|---|
-| `q1` Le Vieux-Lyon (et tout le paysage) | 3,42 Mo | 1,77 Mo | 25 Ko |
-| `q2` Saint-Paul et Saint-Nizier | 2,44 Mo | 0,90 Mo | 49 Ko |
-| `q3` Les Terreaux | 2,19 Mo | 0,86 Mo | 25 Ko |
+| `q1` Le Vieux-Lyon (et tout le paysage) | 3,81 Mo | 1,95 Mo | 30 Ko |
+| `q2` Saint-Paul et Saint-Nizier | 3,28 Mo | 1,05 Mo | 54 Ko |
+| `q3` Les Terreaux | 3,14 Mo | 0,95 Mo | 29 Ko |
 
-Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de douze lieux dans 12 directions : 118 appels et 142 k triangles (visé : 180 et 180 k), 30 images
-par seconde (plafond). Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
+Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de douze lieux dans 12 directions : 120 appels et 184 k triangles (visé avant
+monuments : 180 et 180 k ; limite : 250 et 250 k), 30 images par seconde (plafond). La pire vue est celle du quai du palais : il y reste peu de place pour les monuments. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
 
-- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil). Manifeste **0.169.0**. Jeu de données, socle et
+- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues). Manifeste **0.170.0**. Jeu de données, socle et
   librairie : rien.
