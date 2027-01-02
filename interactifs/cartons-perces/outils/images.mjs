@@ -43,6 +43,12 @@ await dessinerImages(fileURLToPath(new URL('../public', import.meta.url)), async
         g.fillRect(x + 1, y + 1, 1, 1);
     }));
     const { carton } = jeu.plan;
+    // Le carton seul, détouré : coins coupés et trous de couture à jour
+    const seul = Object.assign(document.createElement('canvas'), { width: carton.l + 2, height: carton.h + 2 });
+    const c = seul.getContext('2d');
+    c.drawImage(jeu.toile, carton.x, carton.y, carton.l, carton.h, 1, 1, carton.l, carton.h);
+    for (const x of [0, carton.l - 1]) for (const y of [0, carton.h - 1]) c.clearRect(x, y, 3, 3);
+    for (const x of [3, carton.l - 3]) for (const y of [5, carton.h - 6]) c.clearRect(x, y, 2, 3);
     // Affiche : le lion un peu à droite du milieu, la fiche du portail pose son texte à gauche
     const affiche = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });
     const a = affiche.getContext('2d');
@@ -55,6 +61,6 @@ await dessinerImages(fileURLToPath(new URL('../public', import.meta.url)), async
         'scene/sol.webp': agrandir(jeu.toile, 3, [etoffe.x, etoffe.y, etoffe.l, 7 * etoffe.s]),
         'scene/lion.webp': agrandir(lion, 20),
         'scene/navette.webp': agrandir(creerImages().navette, 16),
-        'scene/carton.webp': agrandir(jeu.toile, 3, [carton.x, carton.y, carton.l, carton.h]),
+        'scene/carton.webp': agrandir(seul, 3),
     };
 });
