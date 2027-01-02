@@ -1637,7 +1637,7 @@ class Atelier:
         self.cle = 'lointain' if 'lointain' in monument else None if monument.get('reparti') or not pts else \
             lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
         self.rgb = rgb
-        self.sol = sol
+        self.sol, self.dessus_du_sol = sol, dessus_du_sol
         self.reparti = monument.get('reparti', False)
         # Monument qui est un pont : son entrée de `ponts`, le relief et les outils de terrain.py (#553)
         self.pont = next((p for p in PONTS if p['id'] == monument.get('pont')), None)

@@ -702,9 +702,9 @@
           "sha256": "deb361be5313d3148f5901c7a65fa009e508cde82ca2d71ac9ee6fce4cb12d2f"
         },
         "images/lyon-carte.webp": {
-          "fichier": "lyon-carte-7cca7853.webp",
-          "taille": 186580,
-          "sha256": "7cca785366226bf5514ef65ec06239d265833e5e2e193034b2d7e29abdef7e6b"
+          "fichier": "lyon-carte-29771779.webp",
+          "taille": 186586,
+          "sha256": "297717790e4f73810baacb99ad890b48d6319534c4e52f93d9829e541e4ac412"
         },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-f68b0890.webp",
@@ -847,9 +847,9 @@
           "sha256": "111e58169bf14bdf0faa2d4d0a429aacf06c5afc64f6670fc81a89968db225c3"
         },
         "modeles/lyon-passages.glb": {
-          "fichier": "lyon-passages-f0ace9bc.glb",
-          "taille": 825844,
-          "sha256": "f0ace9bca299b71523c16f35183f498b60347e7495dfff9d31e295cb028137a7"
+          "fichier": "lyon-passages-2dfd298c.glb",
+          "taille": 824976,
+          "sha256": "2dfd298caa1f5cb9b23ecb11fe4ce451248e8397f84983f1c2f9a5acd96a0fd8"
         },
         "modeles/lyon-q1-allege.glb": {
           "fichier": "lyon-q1-allege-d4ea54c5.glb",
@@ -862,14 +862,14 @@
           "sha256": "e9d2cef3fac02056c1ae5a0e07cca7b3cbfbec024013fef264de98c9802f1334"
         },
         "modeles/lyon-q2-allege.glb": {
-          "fichier": "lyon-q2-allege-e7fd67b4.glb",
-          "taille": 1155284,
-          "sha256": "e7fd67b4a45824ada781e909970339b8f489ebbce85fd50da10db3506ce72598"
+          "fichier": "lyon-q2-allege-f01e60d7.glb",
+          "taille": 1157588,
+          "sha256": "f01e60d723f515a431e355504179bc39e43ef718fbbf5289817f8c24e4768854"
         },
         "modeles/lyon-q2.glb": {
-          "fichier": "lyon-q2-c2a934fe.glb",
-          "taille": 4237800,
-          "sha256": "c2a934fec0ed088544640b5786ada36408b2485b0b02425680f7fa0385c92dcf"
+          "fichier": "lyon-q2-2f2d2c32.glb",
+          "taille": 4240244,
+          "sha256": "2f2d2c32819c750ea49fbf185ae7d8fb92e1c03e4cc2b3c94603c331ea5814ae"
         },
         "modeles/lyon-q3-allege.glb": {
           "fichier": "lyon-q3-allege-2e81c358.glb",
@@ -1057,9 +1057,9 @@
           "sha256": "cf157396622b728d7a1e3464edcd91782c981fcaa2b3978f0632fb2889f769ca"
         },
         "terrains/lyon-q2.bin": {
-          "fichier": "lyon-q2-4a6e91e9.bin",
-          "taille": 55531,
-          "sha256": "4a6e91e9de72db3191e2ef005482971fcaff5903d26ecf9874ba8d2d4be7db2a"
+          "fichier": "lyon-q2-3af4c0eb.bin",
+          "taille": 55421,
+          "sha256": "3af4c0eb51eb8e4ba77134daf0a331da96b2079d04ced182b088a420ae20a29a"
         },
         "terrains/lyon-q3.bin": {
           "fichier": "lyon-q3-0722a5cb.bin",

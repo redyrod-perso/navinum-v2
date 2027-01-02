@@ -9,8 +9,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { terrainDeMarche, trajetsDesNiveaux } from '../outils/ign/trajets.mjs';
+import { lirePlan, terrainDeMarche, trajetsDesNiveaux } from '../outils/ign/trajets.mjs';
 import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/logique/camera.js';
+import { dansCouloir } from '../src/logique/couloirs.js';
 import { RAYON, libre } from '../src/logique/deplacement.js';
 import { cercleDuTour } from '../src/logique/drone.js';
 import { indexer } from '../src/logique/grille.js';
@@ -20,7 +21,7 @@ import { dansPolygone, hauteurSol, lireTerrain } from '../src/logique/terrain.js
 import { chemin } from '../src/logique/trajet.js';
 
 const lire = (chemin_) => JSON.parse(readFileSync(new URL(chemin_, import.meta.url), 'utf8'));
-const plan = lire('../src/scenes/lyon/plan.json');
+const plan = lirePlan('lyon');
 const decoupage = lire('../outils/ign/lyon/quartiers.json');
 const retouches = lire('../outils/ign/lyon/1880.json');
 const niveaux = lire('../outils/ign/lyon/niveaux.json');
@@ -187,16 +188,17 @@ test('chaque niveau se fait sans sortir des quartiers qu\'il ouvre', { skip: abs
     }
 });
 
-test('longue allée : deux entrées réservées, qu\'on rejoint l\'une l\'autre par les rues', { skip: absent }, () => {
-    const [allee] = retouches.passages;
+test('longue allée : on la traverse de la rue Saint-Jean à la rue du Bœuf, bien plus court que par les rues, et la cour est sur le chemin', { skip: absent }, () => {
+    const allee = retouches.passages.find((p) => p.id === 'longue-allee');
     const [de, a] = allee.entrees.map((id) => plan.emplacements.find((e) => e.id === id));
-    allee.entrees.forEach((id, k) => {
-        const e = plan.emplacements.find((p) => p.id === id);
-        assert.ok(Math.hypot(e.x - allee.trace.at(-k)[0], e.z - allee.trace.at(-k)[1]) < 5, id);
-    });
-    const suite = [de, ...chemin(de, a, { obstacles: terrain.obstacles, limites, portee: 2 })];
-    const metres = suite.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - suite[i].x, p.z - suite[i].z), 0);
-    assert.ok(metres > 100 && metres < 220, `${metres.toFixed(0)} m`);
+    const metres = (lim) => {
+        const suite = [de, ...chemin(de, a, { obstacles: terrain.obstacles, limites: lim, portee: 2 })];
+        return suite.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - suite[i].x, p.z - suite[i].z), 0);
+    };
+    assert.ok(metres(limites) < 95, `${metres(limites).toFixed(0)} m`);
+    const cour = plan.emplacements.find((e) => e.id === 'cour-de-la-longue-allee');
+    assert.ok(pres(cour.x, cour.z, 1.5));
+    assert.ok(!dansCouloir(cour, plan.couloirs), 'à ciel ouvert');
 });
 
 test('trois départs dégagés, tour de drone compris ; ceux du plan sont ceux de niveaux.json', { skip: absent }, () => {
@@ -272,20 +274,13 @@ test('ponts et passerelles de 1880 : une source chacun, un seul dessin marqué p
     }
 });
 
-test('passages : chaque porte fermée tombe sur un mur, près de son entrée', { skip: absent }, () => {
-    const portes = retouches.passages.flatMap((p) => p.portes.map((porte) => ({ porte, entrees: p.entrees })));
-    const murs = python(`sys.path.insert(0, ${JSON.stringify(new URL('../outils/blender/', import.meta.url).pathname)})
-import villes
-villes.choisir('lyon')
-import portes, terrain
-d, _ = terrain.charger()
-print(json.dumps([portes.mur_proche(d['batiments'], x, z)[0] for x, z in ${JSON.stringify(portes.map((p) => p.porte))}]))`);
-    assert.equal(murs.length, 5);
-    portes.forEach(({ porte, entrees }, k) => {
-        assert.ok(Math.hypot(murs[k][0] - porte[0], murs[k][1] - porte[1]) < 6, `${porte}`);
-        assert.ok(pres(porte[0], porte[1], 2), `${porte} : on y va à pied`);
-        assert.ok(entrees.every((id) => plan.emplacements.some((e) => e.id === id)), entrees.join());
-    });
+test('passages : une raison et l\'aveu du plausible, des entrées connues, dimensions d\'un vrai couloir', () => {
+    assert.deepEqual(retouches.passages.map((p) => p.id), ['longue-allee', 'cour-de-la-galerie', 'passage-des-terreaux']);
+    for (const p of retouches.passages) {
+        assert.ok(p.raison && p.provisoire && p.sources.every((s) => retouches.sources[s]), p.id);
+        assert.ok(p.entrees.every((id) => plan.emplacements.some((e) => e.id === id)), p.entrees.join());
+        for (const c of p.couloirs) assert.ok(c.largeur >= 1.5 && c.largeur <= 2.4 && c.haut >= 2.5 && c.haut <= 3, `${p.id} : ${c.largeur} × ${c.haut} m`);
+    }
 });
 
 test('rues de 1880 : chaque voie d\'aujourd\'hui classée ; une source ou l\'aveu du doute', { skip: absent }, () => {

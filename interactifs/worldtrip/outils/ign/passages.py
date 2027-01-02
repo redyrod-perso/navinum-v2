@@ -245,6 +245,17 @@ def clartes(passages):
     return res
 
 
+def selon_le_relief(relief, poly):
+    """Le polygone convexe, coupé le long des cases du relief et de leurs diagonales : posé à plat sur chacune, il ne laisse rien percer."""
+    morceaux, cote = [poly], relief['pas']
+    for a, b in ((1, 0), (0, 1), (1, 1), (1, -1)):         # a·x + b·z = un multiple du pas
+        rangs = [(a * (x - relief['x0']) + b * (z - relief['z0'])) / cote for x, z in poly]
+        for k in range(math.ceil(min(rangs)), math.floor(max(rangs)) + 1):
+            p = (relief['x0'] + (k * cote if a else 0), relief['z0'] + (0 if a else k * cote))
+            morceaux = [m for poly_ in morceaux for m in couper(poly_, p, (p[0] - b, p[1] + a)) if m]
+    return morceaux
+
+
 def scene(donnees):
     """Ce que le jeu lit : { passages : [{ id, emprise, haut }], clarte }."""
     passages = lire(donnees)

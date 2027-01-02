@@ -1,5 +1,5 @@
 {
- "description": "Les trois niveaux prévus de « Lyon, décembre 1880 » (#859), d'après la spécification validée : départ, puis ce que l'on fait, dans l'ordre conseillé. La longue allée n'est pas construite : ici, on en fait le tour par les rues (trajet de repli). `vers` : un emplacement de src/scenes/lyon/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `mots` : mots à lire, estimés d'après les textes validés. Le jeu ne lit pas ce fichier : les départs sont recopiés dans `depart` et `niveaux` du plan (égalité vérifiée par tests/lyon.test.js). Lu par outils/ign/trajets.mjs et tests/lyon.test.js.",
+ "description": "Les trois niveaux prévus de « Lyon, décembre 1880 » (#859), d'après la spécification validée : départ, puis ce que l'on fait, dans l'ordre conseillé. On passe par la longue allée (#864), et la canette se cherche dans sa cour. `vers` : un emplacement de src/scenes/lyon/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `mots` : mots à lire, estimés d'après les textes validés. Le jeu ne lit pas ce fichier : les départs sont recopiés dans `depart` et `niveaux` du plan (égalité vérifiée par tests/lyon.test.js). Lu par outils/ign/trajets.mjs et tests/lyon.test.js.",
  "niveaux": [
   {"id": "decouverte", "titre": "Le Vieux-Lyon", "depart": {"x": -58, "z": -45, "angle": 0.73}, "mots": 980, "etapes": [
     {"vers": "place-saint-jean", "fait": "rencontre"},
@@ -9,6 +9,7 @@
     {"vers": "quai-du-palais", "fait": "etape"},
     {"vers": "longue-allee-saint-jean", "fait": "monument"},
     {"vers": "rue-du-boeuf", "fait": "etape"},
+    {"vers": "cour-de-la-longue-allee", "fait": "trajet"},
     {"vers": "rue-du-boeuf", "fait": "etape"},
     {"vers": "petit-college", "fait": "rencontre"},
     {"vers": "petit-college", "fait": "etape"},

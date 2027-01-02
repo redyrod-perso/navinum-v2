@@ -4,26 +4,23 @@
  *
  *     node outils/mesure/passages.mjs <ville>        (terrains déjà écrits dans ressources/terrains)
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { creerCadre } from '../../src/logique/cadre.js';
 import { HAUTEUR_VISEE, TANGAGE_JOUEUR, distanceObstacle, obstaclesPourCamera } from '../../src/logique/camera.js';
 import { nouveauCompagnon, pasCompagnon } from '../../src/logique/compagnon.js';
-import { avecCouloirs } from '../../src/logique/couloirs.js';
 import { libre, obstaclesAuSol, pasPersonnage } from '../../src/logique/deplacement.js';
 import { indexer, obstaclesDuSegment } from '../../src/logique/grille.js';
 import { creerCadrePassage, creerSuiviPassage } from '../../src/logique/passage.js';
 import { allureDeSuite, creerSuite } from '../../src/logique/suite.js';
 import { fusionnerReliefs, hauteurAffichee, lireTerrain } from '../../src/logique/terrain.js';
 import { chemin, ligneLibre } from '../../src/logique/trajet.js';
+import { lirePlan } from '../ign/trajets.mjs';
 
 const DT = 1 / 30;
-const scenes = new URL('../../src/scenes/', import.meta.url);
-const lire = (nom) => JSON.parse(readFileSync(new URL(nom, scenes), 'utf8'));
 
 /** Ville prête à parcourir : { plan, pieds, camera, sol }. `terrains` : octets de chaque quartier. */
 export function chargerVille(ville, terrains) {
-    const brut = lire(`${ville}/plan.json`);
-    const plan = existsSync(new URL(`${ville}/passages.json`, scenes)) ? avecCouloirs(brut, lire(`${ville}/passages.json`)) : brut;
+    const plan = lirePlan(ville);
     const lus = terrains.map((t) => lireTerrain(t));
     const relief = fusionnerReliefs(lus.map((t) => t.relief));
     const sol = (x, z) => hauteurAffichee(relief, x, z);
@@ -126,7 +123,7 @@ export const FACONS = { 'vue tournée au doigt': {}, 'joystick seul': { doigt: f
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
     const ville = process.argv[2] ?? 'lyon';
-    const { quartiers } = lire(`${ville}/plan.json`);
+    const { quartiers } = lirePlan(ville);
     const v = chargerVille(ville, quartiers.map((q) => readFileSync(new URL(`../../ressources/terrains/${ville}-${q.id}.bin`, import.meta.url))));
     for (const [id, points] of Object.entries(TRAVERSEES[ville])) {
         const tour = allerRetour(points);

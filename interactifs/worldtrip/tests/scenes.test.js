@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { lirePlan } from '../outils/ign/trajets.mjs';
 import { VOYAGE_DU_MARCHE } from '../outils/schema.js';
 import { RAYON, obstaclesAuSol, pasPersonnage, touche } from '../src/logique/deplacement.js';
 import { PORTEE, RAYON_AUTOUR, aPortee } from '../src/logique/proximite.js';
@@ -12,7 +13,7 @@ import { modeleDe } from '../src/logique/personnages.js';
 
 const dossier = new URL('../src/scenes/', import.meta.url);
 const ids = readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
-const plan = (id) => JSON.parse(readFileSync(new URL(`${id}/plan.json`, dossier)));
+const plan = lirePlan;
 
 /** Plan tel que le jeu le voit (src/scene/monde.js) : avec les obstacles des terrains et la mer, s'ils sont générés. */
 function planDuJeu(id) {

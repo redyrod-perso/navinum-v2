@@ -138,17 +138,6 @@ def lanternes(d):
         d.boite(fer, x, z, u, 0.1, 0.1, h - 0.16, h - 0.12, eclaire=False)
 
 
-def selon_le_relief(relief, poly):
-    """Le polygone convexe, coupé le long des cases du relief et de leurs diagonales : posé à plat sur chacune, il ne laisse rien percer."""
-    morceaux, cote = [poly], relief['pas']
-    for a, b in ((1, 0), (0, 1), (1, 1), (1, -1)):         # a·x + b·z = un multiple du pas
-        rangs = [(a * (x - relief['x0']) + b * (z - relief['z0'])) / cote for x, z in poly]
-        for k in range(math.ceil(min(rangs)), math.floor(max(rangs)) + 1):
-            p = (relief['x0'] + (k * cote if a else 0), relief['z0'] + (0 if a else k * cote))
-            morceaux = [m for poly_ in morceaux for m in passages.couper(poly_, p, (p[0] - b, p[1] + a)) if m]
-    return morceaux
-
-
 def noirs(d, batiments):
     """Sol noir sous les maisons voisines, et envers noir de leurs façades sur l'air libre : depuis la masse, ni relief, ni ciel, ni rue."""
     boites = [(min(p[0] for p in v['poly']) - AUTOUR, min(p[1] for p in v['poly']) - AUTOUR, max(p[0] for p in v['poly']) + AUTOUR, max(p[1] for p in v['poly']) + AUTOUR)
@@ -161,7 +150,7 @@ def noirs(d, batiments):
         if not pres(b['emprise']):
             continue
         for m in passages.trianguler(b['emprise']):     # sous les couloirs aussi : aucun jour au pied de leurs murs
-            for c in selon_le_relief(d.v.R, m):
+            for c in passages.selon_le_relief(d.v.R, m):
                 d.poser('couleurs', noir, [(x, d.v.dessus_du_sol(x, z) + 0.02, z) for x, z in c], (0, 1, 0))
     for (xa, za), (xb, zb), bas, haut, ouvertures in immeubles_hauts.MURS:
         if not pres([(xa, za), (xb, zb)]):

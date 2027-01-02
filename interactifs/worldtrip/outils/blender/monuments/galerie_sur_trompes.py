@@ -4,7 +4,7 @@ tourelles rondes portées par des trompes, sans rien poser au sol.
 
 Relevée sur des photographies d'aujourd'hui et un dessin ancien (regardés, non copiés). La tourelle de droite a deux étages, celle de gauche un seul ; puits sous la trompe de droite.
 Dessin plausible : toutes les cotes (aucun relevé trouvé), la taille et l'orientation de la cour (le vide des maisons de l'IGN, sans la tourelle d'escalier qui le coupe), frise simplifiée.
-L'allée qui mène à la cour viendra avec les passages (#864).
+On entre dans la cour par une allée (`passages` de 1880.json, #864).
 
 Repère : u du mur du fond vers la cour, v vers la gauche du visiteur qui regarde la galerie ; hauteurs depuis les dalles.
 """
@@ -14,6 +14,7 @@ import formes as f
 import gothique as go
 import notre_dame as nd
 import ordonnance as o
+import passages
 import pierre_de_lyon as pl
 import repere
 
@@ -39,9 +40,11 @@ def construire(a):
 
 
 def dalles(c, a):
-    """Dalles au ras du sol où l'on marche, qu'elles suivent d'un coin à l'autre."""
-    poly = f.orienter(a.monument['repere']['cour'])
-    c.a.ajouter('couleurs', go.ombrer(c.claire, 0.72), [(x, a.sol(x, z) + 0.05, z) for x, z in poly], [tuple(range(len(poly)))])
+    """Dalles au ras du sol où l'on marche, qu'elles suivent case par case : les pavés de la ville ne percent pas."""
+    for triangle in passages.trianguler(a.monument['repere']['cour']):
+        for m in passages.selon_le_relief(a.relief, triangle):
+            m = f.orienter(m)
+            c.a.ajouter('couleurs', go.ombrer(c.claire, 0.72), [(x, a.dessus_du_sol(x, z) + 0.03, z) for x, z in m], [tuple(range(len(m)))])
 
 
 def fond(c, m):

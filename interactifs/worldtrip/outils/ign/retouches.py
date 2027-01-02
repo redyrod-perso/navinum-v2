@@ -24,6 +24,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   récents que l'IGN ne date pas, désignés par leur `zone` et leur `hauteur_min`).
 - `aspects` (#860) : [{ id, raison, sources, provisoire?, aspect, natures?, points? }] : bâtiments (natures IGN, ou ceux qui contiennent l'un des
   `points`) dessinés autrement ; `aspect: 'pierre'` : volume simple d'un futur monument, sans fenêtre (blender/immeubles_hauts.py). Obstacle inchangé.
+- `angles` (#864) : [{ id, raison, sources, provisoire?, points : [[point, place | null], …] }] : angles de bâtiments (à 10 cm près) déplacés, ou ôtés
+  (null) : un ressaut qui cache un monument. Erreur si un point ne tombe sur aucun angle.
 - `rives` (#552) : [{ id, raison, sources, provisoire?, trace }] : le bord du bassin est remplacé, entre les deux points
   du bord les plus proches des extrémités de `trace` ([[x, z], …]), par cette ligne (une rive avancée depuis 1880). Une
   trace qui remonte un bras comblé et revient par l'autre rive rouvre ce bras (#659).
@@ -111,8 +113,10 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   détail sur les `terres` hautes, à telle distance du contour, jamais dans le contour, le `decor` ni les `vides`. Tirage à graine fixe.
 - `paysage` (#859) : { raison, sources, provisoire?, plaine, pente, rive } : couleurs du relief qui entoure la ville (`paysage` de villes.py,
   outils/blender/paysage.py) : sol plat, versant, bord des fleuves. Remplace `terres`.
-- `passages` (#859) : [{ id, nom, raison, sources, provisoire?, trace, entrees }] : tracé réservé d'un passage sous les maisons, `entrees` : les deux
-  emplacements du plan. `portes` (#860) : [[x, z], …], un point dans la rue par porte fermée, posée sur le mur le plus proche (blender/portes.py).
+- `passages` (#864) : [{ id, nom, raison, sources, provisoire?, entrees, couloirs, escaliers?, galeries? }] : passage sous les maisons où l'on marche,
+  format des `couloirs` et des `escaliers` en tête de passages.py ; `entrees` : emplacements du plan qui y mènent ; `galeries` :
+  [{ de, a, large, etages }], coursives de bois sur une cour. Une ville peut aussi n'avoir que `portes` (#860) : [[x, z], …], un point dans la rue
+  par porte fermée, posée sur le mur le plus proche (blender/portes.py).
 - `rampes` (#665) : [{ id, nom, raison, sources, provisoire?, monument, de, a, largeur, profil, creux? }] : escalier ou galerie où l'on
   marche, de `de` à `a`, large de `largeur` m, à l'altitude `profil` (comme un pont). Le relief au pas de 10 m ne sait faire ni un
   palier ni une volée étroite : recopiez la rampe dans `rampes` de src/scenes/<ville>/plan.json, le jeu y suit le profil exact.
@@ -547,6 +551,18 @@ def remplacer(batiments, regle, bassin):
     return res, n
 
 
+def bouger_angles(batiments, regle):
+    """Bâtiments dont les angles de `regle` sont déplacés ou ôtés."""
+    res = batiments
+    for point, place in regle['points']:
+        def ici(p):
+            return math.dist(p, point) < 0.1
+        if not any(ici(p) for b in res for p in b['emprise']):
+            raise ValueError(f"{regle['id']} : aucun angle en {point}")
+        res = [dict(b, emprise=[list(place) if ici(p) else p for p in b['emprise'] if place or not ici(p)]) if any(ici(p) for p in b['emprise']) else b for b in res]
+    return res
+
+
 def appliquer(donnees, retouches):
     """Extrait retouché (nouvel objet, l'extrait n'est pas modifié) et bilan { règle : nombre }."""
     bassin = bassin_de(donnees)
@@ -573,6 +589,9 @@ def appliquer(donnees, retouches):
             gardes.append(b)
     for regle in retouches.get('remplacer', []):
         gardes, bilan[regle['id']] = remplacer(gardes, regle, bassin)
+    for regle in retouches.get('angles', []):
+        gardes = bouger_angles(gardes, regle)
+        bilan[regle['id']] = len(regle['points'])
     for regle in retouches.get('aspects', []):
         vus = [b for b in gardes if b.get('nature') in regle.get('natures', []) or any(dans(x, z, b['emprise']) for x, z in regle.get('points', []))]
         gardes = [dict(b, aspect=regle['aspect']) if b in vus else b for b in gardes]

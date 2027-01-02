@@ -8,7 +8,8 @@
  * durée estimée, la part déjà parcourue (dans le niveau et aux niveaux d'avant) et le plus long retour sur ses pas. Fonctions pures,
  * reprises par tests/<ville>.test.js.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { avecCouloirs } from '../../src/logique/couloirs.js';
 import { obstaclesAuSol } from '../../src/logique/deplacement.js';
 import { indexer } from '../../src/logique/grille.js';
 import { fusionnerReliefs, lireRampes, lireTerrain } from '../../src/logique/terrain.js';
@@ -21,6 +22,14 @@ const PAS = 2;
 const DERRIERE = 24;
 /** Durée : vitesse moyenne (m/s, entre marche et course), détours, mots lus par minute, secondes par étape, mots lus par monument. */
 const RYTHME = { vitesse: 3.4, detours: 1.1, lecture: 190, etape: 33, monument: 38 };
+
+/** Plan d'une ville comme dans le jeu : avec ses passages couverts s'il y en a (#864). */
+export function lirePlan(ville) {
+    const lire = (f) => JSON.parse(readFileSync(f, 'utf8'));
+    const passages = new URL(`../../src/scenes/${ville}/passages.json`, import.meta.url);
+    const plan = lire(new URL(`../../src/scenes/${ville}/plan.json`, import.meta.url));
+    return existsSync(passages) ? avecCouloirs(plan, lire(passages)) : plan;
+}
 
 /** Terrain d'une ville pour marcher : { obstacles, limites }. `terrains` : octets de chaque quartier. */
 export function terrainDeMarche(plan, terrains) {
@@ -82,7 +91,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     const ville = process.argv[2];
     const jeu = new URL('../../', import.meta.url);
     const lire = (f) => JSON.parse(readFileSync(new URL(f, jeu), 'utf8'));
-    const plan = lire(`src/scenes/${ville}/plan.json`);
+    const plan = lirePlan(ville);
     const terrain = terrainDeMarche(plan, plan.quartiers.map((q) => readFileSync(new URL(`ressources/${q.terrain}`, jeu))));
     const res = trajetsDesNiveaux(lire(`outils/ign/${ville}/niveaux.json`), plan, terrain);
     for (const r of res) {
