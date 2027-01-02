@@ -103,7 +103,7 @@ jobs:
           bin/check-entetes-http.sh http://localhost:8080 http://interactif.localhost:8080 || { docker logs entetes; exit 1; }
 
   front:
-    name: Librairie JS et quiz
+    name: Librairie et interactifs construits
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -168,8 +168,11 @@ jobs:
         working-directory: .
         run: |
           # Un moteur partagé (interactifs/<moteur>, sans build) n'a que des tests ; un jeu a ses tests et son build
+          # Les tests de WorldTrip, longs (toutes ses villes, #794), ont leurs propres tâches : job « worldtrip »
           for projet in interactifs/*/; do
-            (cd "$projet" && npm ci --no-audit --no-fund && npm run --if-present test && npm run --if-present build) || exit 1
+            (cd "$projet" && npm ci --no-audit --no-fund) || exit 1
+            if [ "$projet" != interactifs/worldtrip/ ]; then (cd "$projet" && npm run --if-present test) || exit 1; fi
+            (cd "$projet" && npm run --if-present build) || exit 1
           done
           if [ -n "$(git status --porcelain public/interactifs)" ]; then
             git status --short public/interactifs
@@ -219,3 +222,49 @@ jobs:
       - name: Scripts de déploiement et de vérification (shellcheck, préinstallé sur le runner)
         working-directory: .
         run: shellcheck bin/deployer bin/verifier-pr.sh bin/check-entetes-http.sh bin/check-domaines.sh bin/check-journal-api.sh
+
+  # Tests de WorldTrip dans ses vraies villes (#794) : trop longs pour une seule tâche, répartis par fichier. Une partie
+  # approche de sa limite de temps : ajouter une partie, jamais retirer un test.
+  worldtrip:
+    name: WorldTrip, tests ${{ matrix.partie }}/4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: interactifs/worldtrip
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: interactifs/worldtrip/package-lock.json
+
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests, partie ${{ matrix.partie }} sur 4
+        run: node --test --test-shard=${{ matrix.partie }}/4 tests/*.test.js
+
+  # Nom exigé par la protection de main : vert seulement si toutes les tâches ci-dessus le sont. `always()` est
+  # indispensable : une tâche obligatoire sautée (parce qu'une autre a échoué) compterait comme réussie.
+  bilan-front:
+    name: Librairie JS et quiz
+    needs: [front, worldtrip]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Librairie, interactifs construits et tests de WorldTrip réussis
+        env:
+          FRONT: ${{ needs.front.result }}
+          WORLDTRIP: ${{ needs.worldtrip.result }}
+        run: |
+          echo "Librairie et interactifs construits : $FRONT ; tests de WorldTrip : $WORLDTRIP"
+          [ "$FRONT" = success ] && [ "$WORLDTRIP" = success ]

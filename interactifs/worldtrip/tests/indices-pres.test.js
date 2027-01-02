@@ -49,7 +49,7 @@ for (const { scene, indice, nom, personnage, objet } of promesses) {
 
     const plan = SCENES[scene];
     const terrains = terrainsDe(plan);
-    test(`${scene} : ${quoi} : rien entre les deux`, { skip: plan.quartiers && !terrains && 'terrains non générés' }, () => {
+    test(`${scene} : ${quoi} : rien entre les deux`, { skip: plan.quartiers && !terrains && 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const reste = Math.max(0, 1 - DEVANT / metres);
         const devant = { x: de.x + (vers.x - de.x) * reste, z: de.z + (vers.z - de.z) * reste };
         assert.ok(ligneLibre(de, devant, obstaclesDeLaVille(plan, terrains)([]), plan.limites), quoi);

@@ -1,6 +1,6 @@
 /*
  * Cadre de la caméra d'une image à l'autre (#810) : rues étroites, yeux levés, dézoom. Trajets témoins dans les vraies villes : aide-camera.js
- * (ressources hors Git : tests sautés si les terrains sont absents).
+ * (tests ignorés si les terrains sont absents).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -123,7 +123,7 @@ test('contre un mur, la pierre qui dépasse de l’obstacle n’est pas dessiné
 // Ce que donnait la caméra d'avant (0.141.0) au recul normal : chemin de l'angle (°/s), allers-retours par seconde
 const AVANT = { 'Bordeaux, rue Saint-James': 4.28, 'Marseille, rue du Panier': 10.67, 'Nantes, passage vers Sainte-Croix': 3.67, 'La Rochelle, rue de la Grosse Horloge': 2.15 };
 for (const trajet of TRAJETS) {
-    test(`trajet témoin : ${trajet.nom}`, { skip: !villeDe(trajet.ville) && 'ressources/terrains absent' }, () => {
+    test(`trajet témoin : ${trajet.nom}`, { skip: !villeDe(trajet.ville) && 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const cadre = creerCadre();
         const images = rejouer(trajet, ({ distance, ...image }) => cadre.pas({ ...image, plane: { distance, regard: regardJoueur(distance) } }));
         const m = mesurer(images);

@@ -1,4 +1,4 @@
-// Tests de bin/publier-ressources (#485) : node --test tests/Outils/ (lancé par la CI, job « Librairie JS et quiz »)
+// Tests de bin/publier-ressources (#485) : node --test tests/Outils/ (lancé par la CI, job « Librairie et interactifs construits »)
 'use strict';
 
 const test = require('node:test');

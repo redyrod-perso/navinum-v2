@@ -334,7 +334,13 @@ Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer in
 tout est vert), et à la demande (`gh workflow run CI --ref <branche>`, ou onglet Actions) :
 - **Symfony** (PHP 8.4 + PostgreSQL 16) : `composer install`, lint YAML/Twig/conteneur, migrations depuis une base vide,
   `doctrine:schema:validate`, PHPUnit.
-- **Librairie JS et quiz** (Node 22) : `npm ci`, **tests de la librairie** (`npm test`), build, vérification que
+- **Librairie JS et quiz** : bilan des deux jobs suivants, rouge dès que l'un n'est pas réussi. C'est ce nom que la
+  protection de `main` exige ; le garder si l'on ajoute ou découpe un job (et l'ajouter à ses `needs`).
+- **WorldTrip, tests 1/4 à 4/4** (#794) : tests du jeu dans ses vraies villes, répartis par fichier (`--test-shard`). Ses
+  terrains sont dans Git ; un terrain absent, même d'une ville nouvelle, fait échouer (`tests/terrains.test.js`).
+  Mesuré le 01/01/2027 : 1 à 3 min 25 s par partie (dix minutes au plus) ; la partie « librairie et interactifs » passe de 6 à
+  4 min, sans eux. Une partie trop longue : en ajouter une (`matrix.partie` et `--test-shard`), jamais retirer un test.
+- **Librairie et interactifs construits** (Node 22) : `npm ci`, **tests de la librairie** (`npm test`), build, vérification que
   `public/build/navinum-api.js` correspond au build (sinon : `npm run build` puis copier `dist/navinum-api.min.js`),
   syntaxe JSX du quiz, manifestes JSON valides, **aucun appel direct dans les interactifs** (`bin/check-interactifs.sh`,
   qui ignore `public/assets` à la racine, sortie locale d'`asset-map:compile`, mais vérifie les `assets` des

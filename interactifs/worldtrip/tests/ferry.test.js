@@ -154,7 +154,7 @@ test('Marseille : ferry-boat de l’hôtel de ville à la place aux Huiles, envi
 
 const terrains = terrainsDe(MARSEILLE);
 test('Marseille (terrains générés) : passeurs et arrivées à terre et libres, bateau à quai et trajet dans l’eau',
-    { skip: terrains ? false : 'terrains non générés (outils/README.md)' }, () => {
+    { skip: terrains ? false : 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const ferry = lireFerry(MARSEILLE);
         const obstacles = indexer([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }]);
         const eau = (p) => hauteurSol(terrains.relief, p.x, p.z) <= NIVEAU_MER;

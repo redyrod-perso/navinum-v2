@@ -84,7 +84,7 @@ export function imparfaitDansLesVilles(choisie, { departs = 6 } = {}) {
     for (const { nom, d, equipe, niveau } of parcours) {
         if (equipe || !choisie(d.scene.id)) continue;
         const terrains = terrainsDe(d.plan);
-        const skip = d.plan.quartiers && !terrains && 'terrains non générés';
+        const skip = d.plan.quartiers && !terrains && 'terrains absents (voir tests/terrains.test.js)';
         test(`${nom} : joueur imparfait, jamais de chevron opposé à la boussole, ni quand il va droit au but ; rien à pied`, { skip }, () => {
             const obstaclesDe = obstaclesDeLaVille(d.plan, terrains);
             const faux = [];

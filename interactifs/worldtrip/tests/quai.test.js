@@ -1,7 +1,7 @@
 /*
  * Marché du quai des Belges et mobilier de rue (#491) : les obstacles écrits par outils/blender/marseille.py
- * (outils/ign/marche.json, versionné) laissent libres les points du plan ; sur les vrais terrains (ressources hors Git,
- * tests sautés s'ils sont absents), on circule entre les étals sans rester bloqué : aucune poche fermée sur le quai,
+ * (outils/ign/marche.json, versionné) laissent libres les points du plan ; sur les vrais terrains (tests ignorés
+ * s'ils sont absents), on circule entre les étals sans rester bloqué : aucune poche fermée sur le quai,
  * l'allée et les traverses se parcourent à pied.
  */
 import { test } from 'node:test';
@@ -22,7 +22,7 @@ const bassin = JSON.parse(readFileSync(new URL('../outils/ign/vieux-port.json', 
     .reduce((a, b) => (b.length > a.length ? b : a));
 const plaques = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plaques.json', import.meta.url))).plaques;
 const terrains = terrainsDe(plan);
-const absent = !terrains && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py)';
+const absent = !terrains && 'terrains absents (voir tests/terrains.test.js)';
 
 /** Points du plan où l'on pose quelqu'un : emplacements, lieux du voyage rapide, départ, sortie, quais du ferry-boat. */
 const pointsDuPlan = [

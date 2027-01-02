@@ -49,7 +49,7 @@ function suivre({ de, cible, obstacles, limites, camera, efface }) {
 
 const { d } = parcours.find((p) => p.d.scene.id === 'bordeaux' && p.niveau === 'explorateur' && !p.equipe);
 const terrains = terrainsDe(d.plan);
-test('de la Grosse Cloche au pont de pierre, le trajet du porteur : « à droite » restait affiché au virage suivant, à gauche ; plus maintenant', { skip: !terrains && 'terrains non générés' }, () => {
+test('de la Grosse Cloche au pont de pierre, le trajet du porteur : « à droite » restait affiché au virage suivant, à gauche ; plus maintenant', { skip: !terrains && 'terrains absents (voir tests/terrains.test.js)' }, () => {
     const obstacles = obstaclesDeLaVille(d.plan, terrains)([]);
     const lieu = (id) => d.plan.lieux.find((l) => l.id === id);
     const base = { cible: { id: 'pont', x: lieu('pont-de-pierre').x, z: lieu('pont-de-pierre').z }, obstacles, limites: d.plan.limites };

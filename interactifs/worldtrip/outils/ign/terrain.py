@@ -2,7 +2,7 @@
 Grandes scènes « … vers 1880 » (#487, #551) : terrain de chaque quartier (relief et obstacles) en binaire compact, tiré
 de l'extrait IGN de la ville et des limites de ses quartiers (villes.py : fichiers de chaque ville).
 
-    python3 outils/ign/terrain.py [ville]      → ressources/terrains/<ville>-<quartier>.bin (hors Git, #485)
+    python3 outils/ign/terrain.py [ville]      → ressources/terrains/<ville>-<quartier>.bin (dans Git, #794 : à commiter)
     python3 outils/ign/terrain.py --fixture    → tests/fixtures/terrain-essai.{bin,json} (petit extrait, versionné)
 
 Appelé aussi par outils/blender/ville.py (même relief que le modèle). Sans Blender : Python 3 seul.
