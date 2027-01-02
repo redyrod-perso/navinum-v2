@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use App\Portail\Slugs;
 use App\Repository\ExpositionRepository;
+use App\Validator\AffichagePossible;
 use App\Validator\SceneValide;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -35,12 +36,19 @@ use Symfony\Component\Serializer\Attribute\Ignore;
 #[UniqueEntity(fields: ['libelle'], message: 'Une exposition porte déjà ce libellé.')]
 #[ORM\UniqueConstraint(name: 'uniq_exposition_slug', columns: ['slug'])]
 #[UniqueEntity(fields: ['slug'], message: 'Une exposition a déjà cette adresse.')]
+#[AffichagePossible]
 class Exposition
 {
     use EntityTrait;
 
     /** Parcours au plus par exposition (#598) : au-delà, le portail animé ne peut plus tous les dessiner. */
     public const PARCOURS_MAX = 5;
+    /** De même quand elle est montrée sur une carte (#875). */
+    public const PARCOURS_MAX_CARTE = 20;
+
+    /** Façons de la montrer dans le portail (#875). */
+    public const CHEMIN = 'chemin';
+    public const CARTE = 'carte';
 
     #[Assert\NotBlank(message: 'Le libellé est obligatoire.')]
     #[Assert\Length(max: 255, maxMessage: 'Ce champ est trop long ({{ limit }} caractères au plus).')]
@@ -69,6 +77,15 @@ class Exposition
     /** En préparation (#818) : visible dans l'admin seulement, ni elle ni ses jeux ne sont montrés aux visiteurs. */
     #[ORM\Column(name: 'en_preparation', type: 'boolean', options: ['default' => false])]
     private bool $enPreparation = false;
+
+    /** Dans le portail : un chemin, ou une carte en relief où chaque parcours est un lieu (#874). */
+    #[Assert\Choice(choices: [self::CHEMIN, self::CARTE], message: 'Affichage inconnu : « chemin » ou « carte ».')]
+    #[ORM\Column(length: 20, options: ['default' => self::CHEMIN])]
+    private string $affichage = self::CHEMIN;
+
+    /** Fond de la carte : un dossier de `public/cartes/fonds` ({@see \App\Portail\Cartes}) ; gardé si elle repasse en chemin. */
+    #[ORM\Column(name: 'fond_carte', length: 60, nullable: true)]
+    private ?string $fondCarte = null;
 
     #[ORM\ManyToOne(targetEntity: Contexte::class)]
     #[ORM\JoinColumn(name: 'contexte_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -205,6 +222,41 @@ class Exposition
         $this->enPreparation = $enPreparation;
 
         return $this;
+    }
+
+    public function getAffichage(): string
+    {
+        return $this->affichage;
+    }
+
+    public function setAffichage(string $affichage): self
+    {
+        $this->affichage = $affichage;
+
+        return $this;
+    }
+
+    public function getFondCarte(): ?string
+    {
+        return $this->fondCarte;
+    }
+
+    public function setFondCarte(?string $fondCarte): self
+    {
+        $this->fondCarte = '' === $fondCarte ? null : $fondCarte;
+
+        return $this;
+    }
+
+    public function estEnCarte(): bool
+    {
+        return self::CARTE === $this->affichage;
+    }
+
+    /** Parcours au plus, selon la façon dont elle est montrée. */
+    public function parcoursMax(): int
+    {
+        return $this->estEnCarte() ? self::PARCOURS_MAX_CARTE : self::PARCOURS_MAX;
     }
 
     public function getContexte(): ?Contexte

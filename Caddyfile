@@ -62,6 +62,7 @@
 			header Content-Type application/graphql-response+json*
 			header Content-Type application/javascript*
 			header Content-Type application/json*
+			header Content-Type application/x-navinum-relief*
 			header Content-Type application/ld+json*
 			header Content-Type application/manifest+json*
 			header Content-Type application/opentype*
@@ -213,8 +214,17 @@
 
 		# Fichiers sans empreinte (librairie JS, thème, exemples, documentation, manifestes d'AssetMapper) : le
 		# navigateur revalide à chaque chargement (ETag), sinon il garde une ancienne version après un déploiement.
-		@sansEmpreinte path /exemples/* /build/* /theme/* /docs/* /assets/* /config.js
+		@sansEmpreinte path /exemples/* /build/* /theme/* /docs/* /assets/* /cartes/* /config.js
 		header @sansEmpreinte ?Cache-Control "no-cache"
+		# Fonds de la vue « en carte » (#875, App\Portail\Cartes) : l'adresse porte ?v=, qui change avec le fichier. Le relief
+		# (.bin) a son propre type, pour être compressé (encode, plus haut) : quatre fois plus léger.
+		@fondDeCarte {
+			path /cartes/*
+			query v=*
+		}
+		header @fondDeCarte Cache-Control "public, max-age=31536000, immutable"
+		@relief path /cartes/*.bin
+		header @relief Content-Type "application/x-navinum-relief"
 		# Fichiers compilés par AssetMapper (asset-map:compile, public/assets/<chemin>-<7 caractères>.<ext>) : le nom
 		# change avec le contenu, cache d'un an sans revalidation (#451). La règle précédente (« ? ») ne s'applique alors pas.
 		@empreinteAssetMapper path_regexp ^/assets/.+-[A-Za-z0-9_-]{7}\.[A-Za-z0-9]+$

@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Portail\Slugs;
 use App\Repository\ParcoursRepository;
 use App\Validator\ExpositionsNonPleines;
+use App\Validator\LieuValide;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -19,6 +20,7 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 #[ORM\UniqueConstraint(name: 'uniq_parcours_slug', columns: ['slug'])]
 #[UniqueEntity(fields: ['slug'], message: 'Un parcours a déjà cette adresse.')]
 #[ExpositionsNonPleines]
+#[LieuValide]
 class Parcours
 {
     use EntityTrait;
@@ -49,6 +51,22 @@ class Parcours
     /** Jeux ouverts l'un après l'autre (#818, {@see \App\Portail\OuvertureDesJeux}) ; faux : tous ouverts, « Libre ». */
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $successif = false;
+
+    /** Place sur la carte d'une exposition montrée en carte (#875), en degrés : les deux ou aucune. */
+    #[ORM\Column(type: 'float', nullable: true)]
+    private ?float $latitude = null;
+
+    #[ORM\Column(type: 'float', nullable: true)]
+    private ?float $longitude = null;
+
+    /** Phrase courte, sous le nom du lieu. */
+    #[Assert\Length(max: 120, maxMessage: 'La phrase est trop longue ({{ limit }} caractères au plus).')]
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $phrase = null;
+
+    /** Petit monument posé sur la carte : un fichier de `public/cartes/reperes` ({@see \App\Portail\Cartes}) ; null : des maisons. */
+    #[ORM\Column(length: 60, nullable: true)]
+    private ?string $repere = null;
 
     #[ORM\ManyToMany(targetEntity: Exposition::class, inversedBy: 'parcours')]
     #[ORM\JoinTable(name: 'exposition_parcours')]
@@ -123,6 +141,55 @@ class Parcours
     public function setSuccessif(bool $successif): self
     {
         $this->successif = $successif;
+
+        return $this;
+    }
+
+    public function getLatitude(): ?float
+    {
+        return $this->latitude;
+    }
+
+    public function setLatitude(?float $latitude): self
+    {
+        $this->latitude = $latitude;
+
+        return $this;
+    }
+
+    public function getLongitude(): ?float
+    {
+        return $this->longitude;
+    }
+
+    public function setLongitude(?float $longitude): self
+    {
+        $this->longitude = $longitude;
+
+        return $this;
+    }
+
+    public function getPhrase(): ?string
+    {
+        return $this->phrase;
+    }
+
+    public function setPhrase(?string $phrase): self
+    {
+        $phrase = trim(preg_replace('/\s+/u', ' ', $phrase ?? '') ?? '');
+        $this->phrase = '' === $phrase ? null : $phrase;
+
+        return $this;
+    }
+
+    public function getRepere(): ?string
+    {
+        return $this->repere;
+    }
+
+    public function setRepere(?string $repere): self
+    {
+        $this->repere = '' === $repere ? null : $repere;
 
         return $this;
     }

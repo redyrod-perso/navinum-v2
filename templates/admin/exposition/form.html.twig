@@ -10,4 +10,16 @@
     Un joueur peut y rester connecté après sa partie. À vérifier sur l'écran du musée.
 </div>
 {% endif %}
+{% if hors_carte|default([]) is not empty %}
+<div class="alert alert-warning" id="hors-carte">
+    <i class="bi bi-geo-alt" aria-hidden="true"></i> Pas encore sur la carte : {% for p in hors_carte %}<a href="{{ path('admin_parcours_show', {id: p.id}) }}">{{ p.libelle }}</a>{{ not loop.last ? ', ' }}{% endfor %}.
+    Les visiteurs ne les trouvent que dans la liste. Donnez-leur une place sur la page de chaque parcours.
+</div>
+{% endif %}
+{% if entity and entity.estEnCarte and entity.aDesJeux %}
+<details class="adm-direct mb-3" id="apercu-carte">
+    <summary><i class="bi bi-map" aria-hidden="true"></i> Aperçu de la carte</summary>
+    <iframe class="adm-apercu-carte" src="{{ path('admin_exposition_apercu', {id: entity.id}) }}" title="Aperçu de la carte" loading="lazy"></iframe>
+</details>
+{% endif %}
 {% endblock %}

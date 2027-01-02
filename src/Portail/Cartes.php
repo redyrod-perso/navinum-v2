@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Portail;
+
+use App\Entity\Exposition;
+use App\Entity\Parcours;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Données de la vue « en carte » (#874), livrées avec Navinum : en ajouter, c'est ajouter des fichiers, jamais du code.
+ * Format : `public/cartes/README.md`.
+ *
+ * - **Fonds** : `public/cartes/fonds/<clé>/`, `carte.json` (nom, cadre, projection, crédits), relief et images ;
+ * - **Repères** : `public/cartes/reperes/<clé>.json`, un petit monument en volumes simples.
+ */
+final readonly class Cartes
+{
+    /** Fichiers d'un fond, chargés par la page (assets/portail/carte). */
+    public const FICHIERS = ['terre' => 'terre.webp', 'traits' => 'traits.webp', 'hauteurs' => 'hauteurs.bin', 'fixe' => 'fixe.webp'];
+
+    private const CLE = '/^[a-z0-9]+(-[a-z0-9]+)*$/D';
+
+    public function __construct(#[Autowire('%kernel.project_dir%/public/cartes')] private string $dossier)
+    {
+    }
+
+    /** @return array<string, string> nom par clé, dans l'ordre des noms */
+    public function fonds(): array
+    {
+        return $this->noms(glob($this->dossier.'/fonds/*/carte.json') ?: [], static fn (string $f): string => basename(\dirname($f)));
+    }
+
+    /** @return array<string, string> nom par clé, dans l'ordre des noms */
+    public function reperes(): array
+    {
+        return $this->noms(glob($this->dossier.'/reperes/*.json') ?: [], static fn (string $f): string => basename($f, '.json'));
+    }
+
+    /** @return array<string, mixed>|null contenu de son `carte.json` ; null : fond inconnu */
+    public function fond(?string $cle): ?array
+    {
+        return $this->lire('fonds/%s/carte.json', $cle);
+    }
+
+    /** @return list<list<mixed>>|null formes à dessiner ; null : repère inconnu */
+    public function repere(?string $cle): ?array
+    {
+        return $this->lire('reperes/%s.json', $cle)['formes'] ?? null;
+    }
+
+    /**
+     * Adresses des fichiers d'un fond. `v` change avec eux : le navigateur peut donc les garder longtemps.
+     *
+     * @return array<string, string> par nom de {@see FICHIERS}
+     */
+    public function adresses(string $cle): array
+    {
+        return array_map(function (string $fichier) use ($cle): string {
+            $chemin = $this->dossier."/fonds/$cle/$fichier";
+
+            return "/cartes/fonds/$cle/$fichier?v=".hash('crc32b', @filemtime($chemin).'-'.@filesize($chemin));
+        }, self::FICHIERS);
+    }
+
+    /** Le parcours a-t-il sa place sur ce fond ? */
+    public function place(?string $fond, ?float $latitude, ?float $longitude): bool
+    {
+        $bornes = null === $latitude || null === $longitude ? null : $this->fond($fond)['bornes'] ?? null;
+
+        return null !== $bornes && $latitude >= $bornes['sud'] && $latitude <= $bornes['nord'] && $longitude >= $bornes['ouest'] && $longitude <= $bornes['est'];
+    }
+
+    /** @return list<Parcours> parcours d'une exposition en carte sans place sur son fond : signalés dans l'admin, seulement dans la liste pour le visiteur */
+    public function sansPlace(Exposition $exposition): array
+    {
+        return !$exposition->estEnCarte() ? [] : array_values(array_filter(
+            $exposition->getParcours()->toArray(),
+            fn (Parcours $p): bool => !$this->place($exposition->getFondCarte(), $p->getLatitude(), $p->getLongitude()),
+        ));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function lire(string $modele, ?string $cle): ?array
+    {
+        $fichier = $this->dossier.'/'.\sprintf($modele, $cle);
+        if (null === $cle || 1 !== preg_match(self::CLE, $cle) || !is_file($fichier)) {
+            return null;
+        }
+        $contenu = json_decode((string) file_get_contents($fichier), true);
+
+        return \is_array($contenu) ? $contenu : null;
+    }
+
+    /**
+     * @param list<string>             $fichiers
+     * @param callable(string): string $cle
+     *
+     * @return array<string, string>
+     */
+    private function noms(array $fichiers, callable $cle): array
+    {
+        $noms = [];
+        foreach ($fichiers as $fichier) {
+            $contenu = json_decode((string) file_get_contents($fichier), true);
+            $noms[$cle($fichier)] = $contenu['libelle'] ?? $cle($fichier);
+        }
+        asort($noms);
+
+        return $noms;
+    }
+}

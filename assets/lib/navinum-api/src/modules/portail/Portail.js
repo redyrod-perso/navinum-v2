@@ -78,7 +78,8 @@ export class Portail {
      * Expositions, parcours et étapes à afficher, déjà dans l'ordre du portail (`ordre`, puis date de début, puis nom).
      * Chaque exposition et chaque étape porte sa `scene` ({@link ScenePortail}). Une exposition porte aussi son `mode`,
      * `en_ligne` ou `sur_place` (#313), `ordre` (null : aucun), `question` et `reponse` (#598) : une petite surprise à montrer avant elle, texte simple, les deux
-     * remplies ou les deux null. Une étape porte `joueurs` `{ min, max, seul }` (#602) : joueurs d'une partie, `seul` si l'on
+     * remplies ou les deux null ; `affichage`, `chemin` ou `carte`, et `fondCarte` (#874). Un parcours porte sa place sur la carte, `latitude` et `longitude`,
+     * sa `phrase` et son `repere`, null si vides. Une étape porte `joueurs` `{ min, max, seul }` (#602) : joueurs d'une partie, `seul` si l'on
      * peut y jouer seul ; null si ni l'interactif ni la configuration de l'étape ne le disent. Son `image` (#650) est celle à
      * montrer : `{ adresse, texteAlternatif, origine }`, `origine` valant `etape` (la sienne) ou `interactif` (celle du jeu) ;
      * null sans image. Sa `fiche` ({@link FichePortail}, #705) : textes et images de son affiche et de son chemin.

@@ -11,6 +11,7 @@
  *
  * SortableJS lui est donné ; testé dans assets/lib/navinum-api/tests/parcours-admin.test.cjs. Textes posés par `textContent`.
  */
+import { placer, placerFixe, situer } from '../portail/carte/geo.js';
 import { compter, h, insecable, requete } from './musee.js';
 
 const A = '00000000-0000-0000-0000-00000000000a';
@@ -36,7 +37,7 @@ export function echelleApercu(place, [largeur, hauteur]) {
 
 /** `Sortable` : SortableJS, sans lui on ne glisse pas ; `delai` : temps pour annuler, en millisecondes. */
 export function monterParcours(racine, { envoyer = requete, Sortable = null, delai = 8000 } = {}) {
-    const { adresses, jeton, jetonPlacement, catalogue, page: depart } = JSON.parse(racine.dataset.parcours);
+    const { adresses, jeton, jetonPlacement, catalogue, page: depart, cartes = { fonds: {}, reperes: {} } } = JSON.parse(racine.dataset.parcours);
     const $ = (nom) => racine.querySelector(`[data-${nom}]`);
     const [zone, voir, bascule, message, fenetre, choixImage] = ['page', 'voir', 'bascule', 'message', 'fenetre', 'choix-image'].map($);
     const etroit = window.matchMedia?.('(max-width: 1099.98px), (max-height: 480px)');
@@ -404,6 +405,32 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
                 choix('1', 'Un jeu après l’autre', 'Un jeu s’ouvre quand le précédent est fini. Un QR code du milieu montre le jeu, et dit lequel finir d’abord.')), sousLeChamp('ordre'));
     }
 
+    /** Place du parcours sur la carte (#875), quand une de ses expositions est montrée en carte. */
+    function surLaCarte() {
+        const e = [exposition(), ...page.expositions].find((x) => cartes.fonds[x?.fond]);
+        if (!e) return null;
+        const { carte, image } = cartes.fonds[e.fond];
+        const [latitude, longitude] = page.position ? page.position.split(', ').map(Number) : [];
+        const point = e.place && placerFixe(placer(latitude, longitude, carte), carte);
+        const placerIci = (position) => modifier('parcours', page.id, 'position', position, position ? 'Place enregistrée' : 'Retiré de la carte', 'position');
+        const plan = h('div', {
+            class: 'adm-plan-carte',
+            click: ({ clientX, clientY, currentTarget }) => {
+                const r = currentTarget.getBoundingClientRect();
+                const ici = situer({ x: (clientX - r.left) / r.width, y: (clientY - r.top) / r.height }, carte);
+                placerIci(`${ici.latitude.toFixed(4)}, ${ici.longitude.toFixed(4)}`);
+            },
+        }, h('img', { src: image, alt: '', draggable: 'false' }), point && h('span', { class: 'adm-plan-point', style: `left:${(point.x * 100).toFixed(2)}%;top:${(point.y * 100).toFixed(2)}%` }));
+        const repere = h('select', { class: 'form-select', id: 'adm-repere', 'data-cle': 'repere', change: (x) => modifier('parcours', page.id, 'repere', x.target.value, 'Repère enregistré', 'repere') },
+            h('option', { value: '' }, 'Des maisons'), Object.entries(cartes.reperes).map(([cle, nom]) => h('option', { value: cle, selected: cle === page.repere }, nom)));
+        return h('section', {}, h('h2', { class: 'h5' }, 'Sur la carte'),
+            !e.place && h('p', { class: 'alert alert-warning' }, page.position ? 'Cette position est hors de la carte : les visiteurs ne trouvent ce lieu que dans la liste.' : 'Pas encore placé : les visiteurs ne trouvent ce lieu que dans la liste. Touche la carte pour le poser.'),
+            plan,
+            champ('position', 'Position', page.position ?? '', { type: 'text', placeholder: '48.8566, 2.3522' }, placerIci, 'Touche la carte, ou colle ici la latitude et la longitude. Vide : pas sur la carte.'),
+            champ('phrase', 'Phrase sous le nom', page.phrase ?? '', { type: 'text', maxlength: 120 }, (v) => modifier('parcours', page.id, 'phrase', v, 'Phrase enregistrée', 'phrase'), 'Une phrase courte pour donner envie.'),
+            h('div', { class: 'adm-champ' }, h('label', { class: 'form-label', for: 'adm-repere' }, 'Repère'), repere, sousLeChamp('repere')));
+    }
+
     function reste() {
         const e = exposition();
         return h('section', {}, h('h2', { class: 'h5' }, 'Le parcours'), h('dl', { class: 'adm-paires' },
@@ -423,7 +450,7 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
         // Une saisie commencée pendant l'enregistrement d'un autre champ reste
         const saisi = 'INPUT' === actif?.tagName && 'radio' !== actif.type && actif.value !== actif.defaultValue && erreur?.cle !== cle ? actif.value : null;
         dessine = true;
-        zone.replaceChildren(tete(), jeux(), ordre(), reste());
+        zone.replaceChildren(...[tete(), jeux(), ordre(), surLaCarte(), reste()].filter(Boolean));
         dessine = false;
         if (cle) {
             const suivant = [...zone.querySelectorAll('[data-cle]')].find((e) => e.dataset.cle === cle);
@@ -480,6 +507,7 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
             b.classList.toggle('active', choisi);
             b.setAttribute('aria-pressed', choisi ? 'true' : 'false');
             if ('jeu' === b.dataset.choix) b.disabled = !page.etapes.length;
+            if ('chemin' === b.dataset.choix) b.textContent = cartes.fonds[exposition()?.fond] ? 'Sur la carte' : 'Sur le chemin';
         });
     }
 

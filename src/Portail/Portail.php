@@ -114,6 +114,9 @@ final class Portail
             'libelle' => $e->getLibelle(),
             // En ligne ou sur place (#313)
             'mode' => $e->getMode(),
+            // Chemin ou carte (#875), et le fond de cette carte
+            'affichage' => $e->getAffichage(),
+            'fondCarte' => $e->estEnCarte() ? $e->getFondCarte() : null,
             'synopsis' => $e->getSynopsis(),
             'description' => $e->getDescription(),
             // Petite surprise du chemin (#598) : les deux, ou aucune
@@ -182,6 +185,11 @@ final class Portail
                 'image' => $this->adresses->absolue($p->getImage()),
                 // Jeux l'un après l'autre (#818)
                 'successif' => $p->isSuccessif(),
+                // Lieu sur une carte (#875) ; null : pas encore situé
+                'latitude' => $p->getLatitude(),
+                'longitude' => $p->getLongitude(),
+                'phrase' => $p->getPhrase(),
+                'repere' => $p->getRepere(),
                 'etapes' => array_map(fn (ParcoursInteractif $pi) => $this->etape($pi, $textes), $p->getEtapesTriees()),
             ];
         }, $parcours);

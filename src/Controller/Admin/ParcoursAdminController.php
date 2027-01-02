@@ -11,6 +11,7 @@ use App\Form\FicheType;
 use App\Form\ImageMediaType;
 use App\Form\ParcoursType;
 use App\Partie\Difficultes;
+use App\Portail\Cartes;
 use App\Portail\Fiches;
 use App\Portail\PageExposition;
 use App\Portail\Portail;
@@ -142,7 +143,7 @@ final class ParcoursAdminController extends AbstractCrudController
      * liste et ses formulaires. `?exposition=` : celle que montre l'aperçu, sinon la première que gère ce compte.
      */
     #[Route('/{id}', name: 'show', requirements: ['id' => self::ID], methods: ['GET'])]
-    public function show(string $id, PageDeParcours $pages): Response
+    public function show(string $id, PageDeParcours $pages, Cartes $cartes): Response
     {
         /** @var Parcours $parcours */
         $parcours = $this->findEntity($id);
@@ -163,6 +164,8 @@ final class ParcoursAdminController extends AbstractCrudController
             'parcours' => $parcours,
             'page' => $pages->decrire($this->perimetre(), $parcours),
             'catalogue' => $catalogue,
+            // Place du parcours sur une carte (#875) : fonds de ses expositions, et repères à choisir
+            'cartes' => ['fonds' => $this->fonds($cartes, $parcours), 'reperes' => $cartes->reperes()],
             'titres' => array_map(Portail::titre(...), $etapes),
             'onglets' => $onglets,
             'sans_borne' => array_map(self::sansBorne(...), $etapes),
@@ -170,6 +173,20 @@ final class ParcoursAdminController extends AbstractCrudController
             // librairie dans l'en-tête Authorization (pas de cookie : le hub peut être sur un autre domaine)
             'fil' => $this->tempsReel->abonnement([$topic = LaunchService::parcoursEventsTopic((string) $parcours->getId())]) + ['topics' => ['evenements' => $topic]],
         ]);
+    }
+
+    /** @return array<string, array{carte: array<string, mixed>, image: string}> cadre et image vue de haut, par clé de fond */
+    private function fonds(Cartes $cartes, Parcours $parcours): array
+    {
+        $fonds = [];
+        foreach ($parcours->getExpositions() as $exposition) {
+            $cle = $exposition->estEnCarte() && $this->canManageExposition($exposition) ? $exposition->getFondCarte() : null;
+            if (null !== $carte = $cartes->fond($cle)) {
+                $fonds[$cle] = ['carte' => $carte, 'image' => $cartes->adresses($cle)['fixe']];
+            }
+        }
+
+        return $fonds;
     }
 
     /**

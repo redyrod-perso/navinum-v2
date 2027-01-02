@@ -211,8 +211,11 @@
   - **Question à découvrir** : `question` (150 caractères au plus) et `reponse` (400 au plus), petite surprise posée sur le
     chemin avant l'exposition (« D'où vient ce mot ? »). Les deux ou aucune ; texte simple, à afficher échappé.
     La réponse est dans le catalogue public : ce n'est pas une épreuve, elle ne rapporte rien.
-  - **5 parcours au plus** par exposition (`Exposition::PARCOURS_MAX`), contrôlés dans l'admin et les jeux de données
+  - **5 parcours au plus** par exposition en chemin (`Exposition::PARCOURS_MAX`), 20 en carte (`PARCOURS_MAX_CARTE`), contrôlés dans l'admin et les jeux de données
     (`admin.md`). Le portail doit quand même afficher une exposition qui en a plus : les liens d'avant la règle restent.
+- **Exposition en carte (#874)** : `affichage` (`chemin`, par défaut, ou `carte`) et `fondCarte` d'une exposition ; `latitude`, `longitude`, `phrase` et
+  `repere` d'un parcours, tous dans le catalogue. Un parcours dans plusieurs expositions a la même place partout. Fonds et repères sont des données
+  (`public/cartes/README.md`, `App\Portail\Cartes`) : aucun nom de lieu dans le code. Réglages : `admin.md`.
 - **Scènes du portail animé (#596, #597)** : une scène est ce que le portail dessinera dans l'anneau d'une exposition ou
   d'une étape. C'est une **donnée** (colonne JSON facultative `scene` d'`Exposition` et de `ParcoursInteractif`, même
   format), jamais du HTML ni un script. Service `App\Portail\Scenes`.

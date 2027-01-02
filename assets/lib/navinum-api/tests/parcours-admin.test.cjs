@@ -31,7 +31,7 @@ async function ouvrir(repondre = () => {}, depart = PAGE(), { bilan = {}, etroit
     Object.assign(globalThis, { window, document: window.document });
     const racine = document.querySelector('[data-parcours]');
     const A = '00000000-0000-0000-0000-00000000000a';
-    racine.dataset.parcours = JSON.stringify({ jeton: 'J', jetonPlacement: 'JP', page: depart, catalogue: [{ id: 'quiz', libelle: 'Quiz', image: null, texte: 'Des questions' }], adresses: {
+    racine.dataset.parcours = JSON.stringify({ jeton: 'J', jetonPlacement: 'JP', page: depart, catalogue: [{ id: 'quiz', libelle: 'Quiz', image: null, texte: 'Des questions' }], cartes: options.cartes, adresses: {
         arbre: '/arbre', musee: '/admin', fiche: '/f', planche: '/qr', apercu: `/apercu/${A}`, reglages: `/r/${A}`, textes: `/t/${A}`, avantDeJouer: `/avant/${A}`, scene: `/s/${A}`, essayer: `/l/${A}`, qr: `/q/${A}`, portail: `/expositions/${A}`,
     } });
     const page = structuredClone(depart);
@@ -222,4 +222,29 @@ test('écran étroit : réglages ou aperçu, chargé seulement quand on le montr
     bouton('Aperçu').click();
     assert.equal(bouton('Aperçu').getAttribute('aria-pressed'), 'true');
     assert.equal($('iframe').getAttribute('src'), '/apercu/e?v=0#jeu-un');
+});
+
+const FOND = { libelle: 'Région', projection: { parallele1: 44, parallele2: 49, latitude0: 46.5, longitude0: 3, x0: 700, y0: 6600 }, x0: -110, y1: 7300, cote: 1440, fixe: { x0: 50, y1: 7140, cote: 1200 } };
+const EN_CARTE = (plus = {}) => { const page = PAGE(); Object.assign(page, { position: '', phrase: null, repere: null }, plus); Object.assign(page.expositions[0], { fond: 'region', place: '' !== page.position }); return page; };
+const cartes = { fonds: { region: { carte: FOND, image: '/fixe.webp' } }, reperes: { phare: 'Phare' } };
+
+test('exposition en carte : toucher la carte donne la place, coller une position aussi ; rien en chemin (#875)', async () => {
+    const { $, envois, cle, saisir, window } = await ouvrir((chemin, d, page) => {
+        page[d.champ] = d.valeur; page.expositions[0].place = '' !== page.position;
+    }, EN_CARTE(), { cartes });
+    assert.match($('.adm-plan-carte').previousElementSibling.textContent, /Pas encore placé/);
+    $('.adm-plan-carte').getBoundingClientRect = () => ({ left: 10, top: 20, width: 400, height: 400 });
+    $('.adm-plan-carte').dispatchEvent(new window.MouseEvent('click', { bubbles: true, clientX: 210, clientY: 220 }));
+    await tour();
+    const [latitude, longitude] = envois[0][1].valeur.split(', ').map(Number);
+    assert.ok(Math.abs(latitude - 46.04) < 0.1 && Math.abs(longitude - 2.35) < 0.1, envois[0][1].valeur);
+    const point = $('.adm-plan-point').style;
+    assert.ok(Math.abs(parseFloat(point.left) - 50) < 0.1 && Math.abs(parseFloat(point.top) - 50) < 0.1, 'le point est là où l’on a touché');
+    await saisir('position', '45, 4');
+    await saisir('phrase', 'Au bord de l’eau');
+    await saisir('repere', 'phare');
+    assert.deepEqual(envois.slice(1).map(([, d]) => [d.champ, d.valeur]), [['position', '45, 4'], ['phrase', 'Au bord de l’eau'], ['repere', 'phare']]);
+    assert.equal(cle('repere').value, 'phare');
+
+    assert.equal((await ouvrir(undefined, PAGE(), { cartes })).$('.adm-plan-carte'), null);
 });

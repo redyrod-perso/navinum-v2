@@ -7,6 +7,9 @@ use App\Entity\Exposition;
 use App\Entity\Parcours;
 use App\Entity\Poste;
 use App\Form\ExpositionType;
+use App\Portail\Cartes;
+use App\Portail\PageExposition;
+use App\Portail\Portail;
 use App\Portail\Reglages;
 use App\Portail\SaisieDeScene;
 use App\Portail\Scenes;
@@ -26,7 +29,7 @@ final class ExpositionAdminController extends AbstractCrudController
     use OrganisateurScopeTrait;
     use SceneAdminTrait;
 
-    public function __construct(EntityManagerInterface $em, private readonly Reglages $reglages, private readonly ArbreDuMusee $arbre)
+    public function __construct(EntityManagerInterface $em, private readonly Reglages $reglages, private readonly ArbreDuMusee $arbre, private readonly Cartes $cartes)
     {
         parent::__construct($em);
     }
@@ -67,6 +70,24 @@ final class ExpositionAdminController extends AbstractCrudController
         return $this->pageDeScene($request, $exposition, $scenes, $saisie, 'admin/exposition/scene.html.twig', ['exposition' => $exposition]);
     }
 
+    /** Aperçu dans un cadre de sa fiche (#875) : la vraie page du portail, même en préparation. Rien n'y est compté ni lancé. */
+    #[Route('/{id}/apercu', name: 'apercu', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['GET'])]
+    public function apercu(string $id, Portail $portail): Response
+    {
+        /** @var Exposition $exposition */
+        $exposition = $this->findEntity($id);
+        $expo = PageExposition::completer($portail->apercu($exposition));
+
+        return $this->render('portail/exposition.html.twig', [
+            'apercu' => true,
+            'expo' => $expo,
+            'retour' => null,
+            'index' => PageExposition::index([$expo]),
+            'ouverte' => null,
+            'rendezVous' => [],
+        ]);
+    }
+
     /** Nouvelle exposition : le mode du portail est proposé (#313). */
     protected function createEntity(): object
     {
@@ -77,7 +98,7 @@ final class ExpositionAdminController extends AbstractCrudController
     protected function donneesFiche(object $entity): array
     {
         /** @var Exposition $entity */
-        return ['sans_borne' => ModeBorne::incompatibles($entity)];
+        return ['sans_borne' => ModeBorne::incompatibles($entity), 'hors_carte' => $this->cartes->sansPlace($entity)];
     }
 
     /** Le même avertissement une fois l'exposition enregistrée : rien n'est bloqué. */

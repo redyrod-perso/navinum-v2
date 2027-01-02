@@ -223,7 +223,10 @@ Fiche d'une étape (#705) : clé `fiche` du placement, les réglages du musée, 
 `titre`, `texte`, `image: '@image:cle'`, `cachee: true`) et `arrivee` (les mêmes clés). Un champ absent suit la fiche du jeu, étape par étape
 selon le rang (`{}` : l'étape du jeu telle quelle). L'image de l'affiche est `image`. Mêmes contrôles que l'admin.
 
-5 parcours au plus par exposition (#598) : comptés une fois tout le jeu chargé, parcours ajoutés à la main dans l'admin
+Exposition en carte (#875) : `affichage: carte` et `fondCarte: <clé d'un fond>` sur l'exposition ; `latitude`, `longitude` (ensemble), `phrase` (120 caractères au
+plus) et `repere` sur ses parcours. Clé absente : ce que l'admin a réglé est gardé ; `null` : vidé. Fonds et repères livrés : `public/cartes/README.md`.
+
+5 parcours au plus par exposition (20 en carte) (#598) : comptés une fois tout le jeu chargé, parcours ajoutés à la main dans l'admin
 compris. Au-delà, le chargement est refusé et rien n'est écrit.
 
 Scènes du portail (#597) : format complet dans `docs/projet/portail.md`, « Scènes du portail animé ». Les images sont

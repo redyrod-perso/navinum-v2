@@ -5,6 +5,7 @@ namespace App\Arbre;
 use App\Entity\Exposition;
 use App\Entity\Parcours;
 use App\Entity\ParcoursInteractif;
+use App\Portail\Cartes;
 use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Service\ModeBorne;
@@ -17,7 +18,7 @@ use Symfony\Component\Uid\Uuid;
  */
 final readonly class PageDeParcours
 {
-    public function __construct(private EntityManagerInterface $em, private Fiches $fiches)
+    public function __construct(private EntityManagerInterface $em, private Fiches $fiches, private Cartes $cartes)
     {
     }
 
@@ -41,7 +42,7 @@ final readonly class PageDeParcours
         }
 
         return $page + [
-            'expositions' => array_map(static fn (Exposition $e): array => [
+            'expositions' => array_map(fn (Exposition $e): array => [
                 'id' => $e->getId()->toRfc4122(),
                 'libelle' => $e->getLibelle(),
                 'slug' => $e->getSlug(),
@@ -49,7 +50,13 @@ final readonly class PageDeParcours
                 'terminee' => $e->estTerminee(),
                 'en_preparation' => $e->isEnPreparation(),
                 'dans_le_portail' => $e->estDansLePortail(),
+                // En carte (#875) : son fond, et ce parcours y a-t-il sa place ?
+                'fond' => $e->estEnCarte() ? $e->getFondCarte() : null,
+                'place' => $e->estEnCarte() && $this->cartes->place($e->getFondCarte(), $parcours->getLatitude(), $parcours->getLongitude()),
             ], $gerees),
+            'position' => null === $parcours->getLatitude() || null === $parcours->getLongitude() ? '' : $parcours->getLatitude().', '.$parcours->getLongitude(),
+            'phrase' => $parcours->getPhrase(),
+            'repere' => $parcours->getRepere(),
             'expositions_masquees' => \count($toutes) - \count($gerees),
         ];
     }
