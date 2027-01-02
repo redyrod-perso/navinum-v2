@@ -59,21 +59,31 @@ const JEUX = {
  * Texte d'un jeu et de son bouton, sur la page d'une exposition ; vide quand il n'y a rien à dire.
  * @param {string} etat - voir `etatJeu`
  * @param {?{titre: string}} [attendu] - voir `jeuAttendu`, pour l'état `apres`
+ * @param {boolean} [interrompu] - voir `estInterrompu`
  */
-export function texteJeu(etat, attendu) {
+export function texteJeu(etat, attendu, interrompu = false) {
     if (etat === 'apres') return { texte: attendu ? `Après « ${attendu.titre} »` : 'Pas encore ouvert', action: '' };
-    return JEUX[etat] ?? { texte: '', action: 'Jouer' };
+    const jeu = JEUX[etat] ?? { texte: '', action: 'Jouer' };
+    return interrompu && etat === 'termine' ? { ...jeu, action: JEUX.en_cours.action } : jeu;
 }
+
+/**
+ * Ce jeu est-il celui de la partie à reprendre ? Un jeu déjà fini, relancé puis interrompu, reste « Exploré » et se reprend (#882).
+ * @param {string} id - identifiant de l'étape
+ * @param {?{reprendre: ?{etape: string}}} progression - null sans joueur
+ */
+export const estInterrompu = (id, progression) => Boolean(id) && progression?.reprendre?.etape === id;
 
 /**
  * Boutons de la présentation d'un jeu. Lien d'une partie ouverte (#499) : la rejoindre, et rien d'autre.
  * @param {string} etat - voir `etatJeu`
  * @param {boolean} [ouverte] - la page a été ouverte par ce lien
+ * @param {boolean} [interrompu] - voir `estInterrompu`
  * @returns {{action: string, nouvelle: boolean}} `action` : vide si le jeu n'est pas jouable ; `nouvelle` : « Nouvelle partie »
  */
-export function boutonsJeu(etat, ouverte = false) {
+export function boutonsJeu(etat, ouverte = false, interrompu = false) {
     if (ouverte && !['verrou', 'apres'].includes(etat)) return { action: 'Rejoindre la partie', nouvelle: false };
-    return { action: texteJeu(etat).action, nouvelle: etat === 'en_cours' };
+    return { action: texteJeu(etat, null, interrompu).action, nouvelle: etat === 'en_cours' || (interrompu && etat === 'termine') };
 }
 
 /**
