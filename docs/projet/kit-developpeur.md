@@ -2512,7 +2512,8 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 (`monter(element, jeu, options)`), avec cadence fixe, entrées, sons, pause et cartes communs. À reprendre pour un petit jeu d'arcade en
 canvas 2D : ses règles se testent sans écran. Le moteur ne parle pas à Navinum ; la page commune (`interactifs/mini-jeux/src/page`, #851)
 montre l'essentiel d'un jeu solo sans partie : joueur, écran du musée, borne, en-tête, XP. Pour marcher et sauter, des boutons à l'écran déjà faits
-(`src/commun/commandes.js`, #644) : deux pouces à la fois, moitié d'écran sensible, place gardée sous la scène au téléphone debout. Le même cœur s'ouvre dans une mission de WorldTrip
+(`src/commun/commandes.js`, #644) : deux pouces à la fois, moitié d'écran sensible, place gardée sous la scène au téléphone debout. Pour
+toucher des cases (#867) : `appuis: true`, chaque appui du doigt ou du clavier arrive dans l'ordre (`src/cartons-perces`). Le même cœur s'ouvre dans une mission de WorldTrip
 (#850) : chargé par `import()` seulement quand l'étape arrive, dans un `<dialog>` plein écran.
 
 ## Règles à respecter (vérifiées par la CI)

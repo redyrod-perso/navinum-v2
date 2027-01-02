@@ -122,13 +122,13 @@ test('réglages : valeurs fausses remplacées ; un autre motif ne garde pas l’
 
 test('aux vraies tailles d’écran : tout tient, rien ne se recouvre, cases et navette d’au moins 44 px', () => {
     // Largeur, hauteur (en-tête Navinum déduit ou non), densité
-    const ecrans = [[375, 812, 3], [375, 752, 3], [320, 568, 2], [360, 640, 2], [812, 375, 3], [812, 323, 3], [640, 360, 2], [640, 308, 2], [768, 1024, 2], [1024, 768, 2], [1440, 840, 1], [1920, 1080, 1], [520, 480, 1]];
+    const ecrans = [[375, 812, 3], [375, 752, 3], [320, 568, 2], [360, 640, 2], [812, 375, 3], [812, 323, 3], [640, 360, 2], [640, 308, 2], [768, 1024, 2], [1024, 768, 2], [1440, 840, 1], [1920, 1080, 1], [1080, 1920, 1], [520, 480, 1]];
     for (const [l, h, d] of ecrans) for (const lignes of [6, 12, 14]) {
         const k = echelleDe(l, h, d);
         const taille = { largeur: Math.ceil(l / k), hauteur: Math.ceil(h / k), haut: Math.ceil(52 / k) + 2, doigt: 44 / k };
         const p = mesurerAtelier(taille, lignes);
         const ici = `${l} x ${h}, ${lignes} lignes : ${JSON.stringify(p)}`;
-        const blocs = { modele: p.modele, etoffe: { x: p.etoffe.x - 9, y: p.etoffe.y - 9, l: p.etoffe.l + 18, h: p.etoffe.h + 16 }, carton: p.carton, temps: p.temps, navette: p.navette };
+        const blocs = { modele: p.modele, etoffe: { x: p.etoffe.x - 11, y: p.etoffe.y - 9, l: p.etoffe.l + 24, h: p.etoffe.h + 16 }, carton: p.carton, temps: p.temps, navette: p.navette };
         for (const [nom, b] of Object.entries(blocs)) {
             assert.ok(b.x >= 0 && b.x + b.l <= taille.largeur && b.y >= taille.haut - 3 && b.y + b.h <= taille.hauteur, `${nom} sort ; ${ici}`);
             for (const [autre, c] of Object.entries(blocs)) assert.ok(nom === autre || b.x + b.l <= c.x || c.x + c.l <= b.x || b.y + b.h <= c.y || c.y + c.h <= b.y, `${nom} sur ${autre} ; ${ici}`);

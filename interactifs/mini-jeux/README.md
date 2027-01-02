@@ -2,7 +2,7 @@
 
 Jeux d'environ une minute, en gros pixels. Ce paquet local (sans build) contient leur **logique et leur affichage** ; il ne connaît
 ni Navinum ni le jeu qui l'accueille (sauf `src/page/`, la page d'un mini-jeu joué seul). Un même cœur sert, sans copie, à l'interactif du
-mini-jeu (`interactifs/lever-de-rideau`, `interactifs/rayon-de-soleil`, `interactifs/tour-du-sonneur`)
+mini-jeu (`interactifs/lever-de-rideau`, `interactifs/rayon-de-soleil`, `interactifs/tour-du-sonneur`, `interactifs/cartons-perces`)
 et à un autre jeu qui en fait une étape.
 
 ```js
@@ -36,7 +36,7 @@ jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et 
 |---|---|
 | `src/commun/cadre.js`, `cadre.css` | Toile, état, son, pause, cartes, « Vitesse douce », taille |
 | `src/commun/boucle.js` | Pas de temps fixe (1/60 s) |
-| `src/commun/entrees.js` | Doigt qui glisse, flèches, saut, Échap, page quittée |
+| `src/commun/entrees.js` | Doigt qui glisse, flèches, saut, cases touchées (`appuis`), Échap, page quittée |
 | `src/commun/commandes.js` | Boutons à l'écran (gauche, droite, saut) d'un jeu où l'on marche et saute |
 | `src/commun/sons.js`, `dessin.js`, `voyageur.js`, `essais.js` | Sons en code, images en lettres et éclats, personnage, essais perdus |
 | `src/commun/valeurs.js` | Réglages reçus : nombres bornés, textes, adresses |
@@ -48,7 +48,9 @@ jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et 
 **Ajouter un mini-jeu** : un dossier dont l'`index.js` exporte `{ id, normaliser, textes, charger, creer }`, et son entrée dans
 `exports` du `package.json`. `creer()` rend `{ allure, adoucir, avancer, attendre, dessiner, redimensionner, info }`. Exemple :
 `src/lever-de-rideau/index.js`. Pour des boutons à l'écran au lieu du doigt qui glisse : `commandes: creerCommandes` (exemple :
-`src/tour-du-sonneur/index.js`) ; `avancer(dt, entrees)` reçoit alors `entrees.saut`, vrai un seul pas par appui. Puis son interactif : copier `interactifs/rayon-de-soleil` (moins de cent lignes à lui, manifeste à part).
+`src/tour-du-sonneur/index.js`) ; `avancer(dt, entrees)` reçoit alors `entrees.saut`, vrai un seul pas par appui. Pour des cases à toucher : `appuis: true` (exemple : `src/cartons-perces/index.js`) ; `entrees.appuis`
+est la liste des appuis depuis le pas d'avant, doigt (`{ x, y }`, pixels du jeu) ou clavier (`numero`, `cote`, `choisir`, `valider`). `taille.haut` (place prise
+par la ligne d'état) et `taille.doigt` (44 px de l'écran) sont en pixels du jeu, pour placer ce qui se touche. Puis son interactif : copier `interactifs/rayon-de-soleil` (moins de cent lignes à lui, manifeste à part).
 Son manifeste déclare l'événement de réussite dans `x-navinum.finDePartie` et `partie.terminee` (partie perdue, envoyé par la page) : sans cela, le
 portail garderait le jeu « En cours » (#855).
 Simuler des parties sur les vraies tailles d'écran : un téléphone debout donne 225 × 454 à 250 × 542 pixels du jeu, couché 320 × 180 à 488 × 192.
@@ -77,10 +79,25 @@ qui fait le tour et finit sous le suivant : une chute ramène au pire à ce pali
 - **Parties simulées** : 25 s sans une hésitation, 40 à 60 s en hésitant, pour 96 s de jour.
 - **Un pigeon laisse toujours un coin libre** après une planche qui cède : sinon on y est renversé à chaque passage, sans pouvoir attendre plus bas.
 
+## Cartons percés (#867)
+
+Douze cartons de cinq cases. La ligne à faire est au-dessus des cases, colonne par colonne ; le métier bat « bis, tan, claque », la navette passe et la ligne est
+tissée telle que le joueur l'a percée, en miroir sur dix fils. Une erreur laisse un fil de travers, sans arrêter le jeu. Réussi à 80 % de cases justes (`part`).
+
+- **Réglages** : `motif` (6 à 14 lignes de cinq `0` ou `1`, moitié gauche du dessin, du bord vers le milieu), `oeilLigne` et `oeilCase` (case qui cligne à la
+  réussite, 0 : aucune), `soie`, `fond` (#rrggbb), `rythme`, `part`, `consigne`, `anecdote`, `bravo`, `rate`.
+- **Temps** : 5,7 s pour la première ligne, 3,9 s pour la dernière ; rien ne bat avant le premier geste. Une partie laissée au métier dure 68 s, 15 s au plus vite avec « Tisser ».
+- **Vitesse douce** : le métier attend que le joueur lance la navette.
+- **Jamais la couleur seule** : case à percer, un losange ; case percée, un trou et un losange ; erreur, un trait en travers.
+- **Mouvements réduits** : ni carton qui défile, ni navette qui glisse, ni secousse ; les temps s'allument d'un coup.
+- **Ne rien percer, ou tout percer, ne réussit pas** : 40 % et 60 % de cases justes avec le lion. À vérifier pour un autre motif : garder à peu près autant de 1 que de 0.
+- **Place** (`plan.js`, testée sur quatorze écrans) : debout, modèle, étoffe puis carton ; couché, le carton à droite, sous le pouce.
+
 **Après un changement** : `npm test` ici, puis `npm run build` dans chaque interactif qui utilise le paquet, et sa version montée.
 
 ## Versions
 
+- **0.5.0** (#867) : « Cartons percés », cases à toucher (`appuis`), `taille.haut` et `taille.doigt`.
 - **0.4.0** (#644) : « La tour du sonneur », boutons à l'écran, saut au clavier ; une touche encore tenue ne valide plus la carte qui s'ouvre ;
   « Pause » répond même si l'autre pouce joue encore.
 - **0.3.0** (#851) : « Rayon de soleil », page Navinum commune (`/page`), outil d'images commun.

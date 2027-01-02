@@ -4945,7 +4945,8 @@ Sur la mission, à côté de `conclusion` : `conclusionSiPasse: "…"` (facultat
 
 - **Code** : `src/logique/mini-jeux.js` (jeux connus, réglages repris), `src/ecrans/mini-jeu.js` (écran), `miniJeuDeLEtape()` dans `src/main.js`. Le cœur vient de
   `interactifs/mini-jeux` (`npm ci` l'installe), chargé quand l'étape s'ouvre, dans son propre fichier. **Ajouter un jeu** : une ligne dans `MINI_JEUX`, une dans `COEURS`, puis
-  `node outils/schema.js` (réglages, bornes et valeurs par défaut viennent du manifeste de son interactif).
+  `node outils/schema.js` (réglages, bornes et valeurs par défaut viennent du manifeste de son interactif). Jeux connus : `lever-de-rideau`, `rayon-de-soleil`,
+  `tour-du-sonneur`, `cartons-perces` (#867, manifeste 0.175.0 ; réglages `rythme` et `part` ; aucune étape ne l'emploie encore).
 - **Déroulé** : le panneau dit le geste ; « Jouer » commence tout de suite, sans carte de départ. La 3D s'arrête (`monde.suspendre()`). Échap ou le geste « retour » : pause, avec
   « Quitter le jeu ». Quitter ramène au panneau, l'étape reste à faire.
 - **Jamais bloquant** : « Passer et continuer » après `PASSER_APRES` (2) essais perdus, gardés dans `enCours.essais` (rechargement compris), ou si le jeu ne se charge pas. Réussite

@@ -16,8 +16,8 @@ function ranger(l, h, lignes) {
         let choix = null;
         for (let m = 2; m <= 5; m++) {
             const s = Math.floor(Math.min(20, ...(dessus
-                ? [(l - 20) / fils, (h - lignes * m - 26) / lignes]
-                : [(l - 32 - fils * m) / fils, (h - 12) / lignes])));
+                ? [(l - 28) / fils, (h - lignes * m - 26) / lignes]
+                : [(l - 42 - fils * m) / fils, (h - 12) / lignes])));
             if (!choix || (m * 2 <= s && s + m >= choix.s + choix.m)) choix = { s, m, dessus };
         }
         return choix;

@@ -975,6 +975,8 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   vitesse et part à éclairer réglables. 50 XP à la réussite (découverte `vitraux.allumes`).
 - **La tour du sonneur** (`interactifs/tour-du-sonneur`, #644) : grimper une tour carrée qui pivote, avant la nuit, pour sonner la cloche. De un à quatre étages, chacun avec
   son décor, ses pigeons, ses gouttes et ses planches qui cèdent. Boutons à l'écran ou clavier. 50 XP à la réussite (découverte `cloche.sonnee`).
+- **Cartons percés** (`interactifs/cartons-perces`, #867) : percer les cartons d'un métier à tisser, ligne après ligne, pour faire apparaître un dessin en soie. Dessin, couleurs, rythme et
+  part à réussir réglables. Cases à toucher ou clavier. 50 XP à la réussite (découverte `etoffe.tissee`). WorldTrip sait l'ouvrir comme étape (`cartons-perces`).
 - **XP d'un mini-jeu joué seul** : une fois par jour et par joueur, même en relançant le jeu (`parJour`, #854, `gamification.md`). L'écran de fin n'annonce pas de points.
 - **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
 - **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
