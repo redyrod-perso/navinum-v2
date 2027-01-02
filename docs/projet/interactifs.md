@@ -2145,9 +2145,10 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lyon, dernier ticket (#869) : photos, fiche et scène du portail** : trois photos de fin aux lumignons allumés, fiche et noms des niveaux, scène du portail. Réglages génériques : `photo.fonds.<emplacement>.depuis`
   (photo prise ailleurs qu'à la fin de la mission) et `avant` d'une fiche. Corrigé : fenêtres éteintes sur la photo. Images de la fiche choisies par le porteur. Lyon reste cachée, dans son exposition en préparation : où la
   montrer reste à décider. Manifeste 0.180.0, puis jeu de données à recharger. **Socle : rien.**
-- **Strasbourg, mai 1880 (#885, #886) : terrain, canaux et quais, puis la ville** : septième ville de la chaîne, trois quartiers, deux hauteurs d'eau (écluse, déversoir, sorties des moulins :
+- **Strasbourg, mai 1880 (#885 à #887) : terrain, canaux et quais, ville, monuments du niveau 1** : septième ville de la chaîne, trois quartiers, deux hauteurs d'eau (écluse, déversoir, sorties des moulins :
   `chutes`, option des scripts de toute ville), trajets des trois niveaux. Cachée (`enPreparation`, `?scene=strasbourg`). Puis la ville (#886, manifeste 0.182.0) : retraits et ajouts
-  datés, hauts toits à lucarnes et façades à bois (`immeubles: 'combles'`), pont-levis, bains flottants. Détail :
+  datés, hauts toits à lucarnes et façades à bois (`immeubles: 'combles'`), pont-levis, bains flottants. Puis les monuments du
+  niveau 1 (#887, manifeste 0.184.0) : tours, grande écluse, tanneurs, moulins, sas, et une roue à eau (`vie.roues`, option de toute ville). Détail :
   `interactifs/worldtrip/README.md`, « Strasbourg, mai 1880 ». **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**

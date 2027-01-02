@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-worldtrip",
   "private": true,
-  "version": "0.182.0",
+  "version": "0.184.0",
   "description": "WorldTrip",
   "type": "module",
   "scripts": {

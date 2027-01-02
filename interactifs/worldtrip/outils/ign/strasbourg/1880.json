@@ -1,5 +1,5 @@
 {
- "description": "Retouches de « Strasbourg, mai 1880 » : eau à deux hauteurs, écluse, chutes des moulins (#885) ; bâti, ponts, pont-levis et bains de 1880 (#886). Encore à venir : monuments (#887 à #890), vie de la ville (#891). Format : outils/ign/retouches.py. Les rives de l'IGN sont gardées : comparées en quatorze points, celles du plan de 1880 passent au même endroit (écart médian 5 m, celui de la lecture du plan). Le fossé des tanneurs est une rue, comme aujourd'hui et sur le plan de 1881 : il n'y a pas d'eau à y mettre.",
+ "description": "Retouches de « Strasbourg, mai 1880 » : eau à deux hauteurs, écluse, chutes des moulins (#885) ; bâti, ponts, pont-levis et bains de 1880 (#886). monuments du niveau 1 (#887). Encore à venir : autres monuments (#888 à #890), vie de la ville (#891). Format : outils/ign/retouches.py. Les rives de l'IGN sont gardées : comparées en quatorze points, celles du plan de 1880 passent au même endroit (écart médian 5 m, celui de la lecture du plan). Le fossé des tanneurs est une rue, comme aujourd'hui et sur le plan de 1881 : il n'y a pas d'eau à y mettre.",
  "sources": {
   "ign": {
    "titre": "BD TOPO, RGE ALTI et BD ORTHO",
@@ -70,6 +70,55 @@
    "date": "vers 1890",
    "lien": "https://numistral.bnf.fr/ark:/12148/btv1b102029706",
    "licence": "Référence seulement, aucune image copiée (Numistral)"
+  },
+  "eckert-tanneurs": {
+   "titre": "Fossé des tanneurs",
+   "auteur": "G. M. Eckert",
+   "date": "1871",
+   "lien": "https://numistral.bnf.fr/ark:/12148/btv1b10108513b",
+   "licence": "Référence seulement, aucune image copiée"
+  },
+  "moulins-1865": {
+   "titre": "Le moulin Düntz vu de l'aval, photographie de C. D. Winter, reproduite dans « Les moulins de Strasbourg »",
+   "auteur": "Antoine Wendling",
+   "date": "1865",
+   "lien": "https://www.antoinewendling.eu/les-moulins-de-strasbourg/",
+   "licence": "Référence seulement, aucune image copiée"
+  },
+  "moulins-1899": {
+   "titre": "Le moulin Spitz et l'écluse, photographie reproduite dans « Les moulins de Strasbourg »",
+   "auteur": "Antoine Wendling",
+   "date": "1899",
+   "lien": "https://www.antoinewendling.eu/les-moulins-de-strasbourg/",
+   "licence": "Référence seulement, aucune image copiée"
+  },
+  "ponts-couverts": {
+   "titre": "Ponts couverts (Strasbourg)",
+   "auteur": "Wikipédia",
+   "date": "consulté en 2027",
+   "lien": "https://fr.wikipedia.org/wiki/Ponts_couverts_(Strasbourg)",
+   "licence": "Faits et dates seulement, aucun texte copié"
+  },
+  "barrage": {
+   "titre": "Barrage Vauban",
+   "auteur": "Wikipédia",
+   "date": "consulté en 2027",
+   "lien": "https://fr.wikipedia.org/wiki/Barrage_Vauban",
+   "licence": "Faits et dates seulement, aucun texte copié"
+  },
+  "tanneurs": {
+   "titre": "Maison des Tanneurs (Strasbourg)",
+   "auteur": "Wikipédia",
+   "date": "consulté en 2027",
+   "lien": "https://fr.wikipedia.org/wiki/Maison_des_Tanneurs_(Strasbourg)",
+   "licence": "Faits et dates seulement, aucun texte copié"
+  },
+  "lidar": {
+   "titre": "LiDAR HD",
+   "auteur": "IGN",
+   "date": "2026",
+   "lien": "https://geoservices.ign.fr/lidarhd",
+   "licence": "Licence Ouverte Etalab 2.0"
   }
  },
  "rives": [
@@ -1632,6 +1681,26 @@
     -560.9,
     216.9
    ]
+  },
+  {
+   "id": "arche-du-moulin-duntz",
+   "nom": "Arche du moulin Düntz",
+   "raison": "L'eau du bassin entre sous la tour du moulin par une arche basse, sur la photographie de 1865 : pas de mur de quai à cet endroit. L'arche est dessinée par le monument.",
+   "sources": [
+    "moulins-1865",
+    "moulins-histoire"
+   ],
+   "provisoire": true,
+   "nappe": "amont",
+   "forme": "arche",
+   "de": [
+    -607.6,
+    138.0
+   ],
+   "a": [
+    -609.8,
+    145.5
+   ]
   }
  ],
  "retirer": [
@@ -1775,7 +1844,7 @@
   {
    "id": "futurs-monuments",
    "aspect": "pierre",
-   "raison": "Volumes simples en attendant les monuments (#887 à #890) : tours et grande écluse, Saint-Thomas, palais Rohan, cathédrale, et les autres églises.",
+   "raison": "Volumes simples en attendant les monuments (#888 à #890) : Saint-Thomas, palais Rohan, cathédrale, et les autres églises.",
    "sources": [
     "ign"
    ],
@@ -1785,50 +1854,10 @@
     "Chapelle",
     "Tour, donjon",
     "Château"
-   ],
-   "points": [
-    [
-     -927,
-     233
-    ]
    ]
   }
  ],
  "ajouter": [
-  {
-   "id": "maison-de-la-craie",
-   "nom": "Maison de la Craie",
-   "raison": "Îlot encore bâti sur le plan de 1880, face à l'écluse ; démoli dans l'année, mois inconnu : debout en mai, plausible. Emprise lue sur le plan, à 3 m près ; hauteur plausible. Volume simple, modèle à venir (#887).",
-   "sources": [
-    "plan-1880",
-    "craie"
-   ],
-   "provisoire": true,
-   "emprise": [
-    [
-     -614.3,
-     45.6
-    ],
-    [
-     -604.8,
-     56.6
-    ],
-    [
-     -582.3,
-     28.4
-    ],
-    [
-     -594.0,
-     19.9
-    ]
-   ],
-   "hauteur": 10.5,
-   "toit": [
-    150,
-    92,
-    70
-   ]
-  },
   {
    "id": "ilot-du-pont-saint-martin",
    "raison": "Îlot bâti au pied du pont Saint-Martin sur les plans de 1880 et 1881 ; emprise d'aujourd'hui, hauteur des maisons voisines : plausible.",
@@ -1907,7 +1936,7 @@
   {
    "id": "pont-couvert-1",
    "nom": "Pont couvert du nord",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. À reprendre avec les tours (#887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. Tours : monument `tours-des-ponts-couverts`.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1945,7 +1974,7 @@
   {
    "id": "pont-couvert-2",
    "nom": "Pont couvert du milieu",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. À reprendre avec les tours (#887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. Tours : monument `tours-des-ponts-couverts`.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1983,7 +2012,7 @@
   {
    "id": "pont-couvert-3",
    "nom": "Pont couvert du sud",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. À reprendre avec les tours (#887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. Tours : monument `tours-des-ponts-couverts`.",
    "sources": [
     "ign",
     "plan-1880",
@@ -2455,5 +2484,1096 @@
   "plaine": "#a9a383",
   "pente": "#8f9170",
   "rive": "#a39a85"
- }
+ },
+ "monuments": [
+  {
+   "id": "tours-des-ponts-couverts",
+   "nom": "Tours des ponts couverts",
+   "script": "tours_de_brique",
+   "raison": "Quatre tours carrées de l'ancienne enceinte, debout en 1880 et aujourd'hui : emprises de l'IGN, égouts et pointes mesurés sur son LiDAR. Ponts sans toit depuis 1784, en pierre depuis 1865. Tours de brique ; ouvertures, chaînes d'angle et corps de garde : plausibles.",
+   "sources": [
+    "ign",
+    "lidar",
+    "plan-1880",
+    "plan-1881",
+    "ponts-couverts"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "retirer": {
+    "zone": [
+     [
+      -882,
+      18
+     ],
+     [
+      -866,
+      18
+     ],
+     [
+      -864,
+      140
+     ],
+     [
+      -842,
+      140
+     ],
+     [
+      -843,
+      166
+     ],
+     [
+      -818,
+      200
+     ],
+     [
+      -794,
+      248
+     ],
+     [
+      -796,
+      264
+     ],
+     [
+      -812,
+      264
+     ],
+     [
+      -836,
+      216
+     ],
+     [
+      -857.5,
+      160
+     ],
+     [
+      -882,
+      34
+     ]
+    ]
+   },
+   "repere": {
+    "corps-de-garde": [
+     -856,
+     148
+    ]
+   },
+   "pieces": [
+    {
+     "id": "tour-nord",
+     "emprise": [
+      [
+       -878.6,
+       30.3
+      ],
+      [
+       -878.1,
+       22.1
+      ],
+      [
+       -869.5,
+       22.4
+      ],
+      [
+       -870.1,
+       31.0
+      ]
+     ],
+     "hauteur": 26.2,
+     "egouts": 19.3
+    },
+    {
+     "id": "tour-du-milieu",
+     "emprise": [
+      [
+       -856.8,
+       156.0
+      ],
+      [
+       -849.0,
+       151.8
+      ],
+      [
+       -845.5,
+       159.5
+      ],
+      [
+       -853.3,
+       163.3
+      ]
+     ],
+     "hauteur": 25.6,
+     "egouts": 20.0
+    },
+    {
+     "id": "tour-de-la-pointe",
+     "emprise": [
+      [
+       -832.4,
+       207.9
+      ],
+      [
+       -824.7,
+       204.1
+      ],
+      [
+       -820.8,
+       211.6
+      ],
+      [
+       -828.4,
+       215.2
+      ]
+     ],
+     "hauteur": 26.0,
+     "egouts": 20.0
+    },
+    {
+     "id": "tour-sud",
+     "emprise": [
+      [
+       -809.7,
+       254.1
+      ],
+      [
+       -801.8,
+       250.3
+      ],
+      [
+       -798.2,
+       258.1
+      ],
+      [
+       -805.9,
+       261.9
+      ]
+     ],
+     "hauteur": 25.2,
+     "egouts": 19.0
+    },
+    {
+     "id": "corps-de-garde",
+     "emprise": [
+      [
+       -861.8,
+       152.3
+      ],
+      [
+       -850.2,
+       146.8
+      ],
+      [
+       -849.0,
+       151.8
+      ],
+      [
+       -858.6,
+       156.9
+      ]
+     ],
+     "hauteur": 8.5,
+     "egouts": 5.8
+    }
+   ]
+  },
+  {
+   "id": "grande-ecluse",
+   "nom": "Grande écluse",
+   "script": "barrage_a_arches",
+   "raison": "Barrage de la fin du XVIIe siècle, remanié en 1865 : façade d'aval maçonnée, dessus comblé de terre ; sans la terrasse de 1966. Dessin simple, vu de loin : nombre d'arches, fenêtres et herbe plausibles, aucune vue d'époque trouvée.",
+   "sources": [
+    "ign",
+    "plan-1880",
+    "plan-1881",
+    "barrage"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "retirer": {
+    "zone": [
+     [
+      -978,
+      182
+     ],
+     [
+      -966,
+      182
+     ],
+     [
+      -876.5,
+      273
+     ],
+     [
+      -887.8,
+      285
+     ],
+     [
+      -979,
+      193
+     ]
+    ]
+   },
+   "repere": {
+    "ville": [
+     -915,
+     222
+    ],
+    "eau": 1.45,
+    "arches": 13
+   },
+   "pieces": [
+    {
+     "id": "barrage",
+     "emprise": [
+      [
+       -976.5,
+       193.1
+      ],
+      [
+       -887.8,
+       283.0
+      ],
+      [
+       -878.1,
+       273.5
+      ],
+      [
+       -966.8,
+       183.5
+      ]
+     ],
+     "hauteur": 12.4,
+     "egouts": 13.4
+    }
+   ]
+  },
+  {
+   "id": "maison-des-tanneurs",
+   "nom": "Maison des tanneurs",
+   "script": "maison_de_tanneurs",
+   "raison": "1572. Bois à nu, galeries et greniers ouverts, claies de séchage au bord de l'eau : photographie de 1871. Emprise et hauteurs de l'IGN (égouts à 9 m, faîte à 15 m), simplifiées en deux corps. Ni restaurant, ni fleurs, ni enseigne. Faces sans image : plausibles.",
+   "sources": [
+    "ign",
+    "lidar",
+    "eckert-tanneurs",
+    "tanneurs"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "retirer": {
+    "zone": [
+     [
+      -654,
+      20
+     ],
+     [
+      -636,
+      20
+     ],
+     [
+      -636,
+      41
+     ],
+     [
+      -654,
+      41
+     ]
+    ]
+   },
+   "repere": {
+    "corps": [
+     -643.5,
+     45
+    ],
+    "aile": [
+     -649.5,
+     18
+    ]
+   },
+   "pieces": [
+    {
+     "id": "corps",
+     "emprise": [
+      [
+       -651.0,
+       39.8
+      ],
+      [
+       -637.5,
+       36.9
+      ],
+      [
+       -638.6,
+       31.8
+      ],
+      [
+       -652.3,
+       31.9
+      ]
+     ],
+     "hauteur": 15.1
+    },
+    {
+     "id": "aile",
+     "emprise": [
+      [
+       -652.3,
+       31.9
+      ],
+      [
+       -638.6,
+       31.8
+      ],
+      [
+       -647.5,
+       21.4
+      ],
+      [
+       -651.5,
+       24.4
+      ]
+     ],
+     "hauteur": 13.4
+    }
+   ]
+  },
+  {
+   "id": "maison-de-la-craie",
+   "nom": "Maison de la Craie",
+   "script": "maison_de_tanneurs",
+   "raison": "Îlot encore bâti sur le plan de 1880, place ouverte sur celui de 1881 ; démolie dans l'année, mois inconnu : debout en mai, plausible. Emprise lue sur le plan, à 3 m près. Galerie à trois arcs, loges du pignon, toit immense à rangs de petites ouvertures : vues de 1850 à 1877. Hauteurs plausibles.",
+   "sources": [
+    "plan-1880",
+    "plan-1881",
+    "craie"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "repere": {
+    "grenier": [
+     -612,
+     54
+    ]
+   },
+   "pieces": [
+    {
+     "id": "grenier",
+     "emprise": [
+      [
+       -614.3,
+       45.6
+      ],
+      [
+       -604.8,
+       56.6
+      ],
+      [
+       -582.3,
+       28.4
+      ],
+      [
+       -594.0,
+       19.9
+      ]
+     ],
+     "hauteur": 19.5
+    }
+   ]
+  },
+  {
+   "id": "moulin-spitz",
+   "nom": "Moulin Spitz",
+   "script": "moulins_a_eau",
+   "raison": "1785. À côté de l'écluse : trois étages enduits, haut toit brisé, pignon blanc côté aval ; derrière, un grand pignon à conduit de cheminée ; hangar de planches sur la sortie d'eau. Photographies de 1897 et 1899. Emprises de l'IGN simplifiées ; hauteurs et côtés sans image : plausibles.",
+   "sources": [
+    "ign",
+    "moulins-1897",
+    "moulins-1899",
+    "moulins-histoire"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "retirer": {
+    "zone": [
+     [
+      -653,
+      90
+     ],
+     [
+      -641.5,
+      74
+     ],
+     [
+      -637,
+      66
+     ],
+     [
+      -607,
+      80
+     ],
+     [
+      -605.5,
+      88
+     ],
+     [
+      -619.5,
+      106.5
+     ],
+     [
+      -625,
+      104
+     ],
+     [
+      -629,
+      116
+     ],
+     [
+      -650,
+      112
+     ]
+    ]
+   },
+   "repere": {
+    "spitz-corps": [
+     -606,
+     87
+    ],
+    "spitz-aile": [
+     -648,
+     82
+    ],
+    "hangar": [
+     -611,
+     100
+    ],
+    "grand-pignon": [
+     -622,
+     109
+    ]
+   },
+   "pieces": [
+    {
+     "id": "spitz-corps",
+     "forme": "corps",
+     "emprise": [
+      [
+       -641.0,
+       75.0
+      ],
+      [
+       -636.4,
+       67.1
+      ],
+      [
+       -608.8,
+       81.8
+      ],
+      [
+       -611.9,
+       90.6
+      ]
+     ],
+     "hauteur": 14.1,
+     "egouts": 9.0,
+     "etages": 3,
+     "enduit": "#ebe1cc",
+     "toit": "brise",
+     "bouts": [
+      "pignon",
+      "croupe"
+     ],
+     "lucarnes": [
+      {
+       "cote": 0,
+       "nombre": 5,
+       "recul": 1.6
+      },
+      {
+       "cote": 2,
+       "nombre": 4,
+       "recul": 1.6
+      }
+     ],
+     "fenetres_pignon": [
+      [
+       -1.5,
+       0.6
+      ],
+      [
+       1.5,
+       0.6
+      ]
+     ],
+     "egout": false,
+     "souches": [
+      [
+       0.3,
+       0.4
+      ]
+     ]
+    },
+    {
+     "id": "spitz-aile",
+     "forme": "corps",
+     "emprise": [
+      [
+       -649.1,
+       90.5
+      ],
+      [
+       -641.0,
+       75.0
+      ],
+      [
+       -615.5,
+       88.9
+      ],
+      [
+       -625.1,
+       101.6
+      ]
+     ],
+     "hauteur": 14,
+     "egouts": 8.4,
+     "etages": 3,
+     "enduit": "#ebe1cc",
+     "bouts": [
+      "croupe",
+      "croupe"
+     ],
+     "egout": false,
+     "eau": [
+      0
+     ],
+     "arches": {
+      "cote": 0,
+      "nombre": 2,
+      "eau": 1.45,
+      "pas": 4.4
+     }
+    },
+    {
+     "id": "hangar",
+     "forme": "hangar",
+     "emprise": [
+      [
+       -624.9,
+       101.8
+      ],
+      [
+       -617.6,
+       91.0
+      ],
+      [
+       -611.4,
+       91.2
+      ],
+      [
+       -620.2,
+       105.5
+      ]
+     ],
+     "hauteur": 7.5,
+     "egouts": 5.6,
+     "etages": 1,
+     "enduit": "#9a866c",
+     "eau": [
+      0
+     ],
+     "pied": 2.7
+    },
+    {
+     "id": "grand-pignon",
+     "forme": "corps",
+     "emprise": [
+      [
+       -651.5,
+       91.1
+      ],
+      [
+       -625.0,
+       101.8
+      ],
+      [
+       -628.9,
+       115.2
+      ],
+      [
+       -648.0,
+       111.0
+      ]
+     ],
+     "hauteur": 21,
+     "egouts": 10.5,
+     "etages": 3,
+     "enduit": "#ebe1cc",
+     "toit": "haut",
+     "bouts": [
+      "pignon",
+      "croupe"
+     ],
+     "egout": false,
+     "fenetres_pignon": [
+      [
+       -3.2,
+       1.2
+      ],
+      [
+       3.2,
+       1.2
+      ],
+      [
+       -2.4,
+       4.2
+      ],
+      [
+       2.4,
+       4.2
+      ],
+      [
+       0.9,
+       7.2
+      ]
+     ],
+     "conduit": true,
+     "souches": [
+      [
+       0.35,
+       0.42
+      ],
+      [
+       0.6,
+       0.42
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "moulin-duntz",
+   "nom": "Moulin Düntz",
+   "script": "moulins_a_eau",
+   "raison": "1785, moulin à farine en 1880. Tour carrée enduite à toit brisé, bâtiment bas à nombreuses fenêtres, pavillon d'angle : photographie de 1865. Arche au ras de l'eau sous la tour : même photographie ; la roue vue au travers est plausible (`roues` du plan de la scène). Hauteurs de l'IGN ; côtés sans image : plausibles.",
+   "sources": [
+    "ign",
+    "moulins-1865",
+    "moulins-1897",
+    "moulins-1899",
+    "moulins-histoire"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "retirer": {
+    "zone": [
+     [
+      -630,
+      116
+     ],
+     [
+      -625.5,
+      102.9
+     ],
+     [
+      -619.5,
+      104.8
+     ],
+     [
+      -606,
+      110
+     ],
+     [
+      -602.5,
+      118
+     ],
+     [
+      -607,
+      138
+     ],
+     [
+      -608,
+      147
+     ],
+     [
+      -619,
+      159
+     ],
+     [
+      -622,
+      159
+     ],
+     [
+      -637,
+      133
+     ]
+    ]
+   },
+   "repere": {
+    "tour-duntz": [
+     -603,
+     143
+    ],
+    "bas-duntz": [
+     -603,
+     131
+    ],
+    "pavillon-duntz": [
+     -601,
+     117
+    ],
+    "arriere-pavillon": [
+     -620,
+     104
+    ],
+    "arriere-tour": [
+     -628,
+     147
+    ]
+   },
+   "pieces": [
+    {
+     "id": "tour-duntz",
+     "forme": "pavillon",
+     "emprise": [
+      [
+       -607.6,
+       138.0
+      ],
+      [
+       -609.8,
+       145.5
+      ],
+      [
+       -618.2,
+       143.6
+      ],
+      [
+       -616.0,
+       136.1
+      ]
+     ],
+     "hauteur": 16,
+     "egouts": 10.0,
+     "etages": 3,
+     "enduit": "#e6dac2",
+     "toit": "brise",
+     "eau": [
+      0
+     ],
+     "baies": {
+      "0": 2,
+      "3": 2,
+      "1": 2
+     },
+     "passe": {
+      "large": 4.6,
+      "haut": 2.6,
+      "profond": 4.2
+     },
+     "lucarnes": [
+      {
+       "cote": 0,
+       "nombre": 2,
+       "recul": 0.5
+      },
+      {
+       "cote": 2,
+       "nombre": 2,
+       "recul": 0.5
+      }
+     ]
+    },
+    {
+     "id": "bas-duntz",
+     "forme": "corps",
+     "emprise": [
+      [
+       -635.2,
+       131.6
+      ],
+      [
+       -628.9,
+       115.2
+      ],
+      [
+       -605.6,
+       123.0
+      ],
+      [
+       -610.6,
+       137.2
+      ]
+     ],
+     "hauteur": 11,
+     "egouts": 6.6,
+     "etages": 2,
+     "enduit": "#e2d6be",
+     "eau": [
+      0
+     ],
+     "pied": 2.7,
+     "baies": {
+      "0": 7
+     },
+     "lucarnes": [
+      {
+       "cote": 0,
+       "nombre": 3,
+       "recul": 1.5
+      }
+     ]
+    },
+    {
+     "id": "pavillon-duntz",
+     "forme": "pavillon",
+     "emprise": [
+      [
+       -612.5,
+       109.3
+      ],
+      [
+       -607.0,
+       112.0
+      ],
+      [
+       -604.9,
+       122.4
+      ],
+      [
+       -613.5,
+       120.4
+      ]
+     ],
+     "hauteur": 12,
+     "egouts": 6.6,
+     "etages": 2,
+     "enduit": "#dccfb8",
+     "toit": "brise",
+     "eau": [
+      0
+     ],
+     "baies": {
+      "0": 2,
+      "3": 1
+     },
+     "lucarnes": [
+      {
+       "cote": 0,
+       "nombre": 1,
+       "recul": 0.5
+      }
+     ]
+    },
+    {
+     "id": "arriere-pavillon",
+     "forme": "corps",
+     "emprise": [
+      [
+       -628.9,
+       115.2
+      ],
+      [
+       -625.1,
+       103.6
+      ],
+      [
+       -612.5,
+       109.3
+      ],
+      [
+       -613.5,
+       120.4
+      ]
+     ],
+     "hauteur": 10.5,
+     "egouts": 6.6,
+     "etages": 2,
+     "enduit": "#ebe1cc"
+    },
+    {
+     "id": "arriere-tour",
+     "forme": "corps",
+     "emprise": [
+      [
+       -635.5,
+       132.0
+      ],
+      [
+       -616.0,
+       136.1
+      ],
+      [
+       -614.8,
+       147.9
+      ],
+      [
+       -620.1,
+       157.0
+      ]
+     ],
+     "hauteur": 14,
+     "egouts": 9.0,
+     "etages": 3,
+     "enduit": "#ebe1cc"
+    }
+   ]
+  },
+  {
+   "id": "moulin-zorn",
+   "nom": "Moulin Zorn",
+   "script": "moulins_a_eau",
+   "raison": "Refait après l'incendie de 1862 : deux étages de plus, plus de fronton. Cinq arches sous le mur d'amont d'après la façade de 1834, plausibles. L'IGN ne connaît que l'immeuble d'aujourd'hui, à la même place : emprise simplifiée, hauteur plausible.",
+   "sources": [
+    "ign",
+    "plan-1880",
+    "plan-1881",
+    "moulins-histoire"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "retirer": {
+    "zone": [
+     [
+      -598,
+      232
+     ],
+     [
+      -588,
+      210
+     ],
+     [
+      -580.5,
+      203
+     ],
+     [
+      -574,
+      204.5
+     ],
+     [
+      -577,
+      213.5
+     ],
+     [
+      -564,
+      219
+     ],
+     [
+      -574,
+      243
+     ]
+    ]
+   },
+   "repere": {
+    "zorn-corps": [
+     -597,
+     217
+    ]
+   },
+   "pieces": [
+    {
+     "id": "zorn-corps",
+     "forme": "corps",
+     "emprise": [
+      [
+       -596.6,
+       231.4
+      ],
+      [
+       -587.1,
+       211.0
+      ],
+      [
+       -565.4,
+       219.5
+      ],
+      [
+       -574.6,
+       241.5
+      ]
+     ],
+     "hauteur": 19.5,
+     "egouts": 13.6,
+     "etages": 4,
+     "enduit": "#ebe1cc",
+     "bouts": [
+      "croupe",
+      "croupe"
+     ],
+     "eau": [
+      0
+     ],
+     "egout": true,
+     "arches": {
+      "cote": 0,
+      "nombre": 5,
+      "eau": 1.45,
+      "pas": 3.0
+     },
+     "lucarnes": [
+      {
+       "cote": 0,
+       "nombre": 4,
+       "recul": 2.0
+      },
+      {
+       "cote": 2,
+       "nombre": 4,
+       "recul": 2.0
+      }
+     ],
+     "souches": [
+      [
+       0.3,
+       0.35
+      ],
+      [
+       0.7,
+       0.35
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ecluse",
+   "nom": "Écluse",
+   "script": "ecluse_a_sas",
+   "raison": "Têtes des murs du sas, portes d'aval ouvertes, passerelles de service : le sas est sur les plans de 1880 et 1881 ; les têtes de pierre et les charpentes, sur une photographie de 1899. Dessin plausible.",
+   "sources": [
+    "ign",
+    "plan-1880",
+    "plan-1881",
+    "moulins-1899"
+   ],
+   "provisoire": true,
+   "reparti": true,
+   "repere": {
+    "amont": [
+     [
+      -602.9,
+      90.5
+     ],
+     [
+      -597.8,
+      87.3
+     ]
+    ],
+    "aval": [
+     [
+      -579.0,
+      127.0
+     ],
+     [
+      -574.0,
+      123.7
+     ]
+    ],
+    "largeurs": [
+     2.4,
+     2.4
+    ],
+    "dessus": 3.5
+   },
+   "pieces": []
+  }
+ ]
 }

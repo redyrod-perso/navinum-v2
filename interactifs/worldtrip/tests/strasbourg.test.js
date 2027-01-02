@@ -64,6 +64,7 @@ const distance = (x, z, [[ax, az], [bx, bz]]) => {
     return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
 };
 const auBord = ([x, z], eau) => Math.min(...cotes(eau).map((c) => distance(x, z, c)));
+const monument = (id) => retouches.monuments.find((m) => m.id === id);
 const nappe = (id) => ville.nappes.find((n) => n.id === id);
 
 /** Partout où l'on va à pied depuis le premier départ, de proche en proche (pas de 1 m, possible dans les deux sens : on en revient toujours). */
@@ -125,13 +126,13 @@ test('deux plans d\'eau : 137,55 m en amont, 136,1 m en aval ; quatre bras en ha
 });
 
 test('chaque chute est au bord des deux eaux (ou sort d\'un mur) ; aucun mur de quai en travers des portes et du déversoir', { skip: absent }, () => {
-    assert.deepEqual(retouches.chutes.map((c) => c.forme), ['portes', 'deversoir', 'vanne', 'vanne', 'vanne']);
+    assert.deepEqual(retouches.chutes.map((c) => c.forme), ['portes', 'deversoir', 'vanne', 'vanne', 'vanne', 'arche']);
     for (const c of retouches.chutes) {
         assert.ok(c.raison && c.provisoire && c.sources.every((s) => retouches.sources[s]), c.id);
         const milieu = [(c.de[0] + c.a[0]) / 2, (c.de[1] + c.a[1]) / 2];
         for (const p of [c.de, milieu, c.a]) assert.ok(auBord(p, ville.bassin) < 0.1, `${c.id} : loin de l'eau d'aval`);
-        const ouverte = c.forme !== 'vanne';
-        assert.equal(auBord(milieu, nappe(c.nappe).contour) < 0.1, ouverte, c.id);
+        const ouverte = c.forme !== 'vanne'; // pas de mur de quai ; une arche (#887) est loin de la nappe, au milieu du bassin
+        assert.equal(auBord(milieu, nappe(c.nappe).contour) < 0.1, ouverte && c.forme !== 'arche', c.id);
         if (ouverte) assert.ok(!ville.quais.some((q) => dansPolygone(...milieu, q)), `${c.id} : un mur de quai en travers`);
     }
 });
@@ -256,7 +257,7 @@ test('retraits et ajouts datés : plus d\'église de 1882 ni de 1905, la maison 
     assert.deepEqual(ici(-553, 206).map((b) => b.retouche), ['ilot-du-pont-saint-martin']);
     assert.equal(ici(-838, 138).length + ici(-675, 100).length, 0);
     // Une rue d'au moins 3 m reste ouverte autour de la maison, et elle ne mord pas sur l'eau
-    const craie = retouches.ajouter[0].emprise;
+    const craie = monument('maison-de-la-craie').pieces[0].emprise;
     for (const [x, z] of craie) assert.ok(!surLEau(x, z) && eaux().every((e) => auBord([x, z], e) > 3), `${x}, ${z}`);
     assert.ok(Math.max(...ville.batiments.filter((b) => b.remplace).map((b) => b.hauteur)) < 25);
 });
@@ -312,7 +313,79 @@ print(json.dumps({'L': [round(-ic.aire(a)) for a in ic.ailes(L)], 'ecart': max(e
 });
 
 test('aucun nom de ville dans les scripts communs ajoutés', () => {
-    for (const f of ['immeubles_combles.py', 'pont_levis.py']) {
+    for (const f of ['immeubles_combles.py', 'pont_levis.py', ...['charpente', 'maison_de_tanneurs', 'moulins_a_eau', 'tours_de_brique', 'barrage_a_arches', 'ecluse_a_sas'].map((n) => `monuments/${n}.py`)]) {
         assert.doesNotMatch(readFileSync(new URL(`../outils/blender/${f}`, import.meta.url), 'utf8'), /strasbourg|lyon|paris/i, f);
     }
+});
+
+// ---------- monuments du niveau 1 (#887) ----------
+
+test('monuments du niveau 1 : quatre tours carrées, trois moulins, deux maisons de tanneurs, écluse et barrage, sourcés ; ils remplacent les bâtiments de l\'IGN', { skip: absent }, () => {
+    assert.deepEqual(retouches.monuments.map((m) => m.id), ['tours-des-ponts-couverts', 'grande-ecluse', 'maison-des-tanneurs', 'maison-de-la-craie',
+        'moulin-spitz', 'moulin-duntz', 'moulin-zorn', 'ecluse']);
+    for (const m of retouches.monuments) assert.ok(m.raison && m.provisoire && m.sources.every((s) => retouches.sources[s]), m.id);
+    const tours = monument('tours-des-ponts-couverts').pieces.filter((p) => p.id.startsWith('tour-'));
+    assert.equal(tours.length, 4);
+    for (const { id, emprise } of tours) for (const [a, b] of cotes(emprise)) assert.ok(Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1]) - 8.5) < 0.8, id);
+    // Rien de l'IGN ne reste dans un monument
+    for (const m of retouches.monuments) for (const p of m.pieces) {
+        const c = [0, 1].map((k) => p.emprise.reduce((s, q) => s + q[k], 0) / p.emprise.length);
+        for (const b of ville.batiments) if (!b.monument) assert.ok(!dansPolygone(...c, b.emprise), `${m.id}, ${p.id}`);
+    }
+});
+
+test('les six scripts se dessinent, en détail et en allégé, sans dépasser leur part de triangles', { skip: absent }, () => {
+    const r = python(`sys.path[:0] = [${JSON.stringify(new URL('../outils/blender/', import.meta.url).pathname)}, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)}]
+import importlib, math, types, villes
+villes.choisir('strasbourg')
+import terrain
+D = terrain.charger()[0]
+res = {}
+for detail in (True, False):
+    for m in D['monuments']:
+        n, haut = [0], [0.0]
+        def ajouter(matiere, couleur, sommets, faces, uvs=None):
+            assert all(math.isfinite(v) for s in sommets for v in s) and len(couleur) == 4
+            assert uvs is None or [len(u) for u in uvs] == [len(f) for f in faces]
+            n[0] += sum(len(f) - 2 for f in faces)
+            haut[0] = max([haut[0]] + [s[1] for s in sommets])
+        rgb = lambda c, f=1.0: tuple(min(1.0, int(c[i:i + 2], 16) / 255 * f) for i in (1, 3, 5)) + (1.0,)
+        a = types.SimpleNamespace(monument=m, detail=detail, sol=lambda x, z: max(3.4, terrain.altitude(D['relief'], x, z)) if hasattr(terrain, 'altitude') else 3.5, rgb=rgb, ajouter=ajouter)
+        importlib.import_module(m['script']).construire(a)
+        res.setdefault(m['id'], []).extend([n[0], round(haut[0], 1)])
+print(json.dumps(res))`);
+    const total = (k) => Object.values(r).reduce((s, v) => s + v[k], 0);
+    assert.ok(total(0) < 9000, `détail : ${total(0)} triangles`);
+    assert.ok(total(2) < 2500, `allégé : ${total(2)} triangles`);
+    for (const [id, [n, haut, allege]] of Object.entries(r)) {
+        assert.ok(n > allege && allege > 0, id);
+        assert.ok(haut < 35, `${id} : ${haut} m`);
+    }
+});
+
+test('roue du moulin : sous la tour, derrière son arche, jamais contre la façade ; elle se voit depuis le trajet du niveau 1', { skip: absent }, () => {
+    const tour = monument('moulin-duntz').pieces.find((p) => p.passe);
+    const arche = retouches.chutes.find((c) => c.forme === 'arche');
+    const [roue, ...autres] = plan.vie.roues;
+    assert.equal(autres.length, 0);
+    const [dx, dz] = [arche.a[0] - arche.de[0], arche.a[1] - arche.de[1]];
+    const lg = Math.hypot(dx, dz);
+    const milieu = [(arche.de[0] + arche.a[0]) / 2, (arche.de[1] + arche.a[1]) / 2];
+    assert.ok(dansPolygone(roue.x, roue.z, tour.emprise));
+    const recul = Math.abs((roue.x - arche.de[0]) * dz - (roue.z - arche.de[1]) * dx) / lg;
+    assert.ok(recul > roue.rayon + 0.2, `${recul} m derrière la façade`);
+    assert.ok(roue.largeur < tour.passe.large && roue.y + roue.rayon < tour.passe.haut && roue.y - roue.rayon < 0, 'dans l\'arche, les pieds dans l\'eau');
+    // Arbre parallèle à la façade
+    assert.ok(Math.abs(Math.cos(roue.angle) * dx - Math.sin(roue.angle) * dz) / lg > 0.999);
+    // Du trajet, on voit l'arche : rien de bâti entre les deux, à moins de 75 m, pas trop de biais
+    const normale = [dz / lg, -dx / lg];
+    const { points } = trajetsDesNiveaux(niveaux, plan, terrain)[0];
+    const vus = points.filter((p) => {
+        const [vx, vz] = [p.x - milieu[0], p.z - milieu[1]];
+        const d = Math.hypot(vx, vz);
+        if (d > 75 || Math.abs(vx * normale[0] + vz * normale[1]) / d < 0.6) return false;
+        for (let t = 0.05; t < 1; t += 0.5 / d) if (ville.batiments.some((b) => dansPolygone(milieu[0] + vx * t, milieu[1] + vz * t, b.emprise))) return false;
+        return true;
+    });
+    assert.ok(vus.length >= 5, `${vus.length} points du trajet`);
 });

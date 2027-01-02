@@ -5037,6 +5037,7 @@ Tous facultatifs : une ville qui ne les écrit pas ne change pas. Logique dans `
 | `vie.lumignons.allumes` | `[{ x, z, rayon }]` : où les lumignons sont allumés en plein jour ; partout pendant une photo |
 | `vie.lumignons.poses` | `[{ x, z, angle, hauteur }]` : rangées ailleurs qu'à une fenêtre (devant un étal) |
 | `vie.silhouettes` | `[{ apparence, teintes, accessoires }]` : habits des passants, au même rang que `SILHOUETTES` |
+| `vie.roues` (#887) | `[{ x, y, z, angle, rayon, largeur, tour }]` : roue à eau autour de son arbre (`x, y, z`) ; `tour` en secondes, négatif dans l'autre sens. Arrêtée en mouvements réduits, cachée à plus de 130 m |
 | `vie.brumes` | `[{ points, largeur, hauteur, opacite }]` : nappe immobile sur l'eau (opacité 0,4 au plus) |
 | `vie.circuits[].forme: 'vapeur'` | petit vapeur à voyageurs de 22 m, dont la fumée suit la cheminée |
 | `vie.postes[].objets[].contenu: 'lumignon'` | étal de petits verres |
@@ -5214,7 +5215,7 @@ Textes validés par le porteur (#798), repris mot pour mot : douze personnages, 
 ## Strasbourg, mai 1880 : l'eau à deux hauteurs (#885)
 
 Septième ville de la chaîne (lot #800). Premier ticket : terrain, canaux, quais, trois quartiers. Scène `src/scenes/strasbourg/plan.json`, `enPreparation` : on la voit avec `?scene=strasbourg`,
-elle n'est proposée nulle part. La ville de 1880 : § ci-dessous (#886). **Tours et monuments restent en volume simple** (#887 à #890). Pas de carte ni de plaques de rue.
+elle n'est proposée nulle part. La ville de 1880 : § ci-dessous (#886). Les monuments du niveau 1 : § plus bas (#887). **Les autres restent en volume simple** (#888 à #890). Pas de carte ni de plaques de rue.
 
 - **Origine** : la cathédrale. **Limite** : 1 160 × 560 m, des ponts couverts au quai des Bateliers.
 - **Trois quartiers** : `q1` Les canaux, `q2` Saint-Thomas et Gutenberg (avec le pont du Corbeau et le quai des Bateliers, où finit le niveau 2), `q3` La cathédrale (niveau 3). Les limites passent
@@ -5223,7 +5224,7 @@ elle n'est proposée nulle part. La ville de 1880 : § ci-dessous (#886). **Tour
   tombe à l'écluse et aux moulins, par les `chutes` de `1880.json` : portes, déversoir, trois sorties de moulin. Dessin des portes et du seuil, place des sorties : plausibles.
 - **Quatre bras** : canal de navigation, Spitz, Düntz, Zorn. Rives de l'IGN gardées : en quatorze points, l'écart médian avec le plan de 1880 est de 5 m, celui de la lecture du plan. Le fossé des
   tanneurs est une rue : comblé sur le plan de 1881.
-- **Douze ponts** : onze se traversent, celui de l'Abattoir est un décor. **Non dessinés** : la passerelle des Moulins et les portes d'aval du sas.
+- **Douze ponts** : onze se traversent, celui de l'Abattoir est un décor. **Non dessinée** : la passerelle des Moulins.
 - **Alentours** : la plaine, en vrai relief (`paysage`, un point tous les 100 m).
 
 **Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs strasbourg`, ordre dans `outils/ign/strasbourg/niveaux.json`) :
@@ -5239,22 +5240,22 @@ l'autre côté du sas, le retour faisait 174 m.
 
 | Quartier | Détaillé | Allégé | Terrain |
 |---|---|---|---|
-| `q1` Les canaux (et tout le paysage) | 4,53 Mo | 1,72 Mo | 39 Ko |
+| `q1` Les canaux (et tout le paysage) | 4,81 Mo | 1,76 Mo | 39 Ko |
 | `q2` Saint-Thomas et Gutenberg | 4,30 Mo | 1,54 Mo | 52 Ko |
 | `q3` La cathédrale | 1,42 Mo | 0,44 Mo | 15 Ko |
 
-Mesures du 02/01/2027 (#886), téléphone simulé sur un ordinateur, cran « basse », pire vue dans 12 directions et douze lieux : couché (812 × 375), 119 appels (parvis) et 169 k triangles (ponts
-couverts) au plus ; debout (375 × 812), 104 appels et 169 k (place du Château). 29 à 31 images par seconde (plafond : 30). Visé : 180 et 180 k. Il reste 81 k triangles avant la limite (250 k) et, sous
-les 5 Mo par quartier, 0,47 Mo dans `q1` et 0,7 Mo dans `q2`, pour les monuments et la vie des rues (#887 à #891). Essai sur un vrai téléphone à faire.
+Mesures du 02/01/2027 (#887), téléphone simulé sur un ordinateur, cran « basse », pire vue dans 12 directions et douze lieux : couché (812 × 375), 122 appels (parvis) et 170 k triangles (quai
+du Corbeau) au plus ; debout (375 × 812), 107 appels et 164 k (place du Château). 29 à 31 images par seconde (plafond : 30). Visé : 180 et 180 k. Il reste 80 k triangles avant la limite (250 k) et, sous
+les 5 Mo par quartier, 0,19 Mo dans `q1` et 0,7 Mo dans `q2`, pour les monuments et la vie des rues (#888 à #891). Essai sur un vrai téléphone à faire.
 
-- **Tests** : `tests/strasbourg.test.js` (eau, chutes, murs invisibles, trajets, départs, données de 1880, toits, pont-levis, bains). Manifeste **0.182.0**. Librairie et socle : rien.
+- **Tests** : `tests/strasbourg.test.js` (eau, chutes, murs invisibles, trajets, départs, données de 1880, toits, pont-levis, bains, monuments, roue). Manifeste **0.184.0**. Librairie et socle : rien.
 
 ### Strasbourg, la ville de 1880 (#886)
 
 Les règles et leurs sources sont dans `outils/ign/strasbourg/1880.json` ; les modèles, dans `outils/blender/immeubles_combles.py` et `pont_levis.py`, utilisables par toute ville.
 
 - **Retirés** : les églises de 1882 et de 1905, les constructions récentes des îles, les abris et édicules d'aujourd'hui. **Ramenés à une hauteur de 1880** : les immeubles plus récents (`remplacer`).
-- **Ajoutés**, en volume simple : la maison de la Craie face à l'écluse (modèle dans #887) et l'îlot bâti près du pont Saint-Martin.
+- **Ajoutés**, en volume simple : la maison de la Craie face à l'écluse (modèle : § suivant) et l'îlot bâti près du pont Saint-Martin.
 - **Toits** : tuiles plates, très raides, avec des rangs de lucarnes. **Façades** : une sur deux à bois visibles, étages en saillie ; les autres enduites, à volets. Une seule texture pour les deux. Le
   détail n'est dessiné que **côté rue** ; à plus de 90 m de la limite de la ville, les maisons sont de simples rectangles.
 - **Pont du Faisan** : pont-levis de bois, baissé, on le traverse. **Pont du Corbeau** : une seule arche très plate, garde-corps à jour. Pont Saint-Thomas en fer, les
@@ -5262,3 +5263,19 @@ Les règles et leurs sources sont dans `outils/ign/strasbourg/1880.json` ; les m
 - **Deux bains de bois** flottent sur l'eau, sans inscription. Leur place et leur dessin sont plausibles.
 - **Plausible, sans source précise** : hauteurs exactes, part de façades à bois, couleurs. **Encore d'aujourd'hui** : les rues percées après 1880 et les immeubles qui les bordent.
 - **Place** : `banc-du-cuir-epais` est passé rue du Fossé-des-Tanneurs (son ancien point tombait contre la maison de la Craie).
+
+### Strasbourg, les monuments du niveau 1 (#887)
+
+Huit entrées `monuments` de `1880.json`, avec leurs sources ; six scripts de `outils/blender/monuments/`, sans nom de ville, utilisables ailleurs.
+
+| Monument | Script | Ce qui est sourcé | Ce qui est plausible |
+|---|---|---|---|
+| Quatre tours et leur corps de garde | `tours_de_brique.py` | plan et hauteurs (IGN, LiDAR), brique, ponts sans toit | ouvertures, chaînes d'angle, corps de garde |
+| Grande écluse, au loin | `barrage_a_arches.py` | place, façade maçonnée et dessus de terre (1865) | treize arches, fenêtres, herbe |
+| Maison des tanneurs, maison de la Craie | `maison_de_tanneurs.py` | galeries et greniers ouverts (1871), pignon et galerie à trois arcs | faces sans image, hauteurs de la Craie, encore debout en mai |
+| Moulins Spitz, Düntz et Zorn | `moulins_a_eau.py` | enduit, étages, toits brisés (1865, 1897, 1899), arche sous la tour | côtés sans image, hauteur et arches du Zorn |
+| Sas | `ecluse_a_sas.py` | place (plans de 1880 et 1881), têtes de pierre (1899) | portes, passerelles |
+
+- **La roue** : dans l'arche du moulin Düntz, au ras de l'eau, jamais contre la façade. **Plausible** : aucune image ne la montre. Pour l'enlever, retirer `vie.roues` de `plan.json` ; l'arche reste.
+- **Le trajet du niveau 1** n'a pas changé : Florent, la corde et les points à regarder sont restés à leur place. La roue se voit depuis le quai de l'écluse.
+- **Sans enseigne, plaque, affiche ni drapeau.**

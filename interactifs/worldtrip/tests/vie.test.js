@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    CIRCUIT, ECART_MIN, FORMES_CIRCUIT, FOULE, POSTE, SILHOUETTES, VITESSE_MAX, VITESSE_MIN, balancement, boucleDe, bouffee, claquement, foule, habitants,
+    ROUE, angleRoue, piecesRoue, CIRCUIT, ECART_MIN, FORMES_CIRCUIT, FOULE, POSTE, SILHOUETTES, VITESSE_MAX, VITESSE_MIN, balancement, boucleDe, bouffee, claquement, foule, habitants,
     lesPlusProches, lireVie, obstaclesDesPostes, passants, positionCircuit, positionPassant, vehiculesDesCircuits, vitesseSilhouette, vol,
 } from '../src/logique/vie.js';
 import { CRANS, cranDepart } from '../src/logique/qualite.js';
@@ -136,7 +136,7 @@ test('fumée : la bouffée monte, grossit puis se dissout ; panache figé en mou
 });
 
 test('lecture de `vie` : éléments abîmés ignorés, rien sans `vie`', () => {
-    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, portee: Infinity, porteeVehicules: Infinity, circuits: [], amarres: [], postes: [], silhouettes: SILHOUETTES.map((n) => APPARENCES[n]), brumes: [] });
+    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, portee: Infinity, porteeVehicules: Infinity, circuits: [], amarres: [], postes: [], silhouettes: SILHOUETTES.map((n) => APPARENCES[n]), brumes: [], roues: [] });
     const v = lireVie({ vie: {
         trajets: [{ id: 'un-point', points: [[0, 0]] }, { id: 'nul', points: [[1, 1], [1, 1]] }, { points: [[0, 'a'], [1, 1]] }, 'x'],
         vapeurs: [{ x: 1 }, { x: 1, z: 2 }, { x: 1, z: 2, angle: 1, hauteur: 2, echoue: true }, { x: 1, z: 2, hauteur: 'a', echoue: 'oui' }],
@@ -258,4 +258,16 @@ test('groupes à leur poste (#666) : gens abîmés ignorés, pose inconnue debou
     assert.ok(libre(1, 2 + POSTE.rayon + RAYON + 0.01, RAYON, obstacles));
     assert.ok(!libre(9, 9.9, RAYON, obstacles), 'on passe à travers l’étal');
     assert.deepEqual(obstaclesDesPostes(lireVie({})), []);
+});
+
+test('roue à eau (#887) : abîmée, elle est ignorée ; elle tourne dans le sens demandé, s\'arrête en mouvements réduits, et tient dans son rayon', () => {
+    const r = { x: 1, y: 0.5, z: 2, rayon: 1.6, largeur: 3 };
+    const { roues } = lireVie({ vie: { roues: [r, { ...r, angle: 1, tour: -5 }, { ...r, tour: 0 }, { ...r, rayon: 0 }, { ...r, largeur: 'a' }, { x: 1 }, null] } });
+    assert.deepEqual(roues, [{ ...r, angle: 0, tour: ROUE.tour }, { ...r, angle: 1, tour: -5 }, { ...r, angle: 0, tour: ROUE.tour }]);
+    assert.ok(Math.abs(angleRoue(roues[0], ROUE.tour / 4) - Math.PI / 2) < PROCHE);
+    assert.ok(angleRoue(roues[1], 1) < 0);
+    for (const s of [0, 3, 1000]) assert.equal(angleRoue(roues[0], s, { reduit: true }), 0);
+    const pieces = piecesRoue(r);
+    assert.equal(pieces.filter((p) => p.taille[0] === r.largeur).length, 12, 'douze aubes');
+    for (const { taille: [, h, p], distance } of pieces) assert.ok(Math.hypot(distance + p / 2, h / 2) <= r.rayon + 0.01, `${distance}`);
 });

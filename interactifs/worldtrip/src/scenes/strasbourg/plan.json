@@ -2,7 +2,7 @@
   "id": "strasbourg",
   "titre": "Strasbourg, mai 1880",
   "enPreparation": true,
-  "description": "Grande scène « Strasbourg, mai 1880 » (#800), en construction : la ville d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), l'Ill à ses deux hauteurs, quatre bras d'eau, l'écluse, les ponts où l'on marche, dont un pont-levis, les maisons à grands toits, la plaine au loin (outils/ign/strasbourg/1880.json). Encore à venir : monuments, vie, missions.",
+  "description": "Grande scène « Strasbourg, mai 1880 » (#800), en construction : la ville d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), l'Ill à ses deux hauteurs, quatre bras d'eau, l'écluse, les ponts où l'on marche, dont un pont-levis, les maisons à grands toits, la plaine au loin (outils/ign/strasbourg/1880.json). Ponts couverts et leurs tours, grande écluse, maison des tanneurs, maison de la Craie, moulins et écluse faits à la main (#887). « vie.roues » : roue à eau qui tourne dans l'arche du moulin Düntz, plausible ; retirer cette entrée suffit à l'enlever. Encore à venir : autres monuments, vie, missions.",
   "texte": "Strasbourg, un matin de mai 1880. Ton personnage est entre les ponts couverts, au bord de l'eau. La rivière se partage ici en plusieurs bras. Au loin, vers l'est, se trouve la cathédrale.",
   "quartiers": [
     {"id": "q1", "nom": "Les canaux", "modele": "modeles/strasbourg-q1.glb", "allege": "modeles/strasbourg-q1-allege.glb", "terrain": "terrains/strasbourg-q1.bin", "polygone": [[-3000, -2200], [-480, -2200], [-479.9, 236.6], [-461.4, 253.8], [-420.6, 289.7], [-418.8, 284.2], [-426.5, 320.7], [-428, 345], [-428, 2500], [-3000, 2500]]},
@@ -60,5 +60,8 @@
     {"id": "portail-sud", "libelle": "devant le portail sud de la cathédrale", "x": 50, "z": 28, "angle": 3.14, "pour": ["pnj", "objet"]},
     {"id": "place-du-chateau", "libelle": "place du Château", "x": 72, "z": 53, "angle": -2.67, "pour": ["pnj", "objet"]}
   ],
+  "vie": {
+    "roues": [{"x": -610.57, "y": 0.75, "z": 141.2, "angle": -1.856, "rayon": 1.6, "largeur": 3.7, "tour": 9}]
+  },
   "obstacles": []
 }

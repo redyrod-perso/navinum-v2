@@ -701,6 +701,8 @@ def chutes(lots, detail):
     hauteurs = {n['id']: n['hauteur'] for n in D.get('nappes', [])}
     bois, ferrure, pierre, ombre, clair, ecume = (rgb(c) for c in ('#5b4a37', '#3d3a36', PIERRE, '#23241f', '#a9b8a4', '#e3e9e0'))
     for chute in D.get('chutes', []):
+        if chute['forme'] == 'arche':  # dessinée par le monument qui est au-dessus (#887)
+            continue
         haut, forme = hauteurs[chute['nappe']], chute['forme']
         (xa, za), (xb, zb) = chute['de'], chute['a']
         lg = math.hypot(xb - xa, zb - za)

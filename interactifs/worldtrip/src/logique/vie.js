@@ -116,8 +116,31 @@ export function lireVie(plan) {
             points: b.points, largeur: b.largeur,
             hauteur: borner(nombre(b.hauteur) ? b.hauteur : 1, 0, BRUME.hauteurMax), opacite: borner(nombre(b.opacite) ? b.opacite : 0.15, 0, BRUME.opaciteMax),
         }));
+    const roues = liste(vie.roues).filter((r) => ['x', 'y', 'z', 'rayon', 'largeur'].every((k) => nombre(r?.[k])) && r.rayon > 0 && r.largeur > 0)
+        .map((r) => ({ x: r.x, y: r.y, z: r.z, angle: nombre(r.angle) ? r.angle : 0, rayon: r.rayon, largeur: r.largeur, tour: nombre(r.tour) && r.tour !== 0 ? r.tour : ROUE.tour }));
     const portee = (v) => (nombre(v) && v > 0 ? v : Infinity);
-    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, portee: portee(vie.portee), porteeVehicules: portee(vie.porteeVehicules), circuits, amarres, postes, silhouettes, brumes };
+    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, portee: portee(vie.portee), porteeVehicules: portee(vie.porteeVehicules), circuits, amarres, postes, silhouettes, brumes, roues };
+}
+
+/** Roue à eau (`roues`, #887) : secondes par tour si la ville n'en dit rien (négatif : dans l'autre sens), et distance (m) où on ne la voit plus. */
+export const ROUE = { tour: 9, portee: 130 };
+
+/** Angle (rad) d'une roue à eau, arrêtée en mouvements réduits. */
+export const angleRoue = (roue, secondes, { reduit = false } = {}) => (reduit ? 0 : ((secondes / roue.tour) % 1) * 2 * Math.PI);
+
+/** Pièces de bois d'une roue, en boîtes { taille, angle, distance, x } autour de son axe : aubes, bras et jantes des deux joues, arbre. */
+export function piecesRoue({ rayon, largeur }, aubes = 12) {
+    const pieces = [{ taille: [largeur + 0.8, 0.34, 0.34], angle: 0, distance: 0, x: 0 }];
+    const jante = 2 * rayon * 0.8 * Math.tan(Math.PI / aubes);
+    for (let k = 0; k < aubes; k++) {
+        const angle = (2 * Math.PI * k) / aubes;
+        pieces.push({ taille: [largeur, 0.07, rayon * 0.3], angle, distance: rayon * 0.85, x: 0 });
+        for (const x of [-largeur / 2, largeur / 2]) {
+            pieces.push({ taille: [0.1, jante, 0.2], angle, distance: rayon * 0.8, x });
+            if (k % 2 === 0) pieces.push({ taille: [0.1, 0.14, rayon * 0.8], angle, distance: rayon * 0.4, x });
+        }
+    }
+    return pieces;
 }
 
 /**

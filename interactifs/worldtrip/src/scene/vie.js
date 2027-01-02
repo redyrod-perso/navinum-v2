@@ -16,7 +16,7 @@ import { pieceVisible } from '../logique/voyage.js';
 import { cadence, distanceDetail, modeleDe, niveauDetail } from '../logique/personnages.js';
 import PERSONNAGES from '../personnages.json';
 import {
-    BRUME, FORMES_CIRCUIT, SILHOUETTES, balancement, bouffee, claquement, foule, habitants, lesPlusProches, lireVie, nappeDeBrume, passants, phaseDe, positionCircuit, positionPassant,
+    BRUME, FORMES_CIRCUIT, ROUE, SILHOUETTES, angleRoue, balancement, bouffee, claquement, foule, habitants, lesPlusProches, lireVie, nappeDeBrume, passants, piecesRoue, phaseDe, positionCircuit, positionPassant,
     vehiculesDesCircuits, vitesseSilhouette, vol,
 } from '../logique/vie.js';
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
@@ -265,6 +265,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
     });
     // Brume couchée sur l'eau (#865) : des nappes immobiles, une ou deux couches selon le cran
     const brumes = vie.brumes.map((b, i) => creerBrume(scene, `brume-${i}`, b, couleurs.brume ?? [226, 230, 234], lineaire));
+    const roues = vie.roues.map((r, i) => ({ r, noeud: creerRoue(scene, i, r, matiere('roue', couleurs.roue ?? [150, 126, 98])) }));
     await souffler();
     // Groupes à leur poste (#666) : figés, en quelques maillages chacun ; les plus proches seulement, allégés de loin
     const postes = creerPostes(scene, vie.postes, { modeles, sol, couleurs, lineaire, babylon });
@@ -385,6 +386,11 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
                 mouettes[i].rotation.set(0, v.angle, v.inclinaison);
             }
         }
+        for (const { r, noeud } of roues) {
+            const pres = Math.hypot(r.x - camera.x, r.z - camera.z) < Math.min(ROUE.portee, portee);
+            if (noeud.isEnabled(false) !== pres) noeud.setEnabled(pres);
+            if (pres) noeud.rotation.x = angleRoue(r, secondes, { reduit });
+        }
         lueurs?.image();
         foyers.forEach((c, i) => Object.assign(c, lueurs.fumees[i], { vu: i < lueurs.fumees.length }));
         for (const { c, k, n, taille, montee, m } of bouffees) {
@@ -455,6 +461,23 @@ function creerBrume(scene, nom, brume, rgb, lineaire) {
         return m;
     });
     return (couches) => versions.forEach((m, i) => m.setEnabled(i + 1 === couches));
+}
+
+/** Roue à eau (#887) : ses pièces de bois fusionnées en un maillage, qui tourne autour de son arbre. */
+function creerRoue(scene, i, roue, matiere) {
+    const pieces = piecesRoue(roue).map(({ taille: [width, height, depth], angle, distance, x }) => {
+        const b = CreateBox('roue', { width, height, depth }, scene);
+        b.position.set(x, -Math.sin(angle) * distance, Math.cos(angle) * distance);
+        b.rotation.x = angle;
+        return b;
+    });
+    const noeud = Mesh.MergeMeshes(pieces, true, true);
+    noeud.name = `roue-${i}`;
+    noeud.material = matiere;
+    noeud.isPickable = false;
+    noeud.position.set(roue.x, roue.y, roue.z);
+    noeud.rotation.y = roue.angle;
+    return noeud;
 }
 
 /** Flamme : une toile mince, fixée au mât par son bord (elle tourne autour). */

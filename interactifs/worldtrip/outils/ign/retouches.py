@@ -39,7 +39,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `chutes` (#885) : [{ id, nom, raison, sources, provisoire?, nappe, forme, de, a }] : là où l'eau d'une nappe (`nappe` : son id) tombe dans
   le bassin, du point `de` au point `a` du bord de celui-ci. `forme` : 'deversoir' (l'eau passe par-dessus un seuil) ou 'portes' (portes de
   bois d'une écluse, fermées) : la nappe et le bassin se touchent le long de ce bord, sans terre ni mur de quai ; 'vanne' : l'eau sort d'une
-  ouverture du mur de quai, après être passée sous une maison. Les deux points s'ajoutent seuls aux rives ; erreur s'ils en sont à plus de
+  ouverture du mur de quai, après être passée sous une maison ; 'arche' (#887) : le bassin entre sous une maison, le mur de quai s'arrête là et
+  c'est un monument qui dessine l'arche. Les deux points s'ajoutent seuls aux rives ; erreur s'ils en sont à plus de
   ECART_CHUTE m. Dessin seul (blender/ville.py) : on ne marche sur aucune des deux eaux.
 - `vases` (#717) : [{ id, raison, sources, provisoire?, zone, pas, bord, pente, chenal, largeur }] : fond découvert à marée basse, dans
   la `zone` du bassin ; à `bord` m contre la rive, il descend sous l'eau sur `pente` m jusqu'au `chenal` ([[x, z], …], large de
@@ -607,7 +608,7 @@ def appliquer(donnees, retouches):
         ancien, nappes = bassin, {n['id']: dict(n) for n in retouches['nappes']}
         for chute in retouches['chutes']:
             bassin = ouvrir(bassin, chute)
-            if chute['forme'] != 'vanne':
+            if chute['forme'] not in ('vanne', 'arche'):
                 nappes[chute['nappe']]['contour'] = ouvrir(nappes[chute['nappe']]['contour'], chute)
         donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
         retouches = dict(retouches, nappes=list(nappes.values()))

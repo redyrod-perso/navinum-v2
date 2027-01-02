@@ -497,3 +497,11 @@ Ajouté par #886, pour toute ville (les six autres restent identiques à l'octet
 - **`ombre_par_sommet`** : l'ombre précalculée est la même pour les faces qui partagent un sommet. Modèle plus léger, ombres un peu plus douces.
 - **Pont `style: 'levis'`** (`portique`, `volee`, `contrepoids` en mètres depuis le début du pont, `blender/pont_levis.py`) : pont-levis baissé, praticable.
 - **`flottants`** (`1880.json`, format en tête de `ign/retouches.py`) : ce qui flotte sur l'eau. Le lanceur de la ville dit comment le dessiner (`FORMES`).
+
+Ajouté par #887, pour toute ville (les six autres restent identiques à l'octet près) :
+
+- **`blender/monuments/charpente.py`** : pièces communes des maisons à bois et des moulins. `Mur` (pans, bois, fenêtres, galerie ouverte, arcade, auvent) et `Toit` (pentes, toit brisé, croupes, rangs de
+  lucarnes, épis). Le quadrilatère vient de `tourner(emprise, point regardé)`.
+- **Chute `forme: 'arche'`** : l'eau d'aval entre sous une maison. Le mur de quai s'arrête, et c'est le monument du dessus qui dessine l'arche.
+- **Grand mur nu** : découpez-le. L'ombre est calculée aux sommets ; d'un seul tenant, il prend partout celle de ses angles.
+- **Deux plans presque confondus** (enduit contre quai) : fermez le dessus par un petit glacis, sinon la fente clignote de loin.

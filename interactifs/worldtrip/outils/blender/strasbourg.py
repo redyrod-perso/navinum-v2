@@ -8,7 +8,8 @@
 - La plaine autour de la ville : vrai relief (`paysage`, outils/blender/paysage.py).
 - Maisons à grands toits et à lucarnes, enduites ou à bois visibles (#886) : immeubles_combles.py ; pont-levis : pont_levis.py.
 - Ici : les bains de bois sur l'eau (`flottants`). Places et dessin plausibles, sans inscription.
-- Encore à venir : monuments (#887 à #890), vie de la ville (#891).
+- Monuments du niveau 1 (#887) : tours de brique, grande écluse, maisons de tanneurs, moulins, sas (monuments/, formes communes dans charpente.py).
+- Encore à venir : autres monuments (#888 à #890), vie de la ville (#891).
 """
 import math
 import os
