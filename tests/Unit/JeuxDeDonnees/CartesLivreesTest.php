@@ -38,17 +38,13 @@ class CartesLivreesTest extends TestCase
         $this->assertSame(array_unique(array_column($parcours, 'repere')), array_column($parcours, 'repere'), 'un repère par lieu');
     }
 
-    public function testLeTourDesVillesEtLyonPreteMaisCachee(): void
+    public function testLeTourDesVilles(): void
     {
         $jeu = Yaml::parseFile(self::RACINE.'/data/jeux/worldtrip/jeu.yaml');
         $villes = self::parcours($jeu, 'villes-de-1880');
         uasort($villes, static fn (array $a, array $b): int => $a['ordre'] <=> $b['ordre']);
-        $this->assertSame(['paris-1880', 'nantes-1880', 'la-rochelle-1880', 'bordeaux-1880', 'marseille-1880'], array_keys($villes));
+        $this->assertSame(['paris-1880', 'nantes-1880', 'la-rochelle-1880', 'bordeaux-1880', 'marseille-1880', 'lyon-1880'], array_keys($villes));
         $this->assertArrayNotHasKey('bientot', $jeu['exposition']['villes-de-1880'], 'aucune ville annoncée');
-        $lyon = $jeu['parcours']['lyon-1880'];
-        $this->assertPrete($lyon, 'france', 'lyon-1880');
-        $this->assertGreaterThan(max(array_column($villes, 'ordre')), $lyon['ordre'], 'au bout du tour');
-        $this->assertNotContains('@exposition:villes-de-1880', $lyon['expositions']);
     }
 
     /** @param array<string, mixed> $parcours */

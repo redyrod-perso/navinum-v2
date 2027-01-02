@@ -5207,5 +5207,5 @@ Textes validés par le porteur (#798), repris mot pour mot : douze personnages, 
   `TEXTES.lyon`, puis `node outils/schema.js`.
 - **Benoîte à l'entrée de la longue allée** : image voulue par les textes ; dans le jeu, elle attend place Saint-Jean. Elle n'a pas de rouleau de soie dans les mains : aucun modèle n'en a.
 - **Scène du portail** (`data/jeux/worldtrip/images/scene/`) : plan de la Saône (`lyon-carte.webp` recadrée), Saint-Nizier (`lyon-q2.glb`, seule) et la marionnette de Philibert (`objets.glb`), rendues dans Blender.
-- **Pour montrer Lyon** : `data/jeux/README.md`, « Montrer Lyon » ; sa place sur la carte est prête (#879).
+- **Lyon est montrée** avec les autres villes depuis le 02/01/2027 (`data/jeux/worldtrip/jeu.yaml`), au bout du tour.
 - **Tests** : `fiche-ville` (toutes les villes, sans exception), `photo`, `lueurs-scene`. Manifeste **0.179.0**, puis jeu de données à recharger. Librairie et socle : rien.

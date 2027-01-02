@@ -1,4 +1,4 @@
-# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et cinq parcours (et Lyon, à part),
+# Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et six parcours,
 # six voyages réglés par la seule configuration de leur placement :
 # - « Marseille vers 1880 » (#493) : la grande scène et ses missions (deux au niveau « 1 · Premiers pas », deux autres au niveau « 2 · Toute la ville », #573, #697 ;
 #   voir plus bas), le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
@@ -7,7 +7,7 @@
 # - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658 ;
 # - « La Rochelle vers 1880 » (#724) : la quatrième, deux missions à chaque niveau ; textes validés par le porteur, sources dans #716.
 #   `ton: sobre` : la mission sur l'esclavage ;
-# - « Paris, juillet 1880 » (#759), puis « Lyon, décembre 1880 » (#868, dans une exposition en préparation) : trois niveaux de deux missions.
+# - « Paris, juillet 1880 » (#759), puis « Lyon, décembre 1880 » (#868) : trois niveaux de deux missions.
 # Exposition « Villes de 1880 » en carte (#879) : 20 parcours au plus. L'`ordre` des parcours est celui du tour (Paris d'abord) ; `phrase` validées par le
 # porteur le 02/01/2027, à ne pas changer sans lui ; `repere` : public/cartes/reperes. Un nouveau voyage a aussi `latitude`, `longitude`, `phrase` et `repere`.
 # Les deux petits voyages des tests (Rosa, Marco) : data/jeux/voyages-test.
@@ -18,7 +18,7 @@
 # Contrôles (tests JeuWorldTripMissionsTest, JeuWorldTripMarseilleMissionsTest, JeuWorldTripBordeauxMissionsTest, JeuWorldTripNantesMissionsTest, JeuWorldTripLaRochelleMissionsTest) : les missions se jouent de bout en bout, jugées par le serveur ; aucun
 # secret dans la configuration publique ; XP et médailles attribués par les règles.
 titre: WorldTrip
-description: Voyage éducatif en 3D, Marseille, Bordeaux, Nantes, La Rochelle et Paris vers 1880, leurs missions et leur carnet des monuments ; une exposition et cinq parcours.
+description: Voyage éducatif en 3D, Marseille, Bordeaux, Nantes, La Rochelle, Paris et Lyon vers 1880, leurs missions et leur carnet des monuments ; une exposition et six parcours.
 environnements: [dev, prod, test]
 
 # Images du portail : œuvres du domaine public (Wikimedia Commons), recadrées au carré en 800 px
@@ -172,7 +172,7 @@ exposition:
     affichage: carte
     fondCarte: france
     synopsis: Pars en voyage en 1880, parle aux habitants et remplis ton carnet.
-    description: Un voyage éducatif en 3D pour les 12-18 ans, sur ordinateur et sur téléphone. Explore Marseille, Bordeaux, Nantes, La Rochelle et Paris vers 1880, aide leurs habitants et remplis ton carnet des monuments.
+    description: Un voyage éducatif en 3D pour les 12-18 ans, sur ordinateur et sur téléphone. Explore Marseille, Bordeaux, Nantes, La Rochelle, Paris et Lyon vers 1880, aide leurs habitants et remplis ton carnet des monuments.
     publics: De 12 à 18 ans
     langues: fr
     debut: '2026-12-01'
@@ -185,16 +185,6 @@ exposition:
         - { image: '@image:scene-tramway-a-chevaux', taille: 1.5, animation: traverse }
         - { image: '@image:scene-grosse-cloche', taille: 1.5, animation: aucune }
         - { image: '@image:scene-notre-dame', taille: 1.6, animation: aucune }
-  # Lyon jusqu'à la fin de son lot (#798, #869) : jamais montrée aux visiteurs, essayée depuis l'admin. Ensuite, la ville rejoint les autres et cette exposition s'en va.
-  lyon-en-preparation:
-    libelle: Lyon 1880 (en préparation)
-    slug: lyon-1880-en-preparation
-    enPreparation: true
-    publics: De 12 à 18 ans
-    langues: fr
-    debut: '2026-12-01'
-    fin: '2027-12-31'
-    logo: '@image:carte-du-monde'
 
 parcours:
   # Marseille vers 1880 (#486, #493) : le voyage pilote, sur la grande scène `marseille` (quartiers, ferry-boat,
@@ -2238,13 +2228,12 @@ parcours:
   # Lyon, mercredi 8 décembre 1880 (#868) : la sixième scène, trois niveaux de deux missions, chacun avec son départ, dans un seul sens de marche. Textes validés par le porteur
   # le 01/01/2027 (#798) : ne pas les changer sans lui ; source de chaque fait et doutes : #798, premier et deuxième commentaires. Personnages, canette, cahier, gazette et carton
   # inventés. `ton: sobre` : la mission sur la révolte de 1831. Identifiants à ne plus changer (`drole-de-ficelle` ouvre le voyage en funiculaire, `apres` du plan).
-  # En préparation, hors des visiteurs, jusqu'à l'accord du porteur : dans son exposition à elle. Sa place sur la carte est prête (#879) ; pour la montrer :
-  # data/jeux/README.md, « Montrer Lyon ».
+  # Montrée aux visiteurs le 02/01/2027, à la demande du porteur.
   lyon-1880:
     libelle: Lyon
     image: '@image:carte-du-monde'
     ordre: 6
-    expositions: ['@exposition:lyon-en-preparation']
+    expositions: ['@exposition:villes-de-1880']
     latitude: 45.764
     longitude: 4.8357
     phrase: "Le Rhône, la Saône, la soie et les traboules."
