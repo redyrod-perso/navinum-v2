@@ -276,7 +276,7 @@ les réponses avec eux ; une page rechargée les reçoit de `api.configuration.c
 - un jeu en solo sans `api.multijoueur.partie()` n'est pas une partie pour Navinum : à lui d'attendre la fin de la sienne.
 
 **Le même jeu dans plusieurs étapes** (#591, librairie 0.86.0) : une partie se joue avec la configuration de **son** étape,
-celle de l'hôte. Un joueur qui arrive d'une autre étape (code, lien, invitation, retour) est conduit par la
+celle de l'hôte. Un joueur qui arrive d'une autre étape (code, lien, invitation) est conduit par la
 librairie dans l'étape de la partie : la page change **une fois**, puis l'entrée se termine seule. Pour le jeu :
 
 - appelez `entree.demarrer()` (ou `partie.reprendre()`) au démarrage, après `api.launch()` : c'est là que l'entrée se termine ;
@@ -285,6 +285,9 @@ librairie dans l'étape de la partie : la page change **une fois**, puis l'entr�
 - après ce changement de page, le joueur entre avec son pseudo (`api.auth.joueur()`), pas avec un autre nom donné à
   `rejoindre()` ou `rejoindreParCode()` ;
 - un signal de position doit dire de quel lieu il parle, et le jeu ne dessine pas un joueur d'un autre lieu.
+
+Partie gardée dans une autre étape (librairie 0.126.1) : le joueur reste à l'étape qu'il vient d'ouvrir, `reprendre()` rend null, et les écrans communs
+lui proposent « Revenir à ta partie ». Un jeu qui force le retour de lui-même (partie jouée seul) passe `{ forcer: true, conduire: false }`.
 
 Entrée refusée après ce changement de page (partie commencée ou complète entre-temps, réseau) : les écrans communs montrent le message
 et, si le joueur avait une partie en cours (mise en réserve, plus haut) encore reprenable, « Revenir à ta partie » (librairie 0.118.0, #790), qui

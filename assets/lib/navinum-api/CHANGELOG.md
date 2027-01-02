@@ -7,6 +7,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.126.1] - 2027-01-02
+
+### Fixed
+- **Étape ouverte alors qu'une partie est gardée dans une autre** : `partie.reprendre()` au démarrage emmenait la page dans l'étape de cette partie (une
+  ville choisie, une autre qui s'ouvre). La page reste à l'étape ouverte ; la partie reste gardée, et les écrans communs proposent « Revenir à ta partie »
+  (`partie.partieGardee()`). Pareil pour `partie.jouerIci()`. Seul `reprendre({ forcer: true })`, au clic du joueur, change de page.
+
+### Added
+- Option `conduire` de `partie.reprendre()` : `false` avec `forcer`, pour un jeu qui force le retour de lui-même.
+
 ## [0.126.0] - 2027-01-02
 
 ### Added

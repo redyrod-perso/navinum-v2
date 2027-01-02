@@ -1187,13 +1187,14 @@ await partie.rejoindreParCode(code || saisie, 'Tom');   // espaces, tirets, minu
 - **Partie d'une autre étape** (0.86.0, #591) : le même jeu peut être placé dans plusieurs étapes réglées différemment. Une
   partie se joue toujours avec la configuration de **son** étape. Si la page du joueur vient d'ailleurs, toute entrée
   (`rejoindre()`, `rejoindreParCode()`, `accepterInvitation()`, `creer()` d'un groupe public déjà
-  ouvert, `reprendre()`) remplace la page par l'étape de la partie, une seule fois ; la promesse reste en attente. Dans la
+  ouvert, `reprendre({ forcer: true })`) remplace la page par l'étape de la partie, une seule fois ; la promesse reste en attente. Dans la
   nouvelle page, `partie.reprendre()` termine l'entrée : **appelez-la au démarrage** (`entree.demarrer()` le fait), même
   si votre jeu n'a pas de retour. Refusée entre-temps (partie complète, lancée…), elle rend null et
   `partie.refusEntree()` donne l'erreur, une fois ; `partie.partieGardee()` (0.118.0, #790) dit alors si le joueur peut revenir dans la
   partie d'où il venait, par `partie.reprendre({ forcer: true })` (« Revenir à ta partie » des écrans communs). Sans ce choix du joueur,
   `reprendre()` rend null jusqu'à sa prochaine entrée : la page ne repart pas d'elle-même. Étape qui n'est pas accessible : `ETAPE_INACCESSIBLE`, sans changer de
-  page.
+  page. **Partie gardée d'une autre étape** (0.126.1) : `reprendre()` au démarrage rend null et la page reste à l'étape que le joueur vient
+  d'ouvrir ; `partie.partieGardee()` lui propose d'y revenir. Un jeu qui force le retour de lui-même passe `conduire: false`.
 - **Partie en réserve** (0.117.0, #786) : `partie.mettreEnReserve()` met de côté la partie en cours (une mission jouée seul, par exemple)
   pendant que le joueur en choisit une autre. Les écrans communs montrent le choix, `etat.enReserve` est vrai, et la partie continue sur le
   serveur (page rechargée : `reprendre()` y revient). Elle n'est quittée qu'une fois le joueur entré ailleurs : création refusée, code faux ou
@@ -2161,7 +2162,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
 
   ```javascript
   let etat = await partie.reprendre();
-  if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
+  if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true, conduire: false });
   ```
 
   Lancée à plusieurs, même si un seul joueur y reste, ou depuis un écran du musée : le délai habituel.
