@@ -229,6 +229,8 @@
     (`GROS`, `tour.js`), moins si un voisin est tout près. La page s'ouvre sur la partie en cours, sinon le dernier lieu
     joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`). Au doigt (`pointer: coarse`), un
     glissement mène au lieu suivant : des crans (`.carte-cran`), tenus par le défilement du navigateur (`scroll-snap`).
+    Un lieu touché (carte, « Liste », petite carte, flèches) : la caméra parcourt le tour jusqu'à lui, comme au glissement (`parcourir`, 2,8 s au plus), et sa fiche
+    est là dès le départ. « Partir » note aussitôt le lieu : en fermant la présentation, on y revient.
   - **Ouverture** : rien ne s'attend. La page annonce le code de la carte (`portail-carte`, `importmap.php`) et les fichiers du fond (`preload`) ;
     les programmes de dessin se préparent pendant ce temps, derrière la carte vue de haut, floue.
   - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue, ou moins de 20 images par seconde malgré une image moins fine ; la bascule garde le lieu choisi, et l'onglet s'en souvient

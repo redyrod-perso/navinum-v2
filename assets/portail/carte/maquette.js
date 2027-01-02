@@ -6,7 +6,7 @@ import { creerMoteur } from './moteur.js';
 import { borner, ecartAngle, lisser, melanger } from './outils.js';
 import { lireRelief } from './relief.js';
 import { RAYON_REPERE, creerProgrammes, creerScene, lireCote } from './scene.js';
-import { GROS, VUE, cameraDuTour, grossir, preparerTour, tailleChoisie } from './tour.js';
+import { GROS, VUE, avancerTrajet, cameraDuTour, dureeDuTrajet, grossir, preparerTour, tailleChoisie } from './tour.js';
 import { projeter, regarder } from './vue.js';
 
 /** Plongée vers un lieu, puis retour, en secondes. */
@@ -54,6 +54,7 @@ class Maquette {
         this.ecran = null;
         this.camera = null;
         this.vol = null;
+        this.trajet = null;
         this.sens = 0;
         this.plongee = 0;
         this.cachee = false;
@@ -111,6 +112,13 @@ class Maquette {
         this.demander();
     }
 
+    /** Parcourt le tour jusqu'à ce lieu, comme un glissement ; la page y est déjà (`cible`). La faire défiler en route reprend la main. */
+    parcourir(a) {
+        this.vol = null;
+        this.trajet = { de: this.v, a, part: 0 };
+        this.demander();
+    }
+
     /** Vole droit vers un lieu éloigné, sans refaire tout le tour en accéléré. */
     voler(v) {
         if (!this.camera) return;
@@ -146,11 +154,16 @@ class Maquette {
 
     avancer(dt) {
         const but = this.cible(), { lieux } = this.tour;
-        if (Math.abs(but - this.v) > SAUT && !this.vol) this.voler(but);
+        if (this.trajet && Math.abs(but - this.trajet.a) > 0.3) this.trajet = null; // le visiteur fait défiler
+        if (!this.trajet && Math.abs(but - this.v) > SAUT && !this.vol) this.voler(but);
         const avant = this.v;
-        this.v += (but - this.v) * (1 - Math.exp(-dt * 8));
+        if (this.trajet) {
+            this.trajet.part += dt / dureeDuTrajet(this.trajet.de, this.trajet.a);
+            this.v = avancerTrajet(this.trajet, this.trajet.part);
+            if (this.trajet.part >= 1) this.trajet = null;
+        } else this.v += (but - this.v) * (1 - Math.exp(-dt * 8));
         if (Math.abs(but - this.v) < 0.0004) this.v = but;
-        let bouge = this.v !== avant;
+        let bouge = this.v !== avant || Boolean(this.trajet);
         this.vMax = Math.max(this.vMax, this.v);
         const vu = this.vMax + 0.72 + VUE.avance;
         if (this.vu < vu) { this.vu = Math.min(vu, this.vu + dt * Math.max(0.9, (vu - this.vu) * 4)); bouge = true; }
@@ -162,7 +175,7 @@ class Maquette {
             this.gros[i] = grossir(this.arrives[i], this.tailles[i]);
             bouge = true;
         });
-        if (this.sens) { this.plongee = borner(this.plongee + (this.sens * dt) / (this.sens > 0 ? PLONGEE : REMONTEE), 0, 1); bouge = true; }
+        if (this.sens && !this.trajet) { this.plongee = borner(this.plongee + (this.sens * dt) / (this.sens > 0 ? PLONGEE : REMONTEE), 0, 1); bouge = true; }
         return bouge;
     }
 
@@ -198,7 +211,7 @@ class Maquette {
             uVue: vue.matrice, uOeil: [vue.oeil.x, vue.oeil.y, vue.oeil.z], uFond: this.couleurs.fond, uAccent: this.couleurs.accent, uRecul: vue.recul, uPixel: vue.pixel / ecran.densite,
             uLieu: [lieu.x, lieu.z, camera.proche, 1 - lisser(camera.ecart, 0.28, 0.5)], uLeves: this.leves, uGros: this.gros, uTaille: VUE.repere, uVu: this.vu, uAvancee: this.v + 0.0001,
         });
-        this.auDessin({ camera, v: this.v, proche: camera.proche, ecart: camera.ecart, vole: Boolean(this.vol), sens: this.sens, plongee: this.plongee });
+        this.auDessin({ camera, v: this.v, proche: camera.proche, vers: this.trajet?.a ?? camera.proche, ecart: camera.ecart, vole: Boolean(this.vol), sens: this.sens, plongee: this.plongee });
         if (this.sens > 0 && this.plongee >= 1) {
             this.sens = 0;
             this.finPlongee?.(true);
