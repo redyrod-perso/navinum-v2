@@ -90,7 +90,7 @@ final class Medailles
             };
             if ($gagnable && (null === $exposition || isset($rangs[$exposition])) && !isset($obtenues[$medaille->getId()->toRfc4122()])) {
                 $jeu = self::jeu($medaille, $donneurs[$libelle] ?? []) ?? $donneurs[$libelle][0] ?? null;
-                $aGagner[$rangs[$exposition ?? ''] ?? $jeux[$jeu?->getId()->toRfc4122()] ?? \PHP_INT_MAX][] = $medaille;
+                $aGagner[$rangs[$exposition ?? ''] ?? $jeux[$jeu?->getId()->toRfc4122() ?? ''] ?? \PHP_INT_MAX][] = $medaille;
             }
         }
         ksort($aGagner);
