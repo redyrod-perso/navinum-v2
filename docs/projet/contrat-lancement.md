@@ -121,7 +121,9 @@ Corps : `{ "type": "quiz.completed", "payload": { "score": 8 } }` →
   l'emporte. Pour un événement de `scoreSession`, c'est toujours celui de la partie. Le journal garde la valeur retenue ;
 - `payload.score` (entier) met à jour le score du `LogVisite` (historique du joueur) ; il n'entre dans un classement
   que s'il est contrôlé par le serveur ;
-- un type finissant par `.completed` ou `.ended` clôt la session ;
+- **fin de partie** (#855, `App\Partie\FinDePartie`) : un type finissant par `.completed` ou `.ended`, `partie.terminee`, ou un type déclaré à la
+  racine du `configSchema` (`"x-navinum": { "finDePartie": ["mission.terminee"] }`) clôt la visite. Sans elle, le portail garde le jeu « En cours »
+  et propose de le reprendre ;
 - ces types, et ceux finissant par `.termine(s)` ou `.terminee(s)` (jeu, niveau, mission), disent que le joueur a **fini** : ils ouvrent le jeu
   suivant d'un parcours où les jeux s'ouvrent l'un après l'autre (#818). Un jeu qui n'en envoie aucun bloquerait ce parcours ;
 - résultat d'une épreuve (#563, #577, événement de `scoreSession`), finie ou qui a déjà rapporté un gain : la réponse

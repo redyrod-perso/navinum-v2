@@ -3518,13 +3518,15 @@
                               "enum": [
                                 "lever-de-rideau",
                                 "rayon-de-soleil",
-                                "tour-du-sonneur"
+                                "tour-du-sonneur",
+                                "cartons-perces"
                               ],
                               "options": {
                                 "enum_titles": [
                                   "Lever de rideau : rattraper les costumes qui tombent",
                                   "Rayon de soleil : allumer des vitraux avec un miroir",
-                                  "La tour du sonneur : grimper sonner la cloche avant la nuit"
+                                  "La tour du sonneur : grimper sonner la cloche avant la nuit",
+                                  "Cartons percés : percer les cartons d’un métier à tisser"
                                 ]
                               }
                             },
@@ -3632,6 +3634,28 @@
                                   "minimum": 30,
                                   "maximum": 120,
                                   "default": 48
+                                }
+                              }
+                            },
+                            "cartonsPerces": {
+                              "title": "Cartons percés",
+                              "type": "object",
+                              "properties": {
+                                "rythme": {
+                                  "title": "Rythme",
+                                  "description": "1 : normal, une minute environ ; 0,5 : deux fois plus lent ; 1,5 : très rapide. En « Vitesse douce », le métier attend le joueur.",
+                                  "type": "number",
+                                  "minimum": 0.5,
+                                  "maximum": 1.5,
+                                  "default": 1
+                                },
+                                "part": {
+                                  "title": "Cases justes pour réussir (%)",
+                                  "description": "Une case juste est percée là où le dessin le demande, ou laissée pleine ailleurs.",
+                                  "type": "integer",
+                                  "minimum": 50,
+                                  "maximum": 100,
+                                  "default": 80
                                 }
                               }
                             }

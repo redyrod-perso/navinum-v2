@@ -1,7 +1,7 @@
 {
   "name": "@navinum/mini-jeux",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Cœurs des mini-jeux (logique et affichage), importés sans copie par plusieurs interactifs ; ne connaissent ni Navinum ni le jeu qui les accueille",
   "type": "module",
   "exports": {
@@ -10,7 +10,8 @@
     "./page": "./src/page/index.js",
     "./lever-de-rideau": "./src/lever-de-rideau/index.js",
     "./rayon-de-soleil": "./src/rayon-de-soleil/index.js",
-    "./tour-du-sonneur": "./src/tour-du-sonneur/index.js"
+    "./tour-du-sonneur": "./src/tour-du-sonneur/index.js",
+    "./cartons-perces": "./src/cartons-perces/index.js"
   },
   "scripts": {
     "test": "node --test tests/*.test.js"

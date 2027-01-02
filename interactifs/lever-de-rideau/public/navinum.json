@@ -7,7 +7,7 @@
     "auteur": "Navinum",
     "licence": "Création Navinum"
   },
-  "version": "1.1.0",
+  "version": "1.2.1",
   "editeur": "Navinum",
   "description": "Le spectacle va commencer et, dans les cintres, tout tombe ! Rattrape les costumes avec ton panier, évite les sacs de sable, puis regarde le rideau se lever. Une minute environ, seul.",
   "source_type": "html5",
@@ -16,6 +16,10 @@
     {
       "type": "spectacle.reussi",
       "description": "Assez d'artistes habillés à la fin d'une partie. Payload : { spectacle (identifiant du spectacle, champ `spectacle` de la configuration) }"
+    },
+    {
+      "type": "partie.terminee",
+      "description": "Partie perdue. Payload : { reussie (toujours faux) }. Aucun gain ; le portail sait que le jeu a été joué."
     }
   ],
   "configSchema": {
@@ -217,6 +221,7 @@
       }
     },
     "x-navinum": {
+      "finDePartie": ["spectacle.reussi"],
       "joueurs": {
         "min": 1,
         "max": 1,

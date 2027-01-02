@@ -17,6 +17,7 @@ node outils/images.mjs                # logo, fiche et scène du portail, dessin
 - **XP** : 50 à la réussite (valeur provisoire, réglable dans Admin › Interactifs › 🏆), une fois par jour (`parJour`), sans classement ni
   médaille. Événement `spectacle.reussi`, déclaré comme découverte (`x-navinum.decouvertes`) ; la réussite est constatée par le
   navigateur, donc aucune valeur du jeu (score, temps) n'entre dans le calcul.
+- **Fin de partie** (#855) : `spectacle.reussi`, ou `partie.terminee` si elle est perdue ; le portail montre alors le jeu « Exploré ».
 - **Essais** : `?debug` expose `window.miniJeu` (`etat`, `scene.partie`).
 - **Licence** : dessins et sons faits en code pour Navinum, aucune ressource tierce.
 - **Tests** : règles dans `interactifs/mini-jeux/tests`, scénario PHP `tests/Functional/JeuLeverDeRideauTest.php`. Jeu de données :

@@ -1,0 +1,259 @@
+{
+  "id": "6b447306-5271-4c03-ac76-43f83b1fa8a6",
+  "libelle": "Cartons percés",
+  "logo": {
+    "fichier": "logo.webp",
+    "texteAlternatif": "Un lion tissé en soie dorée, en gros pixels, sur un métier à tisser en bois.",
+    "auteur": "Navinum",
+    "licence": "Création Navinum"
+  },
+  "version": "1.0.0",
+  "editeur": "Navinum",
+  "description": "Perce les cartons d'un métier à tisser, ligne après ligne, et un lion en soie apparaît. Une minute environ, seul.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "etoffe.tissee",
+      "description": "Assez de cases justes dans une partie. Payload : { dessin (identifiant du dessin, champ `dessin` de la configuration) }"
+    },
+    {
+      "type": "partie.terminee",
+      "description": "Partie perdue. Payload : { reussie (toujours faux) }. Aucun gain ; le portail sait que le jeu a été joué."
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "consigne": {
+        "title": "Consigne",
+        "description": "Lue sur la carte de départ.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 220,
+        "default": "Perce les cartons du métier à tisser, ligne après ligne, pour faire apparaître un lion en soie !"
+      },
+      "anecdote": {
+        "title": "Le savais-tu ?",
+        "description": "Montré à la fin d'une partie réussie.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 260,
+        "default": "Un trou, pas de trou : c’est un code. Bien plus tard, les premiers ordinateurs ont aussi lu des cartes percées."
+      },
+      "bravo": {
+        "title": "Titre de la fin réussie",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "default": "Ton lion te fait un clin d’œil !"
+      },
+      "rate": {
+        "title": "Phrase de la fin ratée",
+        "description": "Suit la part de cases justes.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "default": "Ton lion ressemble à un chat. On recommence ?"
+      },
+      "motif": {
+        "title": "Dessin à tisser",
+        "description": "Une ligne de cinq chiffres par carton, de haut en bas : 1, un trou (fil de soie) ; 0, rien. C'est la moitié gauche du dessin, du bord vers le milieu : le métier la recopie en miroir.",
+        "type": "array",
+        "minItems": 6,
+        "maxItems": 14,
+        "items": {
+          "title": "Carton",
+          "type": "string",
+          "pattern": "^[01]{5}$"
+        },
+        "default": [
+          "00101",
+          "01010",
+          "10111",
+          "01111",
+          "10101",
+          "01111",
+          "10110",
+          "01011",
+          "10100",
+          "01111",
+          "10101",
+          "01010"
+        ]
+      },
+      "oeilLigne": {
+        "title": "Œil qui cligne : ligne",
+        "description": "À la réussite, cette case cligne, du côté droit seulement. 0 : aucun œil.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 14,
+        "default": 5
+      },
+      "oeilCase": {
+        "title": "Œil qui cligne : case",
+        "description": "De 1 (bord) à 5 (milieu). 0 : aucun œil.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5,
+        "default": 4
+      },
+      "soie": {
+        "title": "Couleur de la soie",
+        "description": "Fils levés par les trous, et cases à percer. Claire de préférence : un losange sombre y est posé.",
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#f0b93c"
+      },
+      "fond": {
+        "title": "Couleur du fond",
+        "description": "Fils restés en bas. Foncée de préférence.",
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#8e2440"
+      },
+      "rythme": {
+        "title": "Rythme",
+        "description": "1 : normal, une minute environ ; 0,5 : deux fois plus lent ; 1,5 : très rapide. En « Vitesse douce », le métier attend le joueur.",
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1.5,
+        "default": 1
+      },
+      "part": {
+        "title": "Cases justes pour réussir (%)",
+        "description": "Une case juste est percée là où le dessin le demande, ou laissée pleine ailleurs.",
+        "type": "integer",
+        "minimum": 50,
+        "maximum": 100,
+        "default": 80
+      },
+      "dessin": {
+        "title": "Identifiant du dessin",
+        "description": "Les points d'un dessin sont donnés une fois par jour et par joueur, même en relançant le jeu. Lettres minuscules, chiffres et tirets.",
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$",
+        "default": "lion"
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son nom sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu l'en-tête commun (retour, nom, XP, profil).",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "x-navinum": {
+      "finDePartie": [
+        "etoffe.tissee"
+      ],
+      "joueurs": {
+        "min": 1,
+        "max": 1,
+        "seul": true
+      },
+      "decouvertes": {
+        "etoffe.tissee": {
+          "champ": "dessin",
+          "parmi": "/dessin",
+          "parJour": true
+        }
+      },
+      "fiche": {
+        "duree": "Environ 1 min",
+        "texte": "Un trou, un fil se lève. Perce les bons trous, et le métier fera le reste !",
+        "etapes": [
+          {
+            "titre": "Perce les cases colorées",
+            "texte": "Touche une case, ou les touches 1 à 5. Touche-la encore : elle se rebouche.",
+            "image": {
+              "fichier": "fiche/metier.webp",
+              "texteAlternatif": "Un métier à tisser en gros pixels : la moitié d’un lion est tissée, un carton de cinq cases attend d’être percé."
+            }
+          },
+          {
+            "titre": "Écoute le métier",
+            "texte": "Bis, tan, claque ! La navette passe et ta ligne se tisse, en miroir."
+          }
+        ],
+        "arrivee": {
+          "titre": "Un lion en soie",
+          "texte": "Avec assez de cases justes, il te fait un clin d’œil. De l’XP si tu y arrives."
+        },
+        "image": {
+          "fichier": "fiche/affiche.webp",
+          "texteAlternatif": "Une tête de lion tissée en soie dorée sur fond rouge, en gros pixels ; un de ses yeux cligne."
+        }
+      },
+      "scene": {
+        "sol": {
+          "image": "scene/sol.webp"
+        },
+        "couleur": "#f0b93c",
+        "objets": [
+          {
+            "image": "scene/carton.webp",
+            "taille": 0.8,
+            "animation": "aucune"
+          },
+          {
+            "image": "scene/navette.webp",
+            "taille": 0.8,
+            "animation": "flotte"
+          },
+          {
+            "image": "scene/lion.webp",
+            "taille": 1,
+            "animation": "flotte"
+          }
+        ]
+      },
+      "ui": {
+        "onglets": [
+          {
+            "id": "partie",
+            "titre": "Partie",
+            "champs": [
+              "rythme",
+              "part",
+              "dessin"
+            ]
+          },
+          {
+            "id": "contenu",
+            "titre": "Étoffe",
+            "champs": [
+              "consigne",
+              "motif",
+              "oeilLigne",
+              "oeilCase",
+              "soie",
+              "fond",
+              "bravo",
+              "rate",
+              "anecdote"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "etoffe.tissee",
+          "points": "50",
+          "typologie": "Joueur"
+        }
+      ],
+      "medailles": []
+    },
+    "medailles": []
+  }
+}

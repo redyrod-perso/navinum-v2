@@ -144,3 +144,24 @@ test('« Pause » répond dès que le doigt se pose (pas de clic quand l’autre
     onclick();
     assert.equal(pauses, 3);
 });
+
+test('entrées d’un jeu à cases : chaque appui dans l’ordre, du doigt ou du clavier ; les boutons gardent leurs touches', () => {
+    const page = Object.assign(new EventTarget(), { hidden: false });
+    Object.assign(globalThis, { window: new EventTarget(), document: page });
+    const zone = Object.assign(new EventTarget(), { getBoundingClientRect: () => ({ left: 10, top: 20 }) });
+    let pauses = 0;
+    const { etat, relacher } = ecouterEntrees(zone, { actif: () => true, echelle: () => 2, surPause: () => { pauses += 1; }, appuis: true });
+    const envoyer = (cible, type, donnees) => cible.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), donnees));
+    envoyer(zone, 'pointerdown', { pointerId: 1, clientX: 110, clientY: 60 });
+    envoyer(zone, 'pointerdown', { pointerId: 2, clientX: 30, clientY: 20 });
+    // Clavier français : la touche 3 écrit « " » sans majuscule
+    for (const e of [{ key: '"', code: 'Digit3' }, { key: '5', code: 'Numpad5' }, { key: 'ArrowRight' }, { key: 'ArrowLeft', repeat: true }, { key: ' ' }, { key: ' ', repeat: true }, { key: 'Enter' }, { key: 'Enter', repeat: true }]) {
+        envoyer(globalThis.window, 'keydown', e);
+    }
+    assert.deepEqual(etat.appuis, [{ x: 50, y: 20 }, { x: 10, y: 0 }, { numero: 3 }, { numero: 5 }, { cote: 1 }, { cote: -1 }, { choisir: true }, { valider: true }]);
+    assert.deepEqual([etat.gauche, etat.droite, etat.glisse], [false, false, 0]);
+    envoyer(globalThis.window, 'keydown', { key: 'Escape' });
+    assert.equal(pauses, 1);
+    relacher();
+    assert.deepEqual(etat.appuis, [], 'rien ne reste après une pause');
+});

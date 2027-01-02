@@ -100,7 +100,8 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
 | XP et médailles, à la fin de la partie, même pour qui finit avant les autres | `api.gamification.resultat(partie, 'enigmes.terminees', …)` (`src/jeu/partie.js`, #609) + règles du manifeste |
-| Dire que le joueur a fini : dans un parcours dont les jeux s'ouvrent l'un après l'autre (#818), cela ouvre le suivant | type d'événement finissant par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (jeu, niveau ou mission) ; sans aucun, le parcours resterait bloqué à ce jeu |
+| Dire que le joueur a fini : dans un parcours dont les jeux s'ouvrent l'un après l'autre (#818), cela ouvre le suivant | type d'événement finissant par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (jeu, niveau ou mission), ou fin de partie déclarée (ligne suivante) ; sans aucun, le parcours resterait bloqué à ce jeu |
+| Dire que la **partie** est finie (#855) : le portail montre le jeu « Exploré » et ne propose plus « Reprendre » | type finissant par `.completed` ou `.ended`, `partie.terminee`, ou type à vous déclaré dans le manifeste (`x-navinum.finDePartie`) ; l'envoyer aussi quand la partie est perdue |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
 | Logique testée | `npm test` (`tests/logique.test.js`), lancé par la CI |
@@ -2293,6 +2294,15 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
     envoyer. Autre événement : envoyer `difficulte` dans le payload (et `groupe` à plusieurs : le niveau de la partie
     l'emporte alors) ; absent ou non proposé par ce placement, le niveau par défaut compte. Une médaille réservée à un
     niveau le dit dans sa `condition` (« Au niveau Balade, … »), affichée au joueur et dans l'admin.
+- **Fin de partie** (#855) : à la racine du `configSchema`, les événements qui finissent la partie du joueur, quand leur nom ne le dit pas
+  déjà (`….completed`, `….ended`, `partie.terminee`) :
+
+  ```json
+  "x-navinum": { "finDePartie": ["enigmes.terminees"] }
+  ```
+
+  Sans fin reçue, le portail montre le jeu « En cours » et propose « Reprendre » pendant 7 jours. Ne pas y mettre la fin d'une mission ou d'un
+  niveau après lequel la partie continue. Déclaration invalide : import refusé.
 - **Découvertes** (#587) : à la racine du `configSchema`, les événements qui disent « le joueur a découvert tel élément »
   (un objet examiné, une salle explorée). Chacun rapporte ses points **une fois par partie**, par joueur et par élément ;
   rejouer les rapporte à nouveau.
@@ -2516,7 +2526,8 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 (`monter(element, jeu, options)`), avec cadence fixe, entrées, sons, pause et cartes communs. À reprendre pour un petit jeu d'arcade en
 canvas 2D : ses règles se testent sans écran. Le moteur ne parle pas à Navinum ; la page commune (`interactifs/mini-jeux/src/page`, #851)
 montre l'essentiel d'un jeu solo sans partie : joueur, écran du musée, borne, en-tête, XP. Pour marcher et sauter, des boutons à l'écran déjà faits
-(`src/commun/commandes.js`, #644) : deux pouces à la fois, moitié d'écran sensible, place gardée sous la scène au téléphone debout. Le même cœur s'ouvre dans une mission de WorldTrip
+(`src/commun/commandes.js`, #644) : deux pouces à la fois, moitié d'écran sensible, place gardée sous la scène au téléphone debout. Pour
+toucher des cases (#867) : `appuis: true`, chaque appui du doigt ou du clavier arrive dans l'ordre (`src/cartons-perces`). Le même cœur s'ouvre dans une mission de WorldTrip
 (#850) : chargé par `import()` seulement quand l'étape arrive, dans un `<dialog>` plein écran.
 
 ## Règles à respecter (vérifiées par la CI)

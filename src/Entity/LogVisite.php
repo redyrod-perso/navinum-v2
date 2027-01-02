@@ -56,7 +56,8 @@ class LogVisite
 
     /**
      * Événement qui dit que le visiteur a fini (#818) : le jeu, ou un de ses niveaux ou missions (`jeu.completed`,
-     * `mission.terminee`, `niveau.termine`…). Plus large que `end_at`, qui clôt la visite.
+     * `mission.terminee`, `niveau.termine`…). Une fin de partie déclarée par le jeu compte aussi
+     * ({@see \App\Partie\FinDePartie}). Plus large que `end_at`, qui clôt la visite.
      */
     public const FIN = '/\.(completed|ended|terminee?s?)$/i';
 

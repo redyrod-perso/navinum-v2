@@ -7,7 +7,7 @@
     "auteur": "Navinum",
     "licence": "Création Navinum"
   },
-  "version": "1.1.0",
+  "version": "1.2.1",
   "editeur": "Navinum",
   "description": "La chapelle est dans le noir. Renvoie un rayon de soleil avec ton miroir : chaque vitre touchée s'allume et colore le sol. Une minute environ, seul.",
   "source_type": "html5",
@@ -16,6 +16,10 @@
     {
       "type": "vitraux.allumes",
       "description": "Assez de vitres allumées dans une partie. Payload : { lieu (identifiant du lieu, champ `lieu` de la configuration) }"
+    },
+    {
+      "type": "partie.terminee",
+      "description": "Partie perdue. Payload : { reussie (toujours faux) }. Aucun gain ; le portail sait que le jeu a été joué."
     }
   ],
   "configSchema": {
@@ -107,6 +111,7 @@
       }
     },
     "x-navinum": {
+      "finDePartie": ["vitraux.allumes"],
       "joueurs": {
         "min": 1,
         "max": 1,

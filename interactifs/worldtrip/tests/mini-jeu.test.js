@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { cartonsPerces } from '@navinum/mini-jeux/cartons-perces';
 import { leverDeRideau } from '@navinum/mini-jeux/lever-de-rideau';
 import { rayonDeSoleil } from '@navinum/mini-jeux/rayon-de-soleil';
 import { tourDuSonneur } from '@navinum/mini-jeux/tour-du-sonneur';
@@ -70,6 +71,7 @@ test('étape lue : le jeu et ses seuls réglages connus ; sans choix ; jeu incon
     assert.deepEqual(lireMiniJeu({ jeu: 'lever-de-rideau', apres: ' ' }), { jeu: 'lever-de-rideau', reglages: {} }, 'sans réglage : ceux du jeu');
     assert.deepEqual(lireMiniJeu({ jeu: 'rayon-de-soleil', apres: ' Regarde ! ', rayonDeSoleil: { part: 60, image: 'x' }, leverDeRideau: { duree: 20 } }), { jeu: 'rayon-de-soleil', apres: 'Regarde !', reglages: { part: 60 } });
     assert.deepEqual(lireMiniJeu({ jeu: 'tour-du-sonneur', tourDuSonneur: { duree: 90, etages: [], consigne: 'x' } }), { jeu: 'tour-du-sonneur', reglages: { duree: 90 } });
+    assert.deepEqual(lireMiniJeu({ jeu: 'cartons-perces', cartonsPerces: { rythme: 0.8, part: 70, motif: [] } }), { jeu: 'cartons-perces', reglages: { rythme: 0.8, part: 70 } });
 });
 
 test('étape en cours : réussies et passées ; mission commencée avant la mise à jour (sans `passes`) : inchangée', () => {
@@ -83,7 +85,7 @@ test('schéma : réglages repris du manifeste du mini-jeu, mêmes bornes et mêm
     const etape = manifeste('../public/navinum.json').configSchema.properties.destinations.items.properties.missions.items.properties.etapes.items;
     const { miniJeu } = etape.properties;
     assert.deepEqual(miniJeu.properties.jeu.enum, Object.keys(MINI_JEUX));
-    const coeurs = { 'lever-de-rideau': leverDeRideau, 'rayon-de-soleil': rayonDeSoleil, 'tour-du-sonneur': tourDuSonneur };
+    const coeurs = { 'lever-de-rideau': leverDeRideau, 'rayon-de-soleil': rayonDeSoleil, 'tour-du-sonneur': tourDuSonneur, 'cartons-perces': cartonsPerces };
     for (const [id, { champ, manifeste: nom, reglages }] of Object.entries(MINI_JEUX)) {
         const source = manifeste(`../../${nom}/public/navinum.json`).configSchema.properties;
         for (const r of reglages) {
