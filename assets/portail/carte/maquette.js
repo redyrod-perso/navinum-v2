@@ -6,7 +6,7 @@ import { creerMoteur } from './moteur.js';
 import { borner, ecartAngle, lisser, melanger } from './outils.js';
 import { lireRelief } from './relief.js';
 import { RAYON_REPERE, creerScene, lireCote } from './scene.js';
-import { VUE, cameraDuTour, preparerTour } from './tour.js';
+import { GROS, VUE, cameraDuTour, grossir, preparerTour, tailleChoisie } from './tour.js';
 import { projeter, regarder } from './vue.js';
 
 /** Plongée vers un lieu, puis retour, en secondes. */
@@ -60,6 +60,9 @@ class Maquette {
         this.lent = 0;
         this.tresLent = 0;
         this.leves = new Float32Array(scene.nombre);
+        this.arrives = new Float32Array(scene.nombre); // part du grossissement de chaque lieu
+        this.gros = new Float32Array(scene.nombre).fill(1);
+        this.tailles = this.tour.lieux.map((_, i) => tailleChoisie(this.tour.lieux, i));
         this.partirDe(cible());
         this.perdue = (event) => { event.preventDefault(); this.abandonner(); };
         toile.addEventListener('webglcontextlost', this.perdue);
@@ -150,6 +153,13 @@ class Maquette {
         const vu = this.vMax + 0.72 + VUE.avance;
         if (this.vu < vu) { this.vu = Math.min(vu, this.vu + dt * Math.max(0.9, (vu - this.vu) * 4)); bouge = true; }
         lieux.forEach((_, i) => { if (i < this.vMax + 0.6 + VUE.avance && this.leves[i] < 1) { this.leves[i] = Math.min(1, this.leves[i] + dt * 2.2); bouge = true; } });
+        lieux.forEach((_, i) => {
+            const vise = !this.vol && Math.abs(this.v - i) < 0.3 ? 1 : 0;
+            if (this.arrives[i] === vise) return;
+            this.arrives[i] = borner(this.arrives[i] + (vise ? dt : -dt) / GROS.duree, 0, 1);
+            this.gros[i] = grossir(this.arrives[i], this.tailles[i]);
+            bouge = true;
+        });
         if (this.sens) { this.plongee = borner(this.plongee + (this.sens * dt) / (this.sens > 0 ? PLONGEE : REMONTEE), 0, 1); bouge = true; }
         return bouge;
     }
@@ -184,7 +194,7 @@ class Maquette {
         const vue = this.vue = regarder(camera, { ...ecran, libre: ecran.libre(this.v) }), lieu = lieux[camera.proche];
         this.moteur.dessiner(this.scene.objets, {
             uVue: vue.matrice, uOeil: [vue.oeil.x, vue.oeil.y, vue.oeil.z], uFond: this.couleurs.fond, uAccent: this.couleurs.accent, uRecul: vue.recul, uPixel: vue.pixel / ecran.densite,
-            uLieu: [lieu.x, lieu.z, camera.proche, 1 - lisser(camera.ecart, 0.28, 0.5)], uLeves: this.leves, uTaille: VUE.repere, uVu: this.vu, uAvancee: this.v + 0.0001,
+            uLieu: [lieu.x, lieu.z, camera.proche, 1 - lisser(camera.ecart, 0.28, 0.5)], uLeves: this.leves, uGros: this.gros, uTaille: VUE.repere, uVu: this.vu, uAvancee: this.v + 0.0001,
         });
         this.auDessin({ camera, v: this.v, proche: camera.proche, ecart: camera.ecart, vole: Boolean(this.vol), sens: this.sens, plongee: this.plongee });
         if (this.sens > 0 && this.plongee >= 1) {
@@ -206,9 +216,9 @@ class Maquette {
         const { vue, ecran } = this, parUnite = 1 / vue.pixel; // pixels par unité, à une unité de distance
         return this.tour.lieux.flatMap((l, i) => {
             if (this.leves[i] < 0.6) return [];
-            const p = projeter(vue, l.x, l.y, l.z), s = projeter(vue, l.x, l.y + RAYON_REPERE * 1.5 * VUE.repere, l.z);
+            const p = projeter(vue, l.x, l.y, l.z), s = projeter(vue, l.x, l.y + RAYON_REPERE * 1.5 * VUE.repere * this.gros[i], l.z);
             if (!p.devant || p.w > vue.recul * 2.3 || p.x < 0 || p.x > ecran.largeur || p.y < 0 || s.y > visible) return [];
-            return [{ i, x: p.x, y: p.y, r: (RAYON_REPERE * 1.05 * VUE.repere * parUnite) / p.w, haut: Math.max(8, p.y - s.y), loin: p.w }];
+            return [{ i, x: p.x, y: p.y, r: (RAYON_REPERE * 1.05 * VUE.repere * this.gros[i] * parUnite) / p.w, haut: Math.max(8, p.y - s.y), loin: p.w }];
         });
     }
 }

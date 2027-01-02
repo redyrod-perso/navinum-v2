@@ -225,7 +225,8 @@
   - **Calcul sans écran**, testé par `node --test tests/Portail/*.test.mjs`, dans `assets/portail/carte/` : `geo.js` (places), `tour.js` (tracé, caméra, nord toujours
     en haut), `vue.js` (projection), `etiquettes.js` (noms qui ne se chevauchent pas), `lieux.js` (états en mots, lieu de départ), `relief.js`, `reperes.js`.
     **Dessin** : `scene.js` et `moteur.js` (WebGL 2, sans librairie), `maquette.js` (boucle d'images, vol, plongée), `carte-fixe.js`.
-  - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. La page s'ouvre sur la partie en cours, sinon le dernier lieu
+  - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. Le lieu où l'on est grossit
+    (`GROS`, `tour.js`), moins si un voisin est tout près. La page s'ouvre sur la partie en cours, sinon le dernier lieu
     joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`).
   - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue, ou moins de 20 images par seconde malgré une image moins fine ; la bascule garde le lieu choisi, et l'onglet s'en souvient
     (`sessionStorage`, `navinum.portail.carte-fixe`).

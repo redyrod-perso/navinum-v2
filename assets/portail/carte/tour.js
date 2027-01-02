@@ -21,7 +21,9 @@ const DETOURS = [
 ];
 
 /** Vue de la carte : distance, angle et lieux levés d'avance choisis par le porteur (caméra « haute », reculée de 20 % après essai au téléphone, 02/01/2027). */
-export const VUE = { recul: 2.1, site: 7 * DEGRE, avance: 1, repere: 1.3 };
+export const VUE = { recul: 2.1, site: 7 * DEGRE, avance: 1, repere: 1.5 };
+/** Le lieu où l'on est grossit jusque-là, en tant de secondes. */
+export const GROS = { taille: 1.45, duree: 0.45 };
 
 const distance = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 
@@ -99,6 +101,18 @@ export function preparerTour(donnees, carte, surTerre) {
         points: lignes.flatMap((noeuds, i) => pointiller(noeuds, i)),
         ecarts: lignes.map((n) => distance(n[0], n[n.length - 1])),
     };
+}
+
+/** Taille d'un lieu où l'on est, par rapport aux autres : moins grande si un voisin est tout près, pour ne pas le couvrir. */
+export function tailleChoisie(lieux, i) {
+    const voisin = Math.min(Infinity, ...lieux.filter((_, k) => k !== i).map((l) => distance(l, lieux[i])));
+    return borner(voisin * 1.3, 1, GROS.taille);
+}
+
+/** Taille à la part `g` (0 à 1) du grossissement : part vite, dépasse à peine, puis se pose. */
+export function grossir(g, taille) {
+    const u = borner(g, 0, 1) - 1;
+    return 1 + (taille - 1) * (1 + 2.2 * u ** 3 + 1.2 * u ** 2);
 }
 
 /** Hauteur de vue (distance à la caméra) devant un lieu : plus basse quand ses voisins sont proches. */

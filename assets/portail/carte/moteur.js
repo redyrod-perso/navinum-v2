@@ -58,7 +58,7 @@ export function creerMoteur(toile) {
                     const ou = places[n];
                     if (!ou) continue;
                     if (typeof v === 'number') gl.uniform1f(ou, v);
-                    else if (n === 'uLeves') gl.uniform1fv(ou, v);
+                    else if (['uLeves', 'uGros'].includes(n)) gl.uniform1fv(ou, v);
                     else if (v.length === 16) gl.uniformMatrix4fv(ou, false, v);
                     else if (v.length === 4) gl.uniform4fv(ou, v);
                     else gl.uniform3fv(ou, v);

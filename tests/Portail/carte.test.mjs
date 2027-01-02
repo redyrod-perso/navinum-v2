@@ -7,7 +7,7 @@ import { placer, placerFixe, projeterEnKm, situer } from '../../assets/portail/c
 import { actionDuJeu, dernierLieu, etatDuLieu, intitule, jeuConseille, texteDuLieu } from '../../assets/portail/carte/lieux.js';
 import { aplanir, hauteur, lireRelief, surface } from '../../assets/portail/carte/relief.js';
 import { surfaceDesReperes } from '../../assets/portail/carte/reperes.js';
-import { ECART_MIN, cameraDuTour, preparerTour } from '../../assets/portail/carte/tour.js';
+import { ECART_MIN, GROS, cameraDuTour, grossir, preparerTour, tailleChoisie } from '../../assets/portail/carte/tour.js';
 import { projeter, regarder } from '../../assets/portail/carte/vue.js';
 
 const racine = new URL('../../public/cartes/', import.meta.url);
@@ -95,6 +95,14 @@ test('lieux très proches, ou au même endroit : écartés, chacun se voit ; les
     t.lieux.forEach((p, i) => t.lieux.slice(i + 1).forEach((q) => assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > ECART_MIN * 0.95)));
     const seul = placer(b.latitude, b.longitude, CARTE);
     assert.deepEqual([t.lieux[3].x, t.lieux[3].z], [seul.x, seul.z]);
+});
+
+test('le lieu où l\'on est grossit, à peine plus que prévu en route ; moins si un voisin est tout près', () => {
+    const lieux = [{ x: 0, z: 0 }, { x: 3, z: 0 }, { x: 3, z: ECART_MIN }];
+    assert.deepEqual([0, 1, 2].map((i) => tailleChoisie(lieux, i)), [GROS.taille, 1, 1]);
+    assert.equal(tailleChoisie([lieux[0]], 0), GROS.taille, 'seul sur la carte');
+    assert.deepEqual([grossir(0, GROS.taille), grossir(1, GROS.taille)].map((t) => +t.toFixed(9)), [1, GROS.taille]);
+    for (let g = 0; g <= 1; g += 0.01) assert.ok(grossir(g, GROS.taille) >= 1 - 1e-9 && grossir(g, GROS.taille) < GROS.taille * 1.05, `à ${g}`);
 });
 
 test('noms : jamais l\'un sur l\'autre ni sur une place réservée, même très serrés ; le premier passe d\'abord', () => {
