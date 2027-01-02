@@ -198,7 +198,7 @@
   `lancer`, `lancerInteractif`, `POST /api/launch/{jeton}/visiteur` (409 `VERROUILLE`, `avant: { id, titre }`), partie d'une autre étape
   (`ETAPE_INACCESSIBLE`, `EtapePartie`). Tests : `JeuxSuccessifsTest`.
   - **Fini** : le jeu a envoyé un événement qui se termine par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (`LogVisite::FIN`,
-    colonne `fini`). Dans un jeu à niveaux, un niveau ou une mission suffit. Plus large que l'état `termine` de la progression,
+    colonne `fini`), ou une fin de partie déclarée par le jeu (`App\Partie\FinDePartie`, #855). Dans un jeu à niveaux, un niveau ou une mission suffit. Plus large que l'état `termine` de la progression,
     qui attend la fin de la partie (#855) : un jeu à missions reste « En cours » et se reprend.
   - Un jeu **déjà commencé** reste ouvert, même si l'ordre ou le réglage change. Un jeu sans adresse ne bloque pas les suivants.
   - **Sans joueur**, seul le premier jeu s'ouvre : la présentation invite à se connecter ou à prendre un pseudo.

@@ -30,6 +30,19 @@ final class FinDePartieTest extends TestCase
         $this->assertSame($valide, [] === ConfigSchema::erreursDuSchema($schema));
     }
 
+    /** Un type mal écrit laisserait le jeu « En cours » sans rien dire : chaque type déclaré est un événement du manifeste. */
+    public function testLesInteractifsDuDepotDeclarentDesEvenementsConnus(): void
+    {
+        $declarations = 0;
+        foreach (glob(\dirname(__DIR__, 3).'/public/interactifs/*/navinum.json') ?: [] as $fichier) {
+            $manifeste = json_decode((string) file_get_contents($fichier), true, flags: \JSON_THROW_ON_ERROR);
+            $types = $manifeste['configSchema']['x-navinum']['finDePartie'] ?? [];
+            $this->assertSame([], array_values(array_diff($types, array_column($manifeste['events'] ?? [], 'type'))), $manifeste['libelle'] ?? $fichier);
+            $declarations += \count($types);
+        }
+        $this->assertGreaterThan(0, $declarations);
+    }
+
     public function testSansDeclaration(): void
     {
         $this->assertSame([], FinDePartie::erreurs([]));

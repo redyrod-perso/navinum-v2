@@ -100,7 +100,7 @@ Il montre, dans `src/main.js`, `src/ecrans/` et `src/jeu/` :
 | Réponses vérifiées par le serveur (solutions jamais envoyées au navigateur) | épreuve `/enigmes`, `partie.verifier(reponse, { element })` |
 | Énigme réglée en passant un badge, ou par un bouton sans lecteur | `api.rfid.surBadge()` (`src/jeu/reponse.js`, #619) ; `badge: true` dans la configuration |
 | XP et médailles, à la fin de la partie, même pour qui finit avant les autres | `api.gamification.resultat(partie, 'enigmes.terminees', …)` (`src/jeu/partie.js`, #609) + règles du manifeste |
-| Dire que le joueur a fini : dans un parcours dont les jeux s'ouvrent l'un après l'autre (#818), cela ouvre le suivant | type d'événement finissant par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (jeu, niveau ou mission) ; sans aucun, le parcours resterait bloqué à ce jeu |
+| Dire que le joueur a fini : dans un parcours dont les jeux s'ouvrent l'un après l'autre (#818), cela ouvre le suivant | type d'événement finissant par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (jeu, niveau ou mission), ou fin de partie déclarée (ligne suivante) ; sans aucun, le parcours resterait bloqué à ce jeu |
 | Dire que la **partie** est finie (#855) : le portail montre le jeu « Exploré » et ne propose plus « Reprendre » | type finissant par `.completed` ou `.ended`, `partie.terminee`, ou type à vous déclaré dans le manifeste (`x-navinum.finDePartie`) ; l'envoyer aussi quand la partie est perdue |
 | Thème marque blanche (facultatif) | classes `nv-*`, variables `--nv-*` (`src/styles.css`) |
 | Animation avec sa version sans mouvement | `@media (prefers-reduced-motion: reduce)` (`src/styles.css`) |
