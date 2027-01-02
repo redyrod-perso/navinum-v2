@@ -200,12 +200,13 @@ export default class extends PageDExposition {
             const id = el.dataset.etape;
             if (!id) return;
             const etat = etatJeu(id, index[id], progression);
-            const { texte, action } = texteJeu(etat, jeuAttendu(index[id], progression), estInterrompu(id, progression));
+            const interrompu = estInterrompu(id, progression);
+            const { texte, action } = texteJeu(etat, jeuAttendu(index[id], progression), interrompu);
             const [champ, bouton] = [this.etatTargets, this.actionTargets].map((cibles) => cibles.find((cible) => el.contains(cible)));
             champ.textContent = texte;
             champ.hidden = !texte;
             bouton.textContent = action;
-            el.classList.toggle('portail-scene--reprendre', etat === 'en_cours');
+            el.classList.toggle('portail-scene--reprendre', etat === 'en_cours' || (etat === 'termine' && interrompu));
             this.scenes[rang].progression = [etat];
         });
         if (!progression) return;

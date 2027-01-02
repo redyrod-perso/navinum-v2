@@ -54,7 +54,7 @@ la droite, z vers l'avant, hauteur `y` facultative (0).
 
 Teintes : `mur`, `pierre`, `toit`, `ardoise`, `bois`, `voile`, `or`. Sans repère, un lieu a des maisons (`maisons`).
 
-Le nom du lieu s'écrit juste au-dessus de 1,3 : ne rien faire monter plus haut. Le repère est vu d'en haut, de trois quarts, large de 100 à 150 pixels sur
+Le nom du lieu s'écrit juste au-dessus de 1,3 : un nouveau repère ne monte pas plus haut. Il est vu d'en haut, de trois quarts, large de 100 à 150 pixels sur
 un téléphone : de grandes formes, des baies sombres (`ardoise`, `bois`) posées à 0,005 devant le mur (`face`), de l'eau en `tour` très basse.
 
 ### Repères des villes de WorldTrip (#879)

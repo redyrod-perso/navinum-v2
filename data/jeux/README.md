@@ -230,7 +230,7 @@ plus) et `repere` sur ses parcours. Sur l'exposition aussi,
 **Montrer Lyon** (#879, seulement après l'accord du porteur) : sa place, sa phrase, son repère et son rang (`ordre: 6`, au bout du tour) sont prêts sur `lyon-1880`. Dans `data/jeux/worldtrip/jeu.yaml` :
 
 1. au parcours `lyon-1880`, remplacer `expositions: ['@exposition:lyon-en-preparation']` par `expositions: ['@exposition:villes-de-1880']` ;
-2. supprimer l'exposition `lyon-en-preparation` (tout son bloc) ;
+2. supprimer l'exposition `lyon-en-preparation` (tout son bloc) ; après le rechargement, la supprimer aussi dans l'admin : elle y reste, vide ;
 3. citer Lyon dans la `description` du jeu et dans celle de « Villes de 1880 » ;
 4. adapter les deux tests qui vérifient qu'elle est cachée (`JeuWorldTripLyonMissionsTest`, `CartesLivreesTest`) ;
 5. après la mise en ligne, `bin/console app:jeu charger worldtrip --dry-run`, lire le rapport, puis la même commande sans `--dry-run`.
