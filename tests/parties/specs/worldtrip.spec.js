@@ -211,7 +211,7 @@ test('#697 : le second niveau s\'ouvre quand plus de la moitié des joueurs pré
  * ---------------------------------------------------------------------------------------------------------- */
 
 /** Étape WorldTrip du parcours de Marseille, avec `?debug` (état du jeu dans window.worldtrip). */
-const MARSEILLE = { parcours: 'Marseille vers 1880', query: 'debug' };
+const MARSEILLE = { parcours: 'Marseille', query: 'debug' };
 /** Arrivée de l'embarcadère « hotel-de-ville » (src/scenes/marseille/plan.json), à moins de 10 m du passeur. */
 const QUAI = { x: -236, z: -100, angle: Math.PI };
 /** Le quai d'en face (place aux Huiles) est au sud du bassin : z > 100. */
@@ -382,7 +382,7 @@ const WORLDTRIP = '321b5d33-b5da-446b-9b93-089f113df25a';
 
 for (const [chemin, entrer591] of [
     ['par le code, depuis une autre ville', async (b, code, a) => {
-        await lancerEtape(b, ETAPE, { parcours: 'Marseille vers 1880' });
+        await lancerEtape(b, ETAPE, { parcours: 'Marseille' });
         const pages = chargements(b);
         await rejoindreParCode(b, code, a);
         expect(pages.adresses, 'page conduite une seule fois').toHaveLength(1);
@@ -392,7 +392,7 @@ for (const [chemin, entrer591] of [
     test(`partie d'une autre étape (#591), ${chemin} : même ville pour les deux`, async ({ browser }) => {
         const a = await creerJoueur(browser, 'Alice');
         const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
-        await lancerEtape(a, ETAPE, { parcours: 'Bordeaux vers 1880' });
+        await lancerEtape(a, ETAPE, { parcours: 'Bordeaux' });
         const code = await creerPartie(a);
         await entrer591(b, code, a);
         await a.page.getByRole('button', { name: 'Lancer la partie' }).click();
@@ -547,7 +547,7 @@ test('#677 : visiteur sans compte, un pseudo à la première mission ; tout est 
     const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, locale: 'fr-FR' });
     const page = await context.newPage();
     const catalogue = await (await context.request.get(`${NAVINUM_URL}/api/portail/catalogue`)).json();
-    const etape = catalogue.expositions.flatMap((e) => e.parcours).find((p) => p.libelle === 'Bordeaux vers 1880').etapes[0];
+    const etape = catalogue.expositions.flatMap((e) => e.parcours).find((p) => p.libelle === 'Bordeaux').etapes[0];
     const { url } = await (await context.request.post(`${NAVINUM_URL}/api/portail/etapes/${etape.id}/lancer`)).json();
     await page.goto(`${url}${url.includes('?') ? '&' : '?'}debug&tutoriel=non&niveau=decouverte`);
     await entrer({ page });
@@ -581,8 +581,8 @@ test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille la
     const b = await creerJoueur(browser, 'Bruno', { largeur: 375, hauteur: 812 });
     const { page } = b;
     await Promise.all([
-        lancerEtape(a, ETAPE, { parcours: 'Marseille vers 1880', query: 'tutoriel=non' }),
-        lancerEtape(b, ETAPE, { parcours: 'Bordeaux vers 1880', query: 'debug&tutoriel=non&niveau=decouverte' }),
+        lancerEtape(a, ETAPE, { parcours: 'Marseille', query: 'tutoriel=non' }),
+        lancerEtape(b, ETAPE, { parcours: 'Bordeaux', query: 'debug&tutoriel=non&niveau=decouverte' }),
     ]);
     const code = await creerPartie(a);
     await page.getByRole('button', { name: /Jouer seul/ }).click();
@@ -662,7 +662,7 @@ test('#790 : mission en cours à Bordeaux, code faux puis partie de Marseille la
  * Bruno découvre la ville.
  * ---------------------------------------------------------------------------------------------------------- */
 
-const BORDEAUX = { parcours: 'Bordeaux vers 1880', query: 'debug&tutoriel=non' };
+const BORDEAUX = { parcours: 'Bordeaux', query: 'debug&tutoriel=non' };
 const [BILLET, FAGOT, PLAN] = ['arret-de-la-bourse', 'quai-du-merrain', 'devant-la-douane'];
 
 /** Ce que le jeu sait des objets : dans la scène, au compteur, carnet personnel, objets écrits pour l'équipe. */

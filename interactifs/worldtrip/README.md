@@ -2162,7 +2162,7 @@ Ce que le voyage demande à la scène ; les personnages, les objets et les missi
 
 ## Lot 8, partie 7/8 (2/2) : Bordeaux, les missions (#557)
 
-Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 8 personnages, 6 objets et 6 missions, textes validés par
+Le parcours **« Bordeaux »** (`bordeaux-1880`) du jeu de données : 8 personnages, 6 objets et 6 missions, textes validés par
 le porteur le 23/12, le 28/12 (#745) et le 31/12 (#852), repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
@@ -3001,7 +3001,7 @@ Point faible : de la Petite-Hollande vers la ville, en paysage, le **décor seul
 
 ## Lot 9, partie 9/9 : Nantes, missions, personnages, objets et carnet (#667)
 
-Le parcours **« Nantes vers 1880 »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 5 missions (deux au niveau 1, trois au niveau 2 depuis #697), 10 pages de carnet. Textes validés
+Le parcours **« Nantes »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 5 missions (deux au niveau 1, trois au niveau 2 depuis #697), 10 pages de carnet. Textes validés
 dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartiers |

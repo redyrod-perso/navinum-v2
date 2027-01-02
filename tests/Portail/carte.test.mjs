@@ -7,7 +7,7 @@ import { placer, placerFixe, projeterEnKm, situer } from '../../assets/portail/c
 import { actionDuJeu, dernierLieu, etatDuLieu, intitule, jeuConseille, texteDuLieu } from '../../assets/portail/carte/lieux.js';
 import { aplanir, hauteur, lireRelief, surface } from '../../assets/portail/carte/relief.js';
 import { surfaceDesReperes } from '../../assets/portail/carte/reperes.js';
-import { ECART_MIN, ROTATION_MAX, cameraDuTour, preparerTour } from '../../assets/portail/carte/tour.js';
+import { ECART_MIN, cameraDuTour, preparerTour } from '../../assets/portail/carte/tour.js';
 import { projeter, regarder } from '../../assets/portail/carte/vue.js';
 
 const racine = new URL('../../public/cartes/', import.meta.url);
@@ -63,13 +63,14 @@ test('1, 2, 15 et 20 lieux : un tour complet, dans l\'ordre donné, sans valeur 
     }
 });
 
-test('caméra : rotation limitée, sans saut', () => {
+test('caméra : le nord toujours en haut, sans saut, même si le tour descend vers le sud', () => {
     for (const nombre of [2, 15, 20]) {
         const t = preparerTour(desLieux(nombre), CARTE);
         let avant = null;
         lelong(t.fin, (v) => {
             const c = cameraDuTour(t, v);
-            if (avant) assert.ok(Math.abs(c.cap - avant.cap) <= ROTATION_MAX * 0.011 && Math.hypot(c.x - avant.x, c.z - avant.z) < 0.25 && Math.abs(c.recul - avant.recul) < 0.4, `${nombre} lieux, à ${v}`);
+            assert.equal(c.cap, 0);
+            if (avant) assert.ok(Math.hypot(c.x - avant.x, c.z - avant.z) < 0.25 && Math.abs(c.recul - avant.recul) < 0.4, `${nombre} lieux, à ${v}`);
             avant = c;
         });
     }

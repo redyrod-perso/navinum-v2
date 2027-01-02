@@ -222,8 +222,8 @@
     parcours au moins y a sa place, sinon le chemin. `Cartes::page()` sépare les `lieux` (posés) et les `ailleurs` (sans place : dans la « Liste » seulement).
   - **Le serveur rend une liste de liens complète**, lisible sans JavaScript ; `portail--carte` (chargé seulement sur cette page) pose ces mêmes textes sur la carte.
     `PageDExposition` (`assets/portail/page_chemin.js`) réunit ce que les deux vues partagent : parties, rendez-vous, fenêtres.
-  - **Calcul sans écran**, testé par `node --test tests/Portail/*.test.mjs`, dans `assets/portail/carte/` : `geo.js` (places), `tour.js` (tracé, caméra, rotation
-    limitée), `vue.js` (projection), `etiquettes.js` (noms qui ne se chevauchent pas), `lieux.js` (états en mots, lieu de départ), `relief.js`, `reperes.js`.
+  - **Calcul sans écran**, testé par `node --test tests/Portail/*.test.mjs`, dans `assets/portail/carte/` : `geo.js` (places), `tour.js` (tracé, caméra, nord toujours
+    en haut), `vue.js` (projection), `etiquettes.js` (noms qui ne se chevauchent pas), `lieux.js` (états en mots, lieu de départ), `relief.js`, `reperes.js`.
     **Dessin** : `scene.js` et `moteur.js` (WebGL 2, sans librairie), `maquette.js` (boucle d'images, vol, plongée), `carte-fixe.js`.
   - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. La page s'ouvre sur la partie en cours, sinon le dernier lieu
     joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`).
