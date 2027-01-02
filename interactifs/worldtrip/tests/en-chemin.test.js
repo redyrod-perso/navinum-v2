@@ -6,9 +6,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { suiteDeLaMission } from '../src/logique/annonces.js';
 import { lireVehicule } from '../src/logique/ferry.js';
-import { NOTE_VEHICULE, detailDeLObjectif, paroleDeLObjectif } from '../src/logique/objectif.js';
+import { NOTE_VEHICULE, detailDeLObjectif, monumentsRestants, paroleDeLEtape, paroleDeLObjectif } from '../src/logique/objectif.js';
 import { avecVehicule, mesureDuGain, suiviVehicule } from '../src/logique/vehicule-conseille.js';
 import { lireVoyage } from '../src/logique/voyage.js';
+import { obstaclesAuSol } from '../src/logique/deplacement.js';
+import { indexer } from '../src/logique/grille.js';
+import { chemin } from '../src/logique/trajet.js';
+import { terrainsDe } from './aide-terrains.js';
 import { SCENES, configs, partie, trajetsDe } from './aide-parcours.js';
 
 const config = configs.find((c) => c.destinations.some((d) => d.scene === 'paris'));
@@ -127,4 +131,42 @@ test('descendu du bateau : le conseil s’efface, même s’il n’y avait aucun
     const { arrivee } = trajet.vers;
     assert.equal(pas(arrivee), null, 'jamais « reprends le bateau » à celui qui vient d’en descendre');
     assert.equal(pas(arrivee, { guide: { etat: 'chemin', but: { x, z }, metres: 90 } }), null);
+});
+
+test('étape `passerPar` (#868) : la ligne mène au monument, puis au personnage ; jamais obligatoire ; un lieu inconnu est signalé', () => {
+    const lyon = configs.find((c) => c.destinations.some((d) => d.scene === 'lyon'));
+    const d = ville('explorateur', lyon);
+    const [travail] = d.missions;
+    const rang = travail.etapes.findIndex((e) => e.passerPar);
+    const a = (v) => { const p = partie(v, { niveau: 'explorateur' }); p.suivi = { reussies: [], enCours: { id: travail.id, etape: rang, essais: [] } }; return p; };
+    const p = a(d);
+    const o = p.objectif();
+    assert.deepEqual([o.type, o.texte, o.cible.monument, o.rang], ['monument', 'Découvre la colline de Fourvière', 'fourviere', rang]);
+    assert.equal(paroleDeLObjectif(o).situation, 'objectifMonument');
+    const detail = detailDeLObjectif(o, d, p.suivi, null);
+    assert.deepEqual([detail.titre, detail.liste[rang]], [`${travail.titre} · étape ${rang + 1} sur 4`, { texte: 'Passe le pont et écoute Monsieur Vernay', etat: 'en-cours' }]);
+    assert.equal(paroleDeLEtape(o).texte, travail.etapes[rang].replique, 'droit au personnage : sa réplique, comme d’habitude');
+    p.aller(o.cible);
+    assert.deepEqual([p.objectif().type, p.objectif().texte], ['etape', 'Passe le pont et écoute Monsieur Vernay']);
+    assert.notEqual(p.objectif().cle, o.cle, 'un nouvel objectif : Lou le dit');
+    const c = structuredClone(lyon);
+    c.destinations[0].missions.find((m) => m.id === travail.id).etapes[rang].passerPar = 'lyon/nulle-part';
+    const messages = [];
+    const sans = ville('explorateur', c, (m) => messages.push(m));
+    assert.equal(messages.length, 1);
+    assert.equal(a(sans).objectif().type, 'etape');
+});
+
+test('Lyon : à chaque niveau, tous les monuments se découvrent pendant les missions, sans y revenir à la fin', () => {
+    const lyon = configs.find((c) => c.destinations.some((d) => d.scene === 'lyon'));
+    for (const niveau of ['decouverte', 'explorateur', 'troisieme']) {
+        const d = ville(niveau, lyon);
+        const obstacles = indexer(obstaclesAuSol([...d.plan.obstacles, ...terrainsDe(d.plan).obstacles, { nom: 'mer', mer: terrainsDe(d.plan).relief }]));
+        const p = partie(d, { niveau });
+        for (const { de, objectif: o } of trajetsDe({ d, niveau })) {
+            if (o.cle.startsWith('monument')) break;
+            for (const pas of [...(chemin(de, o.cible, { obstacles, limites: d.plan.limites, portee: 1.5 }) ?? []), o.cible]) p.aller(pas);
+        }
+        assert.equal(monumentsRestants(d, p.carnet).length, 0, niveau);
+    }
 });

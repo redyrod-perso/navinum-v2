@@ -3201,6 +3201,7 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 | `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » (« ce qu'Armand ») |
 | `ouChercher` | les mêmes | repère, flèche et Lou y mènent ; vide : l'objet reste à trouver, sans lieu, et rien n'est partagé avec l'équipe |
 | `aVoir` (lieu de la carte) | quiz, dialogue | « Va voir les colonnes », puis « Réponds à Jules » une fois le lieu découvert |
+| `passerPar` (lieu de la carte qui a sa page, #868) | quiz, dialogue, mini-jeu | la ligne, la flèche et Lou mènent d'abord à ce monument, sur le chemin du personnage, tant que sa page n'est pas au carnet. Jamais obligatoire, rien n'est demandé au serveur. Entre deux missions : `enChemin` |
 
 1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
 2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
@@ -5040,10 +5041,10 @@ Tous facultatifs : une ville qui ne les écrit pas ne change pas. Logique dans `
 Rangées de lumignons et cheminées fumantes affichées : 220 et 12 (`haute`), 180 et 8 (`moyenne`), 140 et 5 (`basse`), 40 et 0 (`minimale`), choisies **devant la caméra**. Les lumignons sont
 des copies d'un même petit modèle : trois appels de dessin. En mouvements réduits, vapeurs et fumées s'arrêtent ; lumignons et brume ne bougent jamais.
 
-## Lyon, décembre 1880 : la Saône, la ville, ses passages et trois niveaux (#859 à #866)
+## Lyon, décembre 1880 : la Saône, la ville, ses passages, ses missions et trois niveaux (#859 à #868)
 
-Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865), passages (#864). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
-l'admin. Encore à venir : missions (#868).
+Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865), passages (#864). Scène `src/scenes/lyon/plan.json`, proposée dans l'admin depuis #868. Les
+visiteurs ne la voient pas : son parcours est dans une exposition « en préparation » jusqu'à #869 (fiche, images, recette).
 
 - **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
   bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
@@ -5166,3 +5167,24 @@ est de retour au même endroit. Niveau 3 seulement, une fois la mission `drole-d
 - **Page rechargée** : seul, on se retrouve devant la gare ; à plusieurs, on rentre dans le noir avec les autres si le voyage dure encore.
 - **Mouvements réduits** : le noir vient sans fondu, et le voyage a lieu (rien ne bouge).
 - **Tests** : `tests/aller-retour.test.js`, `tests/lyon.test.js`. Manifeste **0.177.0**. Socle et librairie : rien.
+
+### Missions, trois niveaux et médailles (#868)
+
+Textes validés par le porteur (#798), repris mot pour mot : douze personnages, neuf objets, six missions de 21 étapes en tout, douze monuments.
+
+| Niveau | Missions | Monuments nouveaux | Marche conseillée |
+|---|---|---|---|
+| 1 · Le Vieux-Lyon | « Un raccourci dans le noir » (Benoîte), « Guignol a disparu » (Philibert) | 4 | 920 m ; retours de 50 m au plus |
+| 2 · D'une rive à l'autre | « Le prix du travail » (Claudius, `ton: sobre`), « Mille petites lumières » (Marguerite) | 4 | 1 070 m ; retours de 68 m au plus |
+| 3 · Jusqu'à la ficelle | « Les trous qui dessinent » (Monsieur Vernay, mini-jeu « Cartons percés »), « Une drôle de ficelle » (Anthelme) | 4 | 1 210 m ; retours de 56 m au plus |
+
+- **Durée** : 15 à 18 minutes visées par niveau. La marche est mesurée sur le vrai terrain ; le temps de lecture reste à confirmer par un essai avec des enfants.
+- **Passer par un monument : `passerPar`** d'une étape (champ de l'admin, générique). Après Pierrette, la flèche prenait le pont du Change, et Fourvière demandait de revenir de 400 m en fin de niveau.
+  Elle passe maintenant par le pont La Feuillée. Un test vérifie que les douze monuments se découvrent pendant les missions.
+- **Récompenses** : événement `monuments.decouverts.lyon`, une règle et une médaille par niveau (« Premiers pas à Lyon », « D'une rive à l'autre », « Lyon 1880 »).
+- **Formes d'objets** : `canette`, `marionnette`, `marionnette-tablier`, `carton`, `lanterne` (`outils/blender/objets.py`). Les deux marionnettes de la mission ne diffèrent que par leur forme et leur texte.
+- **Emplacements** : ceux des monuments à voir portent le nom du lieu de la carte (`place-saint-jean` pour la cathédrale). `panier-de-marrons`, le mauvais endroit des deux dernières collectes, est posé rue Terme.
+- **Place dans la mémoire** : `TAILLE_MEMOIRE` passe de 24 000 à 31 000 octets ; six villes finies à tous leurs niveaux gardent leurs explications.
+- **Exposition cachée** : `enPreparation: true` d'une exposition du jeu de données (`data/jeux/README.md`) ; l'admin la montre quand il veut, un rechargement garde son choix.
+- **Tests** : `en-chemin`, `temoins-lyon`, `monuments`, `memoire-villes`, `missions` ; `JeuWorldTripLyonMissionsTest`, `JeuWorldTripGamificationTest`, `JeuxDeDonneesRangementTest`. Manifeste **0.178.0**, puis
+  jeu de données à recharger. Librairie : rien.

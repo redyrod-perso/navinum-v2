@@ -2538,6 +2538,7 @@ parcours:
                     - type: dialogue
                       emplacement: lyon/maison-de-soie
                       consigne: Passe le pont et écoute Monsieur Vernay
+                      passerPar: lyon/pont-la-feuillee # le niveau 2 traverse par ce pont : Fourvière se découvre en passant
                       replique: "On passe au-dessus de l'eau ? Donne-moi la main. Aujourd'hui, c'est important."
                       texte: "Mon père vendait de la soie en 1831. Il a refusé le tarif. Sais-tu pourquoi ?"
                       choix:
