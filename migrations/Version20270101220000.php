@@ -20,11 +20,11 @@ final class Version20270101220000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        // Date de fin : celle du dernier événement gardé ; le journal d'une ancienne visite peut ne pas être du JSON
+        // Date de fin : celle du dernier événement gardé. Lue dans le texte, jamais en JSON : un journal illisible, ou un
+        // « \u0000 » envoyé par un jeu, que PostgreSQL refuse de convertir, arrêterait toute la migration
         $this->addSql(<<<'SQL'
-            UPDATE log_visite SET fini = true, end_at = CASE
-                WHEN resultats IS JSON ARRAY THEN COALESCE(CAST(CAST(resultats AS jsonb) -> -1 ->> 'at' AS timestamp), start_at)
-                ELSE start_at END
+            UPDATE log_visite SET fini = true, end_at = COALESCE(
+                CAST(substring(resultats from '"at":"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})[^"]*"\}\]$') AS timestamp), start_at)
             WHERE end_at IS NULL AND (
                 resultats ~ '"type":"(partie\.terminee|rangement\.termine|enigmes\.terminees|spectacle\.reussi|vitraux\.allumes|cloche\.sonnee)"'
                 OR (interactif_id = '2c8cd72a-9b69-4b47-a1aa-27bd0aaaba65' AND resultats ~ '"type":"mission\.terminee"')

@@ -366,11 +366,16 @@ class PortailTest extends WebTestCase
         $this->assertSame('en_cours', $p['etapes'][$etapeId]['etat']);
         $this->assertSame($etapeId, $p['reprendre']['etape']);
 
+        // Un vrai score de 0 reste un score (#855) : seul un jeu qui n'en envoie pas n'a pas de meilleur score
+        $jouer(true, 0);
+        $p = $this->json('GET', '/api/visiteur/moi/progression', [], $jetonJoueur)['body'];
+        $this->assertSame(['termine', 0], [$p['etapes'][$etapeId]['etat'], $p['etapes'][$etapeId]['meilleurScore']]);
+
         // Partie terminée ensuite : plus rien à reprendre, meilleur score retenu
         $jouer(true, 7);
         $jouer(true, 4);
         $p = $this->json('GET', '/api/visiteur/moi/progression', [], $jetonJoueur)['body'];
-        $this->assertSame(['termine', 7, 3], [$p['etapes'][$etapeId]['etat'], $p['etapes'][$etapeId]['meilleurScore'], $p['etapes'][$etapeId]['parties']]);
+        $this->assertSame(['termine', 7, 4], [$p['etapes'][$etapeId]['etat'], $p['etapes'][$etapeId]['meilleurScore'], $p['etapes'][$etapeId]['parties']]);
         $this->assertSame(1, $p['etapesJouees']);
         $this->assertNull($p['reprendre']);
     }
