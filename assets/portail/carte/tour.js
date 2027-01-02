@@ -121,6 +121,12 @@ export function reculDuLieu(tour, i) {
     return borner(1.55 + 0.75 * Math.min(...voisins, 3), 2.1, 3.3);
 }
 
+/** Trajet vers un lieu touché, en secondes : le tour défile, comme au glissement, sans traîner vers un lieu éloigné. */
+export const dureeDuTrajet = (de, a) => Math.min(2.8, 0.5 + 0.45 * Math.abs(a - de));
+
+/** Avancée à la part `part` (0 à 1) d'un trajet : elle passe par tous les lieux entre les deux. */
+export const avancerTrajet = ({ de, a }, part) => (part >= 1 ? a : melanger(de, a, lisser(part)));
+
 /**
  * Caméra à l'avancée `v`. Elle s'attarde devant chaque lieu, prend de la hauteur entre deux lieux éloignés, et ne tourne ni ne penche jamais.
  * @returns {{x, z, cap, recul, site, proche: number, ecart: number}} `site` : angle au-dessus de l'horizon ; `ecart` : 0 devant un lieu, 0.5 à mi-chemin

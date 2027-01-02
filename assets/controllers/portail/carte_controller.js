@@ -257,10 +257,10 @@ export default class extends PageDExposition {
     }
 
     /** Après chaque image : noms, fiche et petite carte suivent la caméra. */
-    suivre({ camera, v, proche, ecart, vole, sens, plongee }) {
+    suivre({ camera, v, proche, vers, ecart, vole, sens, plongee }) {
         const loin = ecart > 0.36 || sens > 0;
-        this.poserLesNoms(loin || vole || sens ? -1 : proche, sens > 0);
-        this.montrer(proche);
+        this.poserLesNoms(loin || vole || sens || vers !== proche ? -1 : proche, sens > 0);
+        this.montrer(vers); // en route vers un lieu touché, déjà sa fiche : « Partir » n'ouvre jamais celui qu'on traverse
         this.element.classList.toggle('carte--loin', loin);
         this.element.classList.toggle('carte--parti', v > 0.15 || sens > 0 || !this.tour.fin);
         this.voileTarget.style.opacity = lisser(plongee, 0.8, 1).toFixed(3);
@@ -325,7 +325,7 @@ export default class extends PageDExposition {
             return this.annoncer();
         }
         if (Math.abs(this.cible() - rang) < 0.02) return;
-        this.maquette.voler(rang);
+        this.maquette.parcourir(rang);
         window.scrollTo({ top: rang * this.pas, behavior: 'instant' });
     }
 
@@ -375,6 +375,8 @@ export default class extends PageDExposition {
         event.stopImmediatePropagation();
         if (this.maquette.sens > 0) return;
         const lien = event.currentTarget;
+        this.montrer(this.rangDe(lien.dataset.etapeId));
+        this.noterPlace(); // sans attendre le repos : sinon, à la fermeture, on reviendrait au lieu d'avant
         document.documentElement.style.overflow = 'hidden'; // le défilement ne change plus de lieu
         const arrivee = await this.maquette.plonger();
         document.documentElement.style.overflow = '';

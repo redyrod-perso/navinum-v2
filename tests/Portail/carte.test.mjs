@@ -2,13 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { ranger, seTouchent } from '../../assets/portail/carte/etiquettes.js';
 import { placer, placerFixe, projeterEnKm, situer } from '../../assets/portail/carte/geo.js';
 import { actionDuJeu, dernierLieu, etatDuLieu, intitule, jeuConseille, texteDuLieu } from '../../assets/portail/carte/lieux.js';
 import { aplanir, hauteur, lireRelief, surface } from '../../assets/portail/carte/relief.js';
 import { surfaceDesReperes } from '../../assets/portail/carte/reperes.js';
 import { large } from '../../assets/portail/carte/scene.js';
-import { ECART_MIN, GROS, cameraDuTour, grossir, preparerTour, tailleChoisie } from '../../assets/portail/carte/tour.js';
+import { ECART_MIN, GROS, avancerTrajet, cameraDuTour, dureeDuTrajet, grossir, preparerTour, tailleChoisie } from '../../assets/portail/carte/tour.js';
 import { projeter, regarder } from '../../assets/portail/carte/vue.js';
 
 const racine = new URL('../../public/cartes/', import.meta.url);
@@ -177,5 +178,41 @@ test('aucun nom de lieu, de fond ou de repère dans le code : ce sont des donné
     for (const fichier of fichiers) {
         const texte = readFileSync(new URL(fichier, code), 'utf8');
         for (const mot of interdits) assert.ok(!new RegExp(`(?<![\\p{L}-])${mot}(?![\\p{L}-])`, 'iu').test(texte), `${fichier} : ${mot}`);
+    }
+});
+
+test('lieu touché : la caméra passe par chaque lieu du tour, sans reculer, et arrive juste', () => {
+    for (const [de, a] of [[0, 5], [5, 0], [1.4, 2], [0, 19]]) {
+        let avant = de;
+        for (let part = 0; part <= 1; part += 0.01) {
+            const v = avancerTrajet({ de, a }, part);
+            assert.ok((v - avant) * Math.sign(a - de) >= 0 && Math.abs(v - avant) < 0.02 * Math.abs(a - de), `${de} → ${a} : ${avant} puis ${v}`);
+            avant = v;
+        }
+        assert.equal(avancerTrajet({ de, a }, 1.2), a);
+        assert.ok(dureeDuTrajet(de, a) <= 2.8);
+    }
+    assert.ok(dureeDuTrajet(0, 1) < dureeDuTrajet(0, 3));
+});
+
+test('« Partir » touché en route : le lieu de ce jeu est noté avant la plongée, on y revient à la fermeture', async () => {
+    registerHooks({ resolve: (nom, contexte, suite) => (nom === '@hotwired/stimulus' ? { url: 'data:text/javascript,export class Controller {}', shortCircuit: true } : suite(nom, contexte)) });
+    const gardes = { window: globalThis.window, document: globalThis.document };
+    const history = { state: { lieu: 'a' }, replaceState(etat) { this.state = etat; } };
+    const bouchon = new Proxy(class {}, { get: (c, nom) => (nom === 'prototype' ? c.prototype : bouchon), construct: () => bouchon, apply: () => bouchon });
+    globalThis.window = { history, NavinumAPI: bouchon, addEventListener() {} };
+    globalThis.document = { documentElement: { style: {}, dataset: {} }, body: { dataset: {} }, querySelector: () => null, getElementById: () => null, addEventListener() {} };
+    try {
+        const { default: Carte } = await import('../../assets/controllers/portail/carte_controller.js');
+        const page = Object.create(Carte.prototype);
+        const faux = {
+            lieux: [{ id: 'a', etapes: ['jeu-a'] }, { id: 'b', etapes: ['jeu-b'] }], courant: 0, sceneTargets: [], rappelTargets: [], ecouteur: new AbortController(),
+            maquette: { sens: 0, plonger: async () => { assert.equal(history.state.lieu, 'b'); return false; } },
+        };
+        for (const [cle, value] of Object.entries(faux)) Object.defineProperty(page, cle, { value, writable: true });
+        await page.partir({ currentTarget: { dataset: { etapeId: 'jeu-b' } }, preventDefault() {}, stopImmediatePropagation() {} });
+        assert.equal(history.state.lieu, 'b');
+    } finally {
+        Object.assign(globalThis, gardes);
     }
 });
