@@ -32,6 +32,8 @@ BANDE = 0.4                               # m : ce qu'un pignon descend sous le 
 APPUIS = {'ancien': 0.8, 'classique': 0.35}   # m : appui des fenêtres au-dessus de leur plancher
 FENETRES = []                             # façades sur l'air libre : {a, b, travees, appuis: [altitude par étage], graine} (outils/blender/lumignons.py)
 CHEMINEES = []                            # [x, altitude du haut des mitrons, z]
+PERCEES = []                              # portes ouvertes des passages (#864) : (x, z, demi-largeur, altitude du haut)
+MURS = []                                 # façades sur l'air libre, en détaillé : (a, b, bas, haut, ouvertures)
 VITRE, JOINT = (124, 136, 146), (226, 222, 212)
 
 
@@ -141,6 +143,27 @@ def bandes(haut):
     return [(0.0, RDC), (RDC, NIVEAUX[5])] + [(NIVEAUX[4], NIVEAUX[5])] * (n - 5) + [(NIVEAUX[5], NIVEAUX[6])]
 
 
+def ouvertures(a, b):
+    """Portes ouvertes percées dans le mur a → b : [(début, fin, altitude du haut)], parts de sa longueur."""
+    lg = math.dist(a, b) or 1
+    res = []
+    for x, z, demi, haut in PERCEES:
+        t = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / lg ** 2
+        e = abs((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / lg
+        if e < 0.35 and demi / lg <= t <= 1 - demi / lg:
+            res.append((t - demi / lg, t + demi / lg, haut))
+    return sorted(res)
+
+
+def autour(trous, y0, y1):
+    """Rectangles (t0, t1, bas, haut) d'un mur de y0 à y1, sans ses ouvertures."""
+    res, t = [], 0.0
+    for t0, t1, h in trous:
+        res += [(t, t0, y0, y1)] + ([(t0, t1, max(h, y0), y1)] if h < y1 else [])
+        t = t1
+    return res + [(t, 1.0, y0, y1)]
+
+
 def rue(v, x, z):
     """(sorte, couleurs) des façades de la rue où se trouve ce point (`rues_facades` de villes.py)."""
     for r in v.VILLE.get('rues_facades', []):
@@ -244,6 +267,9 @@ def immeuble(v, lots, cle, poly, bas, haut, graine, detail, tuile, voisins, soi,
             mur(cache - BANDE, haut, 'couleurs', tuple(c * 0.9 for c in facade[:3]) + (1.0,))
             continue
         ouverts.append((lg, k))
+        trous = ouvertures(a, b) if detail else []
+        if detail:
+            MURS.append((a, b, bas, haut, trous))
         if not detail:
             teinte = 0.94 if pierre else 0.84        # les fenêtres de la façade détaillée, en moyenne
             mur(bas - 0.6, haut, 'couleurs', tuple(c * teinte for c in facade[:3]) + (1.0,))
@@ -260,7 +286,14 @@ def immeuble(v, lots, cle, poly, bas, haut, graine, detail, tuile, voisins, soi,
             for b0, b1 in lignes:
                 y1 = y0 + (b1 - b0) * ech
                 w0, w1 = (v0 + b0) / TOTAL, (v0 + b1) / TOTAL
-                mur(y0 - (0.6 if y0 == bas else 0), y1, 'facade', facade, [(u0, w0), (u0 + u, w0), (u0 + u, w1), (u0, w1)])
+                pied = y0 - (0.6 if y0 == bas else 0)
+                for t0, t1, h0, h1 in autour(trous, pied, y1) if trous and y0 == bas else []:   # porte ouverte d'un passage (#864)
+                    (xa, za), (xb, zb) = ((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1))
+                    f0, f1 = (w0 + (w1 - w0) * (h - pied) / (y1 - pied) for h in (h0, h1))
+                    lots.ajouter(cle, 'facade', facade, [(xa, h0, za), (xb, h0, zb), (xb, h1, zb), (xa, h1, za)], [(0, 1, 2, 3)],
+                                 [[(u0 + u * t0, f0), (u0 + u * t1, f0), (u0 + u * t1, f1), (u0 + u * t0, f1)]])
+                if not (trous and y0 == bas):
+                    mur(pied, y1, 'facade', facade, [(u0, w0), (u0 + u, w0), (u0 + u, w1), (u0, w1)])
                 y0 = y1
     if simple and not pans(v, poly) and pans(v, simple):
         poly, ouverts = simple, [(0, k) for k in range(len(simple)) if voisins.cache(simple[k], simple[(k + 1) % len(simple)], soi) is None]

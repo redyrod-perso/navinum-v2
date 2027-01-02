@@ -8,11 +8,13 @@
  * proposée dans l'admin (outils/schema.js), ouverte seulement par `?scene=<id>` (essais, recette).
  */
 import { lirePlaques } from '../logique/carte.js';
+import { avecCouloirs } from '../logique/couloirs.js';
 import planBordeaux from './bordeaux/plan.json';
 import plaquesBordeaux from './bordeaux/plaques.json';
 import marche from './marche/plan.json';
 import planLaRochelle from './la-rochelle/plan.json';
 import plaquesLaRochelle from './la-rochelle/plaques.json';
+import passagesLyon from './lyon/passages.json';
 import planLyon from './lyon/plan.json';
 import plaquesLyon from './lyon/plaques.json';
 import planMarseille from './marseille/plan.json';
@@ -31,7 +33,7 @@ const bordeaux = { ...planBordeaux, plaques: lirePlaques(plaquesBordeaux) };
 const nantes = { ...planNantes, ambiances: { ...ambiances, ...planNantes.ambiances }, plaques: lirePlaques(plaquesNantes) };
 const laRochelle = { ...planLaRochelle, ambiances: { ...ambiances, ...planLaRochelle.ambiances }, plaques: lirePlaques(plaquesLaRochelle) };
 const paris = { ...planParis, ambiances: { ...ambiances, ...planParis.ambiances }, plaques: lirePlaques(plaquesParis) };
-const lyon = { ...planLyon, ambiances: { ...ambiances, ...planLyon.ambiances }, plaques: lirePlaques(plaquesLyon), lueurs: () => import('./lyon/lueurs.json') }; // lueurs (#865) : 60 Ko, lus avec la ville seulement
+const lyon = { ...avecCouloirs(planLyon, passagesLyon), ambiances: { ...ambiances, ...planLyon.ambiances }, plaques: lirePlaques(plaquesLyon), lueurs: () => import('./lyon/lueurs.json') }; // lueurs (#865) : 60 Ko, lus avec la ville seulement
 
 export const SCENES = { marche, village, marseille, bordeaux, nantes, 'la-rochelle': laRochelle, paris, lyon };
 // Cases du sol dessinées autrement que la règle (#814, outils/relief.mjs) ; une ville relevée d'avance attend sa scène

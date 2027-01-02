@@ -31,6 +31,8 @@ import {
     DISTANCE_MAX, PLAN_PROCHE, RECUL_JOUEUR, TANGAGE_MIN, cameraDepart, leverDesYeux, lisserZoom, obstaclesPourCamera, partDessus, tangageVue,
 } from '../logique/camera.js';
 import { creerCadre, creerYeux } from '../logique/cadre.js';
+import { clarteEn, creerCadrePassage, creerSuiviPassage, opaciteCoequipier } from '../logique/passage.js';
+import { distancePassage } from '../logique/couloirs.js';
 import {
     brumeDe, dallesDe, decalageBrume, niveauEchelle, plafondIps, reculMaximal, reglagesRendu, surveillerDebit,
 } from '../logique/qualite.js';
@@ -122,6 +124,8 @@ const IMAGE_CALME = 100;
 /** Dessin par lots avant l'entrée : maillages par lot, et masque qui les isole. */
 const PAR_LOT = 12;
 const LOT = 0x10000000;
+/** Intérieur d'un passage couvert : sa lumière est cuite dans ses couleurs, le soleil n'y ajoute qu'un peu de relief. */
+const PASSAGE_SOLEIL = 0.35;
 
 export async function creerMonde(canvas, {
     mobile, reduit, qualite, lointain = null, sansVie = false, perf: avecPerf = false, ambiance: ambianceDemandee = null, couleur, avatar = null, couleurs = {}, scene: planDeBase, depart: departPossible = planDeBase.depart, points: pointsPossibles = [], vehicules = [], contenu, presse = () => false, rang = 0, compagnon = null,
@@ -525,6 +529,27 @@ export async function creerMonde(canvas, {
             m.material.backFaceCulling = true; // sinon le versant caché se voit à travers le fondu
         }
     };
+    /** Intérieur des passages couverts (#864) : un modèle à part, un maillage par passage et par matière, dessiné de près seulement. */
+    const DE_PRES = 45;
+    let interieurs = [];
+    if (plan.modelePassages && plan.couloirs) {
+        LoadAssetContainerAsync(ressource(plan.modelePassages), scene).then((conteneur) => {
+            if (arrete) return;
+            conteneur.addAllToScene();
+            immobiliserMaillages(conteneur.meshes);
+            for (const m of conteneur.materials) m.directIntensity = PASSAGE_SOLEIL;
+            figerMatieres(conteneur.materials);
+            const ids = new Set(plan.couloirs.map((c) => c.id));
+            interieurs = [...ids].map((id) => ({ id, maillages: conteneur.meshes.filter((m) => m.getTotalVertices() && m.name.startsWith(`passage-${id}-`)) }));
+            for (const m of conteneur.meshes) m.isVisible = false; // montrerInterieurs() les allume
+        }).catch((e) => console.error(e));
+    }
+    const montrerInterieurs = () => {
+        for (const { id, maillages } of interieurs) {
+            const visible = distancePassage(etat, plan.couloirs, id) < DE_PRES;
+            for (const m of maillages) if (m.isVisible !== visible) m.isVisible = visible;
+        }
+    };
     if (plan.lointain) {
         LoadAssetContainerAsync(ressource(plan.lointain), scene).then((conteneur) => {
             if (arrete) return;
@@ -754,6 +779,7 @@ export async function creerMonde(canvas, {
         }
         reglerDalles();
         trierPetits();
+        montrerInterieurs();
         const avant = attente;
         attente = p.attente;
         if (attente) {
@@ -1079,7 +1105,36 @@ export async function creerMonde(canvas, {
         lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
     }
     /** Où est la caméra et ce qu'elle regarde, d'une image à l'autre (murs, rues étroites, yeux levés : src/logique/cadre.js). */
-    const cadre = creerCadre(RECUL_JOUEUR);
+    // Passages couverts (#864) : seulement si la scène en a ; sinon la caméra habituelle, telle quelle
+    const passage = plan.couloirs ? creerCadrePassage(creerCadre(RECUL_JOUEUR), plan.couloirs) : null;
+    const cadre = passage ?? creerCadre(RECUL_JOUEUR);
+    const suiviPassage = passage && creerSuiviPassage(plan.couloirs);
+    /** Personnages assombris dans un passage : intensité de la lumière sur leurs matières, par étapes de 2 %. */
+    const clartes = new Map();
+    const assombrir = (cle, maillages, p, dt) => {
+        const c = clartes.get(cle) ?? { vue: 1, posee: 1 };
+        clartes.set(cle, c);
+        const voulue = clarteEn(p, plan);
+        c.vue = mouvementsReduits ? voulue : c.vue + (voulue - c.vue) * Math.min(1, dt * 4);
+        if (Math.abs(c.vue - c.posee) <= 0.02 && !(voulue === 1 && c.posee !== 1 && c.vue > 0.99)) return;
+        c.posee = c.vue > 0.99 ? 1 : c.vue;
+        for (const m of new Set(maillages().map((n) => n.material).filter(Boolean))) {
+            m.directIntensity = c.posee;
+            m.environmentIntensity = c.posee;
+            raviver(m);
+        }
+    };
+    const eclairerPassage = (dt) => {
+        assombrir('moi', () => perso.meshes, etat, dt);
+        if (lou) assombrir('lou', () => modeleCompagnon.meshes, lou.etat, dt);
+        for (const [nom, a] of autres) {
+            const p = a.racine.position;
+            assombrir(nom, () => a.maillages, p, dt);
+            const visible = a.estompe ? 0.4 : 1;
+            const voile = passage.part > 0 ? Math.min(visible, opaciteCoequipier(Math.hypot(p.x - camera.position.x, p.z - camera.position.z))) : visible;
+            for (const m of a.maillages) if (m.visibility !== voile) m.visibility = voile;
+        }
+    };
     const yeux = creerYeux();
     /** Recul voulu par le joueur, lissé (#517) : la molette et le pincement par à-coups donnent un zoom fluide. */
     let zoom = RECUL_JOUEUR;
@@ -1121,8 +1176,9 @@ export async function creerMonde(canvas, {
         const passager = aBordIci();
         if (passager) reglageABord ??= { tangage: Math.max(TANGAGE_MIN, tangage), distance: Math.min(recul, reculMax) };
         else if (partDrone === 0) reglageABord = null;
+        const calme = passage?.part > 0; // sous les maisons, la vue ne tourne jamais seule, même en courant
         const pas = drone.pas({
-            reste: elan.reste, court, aBord: passager, commande, lacet, angle: etat.angle, dt, reduit: mouvementsReduits,
+            reste: calme ? 0 : elan.reste, court: court && !calme, aBord: passager, commande, lacet, angle: etat.angle, dt, reduit: mouvementsReduits,
             degagee: () => vueDegagee(etat, obstaclesCamera, Math.min(RECUL_DRONE, reculMax)),
         });
         partDrone = pas.part;
@@ -1262,7 +1318,7 @@ export async function creerMonde(canvas, {
             jouerLou('repos');
         } else if (lou) {
             const lacet = reglagesCamera.etat().lacet + (arrivee?.vue.ecart ?? 0); // ce que montre la caméra, tour d'arrivée compris
-            const evenements = pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet, mobiles: mobilesAutour(lou.etat), fleche: compagnon.fleche?.() });
+            const evenements = suiviPassage?.pas(lou.etat, etat, { dt, lacet, obstacles, limites: plan.limites }) ? [] : pasCompagnon(lou.etat, etat, { dt, maintenant, obstacles, limites: plan.limites, visible, voisins, lacet, mobiles: mobilesAutour(lou.etat), fleche: compagnon.fleche?.() });
             lou.racine.position.set(lou.etat.x, sol(lou.etat.x, lou.etat.z), lou.etat.z);
             lou.racine.rotation.y = lou.etat.angle;
             jouerLou(lou.etat.allure);
@@ -1278,6 +1334,7 @@ export async function creerMonde(canvas, {
         else if (camera.fov !== champ) camera.fov = champ;
         placerLointain(maintenant);
         placerAutres(maintenant);
+        if (passage) eclairerPassage(dt);
         niveauxDetail();
         vieVille?.image(maintenant / 1000, camera.position, porteeProche());
         vieVille?.illuminer(Boolean(prise));

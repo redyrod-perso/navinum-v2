@@ -64,6 +64,8 @@ from quantifier import quantifier  # noqa: E402
 import galeries  # noqa: E402
 import immeubles_hauts  # noqa: E402
 import immeubles_zinc  # noqa: E402
+import passages  # noqa: E402
+import passages_couverts  # noqa: E402
 import paysage  # noqa: E402
 import pont_suspendu  # noqa: E402
 import portes  # noqa: E402
@@ -376,7 +378,7 @@ class Lots:
     def creer(self, matieres):
         for (cle, matiere), geo in self.lots.items():
             obj = bpy.data.objects.new(f'{cle}-{matiere}', geo.maillage(f'{cle}-{matiere}', matieres[matiere],
-                                                                        matiere not in ('couleurs', 'eau', 'vase')))
+                                                                        matiere not in ('couleurs', 'eau', 'vase', 'flamme')))
             bpy.context.collection.objects.link(obj)
         maillages = {nom: geo.maillage(nom, matieres['couleurs'], False) for nom, geo in self.pieces.items()}
         for n, (nom, x, y, z, angle) in enumerate(self.poses):
@@ -1680,6 +1682,30 @@ def silhouettes():
         lots.creer({'couleurs': matiere_couleurs('silhouettes')})
 
 
+def interieurs(lus, batiments, matieres):
+    """Objets des passages couverts (#864), créés après la cuisson de l'occlusion : leur lumière est calculée à part. Matières à une seule face."""
+    if not lus:
+        return
+    lots = Lots()
+    passages_couverts.dessiner(sys.modules[__name__], lots, lus, batiments)
+    images = {nom: next(n.image for n in matieres[nom].node_tree.nodes if n.type == 'TEX_IMAGE') for nom in ('paves', 'pierre')}
+    propres = {nom: matiere_couleurs(f'passage-{nom}', images.get(nom)) for nom in {m for _, m in lots.lots}}
+    for nom, m in propres.items():
+        m.use_backface_culling = True
+        if nom == 'flamme':
+            bsdf = m.node_tree.nodes.get('Principled BSDF')
+            bsdf.inputs['Emission Color'].default_value = (1.0, 0.6, 0.22, 1)
+            bsdf.inputs['Emission Strength'].default_value = 1.0
+    lots.creer(propres)
+    for obj in bpy.context.scene.objects:          # un sommet par coin de carreau, pas quatre
+        if obj.name.startswith('passage-') and obj.name.endswith(('-paves', '-pierre')):
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
+            bm.to_mesh(obj.data)
+            bm.free()
+
+
 def materiau_or():
     """Or de la statue d'un monument lointain : couleur des sommets, un peu métallique, émissive (elle brille de
     loin, même à contre-jour ; le jeu la fait scintiller)."""
@@ -2320,6 +2346,9 @@ def construire(detail, habiller, amarres=()):
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b.get('toit')], PALETTE_TOITS)
     tuiles = immeubles_hauts.tuiles(tuiles) if HAUTS else tuiles
     stats = {'pentes': 0, 'plats': 0}
+    lus = passages.lire(D)  # passages sous les maisons (#864) : leurs portes percent les façades
+    immeubles_hauts.PERCEES[:] = [(p['x'], p['z'], passages.PORTE_LARGE / 2, sol(p['x'], p['z']) + passages.PORTE_HAUTE) for l in lus for p in l['portes']]
+    immeubles_hauts.MURS.clear()
     voisins = immeubles_hauts.Voisins(sys.modules[__name__], [b for b in batiments if not b.get('monument')]) if HAUTS else None
     for b in batiments:
         if not b.get('monument'):  # dessiné par le script de son monument
@@ -2330,8 +2359,8 @@ def construire(detail, habiller, amarres=()):
     habillage = habiller(lots, obstacles, detail)
     if nb_rails or nb_arbres:
         habillage += f', {nb_rails} lignes de rails, {nb_arbres} arbres'
-    if nb_portes:
-        habillage += f', {nb_portes} portes de passages'
+    if nb_portes or lus:
+        habillage += f', {nb_portes} portes fermées, {len(lus)} passages ouverts'
     if nb_decor:
         habillage += f', {nb_decor} bâtiments de décor'
     if detail:
@@ -2359,6 +2388,7 @@ def construire(detail, habiller, amarres=()):
     cuits = cuire_occlusion()
     if detail:
         silhouettes()
+        interieurs(lus, batiments, matieres)
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
           f"{barques} barques, {voiliers} voiliers, {habillage}, "
           f"{nb_ponts} pont(s), {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances, "
@@ -2377,23 +2407,25 @@ def construire(detail, habiller, amarres=()):
         tailles[q['id']] = os.path.getsize(chemin)
         print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles[q["id"]]} octets')
     if detail and any('lointain' in m or m.get('silhouette') for m, _ in MONUMENTS):
-        exporter_lointain(tailles)
+        exporter_a_part(tailles, 'lointain')
+    if detail and lus:
+        exporter_a_part(tailles, 'passages', 'passage-')
     return tailles
 
 
-def exporter_lointain(tailles):
-    """Monuments lointains (Notre-Dame-de-la-Garde) et silhouettes des monuments de la ville (#554) : un modèle à part, montré
-    par le jeu au-delà de la distance d'affichage (« lointain » du plan de la scène)."""
+def exporter_a_part(tailles, nom, prefixe='lointain-'):
+    """Objets d'un `prefixe` dans leur propre modèle, <ville>-<nom>.glb : monuments lointains et silhouettes (#554), montrés au-delà de la distance
+    d'affichage (« lointain » du plan de la scène) ; intérieur des passages couverts (#864), montré de près (« modelePassages »)."""
     for obj in bpy.context.scene.objects:
-        obj.select_set(obj.name.startswith('lointain-'))
-    chemin = os.path.join(SORTIE, 'modeles', f"{VILLE['nom']}-lointain.glb")
+        obj.select_set(obj.name.startswith(prefixe))
+    chemin = os.path.join(SORTIE, 'modeles', f"{VILLE['nom']}-{nom}.glb")
     bpy.ops.export_scene.gltf(filepath=chemin, export_format='GLB', use_selection=True, export_yup=True,
                               export_apply=False, export_texcoords=True, export_normals=True,
                               export_cameras=False, export_lights=False, export_extras=False,
                               export_draco_mesh_compression_enable=False, export_image_format='AUTO')
     quantifier(chemin)
-    tailles['lointain'] = os.path.getsize(chemin)
-    print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles["lointain"]} octets')
+    tailles[nom] = os.path.getsize(chemin)
+    print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles[nom]} octets')
 
 
 def sans_habillage(lots, obstacles, detail):

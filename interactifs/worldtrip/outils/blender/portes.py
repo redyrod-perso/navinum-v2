@@ -1,5 +1,6 @@
 """
-Portes fermées des passages réservés (#860) : `portes` d'un passage de 1880.json ([[x, z], …]). Chacune est posée sur le mur sur rue le plus proche :
+Portes des passages. Ouvertes (#864) aux bouts de leurs couloirs (`ouvertes`, passages.py) : le cadre seul, sans vantaux, autour de la percée de la
+façade. Fermées, pour un passage seulement réservé (#860) : `portes` d'un passage de 1880.json ([[x, z], …]). Chacune est posée sur le mur sur rue le plus proche :
 cadre de pierre et imposte cintrée, deux vantaux de bois, un seuil. Un décor de 15 cm d'épaisseur, sans obstacle : on ne l'ouvre pas.
 """
 import math
@@ -34,33 +35,36 @@ def mur_proche(batiments, x, z):
     return mieux[1:]
 
 
-def dessiner(v, lots, passages, batiments):
-    """Pose les portes ; rend leur nombre. `v` : le module ville.py."""
+def dessiner(v, lots, passages, batiments, ouvertes=(), chez=None):
+    """Pose les portes ; rend leur nombre. `v` : le module ville.py ; `chez` : lot où ranger les portes, sinon celui de leur case."""
     bois, sombre, pierre, vitre = v.rgb('#6d4a33'), v.rgb('#523726'), v.rgb('#ded2b8'), v.rgb('#5b666c')
     n = 0
-    for passage in passages:
-        for x, z in passage.get('portes', []):
+    for passage in [*passages, {'ouvertes': ouvertes}]:
+        ouverte = 'ouvertes' in passage
+        for x, z in passage['ouvertes'] if ouverte else passage.get('portes', []):
             (px, pz), (ux, uz), (nx, nz) = mur_proche(batiments, x, z)
-            y, cle = v.sol(px + nx * 0.3, pz + nz * 0.3), v.lot(px, pz)
+            y, cle = v.sol(px + nx * 0.3, pz + nz * 0.3), chez or v.lot(px, pz)
 
             def pose(points, recul, couleur):
                 s = [(px + ux * u + nx * recul, y + h, pz + uz * u + nz * recul) for u, h in points]
                 # Ordre des points : face visible depuis la rue
-                lots.ajouter(cle, 'couleurs', couleur, s, [tuple(range(len(s)))[::-1]])
+                lots.ajouter(cle, 'couleurs', couleur, s, [tuple(range(len(s)))])
 
             def boite(u0, u1, h0, h1, recul, couleur):
                 pose([(u0, h0), (u1, h0), (u1, h1), (u0, h1)], recul, couleur)
                 for u, sens in ((u0, 1), (u1, -1)):
                     s = [(px + ux * u + nx * r, y + h, pz + uz * u + nz * r) for r, h in ((0, h0), (recul, h0), (recul, h1), (0, h1))]
-                    lots.ajouter(cle, 'couleurs', couleur, s, [(0, 1, 2, 3)[::-sens]])
+                    lots.ajouter(cle, 'couleurs', couleur, s, [(0, 1, 2, 3)[::sens]])
                 s = [(px + ux * u + nx * r, y + h1, pz + uz * u + nz * r) for u, r in ((u0, 0), (u1, 0), (u1, recul), (u0, recul))]
-                lots.ajouter(cle, 'couleurs', couleur, s, [(0, 1, 2, 3)])
+                lots.ajouter(cle, 'couleurs', couleur, s, [(3, 2, 1, 0)])
 
             a, r = LARGE / 2, LARGE / 2
             arc = [(r * math.cos(math.pi * k / 8), HAUTE + r * math.sin(math.pi * k / 8)) for k in range(9)]
             dehors = [((r + CADRE) * math.cos(math.pi * k / 8), HAUTE + (r + CADRE) * math.sin(math.pi * k / 8)) for k in range(9)]
             for s in (-1, 1):
                 boite(min(s * a, s * (a + CADRE)), max(s * a, s * (a + CADRE)), -0.3, HAUTE, 0.15, pierre)
+                if ouverte:
+                    continue
                 boite(min(0.02 * s, s * a), max(0.02 * s, s * a), -0.3, HAUTE - 0.12, 0.08, bois)
                 for h0, h1 in ((0.25, 1.05), (1.25, 2.2)):   # panneaux
                     u0, u1 = sorted((s * 0.14, s * (a - 0.12)))

@@ -47,6 +47,7 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
+import passages  # noqa: E402
 import retouches  # noqa: E402
 import villes  # noqa: E402
 
@@ -64,6 +65,7 @@ SOUS_PILE = 2.0          # m : bas d'une partie pleine, au-dessus d'une tête : 
 EPAISSEUR_TABLIER = 0.3  # m : sous le niveau où l'on marche, la caméra d'un piéton ne touche ni le tablier ni le bas d'un parapet
 EPAISSEUR_ARCHE = 1.2    # m : du tablier à la clé de l'arche (CHAUSSEE de blender/ville.py)
 HAUT_PARAPET = 1.0  # m : hauteur du parapet au-dessus du tablier
+HAUT_PLAFOND = 15.0  # m : ce que l'on compte de maison au-dessus d'un passage couvert, pour la caméra (#864)
 HAUT_BARRIERE = 1.2  # m : barrière d'un pont fermé (`ferme`, #660)
 PAS_BORD = 20.0     # m : longueur des morceaux du bord du contour et des parapets
 PAS_RAMPE = 2.5     # m : longueur des morceaux de garde-corps d'une rampe (#665) : courts, leur haut suit la pente
@@ -520,6 +522,7 @@ def obstacles_batiments(donnees):
     """(centre, obstacle) de chaque bâtiment, comme l'essai : emprise au décimètre, haut = sol le plus bas + hauteur."""
     relief = donnees['relief']
     res = []
+    ouvertures = passages.trous(passages.lire(donnees))
     for k, b in enumerate(donnees['batiments']):
         # Maison à galerie où l'on marche (#722) : ses murs du rez-de-chaussée ; l'étage est une voûte
         ouverte = b.get('galerie', {}).get('ouverte')
@@ -529,12 +532,34 @@ def obstacles_batiments(donnees):
         sol = min(altitude(relief, x, z) for x, z in e)
         x0, z0, x1, z1 = boite(e)
         centre = (sum(p[0] for p in e) / len(e), sum(p[1] for p in e) / len(e))
+        haut = round(sol + (b.get('hauteur') or HAUTEUR_DEFAUT), 1)
+        percee = passages.percer(b['emprise'], ouvertures)
+        if percee is not None:  # un passage la traverse (#864) : ses morceaux, autour du couloir
+            for j, m in enumerate(percee):
+                e = [[round(x, 1), round(z, 1)] for x, z in m]
+                x0, z0, x1, z1 = boite(e)
+                res.append((centre, {'nom': f'batiment-{k}-{j}', 'min': [x0, -1000, z0], 'max': [x1, haut, z1], 'polygone': e}))
+            continue
         res.append((centre, {
             'nom': f'batiment-{k}',
             'min': [x0, -1000, z0],
-            'max': [x1, round(sol + (b.get('hauteur') or HAUTEUR_DEFAUT), 1), z1],
+            'max': [x1, haut, z1],
             'polygone': e,
         }))
+    return res
+
+
+def obstacles_passages(donnees):
+    """(centre, obstacle) de ce qui est au-dessus des couloirs (#864), pour la caméra seule, et des escaliers de leurs cours, que l'on contourne."""
+    res = []
+    lus = passages.lire(donnees)
+    for k, (e, dessous) in enumerate(passages.plafonds(lus)):
+        e = [[round(x, 1), round(z, 1)] for x, z in e]
+        x0, z0, x1, z1 = boite(e)
+        res.append((centre(e), {'nom': f'plafond-{k}', 'min': [x0, dessous, z0], 'max': [x1, HAUT_PLAFOND, z1], 'polygone': e}))
+    for e in (e for p in lus for e in p['escaliers']):
+        x, z, r = e['x'], e['z'], e['rayon'] + 0.05
+        res.append(((x, z), {'nom': 'escalier', 'min': [x - r, 0, z - r], 'max': [x + r, e['haut'], z + r], 'cercle': {'x': x, 'z': z, 'r': r}}))
     return res
 
 
@@ -690,7 +715,7 @@ def terrains(donnees, quartiers):
     relief = donnees['relief']
     tous = (obstacles_batiments(donnees) + obstacles_quais(donnees) + obstacles_marche(donnees)
             + obstacles_ponts(donnees) + obstacles_ports(donnees) + obstacles_contour(donnees) + obstacles_voutes(donnees)
-            + dessous_des_ponts(donnees))
+            + obstacles_passages(donnees) + dessous_des_ponts(donnees))
     res = {}
     for q in quartiers:
         obstacles = [o for centre, o in tous if quartier_de(quartiers, *centre) == q['id']]
