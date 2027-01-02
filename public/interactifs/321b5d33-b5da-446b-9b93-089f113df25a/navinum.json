@@ -1052,19 +1052,19 @@
           "sha256": "fa1c46c36ef56392d3e955f7a371348b8c8c6bbbe394141e855dc0bb474ca1c9"
         },
         "terrains/lyon-q1.bin": {
-          "fichier": "lyon-q1-cf157396.bin",
+          "fichier": "lyon-q1-ad9b9d28.bin",
           "taille": 34593,
-          "sha256": "cf157396622b728d7a1e3464edcd91782c981fcaa2b3978f0632fb2889f769ca"
+          "sha256": "ad9b9d2802052a0c9cce56f29dd43014b2101653e24059f4c6bc308885a8bdec"
         },
         "terrains/lyon-q2.bin": {
-          "fichier": "lyon-q2-e60003af.bin",
+          "fichier": "lyon-q2-0fef3aed.bin",
           "taille": 55421,
-          "sha256": "e60003afcd90d2e91bf57bee07e4b2d6d1de70a5d8c9107cdba1bf571190bccc"
+          "sha256": "0fef3aedc38adea93fffb36b629ddfb6cb9d276a2afed58bd47854ac075666e6"
         },
         "terrains/lyon-q3.bin": {
-          "fichier": "lyon-q3-0722a5cb.bin",
+          "fichier": "lyon-q3-b4b77378.bin",
           "taille": 31875,
-          "sha256": "0722a5cb41520c8a5d63393ef8dde547cedd9c52ac66f7e896cee0908c51ca9c"
+          "sha256": "b4b77378b44f628083f57539c30f71409c35a40d8df9064620bd91f0ffbffe4d"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",

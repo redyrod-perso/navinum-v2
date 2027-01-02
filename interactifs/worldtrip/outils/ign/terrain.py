@@ -65,7 +65,7 @@ SOUS_PILE = 2.0          # m : bas d'une partie pleine, au-dessus d'une tête : 
 EPAISSEUR_TABLIER = 0.3  # m : sous le niveau où l'on marche, la caméra d'un piéton ne touche ni le tablier ni le bas d'un parapet
 EPAISSEUR_ARCHE = 1.2    # m : du tablier à la clé de l'arche (CHAUSSEE de blender/ville.py)
 HAUT_PARAPET = 1.0  # m : hauteur du parapet au-dessus du tablier
-HAUT_PLAFOND = 15.0  # m : ce que l'on compte de maison au-dessus d'un passage couvert, pour la caméra (#864)
+HAUT_PLAFOND = 10.0  # m : ce que l'on compte de maison au-dessus d'un passage couvert, pour la caméra (#864)
 HAUT_BARRIERE = 1.2  # m : barrière d'un pont fermé (`ferme`, #660)
 PAS_BORD = 20.0     # m : longueur des morceaux du bord du contour et des parapets
 PAS_RAMPE = 2.5     # m : longueur des morceaux de garde-corps d'une rampe (#665) : courts, leur haut suit la pente
@@ -556,7 +556,7 @@ def obstacles_passages(donnees):
     for k, (e, dessous) in enumerate(passages.plafonds(lus)):
         e = [[round(x, 1), round(z, 1)] for x, z in e]
         x0, z0, x1, z1 = boite(e)
-        res.append((centre(e), {'nom': f'plafond-{k}', 'min': [x0, dessous, z0], 'max': [x1, HAUT_PLAFOND, z1], 'polygone': e}))
+        res.append((centre(e), {'nom': f'plafond-{k}', 'min': [x0, dessous, z0], 'max': [x1, round(dessous + HAUT_PLAFOND, 1), z1], 'polygone': e}))
     for e in (e for p in lus for e in p['escaliers']):
         x, z, r = e['x'], e['z'], e['rayon'] + 0.05
         res.append(((x, z), {'nom': 'escalier', 'min': [x - r, 0, z - r], 'max': [x + r, e['haut'], z + r], 'cercle': {'x': x, 'z': z, 'r': r}}))
