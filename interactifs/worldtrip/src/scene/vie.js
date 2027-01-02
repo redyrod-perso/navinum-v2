@@ -11,11 +11,12 @@
  * passants et les véhicules les plus proches de la caméra sont posés, dans la limite du cran.
  */
 import { assiette } from '../logique/ferry.js';
-import { APPARENCES, pieceVisible } from '../logique/voyage.js';
+import { LUEURS } from '../logique/lueurs.js';
+import { pieceVisible } from '../logique/voyage.js';
 import { cadence, distanceDetail, modeleDe, niveauDetail } from '../logique/personnages.js';
 import PERSONNAGES from '../personnages.json';
 import {
-    FORMES_CIRCUIT, SILHOUETTES, balancement, bouffee, claquement, foule, habitants, lesPlusProches, lireVie, passants, phaseDe, positionCircuit, positionPassant,
+    BRUME, FORMES_CIRCUIT, SILHOUETTES, balancement, bouffee, claquement, foule, habitants, lesPlusProches, lireVie, nappeDeBrume, passants, phaseDe, positionCircuit, positionPassant,
     vehiculesDesCircuits, vitesseSilhouette, vol,
 } from '../logique/vie.js';
 import { PORTEE_ANIMATION, creerFormes } from './circulation.js';
@@ -23,6 +24,7 @@ import { colorer } from './figurants.js';
 import { rayonDisque } from './ombres.js';
 import { MOBILES, mobilePassant, mobileVehicule } from '../logique/mobiles.js';
 import { estDisqueOmbre } from '../logique/qualite.js';
+import { creerLueurs } from './lueurs.js';
 import { creerPostes } from './postes.js';
 import { souffler } from './souffle.js';
 
@@ -35,8 +37,9 @@ let PBRMaterial;
 
 /** Les bateaux du décor plus loin que ceci (m) de la caméra ne tanguent pas (on ne les distingue plus). */
 const PORTEE_BATEAUX = 110;
-/** Bouffées de fumée par cheminée. */
+/** Bouffées de fumée par cheminée de bateau ; une cheminée de maison (#865) en a moins, plus petites. */
 const BOUFFEES = 7;
+const FUMEE_MAISON = { bouffees: 5, taille: 0.6, montee: 0.9 };
 /** Bateaux du décor (noms des nœuds posés par outils/blender/ville.py : `<quartier>-barque-…`, `-voilier-<taille>-…`). */
 const BATEAU = /^q\d+-(barque|voilier)-(\d+)/;
 /** Navires de la ville posés par son lanceur (`amarres` du plan, #558) : `<quartier>-<nom>-<numéro>`. */
@@ -121,16 +124,30 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         b.pavillons.push(p);
         bateaux.push(b);
         // Haut de la cheminée, dans le monde (le tangage, faible, est négligé)
-        return { x: v.x + Math.sin(v.angle) * 1, z: v.z + Math.cos(v.angle) * 1, y: v.hauteur + 10.2, fume: !v.echoue };
+        return { x: v.x + Math.sin(v.angle) * 1, z: v.z + Math.cos(v.angle) * 1, y: v.hauteur + 10.2, fume: !v.echoue, vu: true };
     }).filter((c) => c.fume);
+    // Lumignons et cheminées des maisons (#865) : les plus proches seulement ; leur fumée est la même, en plus petit
+    const places = await plan.lueurs?.().then((m) => m.default, () => null); // illisibles : la ville vit sans elles
+    const lueurs = creerLueurs(scene, { plan: { ...plan, lueurs: places }, sol, lineaire, babylon });
+    const foyers = Array.from({ length: lueurs ? LUEURS.haute.cheminees : 0 }, () => ({ x: 0, y: 0, z: 0, vu: false }));
+    // Vapeurs en route (#865) : leur fumée suit le bateau
+    const enRoute = new Map(); // rang du véhicule → cheminée
+    vehiculesDesCircuits(vie.circuits).forEach((v, i) => {
+        if (FORMES_CIRCUIT[vie.circuits[v.circuit].forme].cheminee) enRoute.set(i, { x: 0, y: 0, z: 0, vu: false });
+    });
     // Bouffées : des cubes, comme le reste du décor (et aucun constructeur de plus dans le moteur, vendor-babylon)
-    const fumee = cheminees.length ? CreateBox('fumee', { size: 1 }, scene) : null;
+    const fumantes = [...cheminees, ...enRoute.values()];
+    const fumee = fumantes.length || foyers.length ? CreateBox('fumee', { size: 1 }, scene) : null;
     const bouffees = [];
     if (fumee) {
         fumee.material = matiere('fumee', couleurs.fumee ?? [128, 124, 120], 0.55);
         fumee.isPickable = false;
         fumee.isVisible = false; // seules ses instances se voient
-        for (const c of cheminees) for (let k = 0; k < BOUFFEES; k++) bouffees.push({ c, k, m: fumee.createInstance(`fumee-${bouffees.length}`) });
+        const fumer = (c, n, taille, montee) => {
+            for (let k = 0; k < n; k++) bouffees.push({ c, k, n, taille, montee, m: fumee.createInstance(`fumee-${bouffees.length}`) });
+        };
+        for (const c of fumantes) fumer(c, BOUFFEES, 1, 1);
+        for (const c of foyers) fumer(c, FUMEE_MAISON.bouffees, FUMEE_MAISON.taille, FUMEE_MAISON.montee);
     }
 
     // Mouettes : un V blanc, plané
@@ -159,7 +176,7 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         return [uni, ...morceaux.filter((m) => !opaque(m))];
     };
     const silhouette = (nom, s) => {
-        const apparence = APPARENCES[nom];
+        const apparence = vie.silhouettes[s];
         const modele = modeleDe(apparence);
         const copie = modeles[modele].instantiateModelsToScene((n) => `passant-${nom}-${n}`, true);
         const racine = copie.rootNodes[0];
@@ -244,8 +261,10 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         const circuit = vie.circuits[v.circuit];
         const { noeud, animer } = formes.creer(circuit.forme, `circuit-${i}`);
         noeud.setEnabled(false);
-        return { v, circuit, forme: FORMES_CIRCUIT[circuit.forme], noeud, animer, phase: i * 1.7 };
+        return { v, circuit, forme: FORMES_CIRCUIT[circuit.forme], noeud, animer, phase: i * 1.7, foyer: enRoute.get(i) };
     });
+    // Brume couchée sur l'eau (#865) : des nappes immobiles, une ou deux couches selon le cran
+    const brumes = vie.brumes.map((b, i) => creerBrume(scene, `brume-${i}`, b, couleurs.brume ?? [226, 230, 234], lineaire));
     await souffler();
     // Groupes à leur poste (#666) : figés, en quelques maillages chacun ; les plus proches seulement, allégés de loin
     const postes = creerPostes(scene, vie.postes, { modeles, sol, couleurs, lineaire, babylon });
@@ -270,14 +289,18 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
             const d = Math.hypot(vie.postes[i].x - camera.x, vie.postes[i].z - camera.z);
             p.montrer(pres.has(i) && d < portee ? niveauDetail(d, seuil, p.montre) : 'aucun');
         });
-        posesVehicules.forEach((p, i) => { if (p.noeud.isEnabled(false) !== proches.has(i)) p.noeud.setEnabled(proches.has(i)); });
+        posesVehicules.forEach((p, i) => {
+            if (p.noeud.isEnabled(false) !== proches.has(i)) p.noeud.setEnabled(proches.has(i));
+            if (p.foyer) p.foyer.vu = proches.has(i);
+        });
     };
-    const poserVehicule = ({ v, circuit, forme, noeud, animer, phase }, secondes, camera) => {
+    const poserVehicule = ({ v, circuit, forme, noeud, animer, phase, foyer }, secondes, camera) => {
         const p = positionCircuit(v, circuit, secondes, { reduit });
         if (forme.surEau) {
             const h = balancement(secondes, phase, { ampleur: 0.5, reduit });
             noeud.position.set(p.x, h.pilonnement, p.z);
             noeud.rotation.set(h.tangage, p.angle, h.roulis);
+            if (foyer) Object.assign(foyer, { x: p.x + Math.sin(p.angle) * forme.cheminee.z, y: forme.cheminee.y, z: p.z + Math.cos(p.angle) * forme.cheminee.z });
             return;
         }
         const { y, pente } = assiette(p, sol, forme.demi);
@@ -300,6 +323,8 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
             sil.fusion.addLODLevel(distanceDetail(cran), sil.loin);
         }
         formes?.regler(distanceDetail(cran));
+        lueurs?.regler(cran);
+        brumes.forEach((montrer) => montrer(BRUME.couches[cran?.nom] ?? 0));
         const n = foule(cran, { reduit, trajets: vie.trajets.length, cercles: vie.mouettes.length, circuits: vehicules.length, postes: postes.length });
         nbPassants = n.passants;
         nbCircuits = n.circuits;
@@ -360,11 +385,15 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
                 mouettes[i].rotation.set(0, v.angle, v.inclinaison);
             }
         }
-        for (const { c, k, m } of bouffees) {
-            const f = bouffee(k, BOUFFEES, secondes, { reduit });
-            m.position.set(c.x + VENT.x * f.derive, c.y + f.montee, c.z + VENT.z * f.derive);
+        lueurs?.image();
+        foyers.forEach((c, i) => Object.assign(c, lueurs.fumees[i], { vu: i < lueurs.fumees.length }));
+        for (const { c, k, n, taille, montee, m } of bouffees) {
+            if (m.isEnabled(false) !== c.vu) m.setEnabled(c.vu);
+            if (!c.vu) continue;
+            const f = bouffee(k, n, secondes, { reduit });
+            m.position.set(c.x + VENT.x * f.derive * montee, c.y + f.montee * montee, c.z + VENT.z * f.derive * montee);
             m.rotation.y = k; // cubes pas tous alignés
-            m.scaling.setAll(Math.max(0.01, f.taille));
+            m.scaling.setAll(Math.max(0.01, f.taille * taille));
         }
     };
 
@@ -372,6 +401,8 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         regler,
         image,
         ajouterDecor,
+        /** Photo souvenir ou séquence du photographe (`photo`) : tous les lumignons s'allument (#865). */
+        illuminer: (photo) => lueurs?.illuminer(photo),
         /** Bateaux d'un modèle retiré de la scène (#683). */
         retirerDecor(conteneur) {
             const noeuds = new Set([...conteneur.transformNodes, ...conteneur.meshes]);
@@ -395,12 +426,35 @@ export async function creerVie(scene, { plan, modeles, sol, lineaire, decors = [
         /** Passants affichés et rayon de leur disque d'ombre (src/scene/ombres.js). */
         get ombrages() { return [...noeuds].map(([p, racine]) => ({ racine, rayon: silhouettes[p.silhouette].rayon })); },
         /** Pour les essais (`?debug`) : passants, mouettes, bateaux du décor, véhicules en circuit et groupes à leur poste affichés. */
-        get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length, postes: postes.filter((p) => p.montre !== 'aucun').length }; },
+        get compte() { return { passants: noeuds.size, mouettes: nbMouettes, bateaux: bateaux.length, circuits: circulent.length, postes: postes.filter((p) => p.montre !== 'aucun').length, ...lueurs?.compte }; },
         /** Pour les essais : { id du circuit, forme, x, z } de chaque véhicule affiché. */
         get circulation() { return circulent.map(({ circuit, noeud }) => ({ id: circuit.id, forme: circuit.forme, x: noeud.position.x, z: noeud.position.z })); },
         /** Pour les essais : distance de passage à la version allégée des passants (m), null sans version allégée. */
         get seuilDetail() { return silhouettes[0]?.fusion.getLODLevels()[0]?.distanceOrScreenCoverage ?? null; },
     };
+}
+
+/** Nappe de brume (nappeDeBrume()) ; rend montrer(couches). */
+function creerBrume(scene, nom, brume, rgb, lineaire) {
+    const matiere = new PBRMaterial(nom, scene);
+    matiere.albedoColor = lineaire(rgb);
+    matiere.unlit = true;
+    matiere.backFaceCulling = false;
+    const versions = [1, 2].map((couches) => {
+        const { positions, opacites, indices } = nappeDeBrume(brume, couches);
+        const m = new Mesh(`${nom}-${couches}`, scene);
+        m.setVerticesData('position', new Float32Array(positions));
+        m.setVerticesData('normal', new Float32Array(positions.map((_, i) => (i % 3 === 1 ? 1 : 0))));
+        m.setVerticesData('color', new Float32Array(opacites.flatMap((o) => [1, 1, 1, o])), false, 4);
+        m.setIndices(indices);
+        m.hasVertexAlpha = true;
+        m.material = matiere;
+        m.isPickable = false;
+        m.freezeWorldMatrix();
+        m.setEnabled(false);
+        return m;
+    });
+    return (couches) => versions.forEach((m, i) => m.setEnabled(i + 1 === couches));
 }
 
 /** Flamme : une toile mince, fixée au mât par son bord (elle tourne autour). */

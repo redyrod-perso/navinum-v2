@@ -75,7 +75,7 @@ import { estDisqueOmbre } from '../logique/qualite.js';
 import {
     PIECES_RETIREES, cadence, distanceDetail, equipeEnDetail, estEnScene, horsDeVue, modeleDe, modelesNecessaires, niveauDetail,
 } from '../logique/personnages.js';
-import { FORMES_CIRCUIT, SILHOUETTES, lireVie, obstaclesDesPostes } from '../logique/vie.js';
+import { FORMES_CIRCUIT, lireVie, obstaclesDesPostes } from '../logique/vie.js';
 import { estCoiffure, pieceDuJoueur, teinteAvatar } from '../logique/avatar3d.js';
 import PERSONNAGES from '../personnages.json';
 
@@ -195,7 +195,7 @@ export async function creerMonde(canvas, {
     const enCircuit = vieDuPlan.circuits.flatMap((c) => [FORMES_CIRCUIT[c.forme].homme, ...(FORMES_CIRCUIT[c.forme].voyageurs ?? [])]); // cochers, voyageurs et matelots (circulation.js)
     const aLeurPoste = vieDuPlan.postes.flatMap((p) => p.gens.map((g) => g.apparence)); // groupes immobiles (#666)
     const humains = modelesNecessaires([...pnjsDe(pointsPossibles).map(apparenceDe), ...vehicules.flatMap(voyageursDe).map((n) => APPARENCES[n]),
-        ...(planDeBase.vie && !sansVie ? [...SILHOUETTES, ...enCircuit, ...aLeurPoste].map((n) => APPARENCES[n]) : [])],
+        ...(planDeBase.vie && !sansVie ? [...enCircuit, ...aLeurPoste].map((n) => APPARENCES[n]).concat(vieDuPlan.silhouettes) : [])],
         { compagnon: Boolean(compagnon) });
     const modeles = [...decors, ...MODELES, ...humains.map((h) => ressource(PERSONNAGES[h].fichier))];
     const fichiers = modeles.map(() => ({ recus: 0, total: 0, termine: false }));
@@ -1280,6 +1280,7 @@ export async function creerMonde(canvas, {
         placerAutres(maintenant);
         niveauxDetail();
         vieVille?.image(maintenant / 1000, camera.position, porteeProche());
+        vieVille?.illuminer(Boolean(prise));
         if (effets) {
             const v = 0.25 + 0.2 * Math.sin(maintenant / 600);
             for (const m of eaux) teinteEau.scaleToRef(v, m.emissiveColor);
@@ -1386,6 +1387,7 @@ export async function creerMonde(canvas, {
         placerLointain(performance.now());
         niveauxDetail();
         rendu.image(prise?.centre ?? etat);
+        vieVille?.illuminer(Boolean(prise));
         scene.render();
         if (prise) viser(avant);
     };

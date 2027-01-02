@@ -5019,10 +5019,27 @@ ignorait plus de 140 tests (guidage, trajets témoins, caméra dans les pentes, 
 
 Jeu, manifeste et build : inchangés. Socle et librairie : rien.
 
-## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859 à #863)
+## Réglages de la vie d'une ville ajoutés avec le 8 décembre (#865)
 
-Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
-l'admin. Encore à venir : passages (#864), 8 décembre (#865), missions (#868).
+Tous facultatifs : une ville qui ne les écrit pas ne change pas. Logique dans `src/logique/lueurs.js` et `src/logique/vie.js`, affichage dans `src/scene/`.
+
+| Réglage | Effet |
+|---|---|
+| `lueurs` de la scène (`lueurs.json`) | `facades` et `cheminees`, en décimètres, écrits par `lumignons.ecrire(part, fument)` depuis le lanceur Blender de la ville |
+| `vie.lumignons.allumes` | `[{ x, z, rayon }]` : où les lumignons sont allumés en plein jour ; partout pendant une photo |
+| `vie.lumignons.poses` | `[{ x, z, angle, hauteur }]` : rangées ailleurs qu'à une fenêtre (devant un étal) |
+| `vie.silhouettes` | `[{ apparence, teintes, accessoires }]` : habits des passants, au même rang que `SILHOUETTES` |
+| `vie.brumes` | `[{ points, largeur, hauteur, opacite }]` : nappe immobile sur l'eau (opacité 0,4 au plus) |
+| `vie.circuits[].forme: 'vapeur'` | petit vapeur à voyageurs de 22 m, dont la fumée suit la cheminée |
+| `vie.postes[].objets[].contenu: 'lumignon'` | étal de petits verres |
+
+Rangées de lumignons et cheminées fumantes affichées : 220 et 12 (`haute`), 180 et 8 (`moyenne`), 140 et 5 (`basse`), 40 et 0 (`minimale`), choisies **devant la caméra**. Les lumignons sont
+des copies d'un même petit modèle : trois appels de dessin. En mouvements réduits, vapeurs et fumées s'arrêtent ; lumignons et brume ne bougent jamais.
+
+## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859 à #863, #865)
+
+Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
+l'admin. Encore à venir : passages (#864), missions (#868).
 
 - **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
   bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
@@ -5067,6 +5084,13 @@ l'admin. Encore à venir : passages (#864), 8 décembre (#865), missions (#868).
 - **Longue allée** : tracé et deux entrées réservés (`longue-allee-saint-jean`, `rue-du-boeuf`), rien de construit. Le détour par les rues fait 160 m. La canette, prévue dans la
   cour, attend la décision sur les traboules.
 - **Lumière** : fin de matinée du 8 décembre (soleil au sud-sud-est, 19° de haut). La façade de la cathédrale est alors à l'ombre : le ciel l'éclaire davantage.
+- **Lumignons** (#865) : 12 642 fenêtres en portent (1er et 2e étages, trois maisons sur quatre), dans `src/scenes/lyon/lueurs.json`, écrit par Blender (`outils/blender/lumignons.py`) ; les
+  modèles ne changent pas. Il fait jour : ils sont éteints, sauf dans quatre cercles (`vie.lumignons.allumes` : lieux de fin des niveaux), et **tous allumés pendant la photo**. Une matière
+  qui ne dépend pas du soleil, un halo, aucune lampe.
+- **Vie du 8 décembre** (#865, `vie` du plan) : passants en habits d'hiver (manteaux sombres, châles), étals de verres, de fruits et de légumes, trois petits **vapeurs** sur la Saône,
+  cheminées des maisons qui fument, brume basse sur l'eau (0,3 m, sous les jambes de qui passe un pont). **Plausible, sans source** : part des maisons illuminées, dessin des vapeurs et des étals,
+  couleurs des verres, cheminées allumées. Aucun texte du jeu ne doit les présenter comme des faits. Pas faits : bateaux-lavoirs et vitrines décorées ; personne ne marche sur le pont La Feuillée.
+- **Photo** : vérifiée place du Change, à Saint-Nizier, au bas de la pente, à la gare de la ficelle et aux Terreaux. Ces trois derniers lieux sont dans `q3`, fermé avant le niveau 3.
 
 **Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs lyon`, ordre dans `outils/ign/lyon/niveaux.json`), sans la longue allée :
 
@@ -5082,10 +5106,10 @@ l'admin. Encore à venir : passages (#864), 8 décembre (#865), missions (#868).
 | `q2` Saint-Paul et Saint-Nizier | 4,24 Mo | 1,15 Mo | 54 Ko |
 | `q3` Les Terreaux | 4,17 Mo | 1,12 Mo | 31 Ko |
 
-Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 135 appels et 240 k triangles (gare de la
-ficelle ; autant de triangles au quai du palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 30 images par seconde (plafond). Pont La Feuillée : 100 appels, 200 k triangles. Debout : 99 appels, 201 k triangles.
-**Il ne reste que 10 k triangles** avant la limite : à compter avant d'ajouter passants, étals et bateaux (#865).
-**`q1` est plein** (4 999 868 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
+Mesures du 02/01/2027 avec la vie du 8 décembre (#865), téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 127 appels
+(Terreaux) et 208 k triangles (quai du palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 28 à 31 images par seconde (plafond : 30). Debout : 101 appels, 174 k triangles. Pour faire la place (240 k
+avant #865), le sol et les façades lointaines sont allégés plus tôt sur téléphone (`dalles.basse` du plan : 110 k triangles). Il reste **environ 40 k triangles**.
+**`q1` est plein** (4 999 868 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, un peu adouci par la brume (#865).
 
-- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont, Henri IV vu de la place, paysage qui ne perce pas le sol). Manifeste **0.173.0**. Jeu de données, socle et
+- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont, Henri IV vu de la place, paysage qui ne perce pas le sol, lumignons devant les murs, étals et trajets dégagés), `tests/lueurs.test.js` et `tests/vie.test.js`. Manifeste **0.174.0**. Jeu de données, socle et
   librairie : rien.

@@ -189,8 +189,9 @@ def immeuble(v, lots, cle, poly, bas, haut, graine, detail, teinte=1.0, cheminee
 
 
 def souches(v, lots, cle, poly, y, graine, teinte, montee=1.6, rangs=2):
-    """Souches de cheminées, hautes de `montee` m, `rangs` au plus : un mur bas en travers du toit au milieu des plus longs côtés, et sa rangée de mitrons."""
-    n = len(poly)
+    """Souches de cheminées, hautes de `montee` m, `rangs` au plus : un mur bas en travers du toit au milieu des plus longs côtés, et sa rangée de mitrons. Rend [x, altitude du
+    haut, z] de chacune."""
+    n, faites = len(poly), []
     cotes = sorted(range(n), key=lambda k: -math.dist(poly[k], poly[(k + 1) % n]))[:rangs if n > 3 else 1]
 
     def bloc(x, z, ux, uz, long, large, y0, y1, couleur):
@@ -211,3 +212,5 @@ def souches(v, lots, cle, poly, y, graine, teinte, montee=1.6, rangs=2):
             continue
         bloc(x, z, uz, -ux, 2.6, 0.6, y - 0.1, y + montee, v.rgb('#b9a78c', 0.9 * teinte))
         bloc(x, z, uz, -ux, 2.2, 0.26, y + montee, y + montee + 0.45, v.rgb('#a9583c', teinte))
+        faites.append([x, y + montee + 0.45, z])
+    return faites

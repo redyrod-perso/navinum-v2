@@ -8,6 +8,7 @@
  * Dessins plausibles, pas des relevés : aucun texte du jeu ne doit les présenter comme des faits.
  */
 import { creerFigurants, colorer } from './figurants.js';
+import { verres } from './lueurs.js';
 import { creerOutils } from './vehicule.js';
 
 /** Teintes par défaut (RVB 0-255) ; `couleurs` du plan de la scène les remplace. */
@@ -36,16 +37,21 @@ export function creerPostes(scene, postes, { modeles, sol, couleurs = {}, lineai
         [teinte.panier, [fuseau('panier', x, [[y, z, 0.19, 0.19], [y + 0.24, z, 0.26, 0.26]], 8, true)]],
         [teinte[contenu], [fuseau('contenu', x, [[y + 0.24, z, 0.24, 0.24], [y + 0.33, z, 0.13, 0.13]], 8, true)]],
     ];
+    const rangsDeVerres = () => verres(boite, lineaire, [-0.28, -0.06].flatMap((z, rang) => Array.from({ length: 9 }, (_, k) => ({ x: -0.88 + 0.22 * k, z, i: k + 2 * rang }))))
+        .map(([couleur, v]) => {
+            v.position.y += 0.86;
+            return [couleur, [v]];
+        });
     /** Objets autour de l'origine, en lots [couleur, pièces]. */
     const dessins = {
-        /** Table sur tréteaux, nappe de toile et quatre paniers. */
+        /** Table sur tréteaux, nappe de toile et quatre paniers, ou deux rangs de petits verres (#865 ; devant, la place d’une rangée de `vie.lumignons.poses`). */
         etal: (contenu) => [
             [teinte.etal, [
                 boite('plateau', [2, 0.06, 0.8], [0, 0.82, 0]),
                 ...[-0.75, 0.75].flatMap((x) => [boite('pied', [0.07, 0.86, 0.07], [x, 0.4, 0.16], 0.32), boite('pied', [0.07, 0.86, 0.07], [x, 0.4, -0.16], -0.32)]),
             ]],
             [teinte.etalToile, [boite('nappe', [2.04, 0.26, 0.84], [0, 0.73, 0])]],
-            ...[-0.72, -0.24, 0.24, 0.72].flatMap((x) => panier(x, 0.86, 0, contenu)),
+            ...(contenu === 'lumignon' ? rangsDeVerres() : [-0.72, -0.24, 0.24, 0.72].flatMap((x) => panier(x, 0.86, 0, contenu))),
         ],
         /** Trois paniers posés par terre. */
         paniers: (contenu) => [...panier(-0.32, 0, 0.1, contenu), ...panier(0.3, 0, 0.16, contenu), ...panier(0.02, 0, -0.34, contenu)],

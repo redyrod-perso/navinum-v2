@@ -29,6 +29,9 @@ TOTAL = HAUT * len(STYLES)
 PX, PY = 512, 2048
 MITOYEN = 0.15                            # m : écart où l'on cherche le voisin d'un mur ; plus large, on verrait le jour dans la fente
 BANDE = 0.4                               # m : ce qu'un pignon descend sous le toit du voisin
+APPUIS = {'ancien': 0.8, 'classique': 0.35}   # m : appui des fenêtres au-dessus de leur plancher
+FENETRES = []                             # façades sur l'air libre : {a, b, travees, appuis: [altitude par étage], graine} (outils/blender/lumignons.py)
+CHEMINEES = []                            # [x, altitude du haut des mitrons, z]
 VITRE, JOINT = (124, 136, 146), (226, 222, 212)
 
 
@@ -249,6 +252,10 @@ def immeuble(v, lots, cle, poly, bas, haut, graine, detail, tuile, voisins, soi,
         else:
             u = max(1, round(lg / T)) / TRAVEES if lg > 1.6 else 0.05  # des travées entières ; un redan n'en a pas
             u0 = depart if lg > 1.6 else 0.0
+            if lg > 1.6 and len(lignes) > 1:
+                etages = max(1, round((haut - bas - RDC) / 3.2))
+                FENETRES.append({'a': a, 'b': b, 'travees': max(1, round(lg / T)), 'graine': graine,
+                                 'appuis': [bas + (NIVEAUX[i] + APPUIS[style]) * ech for i in range(1, min(etages, 5) + 1)]})
             y0 = bas
             for b0, b1 in lignes:
                 y1 = y0 + (b1 - b0) * ech
@@ -288,5 +295,5 @@ def toit(v, lots, cle, poly, haut, graine, detail, tuile, ouverts, facade, chemi
             s = [(poly[i][0], haut, poly[i][1]), (bord[i][0], y0, bord[i][1]), (bord[j][0], y0, bord[j][1]), (poly[j][0], haut, poly[j][1])]
             lots.ajouter(cle, 'couleurs', v.rgb('#8a7a66'), s, [(0, 1, 2, 3)])
         if cheminees:
-            iz.souches(v, lots, cle, poly, haut + 0.35, graine, 1.0, 2.6, 1 + graine % 2)
+            CHEMINEES.extend(iz.souches(v, lots, cle, poly, haut + 0.35, graine, 1.0, 2.6, 1 + graine % 2))
     return True

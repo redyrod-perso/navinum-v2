@@ -1885,6 +1885,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   peuvent la cacher. Calculez la ligne de vue dans un test, et donnez aux pièces fines au moins la taille d'un pixel (70 cm ici).
 - **Une vitre à 5 cm du mur clignote** (WorldTrip, Lyon, #863) : à 50 m, un téléphone ne sépare plus deux surfaces si proches et mélange la vitre et la pierre. Écartez-les d'au moins
   10 cm (vitre à 24 cm), et faites les croisillons de 18 cm au moins. Le rendu de Blender ne montre pas ce défaut : regardez dans le jeu, au cran le plus bas.
+- **Des milliers de petites lumières sans une lampe** (WorldTrip, Lyon, #865) : une matière qui ignore le soleil et un halo transparent suffisent. Ne mettez pas les objets dans les modèles :
+  écrivez leurs places dans un fichier, et posez des copies des plus proches. Choisissez-les **devant la caméra** : triées par distance seule, la moitié sont dans le dos du joueur.
 - **Un monument haut se regarde de loin** (Paris, #753) : à 14 m d'une tour de 47 m, l'en-tête et le bloc « À faire » cachent son horloge. Placez le point de vue à deux
   fois la hauteur du détail à voir, au moins, et vérifiez-le sur téléphone, debout et couché, bloc déplié.
 - **Un décor qui entoure la scène se coupe en secteurs** (même ville, #754) : en un seul objet, il touche toujours le champ de la caméra et se dessine en entier, même

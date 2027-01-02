@@ -14,6 +14,8 @@ import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/l
 import { RAYON, libre } from '../src/logique/deplacement.js';
 import { cercleDuTour } from '../src/logique/drone.js';
 import { indexer } from '../src/logique/grille.js';
+import { lireLueurs } from '../src/logique/lueurs.js';
+import { FORMES_CIRCUIT, lireVie, positionCircuit } from '../src/logique/vie.js';
 import { dansPolygone, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
 import { chemin } from '../src/logique/trajet.js';
 
@@ -506,5 +508,53 @@ print(json.dumps(res))`);
     for (const [, apres, fixe] of r) {
         assert.ok(apres < 0.25, `dépasse encore de ${apres} m`);
         assert.ok(fixe, 'la limite a bougé');
+    }
+});
+
+test('8 décembre (#865) : des lumignons dans les trois quartiers, allumés là où finit chaque niveau, en face des rues ; étals et passants à terre', { skip: absent }, () => {
+    const lueurs = lire('../src/scenes/lyon/lueurs.json');
+    const { rangees, cheminees } = lireLueurs({ ...plan, lueurs }, sol);
+    assert.ok(rangees.length > 5000 && cheminees.length > 50, `${rangees.length} rangées, ${cheminees.length} cheminées`);
+    const vie = lireVie(plan);
+    for (const q of plan.quartiers) {
+        assert.ok(rangees.filter((r) => dansPolygone(r.x, r.z, q.polygone)).length > 500, q.nom);
+        assert.ok(vie.trajets.filter((t) => dansPolygone(t.points[0].x, t.points[0].z, q.polygone)).length >= 5, `${q.nom} : passants`);
+    }
+    // Le dernier endroit de chaque niveau est éclairé, pas le départ du jeu
+    const autour = (p, r) => rangees.filter((l) => Math.hypot(l.x - p.x, l.z - p.z) < r);
+    for (const n of niveaux.niveaux) {
+        const fin = plan.emplacements.find((e) => e.id === n.etapes.at(-1).vers);
+        assert.ok(autour(fin, 35).filter((l) => l.allumee).length >= 15, `${n.id} : ${autour(fin, 35).filter((l) => l.allumee).length} rangées allumées`);
+    }
+    assert.ok(autour(depart, 60).every((l) => !l.allumee));
+    // Un échantillon de fenêtres : jamais dans un bâtiment, à hauteur d'étage
+    for (const r of rangees.slice(0, -14).filter((_, i) => i % 37 === 0)) {
+        const [x, z] = [r.x + Math.sin(r.angle) * 0.5, r.z + Math.cos(r.angle) * 0.5];
+        assert.ok(!ville.batiments.some((b) => dansPolygone(x, z, b.emprise)), `fenêtre tournée vers un mur en ${x}, ${z}`);
+    }
+    for (const { points } of vie.trajets) for (const p of points) assert.ok(!dansPolygone(p.x, p.z, ville.bassin) || surTablier(p.x, p.z), `${p.x}, ${p.z}`);
+    for (const p of vie.postes) assert.ok(p.objets.every((o) => o.contenu === 'lumignon' && pres(o.x, o.z, 3)), p.id);
+});
+
+test('8 décembre (#865) : les vapeurs restent sur la Saône, loin des murs, des bas-ports et des piles des ponts', { skip: absent }, () => {
+    const vapeurs = lireVie(plan).circuits.filter((c) => c.forme === 'vapeur');
+    assert.equal(vapeurs.length, plan.vie.circuits.filter((c) => c.forme === 'vapeur').length);
+    const { demiLargeur, arriere, avant } = FORMES_CIRCUIT.vapeur.emprise;
+    const piles = retouches.ponts.flatMap((p) => {
+        const lg = Math.hypot(p.a[0] - p.de[0], p.a[1] - p.de[1]);
+        const larges = p.portees ?? Array(p.arches).fill(lg / p.arches);
+        const total = larges.reduce((s, l) => s + l, 0);
+        let s = 0;
+        return larges.slice(0, -1).map((l) => { s += (l * lg) / total; return { x: p.de[0] + ((p.a[0] - p.de[0]) * s) / lg, z: p.de[1] + ((p.a[1] - p.de[1]) * s) / lg, id: p.id }; });
+    });
+    for (const c of vapeurs) for (let s = 0; s < c.boucle.longueur; s += 1) {
+        const m = positionCircuit({ depart: s }, c, 0);
+        const [u, v] = [Math.sin(m.angle), Math.cos(m.angle)];
+        for (const [l, d] of [[avant, 0], [0, demiLargeur], [0, -demiLargeur], [arriere, demiLargeur], [arriere, -demiLargeur]]) {
+            const [x, z] = [m.x + u * l + v * d, m.z + v * l - u * d];
+            assert.ok(dansPolygone(x, z, ville.bassin) && cotes(ville.bassin).every((b) => distance(x, z, b) > 3), `${c.id} touche un mur en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+            for (const p of piles) assert.ok(Math.hypot(p.x - x, p.z - z) > 6, `${c.id} touche une pile de ${p.id} en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+            for (const { de, a, largeur } of plan.rampes) assert.ok(distance(x, z, [de, a]) > largeur / 2 + 2, `${c.id} touche un bas-port`);
+        }
     }
 });

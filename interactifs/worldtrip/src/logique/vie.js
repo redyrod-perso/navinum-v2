@@ -13,6 +13,10 @@
  * - `porteeVehicules` (m, #757) : la même limite pour les véhicules des circuits ; sans elle, ceux du cran se voient d'aussi loin que les personnes ;
  * - `circuits` : [{ id, forme, points, largeur (m), vitesse (m/s), nombre }], fiacres, charrettes, omnibus et bateaux (FORMES_CIRCUIT)
  *   qui tournent sur une boucle : l'aller à droite de la ligne `points`, un demi-tour, le retour de l'autre côté ;
+ * - `silhouettes` (#865) : [{ apparence, teintes, accessoires }], autres habits que SILHOUETTES, au même rang : une apparence connue, ses couleurs
+ *   ({ vetement: [r, v, b], … }) et ses accessoires remplacés (un châle en hiver) ;
+ * - `brumes` (#865) : [{ points: [[x, z], …], largeur, hauteur (m), opacite }], nappes de brume couchées sur l'eau ;
+ * - `lumignons` (#865) : voir src/logique/lueurs.js ;
  * - `amarres` : [{ nom, ampleur, mat (m) }], bateaux du décor posés par le lanceur de la ville, qui tanguent aussi ;
  * - `postes` (#666) : [{ id, gens: [{ x, z, angle, apparence, pose }], objets: [{ x, z, angle, forme, contenu }] }],
  *   petits groupes immobiles (un marché, un
@@ -42,6 +46,7 @@ export const FORMES_CIRCUIT = Object.freeze({
     omnibus: { demi: 1.3, emprise: { demiLargeur: 1.2, arriere: -3.2, avant: 4.85 }, surEau: false, vitesse: 2.5, foulee: 2.4, homme: 'officier', voyageurs: ['dame1880', 'portefaix'] },
     gabare: { demi: 6, emprise: { demiLargeur: 2.6, arriere: -9.8, avant: 9.4 }, surEau: true, vitesse: 1.3, foulee: 0, homme: 'passeur' },
     voilier: { demi: 6, emprise: { demiLargeur: 2.4, arriere: -9.5, avant: 12 }, surEau: true, vitesse: 1.7, foulee: 0, homme: 'passeur' },
+    vapeur: { demi: 7, emprise: { demiLargeur: 2.1, arriere: -11.2, avant: 11.4 }, surEau: true, vitesse: 2.6, foulee: 0, homme: 'passeur', voyageurs: ['dame1880', 'officier'], cheminee: { y: 5.2, z: 1.2 } },
     'bateau-plat': { demi: 3.5, emprise: { demiLargeur: 1.4, arriere: -6.2, avant: 6 }, surEau: true, vitesse: 0.8, foulee: 0, homme: 'portefaix' },
 });
 /** Bornes d'un circuit : vitesse (m/s), nombre de véhicules et écart (m) entre passants. */
@@ -49,22 +54,25 @@ export const CIRCUIT = Object.freeze({ vitesseMin: 0.3, vitesseMax: 5, nombreMax
 export const ECART_MIN = 5;
 /** Objets d'un groupe (#666) : rayon (m) dont chacun arrête le joueur. Contenus des étals et des paniers : CONTENUS_POSTE. */
 export const OBJETS_POSTE = Object.freeze({ etal: 1, paniers: 0.6, sacs: 0.6 });
-export const CONTENUS_POSTE = ['legume', 'fruit', 'poisson'];
+export const CONTENUS_POSTE = ['legume', 'fruit', 'poisson', 'lumignon'];
 /** Groupes à leur poste (#666) : poses permises, gens et objets par groupe, et rayon (m) dont chacun arrête le joueur. */
 export const POSTE = Object.freeze({ poses: ['debout', 'ouvrage'], gensMax: 8, objetsMax: 4, rayon: 0.3 });
 
-/** Apparences des passants (src/logique/voyage.js APPARENCES) : une silhouette animée par apparence, des copies. */
+/** Apparences des passants (src/logique/voyage.js APPARENCES) : une silhouette animée par apparence, des copies. Une ville habille les siens (`vie.silhouettes`). */
 export const SILHOUETTES = ['portefaix', 'poissonniere', 'officier', 'cordier', 'marchande1880', 'dame1880'];
 
 /** Vitesse de marche des passants (m/s), entre ces deux bornes : plus lents que le joueur (VITESSE_MARCHE, deplacement.js). */
 export const VITESSE_MIN = 1.0;
 export const VITESSE_MAX = 1.4;
 
+/** Nappe de brume : bornes de son opacité et de sa hauteur (m), et couches selon le cran. */
+export const BRUME = Object.freeze({ opaciteMax: 0.4, hauteurMax: 4, couches: { haute: 2, moyenne: 2, basse: 1, minimale: 0 } });
+
 const nombre = (v) => typeof v === 'number' && Number.isFinite(v);
 const point = (p) => Array.isArray(p) && p.length === 2 && p.every(nombre);
 
 /**
- * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, portee, porteeVehicules, circuits, amarres, postes } sûrs (éléments abîmés ignorés) ;
+ * Section `vie` du plan → { trajets, vapeurs, mouettes, ecart, portee, porteeVehicules, circuits, amarres, postes, silhouettes, brumes } sûrs (éléments abîmés ignorés) ;
  * vide sans `vie`. Un circuit porte sa `boucle` (boucleDe()).
  */
 export function lireVie(plan) {
@@ -96,8 +104,46 @@ export function lireVie(plan) {
         const milieu = (axe) => gens.reduce((s, g) => s + g[axe], 0) / gens.length;
         return { id: String(p?.id ?? ''), gens, objets, x: milieu('x'), z: milieu('z') };
     }).filter((p) => p.gens.length);
+    // Autant de silhouettes que SILHOUETTES, dans le même ordre : une ville n'écrit que ce qu'elle change
+    const silhouettes = SILHOUETTES.map((defaut, i) => {
+        const s = liste(vie.silhouettes)[i];
+        const base = APPARENCES[Object.hasOwn(APPARENCES, s?.apparence ?? '') ? s.apparence : defaut];
+        const teintes = Object.entries(s?.teintes ?? {}).filter(([, c]) => Array.isArray(c) && c.length === 3 && c.every(nombre));
+        return { ...base, ...Object.fromEntries(teintes), ...(Array.isArray(s?.accessoires) ? { accessoires: s.accessoires } : {}) };
+    });
+    const brumes = liste(vie.brumes).filter((b) => Array.isArray(b?.points) && b.points.length >= 2 && b.points.every(point) && nombre(b.largeur) && b.largeur > 0)
+        .map((b) => ({
+            points: b.points, largeur: b.largeur,
+            hauteur: borner(nombre(b.hauteur) ? b.hauteur : 1, 0, BRUME.hauteurMax), opacite: borner(nombre(b.opacite) ? b.opacite : 0.15, 0, BRUME.opaciteMax),
+        }));
     const portee = (v) => (nombre(v) && v > 0 ? v : Infinity);
-    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, portee: portee(vie.portee), porteeVehicules: portee(vie.porteeVehicules), circuits, amarres, postes };
+    return { trajets, vapeurs, mouettes, ecart: nombre(vie.ecart) ? Math.max(ECART_MIN, vie.ecart) : null, portee: portee(vie.portee), porteeVehicules: portee(vie.porteeVehicules), circuits, amarres, postes, silhouettes, brumes };
+}
+
+/**
+ * Nappe de brume d'un cran, en bandes : { positions, opacites, indices }, à plat à `hauteur` m (une couche plus haute, plus légère, tous les 0,6 m),
+ * pleine au milieu et transparente aux bords et aux deux bouts : elle ne coupe pas net contre un quai.
+ */
+export function nappeDeBrume({ points, largeur, hauteur, opacite }, couches) {
+    const TRAVERS = [[-0.5, 0], [-0.3, 0.75], [0, 1], [0.3, 0.75], [0.5, 0]];
+    const [positions, opacites, indices] = [[], [], []];
+    for (let c = 0; c < couches; c++) {
+        const depart = positions.length / 3;
+        points.forEach(([x, z], i) => {
+            const [a, b] = [points[Math.max(0, i - 1)], points[Math.min(points.length - 1, i + 1)]];
+            const lg = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+            const bout = i === 0 || i === points.length - 1 ? 0 : 1;
+            for (const [t, o] of TRAVERS) {
+                positions.push(x - ((b[1] - a[1]) / lg) * t * largeur, hauteur + 0.6 * c, z + ((b[0] - a[0]) / lg) * t * largeur);
+                opacites.push((o * bout * opacite) / (c + 1));
+            }
+        });
+        for (let i = 0; i < points.length - 1; i++) for (let k = 0; k < TRAVERS.length - 1; k++) {
+            const p = depart + i * TRAVERS.length + k;
+            indices.push(p, p + 1, p + TRAVERS.length + 1, p, p + TRAVERS.length + 1, p + TRAVERS.length);
+        }
+    }
+    return { positions, opacites, indices };
 }
 
 /** Obstacles des gens à leur poste et de leurs objets, au format des obstacles d'une scène : ils ne bougent pas, on les contourne. */

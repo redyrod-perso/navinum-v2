@@ -2131,6 +2131,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   #864). Fourvière en décor lointain, avec sa statue dorée et la grande église en chantier, vue du pont La Feuillée. Toujours cachée. Manifeste 0.172.0. **Socle : rien.**
 - **Lyon, cinquième ticket (#863) : monuments du niveau 3** : hôtel de ville avec Henri IV à cheval (un test vérifie qu'on le voit de la place, téléphone debout), fontaine de Tourny
   (1857-1892), palais Saint-Pierre, statue de Jacquard sur sa place aux arbres nus, gare basse de la ficelle à son vrai emplacement. Toujours cachée. Manifeste 0.173.0. **Socle : rien.**
+- **Lyon, septième ticket (#865) : le 8 décembre** : lumignons aux fenêtres, allumés près des lieux de fin et pendant les photos, étals, petits vapeurs sur la Saône, fumées, brume basse,
+  passants en habits d'hiver. Réglages génériques de `vie` et `lueurs.json` : une ville qui ne les écrit pas ne change pas. Toujours cachée. Manifeste 0.174.0. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
 - **Étape « mini-jeu » (#850)** : un personnage propose un mini-jeu du paquet `interactifs/mini-jeux`, ouvert par-dessus la ville arrêtée, sans son accueil ni partie

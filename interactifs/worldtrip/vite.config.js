@@ -15,14 +15,14 @@ function plaquesCourtes({ plaques }) {
     })]) };
 }
 /**
- * `description` en tête des plans et des plaques : notice pour qui les modifie, que le jeu ne lit pas ; pas dans le navigateur. Ni les
+ * `description` en tête des plans, des plaques et des lueurs : notice pour qui les modifie, que le jeu ne lit pas ; pas dans le navigateur. Ni les
  * ambiances répétées d'une ville à l'autre.
  */
 const sansNotice = {
     name: 'worldtrip-sans-notice',
     enforce: 'pre',
     transform(code, id) {
-        if (!/\/src\/scenes\/[^/]+\/(plan|plaques)\.json$/.test(id)) return null;
+        if (!/\/src\/scenes\/[^/]+\/(plan|plaques|lueurs)\.json$/.test(id)) return null;
         const { description, ...reste } = JSON.parse(code);
         if (reste.ambiances && !/\/bordeaux\/plan\.json$/.test(id)) {
             reste.ambiances = Object.fromEntries(Object.entries(reste.ambiances)

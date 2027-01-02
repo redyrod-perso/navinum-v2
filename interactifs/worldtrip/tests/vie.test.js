@@ -136,7 +136,7 @@ test('fumée : la bouffée monte, grossit puis se dissout ; panache figé en mou
 });
 
 test('lecture de `vie` : éléments abîmés ignorés, rien sans `vie`', () => {
-    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, portee: Infinity, porteeVehicules: Infinity, circuits: [], amarres: [], postes: [] });
+    assert.deepEqual(lireVie({}), { trajets: [], vapeurs: [], mouettes: [], ecart: null, portee: Infinity, porteeVehicules: Infinity, circuits: [], amarres: [], postes: [], silhouettes: SILHOUETTES.map((n) => APPARENCES[n]), brumes: [] });
     const v = lireVie({ vie: {
         trajets: [{ id: 'un-point', points: [[0, 0]] }, { id: 'nul', points: [[1, 1], [1, 1]] }, { points: [[0, 'a'], [1, 1]] }, 'x'],
         vapeurs: [{ x: 1 }, { x: 1, z: 2 }, { x: 1, z: 2, angle: 1, hauteur: 2, echoue: true }, { x: 1, z: 2, hauteur: 'a', echoue: 'oui' }],

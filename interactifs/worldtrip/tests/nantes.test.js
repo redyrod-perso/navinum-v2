@@ -805,7 +805,7 @@ test('Nantes, vie de la ville : tout ce que le plan déclare est lu, dans chaque
     vie.postes.forEach((p, i) => assert.equal(p.gens.length, plan.vie.postes[i].gens.length, p.id));
     vie.postes.forEach((p, i) => assert.equal(p.objets.length, plan.vie.postes[i].objets?.length ?? 0, p.id));
     // Toutes les formes du moteur, sauf l'omnibus, propre à une autre ville (#757)
-    assert.deepEqual(new Set(vie.circuits.map((c) => c.forme)), new Set(Object.keys(FORMES_CIRCUIT).filter((f) => f !== 'omnibus')));
+    assert.deepEqual(new Set(vie.circuits.map((c) => c.forme)), new Set(Object.keys(FORMES_CIRCUIT).filter((f) => !['omnibus', 'vapeur'].includes(f))));
     for (const q of plan.quartiers) assert.ok(vie.trajets.some((t) => quartierDe(plan.quartiers, t.points[0]) === q.id), `personne dans ${q.nom}`);
     const ligne = lireVehicule(plan);
     assert.equal(ligne.voyageurs.length, plan.vehicule.voyageurs.length);
