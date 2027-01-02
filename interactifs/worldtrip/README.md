@@ -5108,7 +5108,8 @@ l'admin. Encore à venir : passages (#864), missions (#868).
 
 Mesures du 02/01/2027 avec la vie du 8 décembre (#865), téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 127 appels
 (Terreaux) et 208 k triangles (quai du palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 28 à 31 images par seconde (plafond : 30). Debout : 101 appels, 174 k triangles. Pour faire la place (240 k
-avant #865), le sol et les façades lointaines sont allégés plus tôt sur téléphone (`dalles.basse` du plan : 110 k triangles). Il reste **environ 40 k triangles**.
+avant #865), le sol et les façades lointaines sont allégés plus tôt sur téléphone (`dalles.basse` du plan : 110 k triangles). Le survol d'arrivée, vu de haut, monte à 136 appels et 229 k.
+Il reste donc **environ 20 k triangles** avant la limite.
 **`q1` est plein** (4 999 868 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, un peu adouci par la brume (#865).
 
 - **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont, Henri IV vu de la place, paysage qui ne perce pas le sol, lumignons devant les murs, étals et trajets dégagés), `tests/lueurs.test.js` et `tests/vie.test.js`. Manifeste **0.174.0**. Jeu de données, socle et
