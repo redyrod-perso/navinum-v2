@@ -7,6 +7,7 @@ import { placer, placerFixe, projeterEnKm, situer } from '../../assets/portail/c
 import { actionDuJeu, dernierLieu, etatDuLieu, intitule, jeuConseille, texteDuLieu } from '../../assets/portail/carte/lieux.js';
 import { aplanir, hauteur, lireRelief, surface } from '../../assets/portail/carte/relief.js';
 import { surfaceDesReperes } from '../../assets/portail/carte/reperes.js';
+import { large } from '../../assets/portail/carte/scene.js';
 import { ECART_MIN, GROS, cameraDuTour, grossir, preparerTour, tailleChoisie } from '../../assets/portail/carte/tour.js';
 import { projeter, regarder } from '../../assets/portail/carte/vue.js';
 
@@ -111,6 +112,13 @@ test('noms : jamais l\'un sur l\'autre ni sur une place réservée, même très 
     assert.ok(ou.length >= 4 && ou[0][0] === 0);
     const r = ou.map(([, p]) => ({ x: p.x, y: p.y, l: 90, h: 20 }));
     r.forEach((p, i) => { assert.ok(p.y >= 50); r.slice(i + 1).forEach((q) => assert.ok(!seTouchent(p, q, 0))); });
+});
+
+test('mer : fonce sans saut de la côte vers le large', () => {
+    const { pixels, largeur } = large((x) => -x * 100, 14); // côte au milieu, mer à l'est
+    const ligne = Array.from({ length: largeur }, (_, j) => pixels[(120 * largeur + j) * 4]);
+    assert.ok(ligne[0] === 0 && ligne.at(-1) > 240);
+    ligne.slice(1).forEach((v, j) => assert.ok(v >= ligne[j] && v - ligne[j] < 40));
 });
 
 test('relief : lu, aplani sous un lieu, et la mer sans surface', () => {

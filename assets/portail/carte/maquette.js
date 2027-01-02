@@ -76,7 +76,8 @@ class Maquette {
 
     /** `libre(v)` : partie de l'écran que rien ne cache, à l'avancée `v`. */
     cadrer({ largeur, hauteur, libre }) {
-        const densite = Math.min(window.devicePixelRatio || 1, 2) * this.finesse;
+        // Au doigt, 1,6 suffit : un tiers de points en moins à dessiner qu'à 2, sans différence visible
+        const densite = Math.min(window.devicePixelRatio || 1, window.matchMedia('(pointer: coarse)').matches ? 1.6 : 2) * this.finesse;
         this.ecran = { largeur, hauteur, libre, densite };
         this.moteur.taille(Math.round(largeur * densite), Math.round(hauteur * densite));
         this.demander();

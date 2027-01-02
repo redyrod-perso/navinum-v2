@@ -18,7 +18,7 @@ COTE = 1440            # km, côté du carré représenté
 X0, Y1 = -110.0, 7300.0  # coin haut gauche, Lambert-93 en km
 N = 1440               # pixels des images
 K = 3                  # finesse du tracé des masques
-MAILLES = 480          # côté de la grille du relief
+MAILLES = 240          # côté de la grille du relief
 EXAG = 9               # relief exagéré
 GRANDS = {'Seine': 3, 'Loire': 4, 'Garonne': 3, 'Rhône': 4, 'Rhin': 4, 'Rhine': 4, 'Dordogne': 2, 'Saône': 3, 'Sane': 3, 'Rhne': 4}
 
@@ -106,6 +106,9 @@ couleur = np.stack([np.interp(z, paliers, teintes[:, c]) for c in range(3)], -1)
 froid, chaud = np.array([.80, .78, .92]), np.array([1.0, .985, .95])
 t = np.clip(eclat, 0, 1)[..., None]
 rgb = np.clip(couleur * eclat[..., None] * (froid * (1 - t) + chaud * t), 0, 255)
+# Montagnes sans arêtes dures (demande du porteur, 02/01/2027) : flou fait ici, pour ne rien coûter au téléphone
+def flou(s): return ndi.gaussian_filter(rgb, (s, s, 0))
+rgb = .08 * rgb + .48 * flou(1.8) + .44 * flou(6)
 Image.fromarray(rgb.astype('u1')).save(f'{sortie}/terre.webp', quality=82, method=6)
 
 def coder(d):

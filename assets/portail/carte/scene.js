@@ -28,7 +28,7 @@ attribute vec3 position; uniform mat4 uVue; varying vec3 vP;
 void main(){ vP = position; gl_Position = uVue*vec4(position,1.); }`;
 
 const SOL_F = `${COMMUN}
-uniform sampler2D uTerre; uniform sampler2D uTraits; uniform sampler2D uGrain; uniform float uPixel;
+uniform sampler2D uTerre; uniform sampler2D uTraits; uniform sampler2D uGrain; uniform sampler2D uLarge; uniform float uPixel;
 varying vec3 vP;
 vec3 dist(vec2 uv){ vec3 t = (texture2D(uTraits, uv).rgb*255. - 128.)/127.; return 12.*t + 108.*t*t*t; }
 float palier(float d, float bord, float doux){ return smoothstep(bord-doux, bord+doux, d); }
@@ -38,16 +38,12 @@ void main(){
   float px = distance(vP, uOeil)*uPixel*100.;            // km pour un pixel
   vec3 d = dist(uv);
   float doux = max(.35, px*.75);
-  // Mer : un seul bleu qui fonce doucement vers le large, sans bande ni bord (demande du porteur, 02/01/2027)
-  vec2 e = vec2(.006, .0026);                             // relevés écartés et mêlés : un flou, sans pli là où deux côtes se font face
-  float large = (dist(uv+e).r + dist(uv-e).r + dist(uv+vec2(-e.y,e.x)).r + dist(uv+vec2(e.y,-e.x)).r + d.r)*.2;
-  vec3 mer = mix(vec3(.40,.65,.63), vec3(.24,.49,.53), 1. - exp(-max(-large, 0.)/38.));
+  vec3 mer = mix(vec3(.40,.65,.63), vec3(.24,.49,.53), texture2D(uLarge, uv).r);
   float ombre = dist(uv + vec2(-.62,-.5)*.0042).r;       // épaisseur de la côte
   mer *= 1. - .42*smoothstep(-1.5, 2.5, ombre);
   mer *= 1. + grain.x*.16;
   // Terre
-  // Relief adouci (demande du porteur, 02/01/2027) : la même image, de plus en plus floue, pour des montagnes sans arêtes dures
-  vec3 terre = mix(texture2D(uTerre, uv, 4.5).rgb, mix(texture2D(uTerre, uv).rgb, texture2D(uTerre, uv, 2.2).rgb, .75), .72);
+  vec3 terre = texture2D(uTerre, uv).rgb;
   float trait = max(.9, px*.9);
   float eau = smoothstep(-trait*1.0, -trait*.25, d.g);
   float berge = smoothstep(-trait*2.4, -trait*1.1, d.g)*(1.-eau);
@@ -186,6 +182,21 @@ export function lireCote(image, cote, taille = 480) {
     return (x, z) => { const t = (px[(rang(z) * taille + rang(x)) * 4] - 128) / 127; return 12 * t + 108 * t ** 3; };
 }
 
+/**
+ * Le bleu de la mer, de la côte (0) au large (255) : il fonce doucement, sans bande ni bord (demande du porteur, 02/01/2027).
+ * Calculé une fois, à l'ouverture. Cinq relevés écartés et mêlés : un flou, sans pli là où deux côtes se font face.
+ */
+export function large(cote, largeur, n = 240) {
+    const px = new Uint8Array(n * n * 4), a = 0.006 * largeur, b = 0.0026 * largeur;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const x = ((j + 0.5) / n - 0.5) * largeur, z = ((i + 0.5) / n - 0.5) * largeur;
+        const d = (cote(x, z) + cote(x + a, z + b) + cote(x - a, z - b) + cote(x - b, z + a) + cote(x + b, z - a)) / 5;
+        px[(i * n + j) * 4] = Math.round(255 * (1 - Math.exp(-Math.max(-d, 0) / 38)));
+        px[(i * n + j) * 4 + 3] = 255;
+    }
+    return { pixels: px, largeur: n, hauteur: n };
+}
+
 /** @returns {{objets: Array, nombre: number}} `nombre` : taille des tableaux `uLeves` et `uGros` */
 export function creerScene(moteur, { tour, relief, images, cote, reperes }) {
     const { lieux } = tour, nombre = Math.max(1, lieux.length);
@@ -195,6 +206,7 @@ export function creerScene(moteur, { tour, relief, images, cote, reperes }) {
     const mer = { position: new Float32Array([-L, -0.004, -L, L, -0.004, -L, L, -0.004, L, -L, -0.004, L]), indices: new Uint32Array([0, 2, 1, 0, 3, 2]) };
     const textures = {
         uTerre: moteur.texture(images.terre), uTraits: moteur.texture(images.traits), uGrain: moteur.texture(grain(), { repete: true }),
+        uLarge: moteur.texture(large(cote, relief.cote)),
     };
     const avecNombre = (code) => code.replaceAll('NOMBRE', nombre);
     const commun = ['uVue', 'uOeil', 'uFond', 'uAccent', 'uLieu', 'uRecul'];
