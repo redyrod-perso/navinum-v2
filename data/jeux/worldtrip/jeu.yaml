@@ -42,49 +42,121 @@ image:
     auteur: Joseph Mallord William Turner
     source: https://commons.wikimedia.org/wiki/File:J._M._W._Turner_-_Nantes_from_the_Ile_Feydeau_(1830)_(Edited).jpg
     licence: Domaine public
-  # Objets détourés de la scène du portail (#605)
-  scene-navire:
-    fichier: images/scene/navire.webp
-    titre: Entrée du port de Marseille (1898), le trois-mâts détouré
-    texteAlternatif: Un trois-mâts aux voiles bleutées, peint en petites touches.
-    auteur: Paul Signac
-    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
-    licence: Domaine public
-  # Scènes des étapes (#605, partie 2/2)
-  scene-fort:
-    fichier: images/scene/fort-saint-jean.webp
-    titre: Entrée du port de Marseille (1898), le fort Saint-Jean détouré
-    texteAlternatif: La tour carrée du fort Saint-Jean et les maisons du quai.
-    auteur: Paul Signac
-    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
-    licence: Domaine public
-  scene-mer:
-    fichier: images/scene/mer-marseille.webp
-    titre: Entrée du port de Marseille (1898), détail de l'eau
-    texteAlternatif: L'eau du port, peinte en petites touches bleues, roses et jaunes.
-    auteur: Paul Signac
-    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
-    licence: Domaine public
-  scene-trois-mats:
-    fichier: images/scene/trois-mats-bordeaux.webp
-    titre: Le port de Bordeaux, le trois-mâts détouré et éclairci
-    texteAlternatif: Un trois-mâts sombre, ses voiles à demi levées.
-    auteur: Eugène Boudin (photo de René Hourdry)
-    source: https://commons.wikimedia.org/wiki/File:Honfleur_-_Mus%C3%A9e_Eug%C3%A8ne_Boudin_-_Eug%C3%A8ne_Boudin_(1824-1898)_-_Le_port_de_Bordeaux.jpg
-    licence: CC0
-  scene-garonne:
-    fichier: images/scene/garonne.webp
-    titre: Le port de Bordeaux, détail de l'eau éclairci
-    texteAlternatif: L'eau grise et rose de la Garonne.
-    auteur: Eugène Boudin (photo de René Hourdry)
-    source: https://commons.wikimedia.org/wiki/File:Honfleur_-_Mus%C3%A9e_Eug%C3%A8ne_Boudin_-_Eug%C3%A8ne_Boudin_(1824-1898)_-_Le_port_de_Bordeaux.jpg
-    licence: CC0
-  scene-barrique:
-    fichier: images/scene/barrique.webp
-    titre: Barrique
-    texteAlternatif: Une barrique en bois cerclée de fer.
-    auteur: Navinum
+  # Scènes du portail (#605, #870) : les modèles 3D du jeu rendus seuls, sur les plans de ses villes
+  scene-tramway-a-chevaux:
+    fichier: images/scene/tramway-a-chevaux.webp
+    titre: 'Le tramway à chevaux'
+    texteAlternatif: 'Un tramway rouge et blanc tiré par deux chevaux bruns.'
+    auteur: 'Navinum'
     licence: Création Navinum
+  scene-grosse-cloche:
+    fichier: images/scene/grosse-cloche.webp
+    titre: 'La Grosse Cloche de Bordeaux'
+    texteAlternatif: 'Une porte de ville en pierre claire : trois toits pointus, une grosse cloche et une horloge.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-notre-dame:
+    fichier: images/scene/notre-dame.webp
+    titre: 'Notre-Dame de Paris'
+    texteAlternatif: 'La façade de Notre-Dame, ses deux tours, sa rosace et sa flèche.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-ferry-boat:
+    fichier: images/scene/ferry-boat.webp
+    titre: 'Le ferry-boat du Vieux-Port'
+    texteAlternatif: 'Un petit bateau noir à la bâche blanche, avec sa cheminée.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-tour-du-roi-rene:
+    fichier: images/scene/tour-du-roi-rene.webp
+    titre: 'La tour du roi René'
+    texteAlternatif: 'Une haute tour carrée en pierre, bordée de créneaux.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-tramway-sans-chevaux:
+    fichier: images/scene/tramway-sans-chevaux.webp
+    titre: 'Le tramway sans chevaux'
+    texteAlternatif: 'Un tramway rouge et blanc qui roule sans cheval, sa réserve d''air à l''avant.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-cathedrale-de-nantes:
+    fichier: images/scene/cathedrale-de-nantes.webp
+    titre: 'La cathédrale de Nantes'
+    texteAlternatif: 'La façade claire de la cathédrale de Nantes et ses deux tours.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-tour-saint-nicolas:
+    fichier: images/scene/tour-saint-nicolas.webp
+    titre: 'La tour Saint-Nicolas'
+    texteAlternatif: 'Une grosse tour de pierre à plusieurs pans, flanquée d''une tour plus haute.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-tour-de-la-chaine:
+    fichier: images/scene/tour-de-la-chaine.webp
+    titre: 'La tour de la Chaîne'
+    texteAlternatif: 'Une tour ronde en pierre, avec un mât à son sommet.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-bateau-a-vapeur:
+    fichier: images/scene/bateau-a-vapeur.webp
+    titre: 'Le bateau à vapeur de la Seine'
+    texteAlternatif: 'Un long bateau rouge à la bâche blanche, avec sa cheminée.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-plan-marseille:
+    fichier: images/scene/plan-marseille.webp
+    titre: 'Plan de Marseille, le Vieux-Port'
+    texteAlternatif: 'Un plan vu du ciel : le bassin du Vieux-Port entouré de ses quais.'
+    auteur: 'Navinum, d''après la BD TOPO de l''IGN'
+    source: https://geoservices.ign.fr/
+    licence: Licence Ouverte Etalab 2.0
+  scene-plan-bordeaux:
+    fichier: images/scene/plan-bordeaux.webp
+    titre: 'Plan de Bordeaux, la Garonne'
+    texteAlternatif: 'Un plan vu du ciel : la courbe de la Garonne et le pont de pierre.'
+    auteur: 'Navinum, d''après la BD TOPO de l''IGN'
+    source: https://geoservices.ign.fr/
+    licence: Licence Ouverte Etalab 2.0
+  scene-plan-nantes:
+    fichier: images/scene/plan-nantes.webp
+    titre: 'Plan de Nantes, les bras de la Loire'
+    texteAlternatif: 'Un plan vu du ciel : les bras de la Loire autour d''une île bâtie.'
+    auteur: 'Navinum, d''après la BD TOPO de l''IGN'
+    source: https://geoservices.ign.fr/
+    licence: Licence Ouverte Etalab 2.0
+  scene-plan-la-rochelle:
+    fichier: images/scene/plan-la-rochelle.webp
+    titre: 'Plan de La Rochelle, le vieux port'
+    texteAlternatif: 'Un plan vu du ciel : le vieux port et son chenal.'
+    auteur: 'Navinum, d''après la BD TOPO de l''IGN'
+    source: https://geoservices.ign.fr/
+    licence: Licence Ouverte Etalab 2.0
+  scene-plan-paris:
+    fichier: images/scene/plan-paris.webp
+    titre: 'Plan de Paris, l''île de la Cité'
+    texteAlternatif: 'Un plan vu du ciel : la Seine autour de l''île de la Cité.'
+    auteur: 'Navinum, d''après la BD TOPO de l''IGN'
+    source: https://geoservices.ign.fr/
+    licence: Licence Ouverte Etalab 2.0
+  scene-saint-nizier:
+    fichier: images/scene/saint-nizier.webp
+    titre: 'L''église Saint-Nizier'
+    texteAlternatif: 'Une église aux deux flèches différentes : l''une en brique rose, l''autre en pierre claire.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-guignol:
+    fichier: images/scene/guignol.webp
+    titre: 'La marionnette de Philibert'
+    texteAlternatif: 'Une marionnette à chapeau noir et nœud rouge, assise sur un banc.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-plan-lyon:
+    fichier: images/scene/plan-lyon.webp
+    titre: 'Plan de Lyon, la Saône'
+    texteAlternatif: 'Un plan vu du ciel : la Saône entre deux quartiers, et ses ponts.'
+    auteur: 'Navinum, d''après la BD TOPO de l''IGN'
+    source: https://geoservices.ign.fr/
+    licence: Licence Ouverte Etalab 2.0
 
 interactif:
   worldtrip:
@@ -106,9 +178,9 @@ exposition:
       sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
       couleur: '#e9c46a'
       objets:
-        - { image: '@image:scene-navire', taille: 1, animation: balance }
-        - { image: '@image:scene-fort', taille: 1.3, animation: aucune }
-        - { image: '@image:scene-trois-mats', taille: 1.4, animation: balance }
+        - { image: '@image:scene-tramway-a-chevaux', taille: 1.5, animation: traverse }
+        - { image: '@image:scene-grosse-cloche', taille: 1.5, animation: aucune }
+        - { image: '@image:scene-notre-dame', taille: 1.6, animation: aucune }
   # Lyon jusqu'à la fin de son lot (#798, #869) : jamais montrée aux visiteurs, essayée depuis l'admin. Ensuite, la ville rejoint les autres et cette exposition s'en va.
   lyon-en-preparation:
     libelle: Lyon 1880 (en préparation)
@@ -139,11 +211,11 @@ parcours:
       - interactif: '@interactif:worldtrip'
         ordre: 1
         scene:
-          sol: { image: '@image:scene-mer' }
-          couleur: '#d9a0e0'
+          sol: { image: '@image:scene-plan-marseille' }
+          couleur: '#5bb5e0'
           objets:
-            - { image: '@image:scene-navire', taille: 1.6, animation: balance }
-            - { image: '@image:scene-fort', taille: 1.4, animation: aucune }
+            - { image: '@image:scene-ferry-boat', taille: 1.3, animation: balance }
+            - { image: '@image:scene-tour-du-roi-rene', taille: 1.4, animation: aucune }
         config:
           bandeau: true
           destinations:
@@ -453,11 +525,11 @@ parcours:
       - interactif: '@interactif:worldtrip'
         ordre: 1
         scene:
-          sol: { image: '@image:scene-garonne' }
+          sol: { image: '@image:scene-plan-bordeaux' }
           couleur: '#c98f9f'
           objets:
-            - { image: '@image:scene-barrique', taille: 0.7, animation: aucune }
-            - { image: '@image:scene-trois-mats', taille: 2, animation: balance }
+            - { image: '@image:scene-tramway-a-chevaux', taille: 1.3, animation: traverse }
+            - { image: '@image:scene-grosse-cloche', taille: 1.7, animation: aucune }
         config:
           bandeau: true
           destinations:
@@ -864,11 +936,11 @@ parcours:
       - interactif: '@interactif:worldtrip'
         ordre: 1
         scene:
-          sol: { image: '@image:nantes', cadrage: { x: 4, y: 58, largeur: 34, hauteur: 18 } }
-          couleur: '#8a7a5c'
+          sol: { image: '@image:scene-plan-nantes' }
+          couleur: '#9db38a'
           objets:
-            - { image: '@image:scene-trois-mats', taille: 1.8, animation: balance }
-            - { image: '@image:scene-barrique', taille: 0.7, animation: aucune }
+            - { image: '@image:scene-tramway-sans-chevaux', taille: 1.3, animation: traverse }
+            - { image: '@image:scene-cathedrale-de-nantes', taille: 1.6, animation: aucune }
         config:
           bandeau: true
           destinations:
@@ -1257,11 +1329,11 @@ parcours:
       - interactif: '@interactif:worldtrip'
         ordre: 1
         scene:
-          sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
-          couleur: '#8d9a8f'
+          sol: { image: '@image:scene-plan-la-rochelle' }
+          couleur: '#8fc4b4'
           objets:
-            - { image: '@image:scene-trois-mats', taille: 1.8, animation: balance }
-            - { image: '@image:scene-barrique', taille: 0.7, animation: aucune }
+            - { image: '@image:scene-tour-saint-nicolas', taille: 1.5, animation: aucune }
+            - { image: '@image:scene-tour-de-la-chaine', taille: 1.5, animation: aucune }
         config:
           bandeau: true
           destinations:
@@ -1641,10 +1713,11 @@ parcours:
       - interactif: '@interactif:worldtrip'
         ordre: 1
         scene:
-          sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
-          couleur: '#8a93a6'
+          sol: { image: '@image:scene-plan-paris' }
+          couleur: '#8fa8e0'
           objets:
-            - { image: '@image:scene-barrique', taille: 0.8, animation: aucune }
+            - { image: '@image:scene-bateau-a-vapeur', taille: 1.4, animation: balance }
+            - { image: '@image:scene-notre-dame', taille: 1.9, animation: aucune }
         config:
           bandeau: true
           niveauxProposes: [decouverte, explorateur, troisieme]
@@ -2151,10 +2224,11 @@ parcours:
       - interactif: '@interactif:worldtrip'
         ordre: 1
         scene:
-          sol: { image: '@image:carte-du-monde', cadrage: { x: 2.5, y: 12, largeur: 95, hauteur: 75 } }
-          couleur: '#b8a07e'
+          sol: { image: '@image:scene-plan-lyon' }
+          couleur: '#e0a08c'
           objets:
-            - { image: '@image:scene-barrique', taille: 0.8, animation: aucune }
+            - { image: '@image:scene-guignol', taille: 1.1, animation: balance }
+            - { image: '@image:scene-saint-nizier', taille: 1.8, animation: aucune }
         config:
           bandeau: true
           niveauxProposes: [decouverte, explorateur, troisieme]

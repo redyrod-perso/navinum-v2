@@ -8,6 +8,7 @@ use App\Entity\JeuDonneesElement;
 use App\Entity\Medaille;
 use App\Entity\Media;
 use App\Entity\Parcours;
+use App\Entity\ParcoursInteractif;
 use App\JeuxDeDonnees\JeuInvalide;
 use App\JeuxDeDonnees\JeuxDeDonnees;
 use App\Portail\Portail;
@@ -816,6 +817,124 @@ class JeuxDeDonneesTest extends KernelTestCase
         $this->em->remove($this->em->find(Exposition::class, $autre->getId()));
         $this->em->flush();
         static::getContainer()->get(\App\Service\Mediatheque::class)->supprimer($this->em->getRepository(Media::class)->findOneBy(['titre' => "Objet $s"]));
+    }
+
+    /** #870 : scènes posées sur une exposition et une étape créées dans l'admin, sans toucher au reste. */
+    public function testScenesPoseesSurUnContenuDeLAdmin(): void
+    {
+        $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.bin2hex(random_bytes(3));
+        $s = basename($this->jeuTemporaire);
+        mkdir($this->jeuTemporaire);
+        imagepng(imagecreatetruecolor(10, 10), $this->jeuTemporaire.'/objet.png');
+        $ecrire = fn (string $scenes) => file_put_contents($this->jeuTemporaire.'/jeu.yaml', "image:\n  objet: { fichier: objet.png, titre: 'Objet $s' }\nscene:\n$scenes");
+        $ligne = static fn (string $cle, string $adresse, string $taille = '1.0'): string => "  $cle: { adresse: '$adresse', scene: { objets: [{ image: '@image:objet', taille: $taille }] } }\n";
+
+        // Rien à ces adresses : un avertissement, rien de créé
+        $expositions = $this->compter(Exposition::class);
+        $ecrire($ligne('expo', "expo-$s").$ligne('etape', "expo-$s/parcours-a/etape-a"));
+        $rapport = $this->jeux->charger($s);
+        $this->assertCount(2, $rapport['avertissements']);
+        $this->assertStringContainsString("« expo-$s/parcours-a/etape-a »", $rapport['avertissements'][1]);
+        $this->assertSame($expositions, $this->compter(Exposition::class));
+
+        $interactif = (new Interactif())->setLibelle("Interactif $s");
+        $exposition = (new Exposition())->setLibelle("Expo $s")->setSlug("expo-$s")->setSynopsis('Écrit dans l\'admin')->setOrdre(42);
+        $parcours = (new Parcours())->setLibelle("Parcours $s")->setSlug('parcours-a')->addExposition($exposition);
+        $etape = (new ParcoursInteractif($parcours, $interactif))->setSlug('etape-a')->setTitre('Titre de l\'admin');
+        foreach ([$interactif, $exposition, $parcours, $etape] as $entite) {
+            $this->em->persist($entite);
+        }
+        $this->em->flush();
+        [$idExposition, $idEtape] = [$exposition->getId(), $etape->getId()];
+        $tailles = function () use ($idExposition, $idEtape): array {
+            $this->em->clear();
+
+            return array_map(static fn (object $e): mixed => $e->getScene()['objets'][0]['taille'] ?? null, [$this->em->find(Exposition::class, $idExposition), $this->em->find(ParcoursInteractif::class, $idEtape)]);
+        };
+        $composer = function (?array $scene) use ($idExposition): void {
+            $this->em->find(Exposition::class, $idExposition)->setScene($scene);
+            $this->em->flush();
+        };
+
+        try {
+            $this->jeux->charger($s, simuler: true);
+            $this->assertSame([null, null], $tailles(), 'simulation');
+
+            // Posées, puis suivies à chaque chargement, sans doublon ; le reste ne change pas
+            $this->assertSame(['scene:expo', 'scene:etape'], $this->jeux->charger($s)['crees']);
+            $this->assertEquals([1, 1], $tailles());
+            $ecrire($ligne('expo', "expo-$s", '1.5').$ligne('etape', "expo-$s/parcours-a/etape-a", '1.5'));
+            $rapport = $this->jeux->charger($s);
+            $this->assertSame([[], ['image:objet', 'scene:expo', 'scene:etape'], []], [$rapport['crees'], $rapport['misAJour'], $rapport['gardes']]);
+            $this->assertEquals([1.5, 1.5], $tailles());
+            $exposition = $this->em->find(Exposition::class, $idExposition);
+            $this->assertSame(["Expo $s", 'Écrit dans l\'admin', 42, 1], [$exposition->getLibelle(), $exposition->getSynopsis(), $exposition->getOrdre(), $exposition->getParcours()->count()]);
+            $this->assertSame('Titre de l\'admin', $this->em->find(ParcoursInteractif::class, $idEtape)->getTitre());
+
+            // Scène recomposée, ou rendue automatique, dans l'admin : gardée, sauf avec --remettre
+            $objet = $exposition->getScene()['objets'][0]['image'];
+            foreach ([['objets' => [['image' => $objet, 'taille' => 0.5]]], null] as $scene) {
+                $composer($scene);
+                $this->assertSame(['scene:expo : scène réglée dans l\'admin'], $this->jeux->charger($s)['gardes']);
+                $this->assertEquals([$scene['objets'][0]['taille'] ?? null, 1.5], $tailles());
+            }
+            $this->jeux->charger($s, remettre: true);
+            $this->assertEquals([1.5, 1.5], $tailles());
+
+            // Retirée du fichier : automatique de nouveau
+            $ecrire($ligne('expo', "expo-$s", '1.5'));
+            $this->assertSame(['scene:etape'], $this->jeux->charger($s)['retires']);
+            $this->assertEquals([1.5, null], $tailles());
+
+            // Une autre adresse sous la même clé : la scène change de place
+            $ecrire($ligne('expo', "expo-$s/parcours-a/etape-a", '1.5'));
+            $this->jeux->charger($s);
+            $this->assertEquals([null, 1.5], $tailles());
+
+            // Retrait : la scène et l'image partent, l'étape reste ; une scène de l'admin reste
+            $ecrire($ligne('expo', "expo-$s").$ligne('etape', "expo-$s/parcours-a/etape-a"));
+            $this->jeux->charger($s);
+            $this->assertSame(['scene:etape', 'scene:expo', 'image:objet'], $this->trier($this->jeux->retirer($s)));
+            $this->assertEquals([null, null], $tailles());
+            $this->assertNull($this->image("Objet $s"));
+            $composer(['sol' => ['image' => '/medias/de-l-admin.webp']]);
+            $this->assertSame(['scene:expo : scène réglée dans l\'admin'], $this->jeux->charger($s)['gardes']);
+            $this->jeux->retirer($s);
+            $this->em->clear();
+            $this->assertSame('/medias/de-l-admin.webp', $this->em->find(Exposition::class, $idExposition)->getScene()['sol']['image']);
+
+            foreach ([["expo-$s/parcours-a", '1.0', 'adresse'], ["expo-$s", '9.0', 'scene:expo : scene.objets[0].taille']] as [$adresse, $taille, $message]) {
+                $ecrire($ligne('expo', $adresse, $taille));
+                try {
+                    $this->jeux->charger($s);
+                    $this->fail("accepté : $adresse, $taille");
+                } catch (JeuInvalide $e) {
+                    $this->assertStringContainsString($message, $e->getMessage());
+                }
+            }
+        } finally {
+            $this->jeux->retirer($s);
+            $this->em->clear();
+            foreach ([[ParcoursInteractif::class, $idEtape], [Parcours::class, $parcours->getId()], [Exposition::class, $idExposition], [Interactif::class, $interactif->getId()]] as [$classe, $id]) {
+                $this->em->remove($this->em->find($classe, $id));
+                $this->em->flush();
+            }
+        }
+    }
+
+    /**
+     * Éléments retirés, scènes d'abord : l'ordre des scènes entre elles n'est pas garanti par la base.
+     *
+     * @param list<string> $retires
+     *
+     * @return list<string>
+     */
+    private function trier(array $retires): array
+    {
+        $scenes = array_filter($retires, static fn (string $cle): bool => str_starts_with($cle, 'scene:'));
+        sort($scenes);
+
+        return [...$scenes, ...array_values(array_diff($retires, $scenes))];
     }
 
     /** #598 : ordre, question et réponse d'une exposition, cinq parcours au plus, ceux de l'admin compris. */

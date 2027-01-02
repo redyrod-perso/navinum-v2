@@ -39,6 +39,9 @@ class ScenesLivreesTest extends TestCase
                 $scenes += isset($etape['scene']) ? ["$cle, étape ".($i + 1) => $etape['scene']] : [];
             }
         }
+        foreach ($jeu['scene'] ?? [] as $cle => $posee) { // sur un contenu créé dans l'admin (#870)
+            $scenes["scene:$cle"] = $posee['scene'];
+        }
         $citees = [];
         foreach ($scenes as $ou => $scene) {
             array_walk_recursive($scene, function (mixed &$valeur, string|int $champ) use ($images, $ou, &$citees): void {
