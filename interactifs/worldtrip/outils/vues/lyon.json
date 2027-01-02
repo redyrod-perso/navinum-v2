@@ -1,0 +1,15 @@
+{
+  "parcours": "Lyon, décembre 1880",
+  "vues": [
+    {"nom": "fourviere", "niveau": "decouverte", "joueur": [150, -400], "oeil": [222, 11, -470], "cible": [52, 27, -378], "champ": 0.56, "lueurs": true},
+    {"nom": "place-du-change", "niveau": "decouverte", "joueur": [110, -440], "oeil": [95, 4, -431], "cible": [47, 10, -410], "champ": 1.05, "lueurs": true},
+    {"nom": "benoite", "niveau": "decouverte", "joueur": [16, -140], "oeil": [12.5, 1.6, -149.5], "cible": [6.6, 0.75, -152], "champ": 0.74, "habitant": {"nom": "Benoîte", "x": 6.9, "z": -150.2, "angle": 1.5}},
+    {"nom": "benoite-cathedrale", "niveau": "decouverte", "joueur": [-60, -36], "oeil": [-57.6, 1.6, -33], "cible": [-50.4, 2.0, -24], "champ": 0.75},
+    {"nom": "pont", "joueur": [150, -630], "oeil": [132, 3.5, -631], "cible": [230, 8, -623], "champ": 0.85, "lueurs": true},
+    {"nom": "pont-de-loin", "joueur": [150, -630], "oeil": [78, 13, -688], "cible": [270, 14, -585], "champ": 0.38, "lueurs": true},
+    {"nom": "jacquard", "niveau": "troisieme", "joueur": [265, -890], "oeil": [236.8, 1.6, -930], "cible": [241, 5.4, -941], "champ": 1.0, "lueurs": true},
+    {"nom": "jacquard-etal", "niveau": "troisieme", "joueur": [265, -890], "oeil": [245.5, 2.2, -921.5], "cible": [243.6, 4.4, -941], "champ": 0.72, "lueurs": true},
+    {"nom": "arrivee", "niveau": "troisieme", "joueur": [330, -940], "oeil": [306, 4, -969], "cible": [287, 6, -1003], "champ": 0.85, "lueurs": true},
+    {"nom": "hotel-de-ville", "niveau": "troisieme", "joueur": [440, -750], "oeil": [462, 6, -748], "cible": [540, 13, -769], "champ": 0.75, "lueurs": true}
+  ]
+}

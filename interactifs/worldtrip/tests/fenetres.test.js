@@ -13,6 +13,8 @@ const { ouvrirPanneau, fermerPanneau } = await import('../src/ecrans/panneau.js'
 const { ouvrirMenu } = await import('../src/ecrans/menu.js');
 const { ouvrirMessage, ouvrirMission } = await import('../src/ecrans/missions.js');
 const { ouvrirDialogue, ouvrirFerry, ouvrirFiche, ouvrirSortie } = await import('../src/ecrans/interactions.js');
+const { MOTS_FERRY } = await import('../src/logique/ferry.js');
+const { MOTS_ALLER_RETOUR } = await import('../src/logique/aller-retour.js');
 const { OPTIONS_PAR_DEFAUT } = await import('../src/logique/carnet.js');
 
 const lire = (chemin) => readFileSync(new URL(`../src/${chemin}`, import.meta.url), 'utf8');
@@ -49,7 +51,8 @@ test('une seule façon de fermer à l’écran : la croix ; les vraies actions r
     const pnj = { type: 'pnj', donnees: { nom: 'Ada', metier: '', replique: 'Bonjour.', dialogue: [{ choix: 'Salut', reponse: 'À bientôt.' }] } };
     const objet = { type: 'objet', donnees: { nom: 'Une clé', texte: 'Vieille clé.', forme: 'cle' } };
     const quai = { type: 'ferry', libelle: 'Le passeur' };
-    const ferry = { passeur: 'Le passeur', duree: 30 };
+    const ferry = { passeur: 'Le passeur', duree: 30, mots: MOTS_FERRY };
+    const nacelle = { ...ferry, mots: MOTS_ALLER_RETOUR, allerRetour: true, bout: 'la colline' }; // #866
     const mission = { titre: 'M', introduction: 'I', etapes: [{ consigne: 'C' }] };
     const f = { surFermer() {} };
     const cas = [
@@ -59,6 +62,8 @@ test('une seule façon de fermer à l’écran : la croix ; les vraies actions r
         [() => ouvrirSortie(quai, { titre: 'Ailleurs' }, f), ['Partir']],
         [() => ouvrirFerry(quai, { ferry, vers: { nom: 'En face' }, ...f }), ['Monter à bord']],
         [() => ouvrirFerry(quai, { ferry, ferme: { nom: 'Quartier', mission }, ...f }), []],
+        [() => ouvrirFerry(quai, { ferry: nacelle, vers: { nom: 'Ici' }, ...f }), ['Monter']],
+        [() => ouvrirFerry(quai, { ferry: nacelle, vers: { nom: 'Ici' }, verrou: mission, ...f }), []],
         [() => ouvrirMission(pnj, mission, f), ['Accepter la mission']],
         [() => ouvrirMission(pnj, mission, { ...f, bloque: 'Une autre mission est en cours.' }), []],
         [() => ouvrirMenu(OPTIONS_PAR_DEFAUT, { ...f, surChanger() {} }), []],

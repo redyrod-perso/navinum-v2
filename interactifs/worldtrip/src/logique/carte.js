@@ -179,7 +179,8 @@ const estTexte = (t) => typeof t === 'string' && t.trim() !== '';
  * [{ id, nom, x, z, type }], où `type` vaut
  * - 'lieu' : un lieu du voyage rapide (`lieux`, lireLieux()) ;
  * - 'ferry' : un embarcadère du ferry (`ferry.embarcaderes[].passeur`), nommé du nom du bateau (`ferry.nom`) ;
- * - 'arret' : un arrêt de la ligne (`ligne` : lireLigne() de ligne.js, déjà réduite aux arrêts du niveau, #556) ;
+ * - 'arret' : un arrêt de la ligne (`ligne` : lireLigne() de ligne.js, déjà réduite aux arrêts du niveau, #556), ou le départ d'un aller-retour, nommé du
+ *   nom du véhicule (#866) ;
  * - 'repere' : un repère seulement nommé sur la carte (`reperes` : [{ id, nom, x, z }], facultatif : marché, église…
  *   où le voyage rapide ne mène pas).
  * Un repère sans identifiant, sans nom ou sans position est ignoré, comme un identifiant déjà pris.
@@ -191,8 +192,8 @@ export function lieuxDeLaCarte(plan, ligne = null) {
     for (const e of Array.isArray(ferry?.embarcaderes) ? ferry.embarcaderes : []) {
         if (estTexte(e?.id) && estPoint(e.passeur)) tous.push({ id: `ferry:${e.id}`, nom: nomFerry, x: e.passeur.x, z: e.passeur.z, type: 'ferry' });
     }
-    for (const a of ligne?.trace ? ligne.embarcaderes : []) {
-        tous.push({ id: `arret:${a.id}`, nom: a.nom, x: a.bateau.x, z: a.bateau.z, type: 'arret' });
+    for (const a of ligne?.trace || ligne?.allerRetour ? ligne.embarcaderes : []) {
+        tous.push({ id: `arret:${a.id}`, nom: ligne.allerRetour ? ligne.nom : a.nom, x: a.bateau.x, z: a.bateau.z, type: 'arret' });
     }
     for (const r of Array.isArray(plan.reperes) ? plan.reperes : []) {
         if (estTexte(r?.id) && estTexte(r.nom) && estPoint(r)) tous.push({ id: r.id, nom: r.nom, x: r.x, z: r.z, type: 'repere' });

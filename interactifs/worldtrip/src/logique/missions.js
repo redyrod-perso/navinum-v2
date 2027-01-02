@@ -77,7 +77,10 @@ function lireAvant(e, n, { objets, lieuDe, aVoirDe, signaler }) {
     if (e.ouChercher && !objetLa) signaler(`étape ${n} : aucun objet où chercher « ${e.ouChercher} »`);
     const aVoir = e.aVoir ? aVoirDe(e.aVoir) : null;
     if (e.aVoir && !aVoir) signaler(`étape ${n} : lieu à voir « ${e.aVoir} » inconnu de cette destination à ce niveau`);
-    return { ...(objetLa ? { ouChercher: { id: lieu.id, x: lieu.x, z: lieu.z } } : {}), ...(aVoir ? { aVoir } : {}) };
+    // Lieu à traverser en allant répondre (#868), jamais obligatoire ; absent à ce niveau : le joueur va droit au personnage
+    const passerPar = e.passerPar ? aVoirDe(e.passerPar) : null;
+    if (e.passerPar && !passerPar) signaler(`étape ${n} : lieu où passer « ${e.passerPar} » inconnu de cette destination à ce niveau`);
+    return { ...(objetLa ? { ouChercher: { id: lieu.id, x: lieu.x, z: lieu.z } } : {}), ...(aVoir ? { aVoir } : {}), ...(passerPar ? { passerPar: passerPar.id } : {}) };
 }
 
 /** Étape de la configuration → étape sûre, ou un message (texte) si elle est invalide. */

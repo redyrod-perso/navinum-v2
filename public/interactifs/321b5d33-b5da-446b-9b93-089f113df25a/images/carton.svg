@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : un carton percé de petits trous">
+  <!-- WorldTrip (#868) : dessin de la forme « carton », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="108" rx="58" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M24 22 h112 v62 h-112 z" fill="#d8b98a"/>
+    <g fill="#3a2c20" stroke="none"><circle cx="44" cy="34" r="2.6"/><circle cx="62" cy="34" r="2.6"/><circle cx="71" cy="34" r="2.6"/><circle cx="98" cy="34" r="2.6"/><circle cx="107" cy="34" r="2.6"/><circle cx="53" cy="44" r="2.6"/><circle cx="62" cy="44" r="2.6"/><circle cx="80" cy="44" r="2.6"/><circle cx="89" cy="44" r="2.6"/><circle cx="116" cy="44" r="2.6"/><circle cx="44" cy="54" r="2.6"/><circle cx="53" cy="54" r="2.6"/><circle cx="80" cy="54" r="2.6"/><circle cx="98" cy="54" r="2.6"/><circle cx="107" cy="54" r="2.6"/><circle cx="62" cy="64" r="2.6"/><circle cx="71" cy="64" r="2.6"/><circle cx="89" cy="64" r="2.6"/><circle cx="107" cy="64" r="2.6"/><circle cx="116" cy="64" r="2.6"/><circle cx="44" cy="74" r="2.6"/><circle cx="62" cy="74" r="2.6"/><circle cx="80" cy="74" r="2.6"/><circle cx="89" cy="74" r="2.6"/><circle cx="116" cy="74" r="2.6"/><circle cx="31" cy="29" r="3.4"/><circle cx="129" cy="29" r="3.4"/><circle cx="31" cy="77" r="3.4"/><circle cx="129" cy="77" r="3.4"/></g>
+    <path d="M60 84 h40 v20 h-40 z" fill="#cfc4ab"/>
+  </g>
+</svg>

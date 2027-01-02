@@ -24,7 +24,7 @@ class PhotoDeFinDeNiveauTest extends TestCase
                     $derniers = [];
                     foreach ($destination['missions'] ?? [] as $mission) {
                         foreach ($mission['niveaux'] ?? [] as $niveau) {
-                            $derniers[$niveau] = $mission['pnj'];
+                            $derniers[$niveau] = end($mission['etapes'])['emplacement'] ?? $mission['pnj']; // là où le jeu prend la photo
                         }
                     }
                     foreach ($derniers as $niveau => $pnj) {

@@ -8,12 +8,16 @@
  * reste dans la boîte qui englobe le départ et la cible, élargie de DETOUR m. Sans chemin dans cette boîte (un bassin à contourner,
  * #724), une seconde recherche s'éloigne jusqu'à GRAND_DETOUR m, sauf si la première a buté sur des murs de tous côtés (#731).
  */
+import { dansCouloir } from './couloirs.js';
 import { RAYON, libre as cercleLibre } from './deplacement.js';
 import { etapeDegagee } from './mobiles.js';
 import { distance } from './proximite.js';
 
 export const PAS = 0.5;
 const MARGE = 0.35;
+/** Sous les maisons (`limites.etroits`, couloirs.js), un couloir ou sa porte ne laisse que cette place (m), jusqu'à AUTOUR m de lui. */
+const MARGE_ETROITE = 0.03;
+const AUTOUR = 0.8;
 /** Écart (m) au-delà duquel la recherche ne cherche plus de détour autour de la boîte départ-cible. */
 export const DETOUR = 40;
 /** Écart (m) de la seconde recherche, quand la première ne trouve rien : de quoi faire le tour d'un port de 300 m (#779). */
@@ -33,7 +37,8 @@ const VOISINES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-
 function libre(x, z, obstacles, limites, marge = MARGE) {
     const r = RAYON + marge;
     if (x < limites.minX + r || x > limites.maxX - r || z < limites.minZ + r || z > limites.maxZ - r) return false;
-    return cercleLibre(x, z, r, obstacles);
+    if (cercleLibre(x, z, r, obstacles)) return true;
+    return Boolean(limites.etroits) && marge > MARGE_ETROITE && dansCouloir({ x, z }, limites.etroits, AUTOUR) && cercleLibre(x, z, RAYON + MARGE_ETROITE, obstacles);
 }
 
 /** La ligne droite de `a` à `b` est-elle praticable (contrôlée tous les 10 cm) ? `marge` (m) : place gardée en plus du personnage. */

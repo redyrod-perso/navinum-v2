@@ -11,7 +11,8 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
   `immeubles_zinc.py` (#751) : façades et toits de zinc, appelé par `ville.py` ;
   `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
-  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py` et `paris.py` → `ressources/` (modèles hors Git, terrains dans Git, ci-dessous) : cinq lanceurs de `ville.py`, le
+  `paysage.py` (#859) : relief autour d'une ville, appelé par `ville.py` ;
+  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py`, `paris.py` et `lyon.py` → `ressources/` (modèles hors Git, terrains dans Git, ci-dessous) : six lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -22,6 +23,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
 - `costumes/costumes.mjs` : captures des costumes de 1880 de la photo souvenir (#653), avec la tête d'avatars du catalogue,
   vers un dossier hors du dépôt ; modèles : `blender/costumes1880.py` ;
 - `sons/photographe.mjs` : sons du bouchon et de la tirette (#655), par calcul → `src/sons/` ;
+- `sons/cable.mjs` : son d'un funiculaire (#866), par calcul → `src/sons/` ;
 - `photographe/photographe.mjs` : captures du photographe de 1880, de sa chambre en bois et de ses gestes (#654), vers un dossier
   hors du dépôt ; modèles : `blender/photographe.py` ;
 - `mesure/parcours.mjs` : parcours de mesure fixe du rendu (#520), rejoué avant et après chaque changement ; pilote un
@@ -95,7 +97,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   retouche jamais à la main dans Blender. `terrain.charger()` l'applique par `ign/retouches.py` : modèles et terrains
   en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, une
   hauteur maximale ou minimale ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné,
-  comme l'hôtel de ville), `pontons`, `relief` (#512 : points du relief d'une zone relevés à `sol_min`, hors du bassin,
+  comme l'hôtel de ville), `pontons`, `relief` (#512 : points du relief d'une zone relevés à `sol_min` ou abaissés à `sol_max` (#862, cour plate dans une pente), hors du bassin,
   là où un creux d'aujourd'hui serait pris pour de l'eau, comme au nord du quai des Belges ; #522 : derrière la
   Bourse, ouest du Panier, abords du bassin de carénage et quatre petits creux ; `tests/creux.test.js` vérifie qu'il
   ne reste aucun creux sous le niveau de la mer hors du bord du bassin), `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
@@ -219,6 +221,7 @@ prend chaque vue de `outils/vues/<scène>.json`, couchée (1 600 × 1 000) et de
 chargés, et les paquets de `tests/parties` installés. Le format du fichier est en tête du script. Regarder chaque image avant de la convertir : personne coupé, tour entière ;
 `attente` (s) laisse un passant s'éloigner.
 `bord` : `{ "de", "vers", "secondes" }` montre le véhicule de la ville arrêté à cet instant de sa traversée (Paris).
+`lueurs` : `true` allume toutes les lumières de la ville, comme pendant la photo. `habitant` : `{ "nom", "x", "z", "angle" }` déplace un habitant le temps de la vue (Lyon, #869).
 
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
@@ -443,3 +446,34 @@ partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : repr
 **Trajets d'une ville** : `node outils/ign/trajets.mjs <ville>` lit `ign/<ville>/niveaux.json` (départ de chaque niveau, puis les emplacements dans l'ordre
 conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
 modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.
+
+## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859 à #863)
+
+Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs savent faire de plus (les cinq autres villes sont identiques à l'octet près) :
+
+- **`paysage`** (`ign/villes.py` : zone et pas ; `1880.json` : couleurs) : le vrai relief de tout ce qui entoure la ville, jusque dans la brume, à la place des `terres`
+  plates. `python3 outils/ign/extraire.py <ville> --paysage` (40 s, réseau) écrit `paysage.json` ; `blender/paysage.py` le dessine en suivant la limite de la
+  ville et le bord des fleuves. Prenez une zone qui dépasse la brume (1 800 m) depuis tout point du `contour`. Décor seulement : aucun obstacle, pas de texture.
+- **`decor` sur une pente** : avec un `paysage`, chaque bâtiment du décor léger est posé sur son propre sol, et ses murs descendent 6 m plus bas. Toits de tuile si
+  la ville n'a pas d'`immeubles` de zinc.
+- **`passages`** (`1880.json`) : tracé et entrées d'un passage réservé, sans rien construire ; un test vérifie que le détour par les rues existe. `portes` (#860) : un point dans la
+  rue par porte fermée, posée par `blender/portes.py` sur le mur le plus proche (6 m au plus, sinon la construction s'arrête).
+- **`'immeubles': 'hauts'`** (`ign/villes.py`, `blender/immeubles_hauts.py`, #860) : une seule texture de 512 × 2048 pour deux sortes de façades, `ancien` et `classique`, réparties par
+  zone (`rues_facades`). Les murs mitoyens ne sont pas dessinés : c'est là que se gagnent les triangles d'une ville serrée. Pas de grain fin dans la texture : il coûtait 1 Mo par quartier.
+- **`aspects`** (`1880.json`) : `pierre` fait d'un bâtiment un volume simple sans fenêtre, en attendant son monument ; l'obstacle ne change pas.
+- **`style: 'suspendu'`** d'un pont (`blender/pont_suspendu.py`) : piles, pylônes, câbles ancrés dans des massifs, suspentes, tablier de planches. `portees` relatives, `fleche` en mètres.
+- **Façade à l'ombre** (`blender/monuments/pierre_de_lyon.py`, #861) : avec la pierre de Paris, un mur à l'ombre devient brun sous des moulures blanches. Joints deux fois plus
+  discrets, moulures à peine plus claires que le mur. À reprendre pour les autres monuments de la ville : une seule texture pour tous.
+- **Hauteur d'un monument** (#862) : le LiDAR HD de l'IGN (surface moins terrain, 50 cm) donne flèches, faîtes et murs d'un monument resté debout ; à lire avant de dessiner. Les
+  premières hauteurs, estimées sur photographie, étaient fausses de 2 à 12 m, et cachaient la statue de Fourvière derrière l'église.
+- **Décor lointain à 700 m** (`monuments/basilique_en_chantier.py`) : baies à 40 cm du mur et pièces de bois de 70 cm au moins, sinon elles scintillent ou se coupent en pointillés.
+- **Arbres d'hiver** : `nu: true` sur un groupe d'`arbres` (#863) ; tronc, cinq branches et leurs rameaux, trois branches en allégé.
+- **Vitres et cadres** (`pierre_de_lyon.croisee`, `vitre`, #863) : vitre à 24 cm du mur, cadre à 12, croisillons de 18 cm. À 5 cm, comme dans `repere.py`, la vitre et la pierre se mélangeaient vues du milieu d'une place.
+- **Paysage sous la ville** (`paysage.py`, #863) : la bande cachée sous le bord de la ville est abaissée point par point tant qu'elle dépasse du sol. Avant, une pente bombée la laissait percer en plaques vertes au milieu de la rue Terme.
+- **Cour au pied d'une pente** : la grille du relief a un point tous les 10 m, elle y fait monter le sol de plus d'un mètre. Une règle `relief` avec `sol_max` l'aplanit ; vérifiez que les
+  maisons voisines ne changent pas de hauteur (leur base est le point le plus bas de leur emprise).
+- **`ferme` d'un pont** : distance de la barrière depuis `de`, en mètres. La passerelle du palais est ouverte sur 124 m : c'est le recul qu'il faut pour voir tout le palais, téléphone debout.
+- **Photographie de 1950-1965** : elle montre les murs de quai d'avant les voies sur berge et les parkings. Plus nette que la carte de l'état-major, qui sert de contrôle.
+- **Point de la limite sur un mur de quai** : calculez-le (croisement de la trace de `rives` et du `contour`), puis mettez le même point dans les deux fichiers.
+- **Objet à rapporter et retour sur ses pas** : trois allers-retours dans la même rue s'additionnent, même courts (164 m ici). Décaler un personnage de 12 m, de l'autre
+  côté de la rue, a suffi (84 m).

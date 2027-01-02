@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-tour-du-sonneur",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Interactif « La tour du sonneur » (#644) : mini-jeu solo, page Navinum autour du cœur partagé @navinum/mini-jeux",
   "type": "module",
   "scripts": {

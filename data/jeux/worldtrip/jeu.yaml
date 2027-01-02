@@ -6,7 +6,8 @@
 # - « Bordeaux vers 1880 » (#557, #745) : l'autre grande scène, mêmes niveaux : trois missions au nord, puis trois au sud ;
 # - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658 ;
 # - « La Rochelle vers 1880 » (#724) : la quatrième, deux missions à chaque niveau ; textes validés par le porteur, sources dans #716.
-#   `ton: sobre` : la mission sur l'esclavage.
+#   `ton: sobre` : la mission sur l'esclavage ;
+# - « Paris, juillet 1880 » (#759), puis « Lyon, décembre 1880 » (#868, dans une exposition en préparation) : trois niveaux de deux missions.
 # Exposition « Villes de 1880 » : 5 parcours au plus (#598). Les deux petits voyages des tests (Rosa, Marco) : data/jeux/voyages-test.
 # La bonne réponse, les indices et l'explication de chaque étape sont des champs secrets : ils restent sur le serveur
 # (jamais dans le manifeste public ni dans la configuration envoyée au navigateur), le serveur juge chaque réponse. XP et
@@ -137,6 +138,25 @@ image:
     auteur: 'Navinum, d''après la BD TOPO de l''IGN'
     source: https://geoservices.ign.fr/
     licence: Licence Ouverte Etalab 2.0
+  scene-saint-nizier:
+    fichier: images/scene/saint-nizier.webp
+    titre: 'L''église Saint-Nizier'
+    texteAlternatif: 'Une église aux deux flèches différentes : l''une en brique rose, l''autre en pierre claire.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-guignol:
+    fichier: images/scene/guignol.webp
+    titre: 'La marionnette de Philibert'
+    texteAlternatif: 'Une marionnette à chapeau noir et nœud rouge, assise sur un banc.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-plan-lyon:
+    fichier: images/scene/plan-lyon.webp
+    titre: 'Plan de Lyon, la Saône'
+    texteAlternatif: 'Un plan vu du ciel : la Saône entre deux quartiers, et ses ponts.'
+    auteur: 'Navinum, d''après la BD TOPO de l''IGN'
+    source: https://geoservices.ign.fr/
+    licence: Licence Ouverte Etalab 2.0
 
 interactif:
   worldtrip:
@@ -161,6 +181,16 @@ exposition:
         - { image: '@image:scene-tramway-a-chevaux', taille: 1.5, animation: traverse }
         - { image: '@image:scene-grosse-cloche', taille: 1.5, animation: aucune }
         - { image: '@image:scene-notre-dame', taille: 1.6, animation: aucune }
+  # Lyon jusqu'à la fin de son lot (#798, #869) : jamais montrée aux visiteurs, essayée depuis l'admin. Ensuite, la ville rejoint les autres et cette exposition s'en va.
+  lyon-en-preparation:
+    libelle: Lyon 1880 (en préparation)
+    slug: lyon-1880-en-preparation
+    enPreparation: true
+    publics: De 12 à 18 ans
+    langues: fr
+    debut: '2026-12-01'
+    fin: '2027-12-31'
+    logo: '@image:carte-du-monde'
 
 parcours:
   # Marseille vers 1880 (#486, #493) : le voyage pilote, sur la grande scène `marseille` (quartiers, ferry-boat,
@@ -2180,3 +2210,618 @@ parcours:
                         - "Lou voyage dans le temps, comme toi."
                         - "La tour Eiffel ouvre en 1889."
                       explication: "Lou a neuf ans d'avance ! La tour Eiffel sera construite juste ici, de 1887 à 1889, pour une autre Exposition universelle. Son premier dessin date de 1884 : en 1880, personne ne peut la connaître. Tu te tiens là où elle poussera."
+
+  # Lyon, mercredi 8 décembre 1880 (#868) : la sixième scène, trois niveaux de deux missions, chacun avec son départ, dans un seul sens de marche. Textes validés par le porteur
+  # le 01/01/2027 (#798) : ne pas les changer sans lui ; source de chaque fait et doutes : #798, premier et deuxième commentaires. Personnages, canette, cahier, gazette et carton
+  # inventés. `ton: sobre` : la mission sur la révolte de 1831. Identifiants à ne plus changer (`drole-de-ficelle` ouvre le voyage en funiculaire, `apres` du plan).
+  # En préparation, hors des visiteurs, jusqu'à la fin du lot (#869) : dans son exposition à elle.
+  lyon-1880:
+    libelle: Lyon, décembre 1880
+    image: '@image:carte-du-monde'
+    ordre: 1
+    expositions: ['@exposition:lyon-en-preparation']
+    interactifs:
+      - interactif: '@interactif:worldtrip'
+        ordre: 1
+        scene:
+          sol: { image: '@image:scene-plan-lyon' }
+          couleur: '#e0a08c'
+          objets:
+            - { image: '@image:scene-guignol', taille: 1.1, animation: balance }
+            - { image: '@image:scene-saint-nizier', taille: 1.8, animation: aucune }
+        config:
+          bandeau: true
+          niveauxProposes: [decouverte, explorateur, troisieme]
+          destinations:
+            - scene: lyon
+              titre: "Lyon, décembre 1880"
+              accueil: "Bienvenue à Lyon ! Nous sommes le mercredi 8 décembre 1880. Ce soir, des milliers de petites lumières vont briller aux fenêtres. Avant la nuit, une pièce de soie doit traverser la ville. Parle aux habitants : ils ont besoin de toi."
+              accueilTutoriel:
+                titre: Ta mission
+                personnage: lyon/place-saint-jean
+                portrait: ''
+                texte: "<p><strong>Bienvenue à Lyon, en décembre 1880 !</strong></p><p>Je suis {personnage}, apprentie chez un tisseur de soie. Ce soir, toute la ville s'illumine. Toi, tu es un voyageur venu la découvrir.</p><p><strong>Ce qu'on attend de toi</strong></p><ul><li>Parle aux habitants : ils te confient des missions.</li><li>Approche-toi des monuments : chacun ajoute sa page à ton carnet de voyage.</li><li>Une mission réussie rapporte de l'XP, parfois une médaille.</li></ul>"
+                zooms:
+                  - {element: progression, legende: 'En bas : un segment par mission'}
+                  - {element: xp, legende: XP et médailles}
+                  - {element: carnet, legende: Carnet}
+              photo: {active: true, ville: Lyon, annee: décembre 1880}
+              pnj:
+                - emplacement: lyon/place-saint-jean
+                  niveaux: [decouverte]
+                  nom: Benoîte
+                  metier: apprentie chez un tisseur de soie
+                  apparence: ouvriere1880
+                  replique: "J'ai quatorze ans, et je porte une pièce de soie plus longue que notre atelier. Pas le droit de la salir !"
+                  choix:
+                    - "Où l'emmènes-tu ?"
+                    - "Elle est lourde ?"
+                  reponses:
+                    - "Chez le marchand, de l'autre côté de la rivière. Il l'attend avant ce soir."
+                    - "Oui ! Mais le plus lourd, c'est d'y penser. Trois semaines de travail sous mon bras !"
+                - emplacement: lyon/quai-du-palais
+                  niveaux: [decouverte]
+                  nom: Joseph
+                  metier: employé des bateaux à vapeur
+                  apparence: passeur
+                  replique: "Mes bateaux s'appellent des Mouches. Dix centimes le voyage, et ça ne pique pas !"
+                  choix:
+                    - "Il fait toujours aussi froid ?"
+                    - "La rivière est-elle dangereuse ?"
+                  reponses:
+                    - "L'hiver dernier, c'était pire : la Saône a gelé ! Quand la glace a craqué, tout le monde a eu peur."
+                    - "Elle est calme aujourd'hui. Mais quand elle se fâche, elle entre dans les maisons."
+                - emplacement: lyon/rue-du-boeuf
+                  niveaux: [decouverte]
+                  nom: Rosalie
+                  metier: dévideuse de soie
+                  apparence: dame1880
+                  replique: "Je prépare les fils pour les tisseurs. Un fil de soie est si fin que je le sens avant de le voir."
+                  choix:
+                    - "D'où vient la soie ?"
+                    - "Et si le fil casse ?"
+                  reponses:
+                    - "D'une chenille ! Elle s'enroule dans un seul fil, long de plusieurs centaines de mètres."
+                    - "Je fais un nœud minuscule. Et je dis un gros mot, minuscule aussi."
+                - emplacement: lyon/petit-college
+                  niveaux: [decouverte]
+                  nom: Philibert
+                  metier: montreur de marionnettes
+                  apparence: restaurateur
+                  replique: "Ce soir, je joue dans un café. Trois rangs de bancs, deux bougies, et beaucoup de coups de bâton !"
+                  choix:
+                    - "Qui prend les coups ?"
+                    - "Je peux venir ?"
+                  reponses:
+                    - "Le gendarme, le plus souvent. Le public adore. Le gendarme, un peu moins."
+                    - "Bien sûr ! Les enfants s'assoient devant. Les grands font semblant de ne pas rire."
+                - emplacement: lyon/place-du-change
+                  niveaux: [decouverte, explorateur]
+                  nom: Claudius
+                  metier: tisseur de soie
+                  apparence: cordier
+                  replique: "Je tisse depuis cinquante ans. Bis-tan-claque, bis-tan-claque : mon métier à tisser chante toujours la même chanson."
+                  choix:
+                    - "Pourquoi chante-t-il ?"
+                    - "Benoîte travaille avec toi ?"
+                  reponses:
+                    - "Le pied appuie, la navette passe, le peigne tape. Bis, tan, claque ! Mes voisins connaissent l'air par cœur."
+                    - "Oui, et elle apprend vite. Trop vite : elle me corrige déjà."
+                - emplacement: lyon/place-saint-paul
+                  niveaux: [explorateur]
+                  nom: Pierrette
+                  metier: tisseuse
+                  apparence: ouvriere1880
+                  replique: "Je tisse comme mon père, et comme sa mère avant lui. À la maison, le métier à tisser prend plus de place que nous !"
+                  choix:
+                    - "Il y a du travail, cette année ?"
+                    - "Qu'est-ce que c'est, ce bâtiment neuf ?"
+                  reponses:
+                    - "Pas assez. On tisse maintenant avec des machines, hors de la ville. Cela va plus vite, et cela coûte moins cher."
+                    - "La gare Saint-Paul. Elle a quatre ans. Les trains sortent d'un tunnel, comme des souris !"
+                - emplacement: lyon/maison-de-soie
+                  niveaux: [explorateur, troisieme]
+                  nom: Monsieur Vernay
+                  metier: marchand de soie
+                  apparence: officier
+                  replique: "J'achète le fil, je choisis le dessin, et je vends l'étoffe dans le monde entier. Le tisseur, lui, fait le plus difficile."
+                  choix:
+                    - "Qui achète tes étoffes ?"
+                    - "La pièce de Benoîte est arrivée ?"
+                  reponses:
+                    - "Des gens très riches, très loin. Quand ils changent de mode, je ne dors plus."
+                    - "Elle arrive ! Je la regarderai à la loupe. Je suis difficile, mais je paie bien."
+                - emplacement: lyon/marche-aux-lumignons
+                  niveaux: [explorateur]
+                  nom: Marguerite
+                  metier: marchande de lumignons
+                  apparence: marchande1880
+                  replique: "Des lumignons, des beaux lumignons ! Une petite bougie, un petit verre, et ta fenêtre devient une étoile."
+                  choix:
+                    - "Ils sont de quelle couleur ?"
+                    - "Tu en vends beaucoup ?"
+                  reponses:
+                    - "Ce sont les verres qui ont des couleurs. La flamme, elle, fait ce qu'elle veut."
+                    - "Aujourd'hui, oui. Demain, plus personne n'en voudra. Il faut se lever tôt le bon jour !"
+                - emplacement: lyon/place-des-terreaux
+                  niveaux: [troisieme]
+                  nom: Lucie
+                  metier: liseuse de dessins
+                  apparence: dame1880
+                  replique: "Je lis des dessins. Pas des livres : des dessins ! Je les change en petits trous."
+                  choix:
+                    - "Des trous, pour quoi faire ?"
+                    - "Tu ne te trompes jamais ?"
+                  reponses:
+                    - "Pour parler au métier à tisser. Il ne sait pas lire, mais il sent les trous."
+                    - "Une fois, j'ai percé un trou de trop. Le lion avait cinq pattes. Le client l'a gardé !"
+                - emplacement: lyon/place-sathonay
+                  niveaux: [troisieme]
+                  nom: Étienne
+                  metier: monteur de métiers à tisser
+                  apparence: portefaix
+                  replique: "Je répare les métiers à tisser. Quand j'ai un doute, je viens demander conseil à M. Jacquard. Il ne répond jamais."
+                  choix:
+                    - "Qui est M. Jacquard ?"
+                    - "C'est difficile, ton travail ?"
+                  reponses:
+                    - "Le monsieur de la statue. Sa machine a changé la vie de toute la ville."
+                    - "Il faut de bons yeux, de bons bras, et des oreilles solides !"
+                - emplacement: lyon/gare-de-la-ficelle
+                  niveaux: [troisieme]
+                  nom: Anthelme
+                  metier: employé de la ficelle
+                  apparence: officier
+                  replique: "En voiture pour la Croix-Rousse ! Dix centimes, et tes jambes te disent merci."
+                  choix:
+                    - "Pourquoi « la ficelle » ?"
+                    - "Il y a beaucoup de monde ?"
+                  reponses:
+                    - "Parce qu'un câble tire les wagons. Un câble en fer, rassure-toi : pas une vraie ficelle !"
+                    - "Toute la journée. Des gens, des paquets, des rouleaux de soie… Un départ toutes les cinq minutes !"
+                - emplacement: lyon/bas-de-la-pente
+                  niveaux: [troisieme]
+                  nom: Benoîte
+                  metier: apprentie chez un tisseur de soie
+                  apparence: ouvriere1880
+                  replique: "Ça y est, la soie est livrée ! M. Vernay l'a regardée à la loupe. Il n'a rien trouvé. Rien !"
+                  choix:
+                    - "Bravo ! Et maintenant ?"
+                    - "Tu es fatiguée ?"
+                  reponses:
+                    - "Maintenant, je rentre chez moi, là-haut. Ce soir, c'est moi qui allume les lumignons."
+                    - "Mes bras, oui. Mes jambes, non : je prends la ficelle !"
+              objets:
+                - emplacement: lyon/cour-de-la-longue-allee
+                  niveaux: [decouverte]
+                  nom: Canette de Benoîte
+                  texte: "Un petit tube entouré de fil de soie. On le glisse dans la navette, l'outil qui court d'un bord à l'autre du tissu. Ce n'est pas une boîte de limonade !"
+                  forme: canette
+                - emplacement: lyon/banc-de-guignol
+                  niveaux: [decouverte]
+                  nom: Marionnette à la natte
+                  texte: "Une veste marron, des boutons jaunes, un nœud rouge et une petite natte dans le dos. Son sourire dit : « J'ai encore fait une bêtise. »"
+                  forme: marionnette
+                - emplacement: lyon/banc-de-gnafron
+                  niveaux: [decouverte]
+                  nom: Marionnette au gros nez
+                  texte: "Un gros nez rouge, une barbe mal rasée et un tablier de cuir. C'est Gnafron, le cordonnier. Il est toujours prêt à rendre service, surtout s'il y a à boire."
+                  forme: marionnette-tablier
+                - emplacement: lyon/cour-de-la-galerie
+                  niveaux: [explorateur]
+                  nom: Cahier de 1831
+                  texte: "« 26 octobre 1831. Le tarif est signé ! Chaque tissu aura un prix, et personne ne pourra payer moins. Ce soir, on chante dans l'atelier. » Plus bas, l'écriture tremble : « Novembre. Beaucoup de marchands refusent de payer ce prix. » Ce cahier est imaginé, mais les dates sont vraies."
+                  forme: registre
+                - emplacement: lyon/porche-de-saint-nizier
+                  niveaux: [explorateur]
+                  nom: Gazette de 1831
+                  texte: "« Après trois jours de combats, les soldats ont quitté la ville. On compte les morts des deux côtés. Les ouvriers gardent les rues : ils empêchent les vols. » Une main a ajouté : « 3 décembre : l'armée revient. Le tarif est annulé. » Cette gazette est imaginée, mais les faits sont vrais."
+                  forme: feuilles
+                - emplacement: lyon/caisse-de-verres
+                  niveaux: [explorateur]
+                  nom: Caisse de petits verres
+                  texte: "Des dizaines de verres bien rangés dans la paille. Il y en a des bleus, des rouges, des verts et des blancs. Une bougie dans chacun, et la nuit change de couleur."
+                  forme: cagette
+                - emplacement: lyon/passage-des-terreaux
+                  niveaux: [troisieme]
+                  nom: Carton percé
+                  texte: "Un rectangle de carton plein de petits trous. Il porte le numéro 212. Ce n'est pas un grignotage de souris : chaque trou est un ordre donné au métier à tisser."
+                  forme: carton
+                - emplacement: lyon/lanterne-de-la-gare
+                  niveaux: [troisieme]
+                  nom: Lanterne de la ficelle
+                  texte: "Une lanterne en métal, avec une grosse poignée. Il fait noir dans le tunnel de la ficelle : sans elle, on ne verrait même pas ses chaussures."
+                  forme: lanterne
+                - emplacement: lyon/panier-de-marrons
+                  niveaux: [troisieme]
+                  nom: Panier de marrons
+                  texte: "Des marrons encore tièdes. Ça réchauffe les mains, puis le ventre. Mais ça n'éclaire rien du tout."
+                  forme: panier
+              missions:
+                - id: allee-noire
+                  niveaux: [decouverte]
+                  pnj: lyon/place-saint-jean
+                  titre: Un raccourci dans le noir
+                  introduction: "Je dois livrer cette soie avant ce soir. Mais j'ai perdu une canette, un petit rouleau de fil. Elle est tombée dans la longue allée, celle qui passe sous les maisons. Il y fait tout noir… Tu m'aides ?"
+                  conclusion: "Une canette retrouvée, c'est un fil qui continue ! Benoîte peut repartir tranquille. Toi, va voir Philibert, place du Petit-Collège. Je l'entends crier d'ici : il a perdu quelqu'un."
+                  etapes:
+                    - type: quiz
+                      consigne: "Va voir la cathédrale, puis réponds à Benoîte"
+                      aVoir: lyon/place-saint-jean
+                      replique: "Je ne suis pas grande, mais là, même toi, tu es minuscule."
+                      texte: "Regarde bien les tours de la cathédrale. Que leur manque-t-il ?"
+                      choix:
+                        - texte: "Des cloches"
+                          reaction: "Oh non, elle en a ! Mon oreiller les entend chaque matin."
+                        - texte: "Un toit pointu"
+                          reaction: "Hmm… tu les trouves un peu plates, toi aussi ?"
+                        - texte: "Des fenêtres"
+                          reaction: "Il y en a plein. Et même une grande, toute ronde !"
+                      solution: ['2']
+                      indices:
+                        - "Lève les yeux jusqu'en haut."
+                        - "Les tours s'arrêtent tout d'un coup."
+                        - "Beaucoup d'églises finissent en pointe."
+                      explication: "La cathédrale a quatre tours, et aucune flèche, c'est-à-dire aucun toit en pointe. Il a fallu environ trois cents ans pour la bâtir. À l'intérieur, une très vieille horloge montre l'heure, mais aussi la Lune et les étoiles."
+                    - type: quiz
+                      emplacement: lyon/quai-du-palais
+                      consigne: Compte les colonnes du palais et réponds à Joseph
+                      aVoir: lyon/quai-du-palais
+                      replique: "Un, deux, trois… Ne me parle pas, je compte ! Oh non, j'ai perdu."
+                      texte: "Tous mes passagers essaient de compter les colonnes du palais de justice. Et toi, combien en trouves-tu ?"
+                      choix:
+                        - texte: "12"
+                          reaction: "Tu as perdu le fil au milieu ! Il t'en manque."
+                        - texte: "24"
+                          reaction: "Hmm… tu les as comptées une par une ?"
+                        - texte: "100"
+                          reaction: "Cent ! Il faudrait pousser les maisons !"
+                      solution: ['2']
+                      indices:
+                        - "Recule vers la rivière pour les voir toutes."
+                        - "Compte-les par deux, c'est plus rapide."
+                        - "C'est deux fois douze."
+                      explication: "Il y en a vingt-quatre, toutes en ligne. L'architecte Louis-Pierre Baltard a voulu un palais qui ressemble aux temples de l'Antiquité. Les Lyonnais l'appellent « les 24 colonnes »."
+                    - type: dialogue
+                      emplacement: lyon/rue-du-boeuf
+                      consigne: Passe sous les maisons et réponds à Rosalie
+                      replique: "Je n'ai pas peur du noir. Je ferme juste les yeux pour qu'il ne me voie pas."
+                      texte: "Tu viens de la rue Saint-Jean ? Alors tu as pris l'allée qui traboule ! À quoi sert-elle ?"
+                      choix:
+                        - texte: "À passer d'une rue à l'autre"
+                          reaction: "Hmm… et sans faire le tour ?"
+                        - texte: "À cacher un trésor"
+                          reaction: "Si tu en trouves un, on partage !"
+                        - texte: "À ranger les charrettes"
+                          reaction: "Dans un couloir aussi étroit ? Essaie, je regarde."
+                      solution: ['1']
+                      indices:
+                        - "Pense au chemin que tu viens de faire."
+                        - "L'allée commence dans une rue et finit dans une autre."
+                        - "C'est un raccourci."
+                      explication: "Ici, les rues sont longues et se rejoignent rarement. Alors on passe sous les maisons, par des couloirs et des cours. On les appelle aujourd'hui des traboules. On raconte que les tisseurs y portaient leur soie à l'abri de la pluie."
+                    - type: collecte
+                      emplacement: lyon/rue-du-boeuf
+                      consigne: Rapporte à Rosalie la canette perdue
+                      ouChercher: lyon/cour-de-la-longue-allee
+                      aChercher: la canette de Benoîte
+                      replique: "On retourne dans le noir ? D'accord. Mais c'est toi qui passes devant."
+                      texte: "As-tu la canette ? Je la rendrai à Benoîte quand elle passera."
+                      reaction: "Il n'y a pas un seul fil là-dessus !"
+                      solution: [lyon/cour-de-la-longue-allee]
+                      indices:
+                        - "Retourne dans l'allée, sous les maisons."
+                        - "Cherche dans la cour, là où il fait jour."
+                        - "C'est un petit tube entouré de fil brillant."
+                      explication: "Pour faire du tissu, il faut deux sortes de fils. Les uns sont tendus sur le métier à tisser. L'autre passe entre eux, d'un bord à l'autre : c'est celui de la canette. Quand elle est vide, on en met une nouvelle."
+                - id: marionnette-perdue
+                  niveaux: [decouverte]
+                  pnj: lyon/petit-college
+                  titre: Guignol a disparu
+                  introduction: "Catastrophe ! Je joue ce soir, et ma vedette a disparu. Une vedette en bois, avec une natte dans le dos. Sans Guignol, mon spectacle, c'est juste un rideau !"
+                  conclusion: "Merci, tu as sauvé la soirée de Philibert ! Je suis Claudius, le maître de Benoîte. Reviens me voir : j'ai une histoire plus sérieuse à te raconter. Mais d'abord, ne bouge plus : voilà le photographe !"
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Philibert
+                      replique: "Un monsieur qui arrache les dents ? Je crois que je vais attendre dehors."
+                      texte: "L'inventeur de Guignol s'appelait Laurent Mourguet. Il arrachait des dents sur les places ! Pourquoi a-t-il sorti des marionnettes ?"
+                      choix:
+                        - texte: "Pour attirer les clients"
+                          reaction: "Hmm… tu irais, toi, sans un peu de spectacle ?"
+                        - texte: "Pour garder les dents dedans"
+                          reaction: "Beurk ! Mes marionnettes méritent mieux."
+                        - texte: "Pour s'entraîner sur elles"
+                          reaction: "Elles n'ont pas de dents. Elles ont de la chance !"
+                      solution: ['1']
+                      indices:
+                        - "Se faire arracher une dent, ça fait peur."
+                        - "Quand on rit, on a moins peur."
+                        - "Un spectacle fait venir du monde."
+                      explication: "Laurent Mourguet vient d'une famille de tisseurs. Le travail manque, alors il devient arracheur de dents. Ses marionnettes amusent les clients. Elles plaisent tellement qu'il abandonne les dents ! Guignol naît vers 1808."
+                    - type: collecte
+                      consigne: Rapporte la bonne marionnette à Philibert
+                      ouChercher: lyon/banc-de-guignol
+                      aChercher: la marionnette à la natte
+                      replique: "Il y en a deux ! Ne choisis pas celle qui te fait un clin d'œil."
+                      texte: "Alors, as-tu retrouvé Guignol ? Veste marron, nœud rouge, et une natte !"
+                      reaction: "Ah non, ce n'est pas lui ! Regarde bien : Guignol a une natte dans le dos."
+                      solution: [lyon/banc-de-guignol]
+                      indices:
+                        - "Cherche dans la rue, près de la place."
+                        - "Deux marionnettes attendent sur deux bancs."
+                        - "Prends celle qui a une natte et un nœud rouge."
+                      explication: "Guignol est un homme simple qui se moque des puissants. Au début, il joue surtout pour les grands. L'empereur Napoléon III fait même surveiller les spectacles ! Aujourd'hui encore, il fait rire les enfants, avec sa femme Madelon et son ami Gnafron."
+                    - type: quiz
+                      emplacement: lyon/place-du-change
+                      consigne: Va voir le temple du Change et réponds à Claudius
+                      aVoir: lyon/place-du-change
+                      replique: "Une banque qui devient une église ! Et moi, je deviens quoi, si on me change de nom ?"
+                      texte: "Aujourd'hui, c'est une église protestante. Mais avant, que faisait-on dans ce beau bâtiment ?"
+                      choix:
+                        - texte: "On y dansait"
+                          reaction: "Les marchands, danser ? Seulement quand ils gagnaient !"
+                        - texte: "On y gardait des chevaux"
+                          reaction: "Avec d'aussi belles colonnes ? Les chevaux auraient été fiers !"
+                        - texte: "On y échangeait de l'argent"
+                          reaction: "Hmm… tu as pensé au nom de la place ?"
+                      solution: ['3']
+                      indices:
+                        - "Lis la page du temple dans ton carnet."
+                        - "Le nom de la place t'aide."
+                        - "Des marchands venaient de loin, avec des pièces différentes."
+                      explication: "Lyon avait de grandes foires. Les marchands arrivaient avec des monnaies de tous les pays. Il fallait les changer : d'où le nom de la place. Le bâtiment devient un temple protestant en 1803."
+                - id: prix-du-travail
+                  niveaux: [explorateur]
+                  ton: sobre
+                  pnj: lyon/place-du-change
+                  titre: Le prix du travail
+                  introduction: "Ce que je vais te raconter est grave. En novembre 1831, j'avais seize ans. Nous travaillions quinze heures par jour, et notre travail était payé de moins en moins. Alors les tisseurs, qu'on appelle les canuts, sont descendus dans la rue. Viens, je vais t'expliquer."
+                  conclusion: "Mon père et Claudius n'étaient pas du même côté. Aujourd'hui, Claudius et moi travaillons ensemble. Cela n'efface rien, mais il faut le raconter. Va voir Marguerite, tout près. Tu as besoin d'un peu de lumière."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Claudius
+                      replique: "Je t'écoute, Claudius."
+                      texte: "Nous avons d'abord défilé dans le calme. Que demandions-nous ?"
+                      choix:
+                        - texte: "De ne plus travailler"
+                          reaction: "Non. Nous aimions notre métier."
+                        - texte: "De casser toutes les machines"
+                          reaction: "Non. On le croit souvent, mais ces machines étaient les nôtres."
+                        - texte: "Un prix juste pour chaque tissu"
+                          reaction: "Et comment être sûr qu'il soit le même pour tous ?"
+                      solution: ['3']
+                      indices:
+                        - "Les canuts étaient payés pour chaque tissu terminé."
+                        - "Ce prix baissait, année après année."
+                        - "Ils voulaient un prix écrit, le même pour tous."
+                      explication: "Les canuts demandent un « tarif » : un prix minimum, écrit, pour chaque tissu. Le préfet réunit des tisseurs et des marchands. Le 26 octobre 1831, le tarif est signé. Toute la ville croit que c'est fini."
+                    - type: collecte
+                      emplacement: lyon/place-saint-paul
+                      consigne: Trouve le cahier de 1831 et montre-le à Pierrette
+                      ouChercher: lyon/cour-de-la-galerie
+                      aChercher: le cahier de 1831
+                      replique: "Quelqu'un a écrit cela avec une plume. Ses mains devaient avoir froid."
+                      texte: "C'est le cahier de mon père. Il l'avait laissé dans la cour de la rue Juiverie. L'as-tu trouvé ?"
+                      reaction: "Ce n'est pas son cahier. Cherche encore, s'il te plaît."
+                      solution: [lyon/cour-de-la-galerie]
+                      indices:
+                        - "Passe par la rue Juiverie."
+                        - "Entre dans la cour qui a une galerie suspendue."
+                        - "C'est un gros cahier, au pied du mur."
+                      explication: "Une partie des marchands refuse le tarif. Le 21 novembre, les canuts arrêtent le travail et descendent vers le centre. Des gardes tirent, et trois ouvriers meurent. Les combats commencent. Sur un drapeau noir, on lit : « Vivre en travaillant ou mourir en combattant »."
+                    - type: dialogue
+                      emplacement: lyon/maison-de-soie
+                      consigne: Passe le pont et écoute Monsieur Vernay
+                      passerPar: lyon/pont-la-feuillee # le niveau 2 traverse par ce pont : Fourvière se découvre en passant
+                      replique: "On passe au-dessus de l'eau ? Donne-moi la main. Aujourd'hui, c'est important."
+                      texte: "Mon père vendait de la soie en 1831. Il a refusé le tarif. Sais-tu pourquoi ?"
+                      choix:
+                        - texte: "Il avait peur de ne plus rien vendre"
+                          reaction: "Oui, il le disait souvent. Avait-il raison ?"
+                        - texte: "Il n'avait jamais vu de tisseur"
+                          reaction: "Si. Il en voyait tous les jours."
+                        - texte: "Le roi le lui avait demandé"
+                          reaction: "Non. C'était son choix, et celui d'autres marchands."
+                      solution: ['1']
+                      indices:
+                        - "Il vendait sa soie très loin d'ici."
+                        - "Dans d'autres pays, on tissait pour moins cher."
+                        - "Il craignait de perdre ses clients."
+                      explication: "Ces marchands disent : « Si nous payons plus cher, nos clients achèteront ailleurs. » Ils pensent aussi que chacun doit fixer ses prix librement. Les canuts répondent : « Avec des prix si bas, nos familles ont faim. » Les deux peurs étaient vraies."
+                    - type: collecte
+                      emplacement: lyon/maison-de-soie
+                      consigne: Rapporte à Monsieur Vernay la gazette de 1831
+                      ouChercher: lyon/porche-de-saint-nizier
+                      aChercher: la gazette de 1831
+                      replique: "Des morts des deux côtés… Je n'ai pas envie de rire."
+                      texte: "As-tu la gazette ? Mon père l'a gardée toute sa vie. Il ne l'a jamais relue."
+                      reaction: "Non, ce n'est pas la gazette."
+                      solution: [lyon/porche-de-saint-nizier]
+                      indices:
+                        - "Elle est restée près d'une église."
+                        - "Va devant Saint-Nizier, l'église aux deux pointes."
+                        - "Ce sont de vieilles feuilles, posées près du porche."
+                      explication: "Plus de 150 personnes sont mortes, des deux côtés. Les canuts ont tenu la ville quelques jours, sans la piller. Puis l'armée est revenue, et le tarif a été annulé. En 1834, ils se sont révoltés encore. On se souvient d'eux quand on parle d'un travail payé à son juste prix."
+                - id: mille-lumieres
+                  niveaux: [explorateur]
+                  pnj: lyon/marche-aux-lumignons
+                  titre: Mille petites lumières
+                  introduction: "Ce soir, il faut des lumières à toutes les fenêtres ! Et moi, j'ai trop de clients et pas assez de mains. Tu m'aides à tout préparer ?"
+                  conclusion: "Tout est prêt ! Garde un lumignon pour toi. Après, va vers les Terreaux : on y croise des trous savants et une drôle de ficelle. Mais d'abord, ne bouge plus : voilà le photographe !"
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Marguerite
+                      replique: "Des bougies partout, et pas de gâteau ? C'est un anniversaire raté."
+                      texte: "Tout a commencé le 8 décembre 1852. Ce soir-là, il y a eu des bougies à toutes les fenêtres. Pourquoi ?"
+                      choix:
+                        - texte: "Pour fêter une nouvelle statue"
+                          reaction: "Hmm… tu l'as vue, tout là-haut ?"
+                        - texte: "Pour faire peur aux loups"
+                          reaction: "Des loups ? Ici, on n'a que des chats."
+                        - texte: "Parce que le soleil était en retard"
+                          reaction: "En décembre, il est toujours en retard !"
+                      solution: ['1']
+                      indices:
+                        - "Regarde en haut de la colline."
+                        - "Quelque chose y brille, au-dessus du clocher."
+                        - "On venait de l'installer, et on voulait la fêter."
+                      explication: "On devait fêter la statue de la Vierge Marie, sur la colline de Fourvière. La rivière a débordé, et la fête a été repoussée. Le 8 décembre, il pleut encore ! Puis le ciel s'éclaircit. Alors les habitants allument des bougies à leurs fenêtres, et ils recommencent chaque année."
+                    - type: collecte
+                      consigne: Rapporte à Marguerite la caisse de petits verres
+                      ouChercher: lyon/caisse-de-verres
+                      aChercher: la caisse de petits verres
+                      replique: "Ne cours pas. Ne saute pas. Ne respire pas trop fort non plus."
+                      texte: "As-tu mes petits verres ? Entiers, j'espère !"
+                      reaction: "Je ne peux pas mettre une bougie là-dedans !"
+                      solution: [lyon/caisse-de-verres]
+                      indices:
+                        - "Le livreur les a laissés sur la place d'à côté."
+                        - "Va place d'Albon, du côté du pont."
+                        - "C'est une caisse pleine de paille et de verres."
+                      explication: "Pour certains, c'est un soir de prière. Pour d'autres, c'est un soir pour s'amuser. En 1880, un journal se plaint : on danse, on rit, comme à la fête foraine ! Aujourd'hui, cette fête s'appelle la fête des Lumières, et des gens viennent du monde entier."
+                    - type: quiz
+                      consigne: "Va voir Saint-Nizier, puis réponds à Marguerite"
+                      aVoir: lyon/marche-aux-lumignons
+                      replique: "On dirait que quelqu'un a mis deux chaussures différentes."
+                      texte: "Les deux pointes de l'église ne se ressemblent pas. Pourquoi ?"
+                      choix:
+                        - texte: "On a manqué de peinture"
+                          reaction: "Ce n'est pas de la peinture : c'est de la brique !"
+                        - texte: "L'une des deux est un arbre"
+                          reaction: "Tu as froid, toi. Prends un marron chaud !"
+                        - texte: "On les a bâties à des époques différentes"
+                          reaction: "Hmm… laquelle est la grand-mère ?"
+                      solution: ['3']
+                      indices:
+                        - "Lis la page de l'église dans ton carnet."
+                        - "L'une est en brique rose, l'autre en pierre claire."
+                        - "Il y a environ quatre cents ans entre les deux."
+                      explication: "La pointe en brique rose date du XVe siècle. L'autre, en pierre, a été ajoutée vers le milieu du XIXe siècle. Pendant environ quatre cents ans, l'église n'a eu qu'une seule pointe. Elle a attendu sa deuxième chaussure !"
+                - id: trous-qui-dessinent
+                  niveaux: [troisieme]
+                  pnj: lyon/maison-de-soie
+                  titre: Les trous qui dessinent
+                  introduction: "J'attends un nouveau tissu, avec un beau lion. Mais un carton est tombé en route, dans le passage des Terreaux. Un seul carton, et mon lion n'a plus de moustaches ! Peux-tu le retrouver ?"
+                  conclusion: "Le lion a retrouvé ses moustaches, et il est magnifique ! M. Jacquard serait content. Maintenant, monte vers la rue Terme. Anthelme a des soucis avec sa ficelle."
+                  conclusionSiPasse: "J'ai fini les derniers cartons, et le lion a retrouvé ses moustaches ! Maintenant, monte vers la rue Terme. Anthelme a des soucis avec sa ficelle."
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question de Monsieur Vernay
+                      replique: "Du carton avec des trous. Chez moi, on appelle ça un accident."
+                      texte: "Les tisseurs posent des cartons percés sur leurs métiers. À quoi servent les trous ?"
+                      choix:
+                        - texte: "À faire entrer de l'air"
+                          reaction: "Le métier ne respire pas. Le tisseur, si, et il souffle !"
+                        - texte: "À utiliser moins de carton"
+                          reaction: "Une économie de trous ! J'y penserai."
+                        - texte: "À dire quels fils soulever"
+                          reaction: "Hmm… et tous les fils ensemble, que font-ils ?"
+                      solution: ['3']
+                      indices:
+                        - "Un dessin est fait de fils qui se cachent et se montrent."
+                        - "Il faut choisir les bons fils à chaque passage."
+                        - "Un trou veut dire « ce fil se lève »."
+                      explication: "Là où il y a un trou, une aiguille passe et un fil se lève. Là où il n'y en a pas, le fil reste en bas. À chaque passage de la navette, un nouveau carton prend la place. Ligne après ligne, le dessin apparaît."
+                    - type: collecte
+                      emplacement: lyon/place-des-terreaux
+                      consigne: Trouve le carton perdu et donne-le à Lucie
+                      ouChercher: lyon/passage-des-terreaux
+                      aChercher: le carton percé
+                      replique: "Encore un passage ! Cette ville est pleine de trous, comme ses cartons."
+                      texte: "As-tu trouvé le carton ? C'est le numéro 212. Sans lui, le 213 ne sait plus quoi faire."
+                      reaction: "Je ne peux pas lire cela. Il n'y a pas de trous !"
+                      solution: [lyon/passage-des-terreaux]
+                      indices:
+                        - "M. Vernay a parlé d'un passage."
+                        - "Il relie la rue Lanterne à la place des Terreaux."
+                        - "C'est un rectangle de carton plein de trous."
+                      explication: "Les cartons sont cousus les uns aux autres, dans le bon ordre. Un petit dessin en demande des centaines. Un grand rideau de 1867 en a demandé plus de 90 000 ! Il ne fallait pas les faire tomber…"
+                    - type: quiz
+                      emplacement: lyon/place-des-terreaux
+                      consigne: "Va voir l'hôtel de ville, puis réponds à Lucie"
+                      aVoir: lyon/place-des-terreaux
+                      replique: "Il est au-dessus de la porte, et il ne descend jamais ? Pauvre cheval."
+                      texte: "Il y a un roi à cheval sur la façade. Qui est-ce ?"
+                      choix:
+                        - texte: "Henri IV"
+                          reaction: "Hmm… tu l'as reconnu à sa barbe ?"
+                        - texte: "Louis XIV"
+                          reaction: "Il y était, avant ! On l'a remplacé."
+                        - texte: "Charlemagne"
+                          reaction: "Il est bien trop vieux pour tenir là-haut !"
+                      solution: ['1']
+                      indices:
+                        - "Lis la page de l'hôtel de ville dans ton carnet."
+                        - "Ce roi portait une barbe."
+                        - "Son nom a un numéro, juste après trois."
+                      explication: "C'est Henri IV, posé là vers 1828. Avant lui, il y avait Louis XIV, mais la Révolution l'a détruit. En 1880, il y a un bel hôtel de ville, mais pas de maire ! Le préfet, envoyé par le gouvernement, dirige la ville. Un maire revient en 1881."
+                    - type: mini-jeu
+                      emplacement: lyon/place-sathonay
+                      consigne: Aide Étienne à percer les cartons
+                      aVoir: lyon/place-sathonay
+                      replique: "Bis-tan-claque ! Bis-tan-claque ! Je peux le dire très vite, écoute : bistanclabique. Ah, zut."
+                      texte: "Il me manque les derniers cartons du lion. Perce les bons trous, et le métier fera le reste. Tu essaies ?"
+                      miniJeu:
+                        jeu: cartons-perces
+                        apres: "Regarde : le lion est complet. Et il sourit !"
+                      solution: [mini-jeu]
+                      indices:
+                        - "Une case colorée veut dire un trou."
+                        - "Une case vide veut dire pas de trou."
+                        - "Vérifie ta ligne avant de lancer la navette."
+                      explication: "Avant, il fallait un aide, souvent un enfant, pour tirer les fils à la main. Vers 1804, Joseph Marie Jacquard réunit plusieurs inventions en une seule machine. Un trou, pas de trou : bien plus tard, les premiers ordinateurs ont aussi lu des cartes percées !"
+                - id: drole-de-ficelle
+                  niveaux: [troisieme]
+                  pnj: lyon/gare-de-la-ficelle
+                  titre: Une drôle de ficelle
+                  introduction: "Ce soir, tout le monde voudra monter voir les lumières. Mes wagons sont prêts, mais il me manque une lanterne. Et personne ne comprend comment ça marche ! Tu veux le savoir, toi ?"
+                  conclusion: "Tu as porté un fil, un carton et une lanterne : toute la ville a traversé tes mains ! Ce soir, je poserai un lumignon à ma fenêtre pour toi. Allez, souris : le photographe est prêt !"
+                  etapes:
+                    - type: dialogue
+                      consigne: Réponds à la question d'Anthelme
+                      replique: "Un train attaché à une ficelle. J'espère que quelqu'un a vérifié le nœud."
+                      texte: "J'ai deux trains et un seul câble. Quand l'un monte, l'autre descend. Pourquoi ?"
+                      choix:
+                        - texte: "Celui qui descend aide l'autre à monter"
+                          reaction: "Hmm… comme sur une balançoire ?"
+                        - texte: "Ils sont fâchés"
+                          reaction: "Ils se croisent toute la journée sans se dire bonjour, c'est vrai !"
+                        - texte: "Le premier a oublié quelque chose"
+                          reaction: "Mes passagers, peut-être. Mes trains, jamais !"
+                      solution: ['1']
+                      indices:
+                        - "Chaque train est attaché à un bout du câble."
+                        - "Pense à une balançoire à deux places."
+                        - "Le poids de l'un fait monter l'autre."
+                      explication: "Les deux trains s'équilibrent. Une machine à vapeur, qui ne bouge pas, fait tourner le câble. Cela s'appelle un funiculaire. Celui-ci ouvre en 1862 : on dit que c'est le premier du monde construit dans une ville."
+                    - type: collecte
+                      consigne: Rapporte à Anthelme sa lanterne
+                      ouChercher: lyon/lanterne-de-la-gare
+                      aChercher: la lanterne de la ficelle
+                      replique: "Ça sent les marrons. On cherche quoi, déjà ?"
+                      texte: "As-tu ma lanterne ? Le tunnel est noir comme un four."
+                      reaction: "Et avec ça, j'éclaire comment ?"
+                      solution: [lyon/lanterne-de-la-gare]
+                      indices:
+                        - "Je l'ai oubliée en bas de la rue."
+                        - "Descends un peu la rue Terme."
+                        - "Elle est en métal, avec une grosse poignée."
+                      explication: "La ficelle de la rue Terme s'arrête en 1967. Son tunnel existe toujours : ce sont les voitures qui passent dedans ! À Lyon, on dit encore « prendre la ficelle » pour les funiculaires qui montent à Fourvière et à Saint-Just."
+                    - type: quiz
+                      emplacement: lyon/bas-de-la-pente
+                      consigne: Retrouve Benoîte et réponds à sa question
+                      replique: "Oh, Benoîte ! Ta soie est arrivée avant toi ou après toi ?"
+                      texte: "J'habite là-haut, à la Croix-Rousse, avec des centaines de tisseurs. Nos plafonds sont très hauts. Devine pourquoi !"
+                      choix:
+                        - texte: "Parce que nous sommes des géants"
+                          reaction: "Regarde-moi. Ai-je l'air d'une géante ?"
+                        - texte: "Pour faire voler des cerfs-volants"
+                          reaction: "Claudius ne voudrait jamais. Dommage !"
+                        - texte: "Parce que le métier à tisser est immense"
+                          reaction: "Hmm… tu crois qu'il touche le plafond ?"
+                      solution: ['3']
+                      indices:
+                        - "Pense à ce qui remplit l'atelier."
+                        - "Les cartons percés se posent tout en haut de la machine."
+                        - "Elle mesure environ quatre mètres."
+                      explication: "Un métier à tisser avec sa mécanique mesure environ quatre mètres de haut. Alors on a bâti des immeubles exprès, avec de hauts plafonds et de grandes fenêtres pour la lumière. Beaucoup sont encore debout, et on y habite."

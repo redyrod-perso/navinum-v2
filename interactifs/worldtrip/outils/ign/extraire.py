@@ -5,6 +5,7 @@ d'une ville de villes.py et les ramène aux coordonnées du jeu (mètres, x vers
     python3 outils/ign/extraire.py [ville]            → l'extrait de la ville (lu par outils/ign/terrain.py et
                                                         outils/blender/ville.py), puis voies.json
     python3 outils/ign/extraire.py [ville] --voies    → voies.json seul (rues nommées d'aujourd'hui, #489)
+    python3 outils/ign/extraire.py [ville] --paysage  → paysage.json seul (relief et fleuves autour de la ville, #859)
 
 Sources (Géoplateforme, data.geopf.fr) :
 - BD TOPO (WFS) : bâtiments (emprise, hauteur, altitude du sol, nature ; `annee` de construction des fichiers fonciers
@@ -36,6 +37,7 @@ import villes  # noqa: E402
 VILLE = villes.courante()
 SORTIE = villes.chemin(VILLE, VILLE['extrait'])
 SORTIE_VOIES = villes.chemin(VILLE, 'voies.json')
+SORTIE_PAYSAGE = villes.chemin(VILLE, 'paysage.json')
 SUD, OUEST, NORD, EST = VILLE['zone']
 LAT0, LON0 = VILLE['origine']
 PAS_RELIEF = 10  # m
@@ -69,13 +71,13 @@ def obtenir(url, essais=3):
             time.sleep(10 if getattr(e, 'code', 0) == 429 else 2)  # 429 : trop de requêtes, on laisse passer l'orage
 
 
-def wfs(couche):
+def wfs(couche, zone=(SUD, OUEST, NORD, EST)):
     """Tous les objets de la couche dans la zone, page par page."""
     objets = []
     while True:
         q = urllib.parse.urlencode({
             'SERVICE': 'WFS', 'VERSION': '2.0.0', 'REQUEST': 'GetFeature', 'TYPENAMES': f'BDTOPO_V3:{couche}',
-            'BBOX': f'{SUD},{OUEST},{NORD},{EST},urn:ogc:def:crs:EPSG::4326', 'OUTPUTFORMAT': 'application/json',
+            'BBOX': f'{",".join(map(str, zone))},urn:ogc:def:crs:EPSG::4326', 'OUTPUTFORMAT': 'application/json',
             'COUNT': PAGE, 'STARTINDEX': len(objets), 'SORTBY': 'cleabs',
         })
         page = json.loads(obtenir(f'{WFS}?{q}'))['features']
@@ -161,6 +163,22 @@ def iles(geometrie):
     return [[jeu(lon, lat) for lon, lat, *_ in a] for p in polygones for a in p[1:]]
 
 
+def altitudes(points):
+    """Altitudes (RGE ALTI) des points (lon, lat), comptées depuis l'eau de la ville."""
+    alt = []
+    for n in range(0, len(points), 200):
+        lot = points[n:n + 200]
+        q = urllib.parse.urlencode({
+            'lon': '|'.join(f'{p[0]:.6f}' for p in lot), 'lat': '|'.join(f'{p[1]:.6f}' for p in lot),
+            'resource': 'ign_rge_alti_wld', 'zonly': 'true',
+        })
+        alt += [max(-5.0, round(a - VILLE.get('niveau_eau', 0), 1)) for a in json.loads(obtenir(f'{ALTI}?{q}'))['elevations']]
+        print(f'  {len(alt)}/{len(points)}', end='\r')
+        time.sleep(0.2)  # le service accepte 5 requêtes par seconde
+    print()
+    return alt
+
+
 def relief(eau, terres=()):
     """Grille d'altitudes de la zone. Ville à contour : seuls les points à terre, dans le contour ou à MARGE_RELIEF m,
     sont demandés à l'IGN ; les autres (l'eau, le reste de la ville, jamais montrés) sont à 0. `terres` : îles de `eau`."""
@@ -179,17 +197,7 @@ def relief(eau, terres=()):
     if bord:
         voulus = [k for k in voulus for q in [(x0 + k % nx * PAS_RELIEF, z0 + k // nx * PAS_RELIEF)]
                   if (dans(*q, bord) or distance_bord(q, bord) < MARGE_RELIEF) and (not any(dans(*q, e) for e in eau) or any(dans(*q, t) for t in terres))]
-    alt = []
-    for n in range(0, len(voulus), 200):
-        lot = [points[k] for k in voulus[n:n + 200]]
-        q = urllib.parse.urlencode({
-            'lon': '|'.join(f'{p[0]:.6f}' for p in lot), 'lat': '|'.join(f'{p[1]:.6f}' for p in lot),
-            'resource': 'ign_rge_alti_wld', 'zonly': 'true',
-        })
-        alt += [max(-5.0, round(a - VILLE.get('niveau_eau', 0), 1)) for a in json.loads(obtenir(f'{ALTI}?{q}'))['elevations']]
-        print(f'  {len(alt)}/{len(voulus)}', end='\r')
-        time.sleep(0.2)  # le service accepte 5 requêtes par seconde
-    print()
+    alt = altitudes([points[k] for k in voulus])
     if bord:
         connus = dict(zip(voulus, alt))
         alt = [connus.get(k, 0) for k in range(len(points))]
@@ -254,6 +262,37 @@ def voies():
     print(f'{len(res)} rues nommées → {SORTIE_VOIES}')
 
 
+def paysage():
+    """Relief et fleuves autour de la ville (`paysage` de villes.py, #859). Le fleuve de la ville est coupé là où s'arrête son bassin
+    (plan_d_eau()) : plus près, c'est celui de l'extrait, retouché, qui compte."""
+    if not VILLE.get('paysage'):
+        return
+    print('Paysage (RGE ALTI)…')
+    (x0, z0, x1, z1), pas = VILLE['paysage']['zone'], VILLE['paysage']['pas']
+    nx, nz = (x1 - x0) // pas + 1, (z1 - z0) // pas + 1
+    alt = altitudes([(LON0 + (x0 + i * pas) / KX, LAT0 - (z0 + j * pas) / KZ) for j in range(nz) for i in range(nx)])
+    (a0, b0), (a1, b1) = ville = jeu(OUEST, NORD), jeu(EST, SUD)
+    a0, b0, a1, b1 = a0 - MARGE_EAU, b0 - MARGE_EAU, a1 + MARGE_EAU, b1 + MARGE_EAU
+    autour = [(x0, z0, x1, b0), (x0, b1, x1, z1), (x0, b0, a0, b1), (a1, b0, x1, b1)]
+    eaux = []
+    for f in wfs('surface_hydrographique', (LAT0 - z1 / KZ, LON0 + x0 / KX, LAT0 - z0 / KZ, LON0 + x1 / KX)):
+        if VILLE['eau'] not in (f['properties'].get('nature') or ''):
+            continue
+        for a in anneaux(f['geometry']):
+            ligne = [jeu(lon, lat) for lon, lat, *_ in a[:-1]]
+            ici = couper(ligne, *ville[0], *ville[1])  # celui de la ville ; un autre fleuve peut passer plus près que MARGE_EAU
+            k = len(ligne) // 2
+            ligne = simplifier(ligne[:k + 1], 3.0)[:-1] + simplifier(ligne[k:] + ligne[:1], 3.0)[:-1]
+            for boite in autour if ici else [(x0, z0, x1, z1)]:
+                morceau = [[round(x), round(z)] for x, z in couper(ligne, *boite)]
+                if len(morceau) >= 3:
+                    eaux.append(morceau)
+    with open(SORTIE_PAYSAGE, 'w') as f:
+        json.dump({'source': 'IGN, BD TOPO, RGE ALTI (Licence Ouverte Etalab 2.0)', 'x0': x0, 'z0': z0, 'pas': pas, 'nx': nx, 'nz': nz,
+                   'altitudes': [round(a) for a in alt], 'eaux': eaux}, f, separators=(',', ':'))
+    print(f'{len(alt)} points, {len(eaux)} eaux → {SORTIE_PAYSAGE}')
+
+
 def alleger(b):
     """Bâtiment d'une ville à contour, au plus court (l'extrait est versionné) : emprise au décimètre, comme les
     obstacles, sans points alignés ; ni valeurs vides, ni nature « Indifférenciée » (celle de presque tous)."""
@@ -303,6 +342,10 @@ def main():
 
 
 if __name__ == '__main__':
-    if '--voies' not in sys.argv:
+    seuls = {'--voies', '--paysage'} & set(sys.argv)
+    if not seuls:
         main()
-    voies()
+    if seuls != {'--paysage'}:
+        voies()
+    if seuls != {'--voies'}:
+        paysage()

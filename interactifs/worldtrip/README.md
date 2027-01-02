@@ -284,7 +284,7 @@ n'ont jamais d'accessoire (`pieceVisible()` de `voyage.js`, testé).
 - **Mémoire** (version 3) : `missions: { reussies: [{ id, i, e, x }], enCours: { id, etape, essais, indices, e, n } }` (`x` : XP gagnés, partie 2 ; un essai de collecte : l'emplacement de l'objet donné) :
   missions réussies (indices demandés, explications découvertes), mission en cours (choix déjà essayés et indices
   révélés de l'étape en cours, explications déjà vues, indices demandés). Mesurée comme Navinum (JSON de PHP, accents
-  échappés : `tailleJson()`) et gardée sous 24 000 octets (#700 ; le reste est à la librairie, dont les écrans déjà vus) : les plus vieilles explications cèdent la place, les
+  échappés : `tailleJson()`) et gardée sous 31 000 octets (#700, 24 000 avant #868 ; le reste est à la librairie, dont les écrans déjà vus) : les plus vieilles explications cèdent la place, les
   réussites restent (test avec 3 destinations pleines, 9 missions de 5 étapes).
 - **Reprise** : une page rechargée revient dans la partie (`partie.reprendre()`, `x-navinum.retour.delai` : 900 s ; `retour.inactivite` : 900 s ; `retour.equipe` : 7200 s depuis #842, à plusieurs ; `retour.seul` : 47 h depuis #809, retour toujours silencieux, la mission reprend sans passer par l’écran « Reprendre / Nouvelle partie » de #540),
   à l'étape donnée par le score. Partie finie entre-temps : la mission est réussie ; délai passé : elle reprend au
@@ -1512,6 +1512,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   mobiles.js      passants et attelages (#784) : glisser autour, être écarté, étape d'un trajet recouverte
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
+  couloirs.js     passages couverts d'une ville (#864) : lecture de passages.json, être dans un couloir, distance
+  passage.js      dans un passage (#864) : caméra basse puis en coupe, compagnon à côté ou dans les pas, clarté, coéquipier effacé
   guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
   direction.js    chevrons au bord de l'écran, en course, 2 secondes avant un virage ou pour se retourner (#779, #828)
   bulle-cote.js   la bulle de Lou s'efface quand le côté qu'elle dit n'est plus le bon (#828)
@@ -1547,6 +1549,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
+  aller-retour.js  véhicule à un seul arrêt (#866) : plan relu, voyage dans le noir, mission qui l'ouvre
   ligne.js        ligne à plusieurs arrêts (#555) : plan relu (tracé, arrêts, niveau), voiture sur son tracé, trajet entre
                   deux arrêts, descente au prochain arrêt
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
@@ -2473,7 +2476,7 @@ Des écrans courts, lus pendant que la destination charge (maquette de #531) : t
   (`tuto:lieu:<scène>`), les commandes une fois pour tout le jeu, clavier et toucher ensemble (`tuto:commandes`), les écrans à
   plusieurs à la première partie à plusieurs (`tuto:plusieurs`). Sans joueur (borne) : à chaque ouverture de la page. Fermé par
   un chargement en échec, il revient à la fois suivante.
-- **Place gardée** : le jeu borne sa mémoire à 24 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js), sur 32 768 : 1 Ko au moins reste à ces clés. Un
+- **Place gardée** : le jeu borne sa mémoire à 31 000 octets (`TAILLE_MEMOIRE`, src/logique/carnet.js), sur 32 768 : 1 Ko au moins reste à ces clés. Un
   carnet au-delà perd d'abord les plus anciennes explications de missions, dans les villes non ouvertes en premier (#694).
 - **Écran de chargement** : coche « Tutoriel lu » (pas après « Passer »), lien « Revoir le tutoriel » (tous les écrans).
 - **À plusieurs**, chacun entre dès qu'il a fini ; l'hôte peut choisir le niveau et entrer pendant que les autres lisent. Une
@@ -3198,6 +3201,7 @@ Trois champs d'étape, facultatifs et **publics** (jamais plus précis que la co
 | `aChercher` (40 caractères) | collecte, ou objet à ramasser avant de répondre | « le billet de tramway » donne « Trouve le billet de tramway » ; vide : « Cherche ce que Jules demande » (« ce qu'Armand ») |
 | `ouChercher` | les mêmes | repère, flèche et Lou y mènent ; vide : l'objet reste à trouver, sans lieu, et rien n'est partagé avec l'équipe |
 | `aVoir` (lieu de la carte) | quiz, dialogue | « Va voir les colonnes », puis « Réponds à Jules » une fois le lieu découvert |
+| `passerPar` (lieu de la carte qui a sa page, #868) | quiz, dialogue, mini-jeu | la ligne, la flèche et Lou mènent d'abord à ce monument, sur le chemin du personnage, tant que sa page n'est pas au carnet. Jamais obligatoire, rien n'est demandé au serveur. Entre deux missions : `enChemin` |
 
 1. Ranger les missions dans l'ordre conseillé : la ligne le suit.
 2. Écrire des consignes de 50 caractères au plus, qui commencent par un verbe ; plus longue, une phrase courte la remplace.
@@ -3254,7 +3258,7 @@ comme ceux de la nouvelle.
   changer la liste de ses destinations dans l'admin en fait donc un nouveau voyage.
 - **Les autres villes** passent de `lireMemoire()` à `memoireAEcrire()` sans être lues (`autresVilles`) : même absentes de la configuration, elles
   sont réécrites telles quelles. Tout code qui écrit la mémoire doit les redonner.
-- **Taille** (`borner()`) : au-delà de 24 000 octets (`TAILLE_MEMOIRE`, 3 000 avant #700), les explications des missions cèdent la place, les
+- **Taille** (`borner()`) : au-delà de 31 000 octets (`TAILLE_MEMOIRE`, 3 000 avant #700, 24 000 avant #868), les explications des missions cèdent la place, les
   plus anciennes d'abord, dans les villes non ouvertes puis dans la ville ouverte ; jamais une réussite. Mesuré le 27/12/2026, tout fini aux
   deux niveaux, **avec toutes les explications** : Marseille, Bordeaux et Nantes 9 165 octets ; les cinq villes du jeu de données 10 652 ;
   avec une ville de plus de la taille de Nantes 14 449 (`tests/memoire-villes.test.js`). Une grande ville prend environ 3 800 octets.
@@ -3561,8 +3565,9 @@ La fiche, le choix du niveau et le tutoriel parlaient des trois villes à la foi
 ### Recette d'une ville : la fiche et le choix du niveau
 
 1. Ajouter la scène à `TEXTES` : affiche, une étape et une phrase par niveau, d'où à où vont les monuments (`du`), textes alternatifs et sujets
-   des trois images (une quatrième, facultative, illustre l'arrivée). Ne pas y écrire de nombre de monuments ni de nom de médaille.
+   des images : l'affiche, une par niveau, l'arrivée. Ne pas y écrire de nombre de monuments ni de nom de médaille.
 2. Prendre les images dans le jeu (`outils/vues/prendre.mjs`, `outils/README.md`). Poser les images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
+   Deux propositions par image, prises d'avance dans le même fichier : le porteur choisit. Regarder ensuite la vraie fiche, debout et couchée (« Images des fiches »).
 3. `node outils/schema.js`, puis `npm test` : la ville est vérifiée d'office (noms des autres villes, nombres, médailles, personnages présents
    au niveau dit, images livrées). Sans texte, elle garde la fiche commune, qui ne cite aucune ville.
 
@@ -4346,6 +4351,8 @@ Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js
   `place-de-la-comedie` garde son nom, le jeu de données ne change pas, le repère, Lou et la flèche suivent.
 - **Tests** : `tests/bordeaux.test.js` (la façade entière dans l'écran), `tests/photo.test.js` (le monument dans le cadre), `PhotoDeFinDeNiveauTest` (chaque
   fin de niveau a son fond). Trajets témoins de Bordeaux réécrits.
+- **Regarder la photo d'une vraie fin de niveau**, sur téléphone, et pas seulement une photo lancée à la main : c'est là que les fenêtres de Lyon étaient éteintes (#869). Le fond est trop loin de la
+  dernière mission (plus de 70 m) : `depuis` dit d'où prendre la photo, et `lieu` ce que dit la légende.
 
 ## Caméra : rues étroites, lever les yeux, dézoomer (#810)
 
@@ -4947,7 +4954,8 @@ Sur la mission, à côté de `conclusion` : `conclusionSiPasse: "…"` (facultat
 
 - **Code** : `src/logique/mini-jeux.js` (jeux connus, réglages repris), `src/ecrans/mini-jeu.js` (écran), `miniJeuDeLEtape()` dans `src/main.js`. Le cœur vient de
   `interactifs/mini-jeux` (`npm ci` l'installe), chargé quand l'étape s'ouvre, dans son propre fichier. **Ajouter un jeu** : une ligne dans `MINI_JEUX`, une dans `COEURS`, puis
-  `node outils/schema.js` (réglages, bornes et valeurs par défaut viennent du manifeste de son interactif).
+  `node outils/schema.js` (réglages, bornes et valeurs par défaut viennent du manifeste de son interactif). Jeux connus : `lever-de-rideau`, `rayon-de-soleil`,
+  `tour-du-sonneur`, `cartons-perces` (#867, manifeste 0.175.0 ; réglages `rythme` et `part` ; aucune étape ne l'emploie encore).
 - **Déroulé** : le panneau dit le geste ; « Jouer » commence tout de suite, sans carte de départ. La 3D s'arrête (`monde.suspendre()`). Échap ou le geste « retour » : pause, avec
   « Quitter le jeu ». Quitter ramène au panneau, l'étape reste à faire.
 - **Jamais bloquant** : « Passer et continuer » après `PASSER_APRES` (2) essais perdus, gardés dans `enCours.essais` (rechargement compris), ou si le jeu ne se charge pas. Réussite
@@ -5018,3 +5026,187 @@ ignorait plus de 140 tests (guidage, trajets témoins, caméra dans les pentes, 
   `git restore --source=origin/main --worktree interactifs/worldtrip/ressources/terrains`, une fois #794 dans `main`.
 
 Jeu, manifeste et build : inchangés. Socle et librairie : rien.
+
+## Réglages de la vie d'une ville ajoutés avec le 8 décembre (#865)
+
+Tous facultatifs : une ville qui ne les écrit pas ne change pas. Logique dans `src/logique/lueurs.js` et `src/logique/vie.js`, affichage dans `src/scene/`.
+
+| Réglage | Effet |
+|---|---|
+| `lueurs` de la scène (`lueurs.json`) | `facades` et `cheminees`, en décimètres, écrits par `lumignons.ecrire(part, fument)` depuis le lanceur Blender de la ville |
+| `vie.lumignons.allumes` | `[{ x, z, rayon }]` : où les lumignons sont allumés en plein jour ; partout pendant une photo |
+| `vie.lumignons.poses` | `[{ x, z, angle, hauteur }]` : rangées ailleurs qu'à une fenêtre (devant un étal) |
+| `vie.silhouettes` | `[{ apparence, teintes, accessoires }]` : habits des passants, au même rang que `SILHOUETTES` |
+| `vie.brumes` | `[{ points, largeur, hauteur, opacite }]` : nappe immobile sur l'eau (opacité 0,4 au plus) |
+| `vie.circuits[].forme: 'vapeur'` | petit vapeur à voyageurs de 22 m, dont la fumée suit la cheminée |
+| `vie.postes[].objets[].contenu: 'lumignon'` | étal de petits verres |
+
+Rangées de lumignons et cheminées fumantes affichées : 220 et 12 (`haute`), 180 et 8 (`moyenne`), 140 et 5 (`basse`), 40 et 0 (`minimale`), choisies **devant la caméra**. Les lumignons sont
+des copies d'un même petit modèle : trois appels de dessin. En mouvements réduits, vapeurs et fumées s'arrêtent ; lumignons et brume ne bougent jamais.
+
+## Lyon, décembre 1880 : la Saône, la ville, ses passages, ses missions, trois niveaux et sa fiche (#859 à #869)
+
+Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865), passages (#864). Scène `src/scenes/lyon/plan.json`, proposée dans l'admin depuis #868. Les
+visiteurs ne la voient pas : son parcours est dans une exposition « en préparation », jusqu'à la décision du porteur (#869).
+
+- **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
+  bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
+  (143 m : sur la BD TOPO, le passage s'ouvre rue Lanterne, bien plus à l'ouest que le point donné).
+- **Limite** : 820 × 1 090 m, de la place Saint-Jean à la place Sathonay. Au nord, elle coupe la rue Terme juste après la gare de la ficelle ; à l'est, elle prend l'hôtel de
+  ville en entier (40 m de plus que la spécification). La presqu'île au sud de la rue Dubois, les pentes et le quai Saint-Vincent sont un décor.
+- **Trois quartiers** : `q1` Le Vieux-Lyon, `q2` Saint-Paul et Saint-Nizier (dès le niveau 2), `q3` Les Terreaux (niveau 3). Le bout de la
+  passerelle du palais est dans `q1`, pour servir dès le niveau 1.
+- **La Saône** : eau à 162,1 m NGF, quais hauts 5 à 7 m au-dessus. Aujourd'hui, parkings et voies basses avancent de 10 à 30 m sur l'eau ; les murs sont ramenés à leur
+  place de la photographie de 1950. **Deux bas-ports**, à 1,80 m de l'eau, chacun au bout d'une rampe. **Places de 1880, niveau de l'eau et hauteurs : non trouvés, dessin plausible.**
+- **Immeubles** (#860) : bâtiments de l'IGN, hauts et étroits, quatre à six étages, toits de tuiles. Deux sortes de façades : `ancien` rive droite (enduits colorés, arcs au
+  rez-de-chaussée), `classique` ailleurs (hautes fenêtres, devantures). Teintes plausibles, sans source. 76 immeubles d'après 1880 ramenés à la hauteur de leurs voisins ;
+  édicules et petits bâtiments récents retirés.
+- **Ponts de 1880, tous `provisoire`** : **le Change** (pierre ; six arches plausibles, cinq visibles sur la photographie de 1870) et **La Feuillée** (suspendu : déduit de sa travée de
+  67 m, aucune image d'avant 1910 trouvée) se traversent ; **passerelle du palais** ouverte sur 124 m, puis fermée par une barrière, pour voir le palais de loin (travées publiées : 88 m ; murs de quai : 157 m ; proportions gardées) ;
+  **passerelle Saint-Vincent** vue de loin. Le pont au sud de la cathédrale, hors de la promenade, n'est pas dessiné.
+- **Monuments du niveau 1** (#861, `outils/blender/monuments/`, tous `provisoire`) : **cathédrale Saint-Jean** (quatre tours sans flèche, rose, horloge, trois portails ; 9 400 triangles,
+  1 150 en allégé), **palais de justice** (**24 colonnes exactement, comptées par un test** ; 6 700 et 900), **temple du Change** (cinq arcades ; 4 300 et 260) et **fontaine de la place
+  Saint-Jean** (1844 ; 800 et 170). Non dessinés, faute d'image ou de source : les grilles posées devant la cathédrale en 1879, les deux horloges du temple.
+- **Monuments du niveau 2** (#862, tous `provisoire`, hauteurs relevées dans le LiDAR HD de l'IGN) : **Saint-Nizier** (flèche de **brique rose au nord**, 54,6 m, de **pierre claire au
+  sud**, 57 m ; 7 700 triangles, 1 050 en allégé), **Saint-Paul** (clocher-porche à flèche d'ardoise, lanterne octogonale ; 5 000 et 700), **gare Saint-Paul** (1876, sur son vrai plan en
+  coin ; 3 400 et 660) et **galerie de Philibert Delorme** (1536 : trois arcades entre deux tourelles sur trompes ; 1 200 et 270). Cour de la galerie : dallée ; on y
+  entre par l'allée de la rue Juiverie (#864). Il faut lever les yeux pour voir les arcades, à 9 m de haut. Cotes et orientation plausibles, aucun relevé trouvé. Un ressaut d'un mètre de la maison voisine (IGN), qui cachait
+  la troisième arcade, est ôté (`angles` de `1880.json`).
+- **Fourvière** (#862) : décor lointain (`lyon-lointain.glb`, 137 Ko, 2 800 triangles), à sa vraie place. Ancienne chapelle, son clocher et la **statue dorée** de 1852, grande église en
+  chantier avec échafaudages et grue. **La hauteur des tours en décembre 1880 n'est pas établie** : elles s'arrêtent au niveau des murs, comme sur une photographie que Wikimedia Commons
+  date de 1875. La statue se voit de la **moitié est du pont La Feuillée** (vers 180, -649) ; plus près de Saint-Paul, les maisons du quai la cachent.
+- **Monuments du niveau 3** (#863, tous `provisoire`) :
+  - **Hôtel de ville** (10 300 triangles, 1 500 en allégé) : façade de la place, dômes, tour de l'Horloge. **Henri IV à cheval** est clair sur une niche sombre, entier dans la version détaillée, en
+    silhouette dans l'allégée ; un test vérifie que rien ne le cache depuis `place-des-terreaux`. Hauteurs du LiDAR HD. Cours, côtés et arrière : dessin plausible.
+  - **Fontaine de Tourny** (2 900 et 320), en fonte, à sa place de 1857 à 1892 ; celle de Bartholdi n'existe pas encore. Distance à la façade déduite d'une photographie.
+  - **Palais Saint-Pierre** (4 800 et 1 200) : longue façade à pilastres, belvédère, cour fermée que seul le drone voit.
+  - **Statue de Jacquard** (1 200 et 330), place Sathonay, 28 arbres nus autour. **Aucune image trouvée** : statue, cartons percés, piédestal et grille sont un dessin plausible.
+  - **Gare de la ficelle** (1 300 et 460) : halle de bois de 1862, d'après des cartes postales d'avant 1907. Elle était à l'angle des rues Terme et du Jardin-des-Plantes, **110 m plus au nord que le
+    point de la spécification** : la limite de la ville a avancé de 28 m sur une trentaine de mètres de large, et `gare-de-la-ficelle` et `lanterne-de-la-gare` l'ont suivie. Teinte verte, profondeur, wagons : plausibles.
+- **Voir les deux flèches de Saint-Nizier ensemble** : depuis le pont du Change (200, -456), vers l'est.
+- **Voir les 24 colonnes ensemble** : couché, depuis le quai en face du palais ; debout, le quai est trop étroit, il faut aller au bout de la passerelle (239, -83). Ses deux pylônes y cachent
+  presque deux colonnes : un pas de côté les découvre. Une question sur leur nombre doit donc laisser le joueur marcher.
+- **Passages** (#864) : voir « Passages couverts » ci-dessous.
+- **Rues** : noms vers 1880 d'après la table des voies anciennes des Archives municipales ; un nom sans `sources` dans `1880.json` n'est pas vérifié, une voie sans ancien nom trouvé
+  n'a pas de plaque.
+- **Collines** : Fourvière (120 m au-dessus du quai), la Croix-Rousse et le Rhône, en vrai relief (`outils/blender/paysage.py`). On ne monte pas à Fourvière : la promenade s'arrête au pied.
+- **Lumière** : fin de matinée du 8 décembre (soleil au sud-sud-est, 19° de haut). La façade de la cathédrale est alors à l'ombre : le ciel l'éclaire davantage.
+- **Lumignons** (#865) : 12 642 fenêtres en portent (1er et 2e étages, trois maisons sur quatre), dans `src/scenes/lyon/lueurs.json`, écrit par Blender (`outils/blender/lumignons.py`) ; les
+  modèles ne changent pas. Il fait jour : ils sont éteints, sauf dans quatre cercles (`vie.lumignons.allumes` : lieux de fin des niveaux), et **tous allumés pendant la photo**. Une matière
+  qui ne dépend pas du soleil, un halo, aucune lampe.
+- **Vie du 8 décembre** (#865, `vie` du plan) : passants en habits d'hiver (manteaux sombres, châles), étals de verres, de fruits et de légumes, trois petits **vapeurs** sur la Saône,
+  cheminées des maisons qui fument, brume basse sur l'eau (0,3 m, sous les jambes de qui passe un pont). **Plausible, sans source** : part des maisons illuminées, dessin des vapeurs et des étals,
+  couleurs des verres, cheminées allumées. Aucun texte du jeu ne doit les présenter comme des faits. Pas faits : bateaux-lavoirs et vitrines décorées ; personne ne marche sur le pont La Feuillée.
+- **Photo** : vérifiée place du Change, à Saint-Nizier, au bas de la pente, à la gare de la ficelle et aux Terreaux. Ces trois derniers lieux sont dans `q3`, fermé avant le niveau 3.
+  Fonds des trois fins de niveau : voir « Photos, fiche et scène du portail (#869) ».
+
+**Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs lyon`, ordre dans `outils/ign/lyon/niveaux.json`), par la longue allée :
+
+| Niveau | Départ | À pied | Durée estimée | Déjà parcouru dans le niveau | Aux niveaux d'avant | Plus long retour |
+|---|---|---|---|---|---|---|
+| 1. Le Vieux-Lyon | place Saint-Jean | 884 m | 15 min | 14 % | 0 % | 72 m |
+| 2. D'une rive à l'autre | place du Change | 1 060 m | 15 min | 17 % | 0 % | 84 m |
+| 3. Jusqu'à la ficelle | Saint-Nizier | 1 192 m | 16 min | 10 % | 4 % | 88 m |
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le Vieux-Lyon (et tout le paysage) | 4,99 Mo | 2,06 Mo | 35 Ko |
+| `q2` Saint-Paul et Saint-Nizier | 4,24 Mo | 1,16 Mo | 55 Ko |
+| `q3` Les Terreaux | 4,17 Mo | 1,12 Mo | 32 Ko |
+| Intérieur des passages (`lyon-passages.glb`) | 0,82 Mo | le même | |
+
+Mesures du 02/01/2027 avec la vie du 8 décembre (#865), téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 127 appels
+(Terreaux) et 208 k triangles (quai du palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 28 à 31 images par seconde (plafond : 30). Debout : 101 appels, 174 k triangles. Pour faire la place (240 k
+avant #865), le sol et les façades lointaines sont allégés plus tôt sur téléphone (`dalles.basse` du plan : 110 k triangles). Le survol d'arrivée, vu de haut, monte à 136 appels et 229 k.
+Mesure refaite à la fin du lot (#869), six lieux dans 12 directions : 131 appels et 205 k triangles au plus couché, 99 et 186 k debout, 29 à 31 images par seconde.
+Il reste donc **environ 20 k triangles** avant la limite.
+**`q1` est plein** (4 994 996 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, un peu adouci par la brume (#865).
+
+### Passages couverts (#864)
+
+Trois passages où l'on marche vraiment, sous les maisons : la **longue allée** (rue Saint-Jean → rue du Bœuf, 82 m au lieu de 160 par les rues, trois cours à ciel ouvert, escalier à vis et coursives),
+l'**allée de la rue Juiverie**, qui mène à la cour de la galerie, et le **passage des Terreaux** (rue Lanterne → place). **Les cours sont celles de l'IGN. Tout le reste est plausible, aucun relevé
+trouvé** : tracé, largeur (2 m, 2,4 m aux Terreaux), hauteur (2,7 m et 3 m), lanternes, poutres, escalier, coursives. L'ouverture à tous en 1880 n'est pas établie.
+
+**Données** : `couloirs` d'un passage dans `outils/ign/<ville>/1880.json` (format en tête de `outils/ign/passages.py`). Rien n'est propre à Lyon : une autre ville en reçoit avec ces seules données, et
+`modelePassages` dans son plan. Dans l'ordre :
+
+1. `python3 outils/ign/passages.py <ville>` écrit `src/scenes/<ville>/passages.json` (couloirs et clarté), lu par `src/logique/couloirs.js` ; une ville nouvelle y passe aussi dans `src/scenes/index.js` ;
+2. Blender perce les façades et dessine l'intérieur dans `<ville>-passages.glb` (`outils/blender/passages_couverts.py`) : murs à une seule face, lumière **calculée d'avance** dans les couleurs, aucune lampe ;
+3. `outils/ign/terrain.py <ville>` perce les obstacles ; un plafond arrête la caméra, pas les personnages.
+
+**Dans le jeu** (`src/logique/passage.js`) :
+
+- **Caméra** : basse, derrière l'épaule. Si un mur la colle au personnage (coude, demi-tour), elle recule dans l'épaisseur de la maison et montre le couloir en coupe. Elle ne tourne jamais seule : on
+  ressort au joystick seul.
+- **Lou** marche à côté du joueur, ou dans ses pas s'il n'y a pas la place. Un **coéquipier** trop près de la caméra s'efface.
+- Les personnages s'assombrissent loin des portes et des lanternes, sans jamais devenir illisibles.
+- **Chemins** : près d'un couloir, la marge autour du personnage passe de 35 à 3 cm, sinon aucun trajet ne franchirait une porte.
+- L'intérieur n'est dessiné qu'à moins de 45 m. Hors d'un passage, et dans les villes qui n'en ont pas, caméra et suivi sont ceux d'avant.
+
+**Mesures** (`node outils/mesure/passages.mjs lyon`, 5 s, sans navigateur ; aller et retour, vue tournée au doigt, joystick seul, en courant) : joueur caché moins de 1 % du temps, jamais dans un mur, Lou à moins de
+1,7 m, coéquipier à moins de 3,5 m. Téléphone simulé 812 × 375 sur un ordinateur, cran « basse », 21 lieux dans 12 directions : au pire 130 appels et 209 k triangles (place Sathonay), 28 à 31 images par
+seconde ; dans les passages et leurs cours, 125 appels et 201 k triangles. Essai sur un vrai téléphone à faire.
+
+- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont, Henri IV vu de la place, paysage qui ne perce pas le sol, longue allée, lumignons devant les murs, étals et trajets dégagés), `tests/passage.test.js` (traversées, caméra, Lou, clarté, autres villes), `tests/lueurs.test.js` et `tests/vie.test.js`. Manifeste **0.176.0**. Jeu de données, socle et
+  librairie : rien.
+
+### La ficelle, un voyage à un seul arrêt (#866)
+
+Le funiculaire de la rue Terme n'a qu'une gare sur la carte, et son tunnel n'est pas construit (décision du porteur). On monte devant la gare, l'écran s'assombrit 14 s, on entend le câble, Lou parle, et l'on
+est de retour au même endroit. Niveau 3 seulement, une fois la mission `drole-de-ficelle` réussie.
+
+**Option générique du moteur** (`src/logique/aller-retour.js`), sans nom de ville : `vehicule` du plan avec un `bout` et sans `trace`.
+
+| Réglage | Rôle |
+|---|---|
+| `bout` | où l'on va, avec son article (« la Croix-Rousse ») ; c'est lui qui fait du véhicule un aller-retour |
+| `duree` | aller et retour, en secondes (6 à 40, 14 par défaut) |
+| `arrets` | un seul desservi au niveau joué : `id`, `nom`, `passeur`, `arrivee`, comme sur une ligne ; `desserte` aussi |
+| `apres` | id de la mission qui l'ouvre ; si le niveau n'a pas cette mission, le véhicule est ouvert |
+| `son` | `cable`, le seul pour l'instant (`node outils/sons/cable.mjs`, fabriqué par calcul) |
+| `lou` | paroles dans le noir ; `{ "texte", "retour": true }` : dite une seule fois, une fois revenu |
+
+- **Rien en 3D** : ni voiture, ni tracé. Le véhicule est un point de la carte, et Lou ne le conseille jamais pour se rendre quelque part.
+- **À plusieurs** : même départ commun que le ferry-boat (8 s, « Monter », « Partir »). Seul celui qui a lancé peut passer, et tout le monde revient aussitôt. Qui reste dehors voit les autres partir puis revenir.
+- **Page rechargée** : seul, on se retrouve devant la gare ; à plusieurs, on rentre dans le noir avec les autres si le voyage dure encore.
+- **Mouvements réduits** : le noir vient sans fondu, et le voyage a lieu (rien ne bouge).
+- **Tests** : `tests/aller-retour.test.js`, `tests/lyon.test.js`. Manifeste **0.177.0**. Socle et librairie : rien.
+
+### Missions, trois niveaux et médailles (#868)
+
+Textes validés par le porteur (#798), repris mot pour mot : douze personnages, neuf objets, six missions de 21 étapes en tout, douze monuments.
+
+| Niveau | Missions | Monuments nouveaux | Marche conseillée |
+|---|---|---|---|
+| 1 · Le Vieux-Lyon | « Un raccourci dans le noir » (Benoîte), « Guignol a disparu » (Philibert) | 4 | 920 m ; retours de 50 m au plus |
+| 2 · D'une rive à l'autre | « Le prix du travail » (Claudius, `ton: sobre`), « Mille petites lumières » (Marguerite) | 4 | 1 070 m ; retours de 68 m au plus |
+| 3 · Jusqu'à la ficelle | « Les trous qui dessinent » (Monsieur Vernay, mini-jeu « Cartons percés »), « Une drôle de ficelle » (Anthelme) | 4 | 1 210 m ; retours de 56 m au plus |
+
+- **Durée** : 15 à 18 minutes visées par niveau. La marche est mesurée sur le vrai terrain ; le temps de lecture reste à confirmer par un essai avec des enfants.
+- **Passer par un monument : `passerPar`** d'une étape (champ de l'admin, générique). Après Pierrette, la flèche prenait le pont du Change, et Fourvière demandait de revenir de 400 m en fin de niveau.
+  Elle passe maintenant par le pont La Feuillée. Un test vérifie que les douze monuments se découvrent pendant les missions.
+- **Récompenses** : événement `monuments.decouverts.lyon`, une règle et une médaille par niveau (« Premiers pas à Lyon », « D'une rive à l'autre », « Lyon 1880 »).
+- **Formes d'objets** : `canette`, `marionnette`, `marionnette-tablier`, `carton`, `lanterne` (`outils/blender/objets.py`). Les deux marionnettes de la mission ne diffèrent que par leur forme et leur texte.
+- **Emplacements** : ceux des monuments à voir portent le nom du lieu de la carte (`place-saint-jean` pour la cathédrale). `panier-de-marrons`, le mauvais endroit des deux dernières collectes, est posé rue Terme.
+- **Place dans la mémoire** : `TAILLE_MEMOIRE` passe de 24 000 à 31 000 octets ; six villes finies à tous leurs niveaux gardent leurs explications.
+- **Exposition cachée** : `enPreparation: true` d'une exposition du jeu de données (`data/jeux/README.md`) ; l'admin la montre quand il veut, un rechargement garde son choix.
+- **Tests** : `en-chemin`, `temoins-lyon`, `monuments`, `memoire-villes`, `missions` ; `JeuWorldTripLyonMissionsTest`, `JeuWorldTripGamificationTest`, `JeuxDeDonneesRangementTest`. Manifeste **0.178.0**, puis
+  jeu de données à recharger. Librairie : rien.
+
+### Photos, fiche et scène du portail (#869)
+
+- **Trois photos de fin, lumignons allumés** : le temple du Change et les façades de la place ; Saint-Nizier et l'étal allumé ; la gare de la ficelle et la maison voisine.
+- **Photo prise ailleurs : `depuis`** (`photo.fonds.<emplacement>.depuis`, `{ "x", "z" }`, facultatif, générique). Le niveau 3 finit au bas de la pente, à 150 m de la gare : la photo se prend
+  devant la gare, le joueur ne bouge pas.
+- **Corrigé** : sur la photo, les fenêtres pouvaient être éteintes. Les lumignons affichés étaient choisis d'après ce que la caméra regardait à l'image d'avant (`tests/lueurs-scene.test.js`).
+- **Fiche** : textes validés (#798), noms des trois niveaux compris. L'arrivée compte les monuments de **tous** les niveaux : à Lyon, un niveau n'a que les siens. `avant` (`outils/fiches.js`) ajoute
+  ce qui vient avant ce nombre (« Trois balades, douze monuments… »). Pas de durée écrite par niveau : aucune n'est dans les textes validés, celles du manifeste restent.
+- **Images de la fiche** : deux vues par image dans `outils/vues/lyon.json`. **Le porteur n'a pas encore choisi** ; en attendant, la fiche montre les premières : `fourviere`, `benoite`, `pont`, `jacquard`,
+  `arrivee`. Les autres : `place-du-change`, `benoite-cathedrale`, `pont-de-loin`, `jacquard-etal`, `hotel-de-ville`. Pour en changer : la prendre, la convertir, changer `sujets` et `images` de
+  `TEXTES.lyon`, puis `node outils/schema.js`.
+- **Benoîte à l'entrée de la longue allée** : image voulue par les textes ; dans le jeu, elle attend place Saint-Jean. Elle n'a pas de rouleau de soie dans les mains : aucun modèle n'en a.
+- **Scène du portail** (`data/jeux/worldtrip/images/scene/`) : plan de la Saône (`lyon-carte.webp` recadrée), Saint-Nizier (`lyon-q2.glb`, seule) et la marionnette de Philibert (`objets.glb`), rendues dans Blender.
+- **Pour montrer Lyon** : mettre `expositions: ['@exposition:villes-de-1880']` au parcours `lyon-1880` et retirer l'exposition `lyon-en-preparation` du jeu de données. Attention : « Villes de 1880 » a déjà
+  cinq parcours, le nombre que #598 donne comme maximum.
+- **Tests** : `fiche-ville` (toutes les villes, sans exception), `photo`, `lueurs-scene`. Manifeste **0.179.0**, puis jeu de données à recharger. Librairie et socle : rien.

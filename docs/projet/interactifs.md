@@ -975,6 +975,9 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
   vitesse et part à éclairer réglables. 50 XP à la réussite (découverte `vitraux.allumes`).
 - **La tour du sonneur** (`interactifs/tour-du-sonneur`, #644) : grimper une tour carrée qui pivote, avant la nuit, pour sonner la cloche. De un à quatre étages, chacun avec
   son décor, ses pigeons, ses gouttes et ses planches qui cèdent. Boutons à l'écran ou clavier. 50 XP à la réussite (découverte `cloche.sonnee`).
+- **Cartons percés** (`interactifs/cartons-perces`, #867) : percer les cartons d'un métier à tisser, ligne après ligne, pour faire apparaître un dessin en soie. Dessin, couleurs, rythme et
+  part à réussir réglables. Cases à toucher ou clavier. À la réussite, une image plus fine remplace l'étoffe et cligne de l'œil : celle des réglages (`imageFin`, `imageFinClin`), sinon le lion du jeu. 50 XP à la
+  réussite (découverte `etoffe.tissee`). WorldTrip sait l'ouvrir comme étape (`cartons-perces`).
 - **XP d'un mini-jeu joué seul** : une fois par jour et par joueur, même en relançant le jeu (`parJour`, #854, `gamification.md`). L'écran de fin n'annonce pas de points.
 - **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
 - **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
@@ -1961,7 +1964,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Tutoriel, partie 2/2 (#581)** : tutoriel, puis niveau, puis « Entrer ». Chaque écran se montre une fois par joueur
   (`api.dejaVu`, premier jeu à l'employer) : « Ta mission » par scène, les commandes pour tout le jeu, « À plusieurs » à la première
   partie à plusieurs. « Revoir le tutoriel » sur l'écran de chargement. À plusieurs, personne n'attend : une ligne dit qui lit et qui
-  est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 24 000 octets (#700) : il reste de la place aux écrans vus. Captures et
+  est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 31 000 octets (#700, #868) : il reste de la place aux écrans vus. Captures et
   portraits livrés avec le jeu (`outils/portraits/`). Tests : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste 0.60.0.
   **Socle : rien.**
 - **Conseils dans le jeu (#582)** : des bulles, la première fois seulement (boussole, premier habitant à portée, première mission, premier objet, premier monument),
@@ -2120,6 +2123,28 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   événement `monuments.decouverts.paris` et trois médailles ; la scène n'est plus en préparation. Réglages génériques : `enChemin` d'une mission (monuments à découvrir en allant voir le
   personnage), véhicule proposé pour tout objectif sans chemin à pied, `lieu` d'un fond de photo (légende). Tests : `tests/en-chemin.test.js`, `temoins-paris`, `guidage-villes-3`,
   `JeuWorldTripParisMissionsTest`. Manifeste 0.159.0 (mis en ligne avec les parties 8 et 9 en 0.163.0), puis jeu de données à recharger. **Socle : rien.**
+- **Lyon, décembre 1880, premier ticket (#859) : terrain, Saône, quais et trois quartiers** : sixième ville de la chaîne, de la place Saint-Jean à la place Sathonay, murs de quai d'avant les
+  voies sur berge, deux bas-ports, trajets des trois niveaux. Les scripts savent dessiner le vrai relief autour d'une ville (`paysage`) : Fourvière, la Croix-Rousse, le Rhône. Cachée des
+  visiteurs (`enPreparation`, `?scene=lyon`). Manifeste 0.169.0. Détail : `interactifs/worldtrip/README.md`, « Lyon, décembre 1880 ». **Socle : rien.**
+- **Lyon, deuxième ticket (#860) : la ville** : immeubles hauts et étroits à façades colorées, ponts et passerelles de 1880 en dessin simple, rues sous leurs noms d'alors, portes fermées des
+  passages, monuments en volume simple. Toujours cachée. Manifeste 0.170.0. **Socle : rien.**
+- **Lyon, troisième ticket (#861) : monuments du niveau 1** : cathédrale Saint-Jean, palais de justice (24 colonnes, comptées par un test), temple du Change, fontaine de la place. Passerelle du
+  palais ouverte jusqu'à 124 m, pour voir les 24 colonnes ensemble, téléphone debout. Toujours cachée. Manifeste 0.171.0. **Socle : rien.**
+- **Lyon, quatrième ticket (#862) : monuments du niveau 2** : Saint-Nizier et ses deux flèches différentes, Saint-Paul, gare de 1876, galerie de Philibert Delorme dans sa cour (on y
+  entre depuis #864). Fourvière en décor lointain, avec sa statue dorée et la grande église en chantier, vue du pont La Feuillée. Toujours cachée. Manifeste 0.172.0. **Socle : rien.**
+- **Lyon, cinquième ticket (#863) : monuments du niveau 3** : hôtel de ville avec Henri IV à cheval (un test vérifie qu'on le voit de la place, téléphone debout), fontaine de Tourny
+  (1857-1892), palais Saint-Pierre, statue de Jacquard sur sa place aux arbres nus, gare basse de la ficelle à son vrai emplacement. Toujours cachée. Manifeste 0.173.0. **Socle : rien.**
+- **Lyon, sixième ticket (#864) : les passages couverts** : la longue allée, l'allée de la rue Juiverie et le passage des Terreaux se traversent à pied, sous les maisons, avec des lanternes.
+  Caméra basse derrière l'épaule, qui montre le couloir en coupe quand un mur la gêne ; Lou marche à côté ou dans les pas du joueur. Génériques : `couloirs` de `1880.json`, `passages.json` et
+  `modelePassages` du plan ; une ville qui n'en a pas ne change pas. Tests : `tests/passage.test.js`. Toujours cachée. Manifeste 0.176.0. **Socle : rien.**
+- **Lyon, septième ticket (#865) : le 8 décembre** : lumignons aux fenêtres, allumés près des lieux de fin et pendant les photos, étals, petits vapeurs sur la Saône, fumées, brume basse,
+  passants en habits d'hiver. Réglages génériques de `vie` et `lueurs.json` : une ville qui ne les écrit pas ne change pas. Toujours cachée. Manifeste 0.174.0. **Socle : rien.**
+- **Lyon (#868) : missions, trois niveaux et médailles** : six missions (deux par niveau, une au ton sobre, une avec le mini-jeu « Cartons percés »), 12 personnages, 9 objets, 12 monuments,
+  événement `monuments.decouverts.lyon` et trois médailles. Réglage générique `passerPar` d'une étape : un monument à découvrir sur le chemin du personnage. Mémoire du jeu bornée à 31 000 octets.
+  Scène proposée dans l'admin, parcours dans une exposition en préparation jusqu'à #869. Manifeste 0.178.0, puis jeu de données à recharger. **Socle : `enPreparation` d'une exposition dans un jeu de données.**
+- **Lyon, dernier ticket (#869) : photos, fiche et scène du portail** : trois photos de fin aux lumignons allumés, fiche et noms des niveaux, scène du portail. Réglages génériques : `photo.fonds.<emplacement>.depuis`
+  (photo prise ailleurs qu'à la fin de la mission) et `avant` d'une fiche. Corrigé : fenêtres éteintes sur la photo. Images de la fiche choisies par le porteur. Lyon reste cachée, dans son exposition en préparation : où la
+  montrer reste à décider. Manifeste 0.180.0, puis jeu de données à recharger. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
 - **Étape « mini-jeu » (#850)** : un personnage propose un mini-jeu du paquet `interactifs/mini-jeux`, ouvert par-dessus la ville arrêtée, sans son accueil ni partie

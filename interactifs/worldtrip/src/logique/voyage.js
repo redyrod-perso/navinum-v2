@@ -48,6 +48,11 @@ export const FORMES = {
     barrique: { libelle: 'Barrique', rayon: 0.36, haut: 0.95, repere: 1.8 },
     feuilles: { libelle: 'Feuilles de fer-blanc empilées', rayon: 0.35, haut: 0.42, repere: 1.3 },
     maillet: { libelle: 'Maillet et ciseau sur un bloc de pierre', rayon: 0.32, haut: 0.55, repere: 1.4 },
+    canette: { libelle: 'Canette de fil de soie sur une caisse', rayon: 0.28, haut: 0.62, repere: 1.5 },
+    marionnette: { libelle: 'Marionnette à natte, assise sur un banc', rayon: 0.36, haut: 0.88, repere: 1.7 },
+    'marionnette-tablier': { libelle: 'Marionnette au gros nez, en tablier, assise sur un banc', rayon: 0.36, haut: 0.85, repere: 1.7 },
+    carton: { libelle: 'Carton percé d’un métier à tisser', rayon: 0.3, haut: 0.42, repere: 1.3 },
+    lanterne: { libelle: 'Lanterne de métal', rayon: 0.2, haut: 0.62, repere: 1.5 },
 };
 
 /**

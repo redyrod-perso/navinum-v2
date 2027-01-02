@@ -121,7 +121,9 @@ test('toutes les missions de toutes les villes : jamais deux contacts de suite a
                     decouverts: d.missions.flatMap((m) => m.etapes).map((e) => e.aVoir?.id).filter(Boolean),
                 };
                 const contacts = jouer(d, { solutionDe, ...tout, nom: `${nom}, tout trouvé` });
-                assert.deepEqual(contacts.map((c) => c.point), [...new Set(d.missions.map((m) => m.pnj))], nom);
+                // Qui confie chaque mission, puis devant qui chaque étape se joue : autant de contacts que de changements de place
+                const places = d.missions.flatMap((m) => [m.pnj, ...m.etapes.map((e) => e.point)]).filter((id) => d.points.find((p) => p.id === id).type === 'pnj'); // les objets sont déjà ramassés
+                assert.deepEqual(contacts.map((c) => c.point), places.filter((p, i) => p !== places[i - 1]), nom);
                 d.missions.forEach((m) => vues.add(m.id));
             }
         }

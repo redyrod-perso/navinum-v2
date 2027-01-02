@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : une marionnette au gros nez rouge, en tablier de cuir, sur un banc">
+  <!-- WorldTrip (#868) : dessin de la forme « marionnette-tablier », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="108" rx="58" ry="8" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M24 78 h112 v9 h-112 z" fill="#b98a5a"/>
+    <path d="M32 87 h10 v19 h-10 z M118 87 h10 v19 h-10 z" fill="#8a5a34"/>
+    <path d="M62 50 h36 l6 32 h-48 z" fill="#5f7486"/>
+    <path d="M66 78 h10 v20 h-10 z M84 78 h10 v20 h-10 z" fill="#2a211c"/>
+    <path d="M70 54 h20 v10 h7 v20 h-34 v-20 h7 z" fill="#b07a45"/>
+    <circle cx="80" cy="34" r="16" fill="#e8b48c"/>
+    <path d="M65 38 q2 14 15 14 q13 0 15 -14 q-15 8 -30 0 z" fill="#8b8f92"/>
+    <path d="M62 27 q4 -18 18 -18 q14 0 18 18 z" fill="#6b3a2a"/>
+    <circle cx="80" cy="36" r="6" fill="#c8352b"/>
+    <g fill="#2a211c" stroke="none"><circle cx="72" cy="31" r="2"/><circle cx="88" cy="31" r="2"/></g>
+  </g>
+</svg>

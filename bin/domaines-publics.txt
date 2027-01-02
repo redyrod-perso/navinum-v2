@@ -36,6 +36,8 @@ etalab.gouv.fr
 # Sources historiques du domaine public (WorldTrip, Marseille vers 1880, #489) : Remonter le temps (IGN), Gallica (BnF)
 remonterletemps.ign.fr
 gallica.bnf.fr
+# Table des voies anciennes de Lyon, citée comme source (WorldTrip #860)
+archives-lyon.fr
 
 # Noms des rues de Bordeaux vers 1880 (WorldTrip #556) : université Bordeaux Montaigne, Bordeaux Métropole, Geneawiki
 1886.u-bordeaux-montaigne.fr

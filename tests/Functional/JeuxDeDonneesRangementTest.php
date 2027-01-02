@@ -382,4 +382,28 @@ class JeuxDeDonneesRangementTest extends KernelTestCase
         $this->em->clear();
         $this->assertSame("Parcours P {$this->s}", $this->element('parcours:p')->getLibelle());
     }
+
+    /** `enPreparation` (#868) : ce que dit le fichier, sauf si l'admin a montré ou caché l'exposition depuis. */
+    public function testUneExpositionEnPreparationResteCommeLAdminLaMise(): void
+    {
+        $fichier = ['ordre: 2 }' => 'ordre: 2, enPreparation: true }'];
+        $this->ecrire($fichier);
+        $this->charger();
+        $this->assertFalse($this->element('exposition:e')->isEnPreparation(), 'sans la clé : montrée');
+        $this->assertTrue($this->element('exposition:f')->isEnPreparation());
+
+        $this->element('exposition:f')->setEnPreparation(false);
+        $this->element('exposition:e')->setEnPreparation(true);
+        $this->em->flush();
+        $this->charger();
+        $this->assertFalse($this->element('exposition:f')->isEnPreparation(), 'montrée par l\'admin : gardée');
+        $this->assertTrue($this->element('exposition:e')->isEnPreparation(), 'cachée par l\'admin : gardée');
+        $this->charger(remettre: true);
+        $this->assertTrue($this->element('exposition:f')->isEnPreparation());
+
+        $this->ecrire(['ordre: 2 }' => "ordre: 2, enPreparation: 'oui' }"]);
+        $this->expectException(JeuInvalide::class);
+        $this->expectExceptionMessage('enPreparation');
+        $this->charger();
+    }
 }

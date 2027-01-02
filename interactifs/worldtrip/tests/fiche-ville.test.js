@@ -37,10 +37,10 @@ const niveauxDe = (config, scenes, proposes = config.niveauxProposes ?? NIVEAUX)
 const VILLES = CONFIGS.filter((c) => c.destinations.length === 1).map((config) => ({
     id: config.destinations[0].scene, config, plan: SCENES[config.destinations[0].scene], niveaux: niveauxDe(config, SCENES),
 }));
-const GRANDES = VILLES.filter((v) => TEXTES[v.id].etapes);
+const GRANDES = VILLES.filter((v) => TEXTES[v.id]?.etapes);
 
 /** Noms propres d'une ville : son titre (« Le marché » et « Le village » sont des noms communs), ses personnages, ses monuments, ses médailles. */
-const EPOQUE = /(?: vers|, juillet) \d+$/;
+const EPOQUE = /(?: vers|, juillet|, décembre) \d+$/;
 const nomsDe = ({ id, plan, config, niveaux }) => new Set([
     id, EPOQUE.test(plan.titre) && plan.titre.replace(EPOQUE, ''), ...config.destinations[0].pnj.map((p) => p.nom),
     ...lireMonuments(plan).map((m) => m.nom), ...[...niveaux.voyages.values()].map(([d]) => medailleDuPlan(d.plan)),
@@ -60,8 +60,12 @@ function verifier(ville, fiche, villes) {
     const texte = JSON.stringify([fiche, programmes(ville)]);
     assert.deepEqual(intrus(texte, ville, villes), [], `${ville.id} : noms d'une autre ville`);
     const dernier = niveauxDeLaVille(ville).at(-1);
-    const complet = lireMonuments(planDuNiveau(ville.plan, dernier));
-    assert.ok(fiche.arrivee.texte.startsWith(`${compterMonuments(complet.length)}, `), fiche.arrivee.texte);
+    // Ceux de tous ses niveaux : un niveau peut n'avoir que les siens (#869)
+    const complet = [...new Map(niveauxDeLaVille(ville).flatMap((n) => lireMonuments(planDuNiveau(ville.plan, n))).map((m) => [m.id, m])).values()];
+    // « Douze monuments, … », ou « Trois balades, douze monuments, … » (`avant`, #869)
+    const { avant } = TEXTES[ville.id] ?? {};
+    const compte = compterMonuments(complet.length);
+    assert.ok(fiche.arrivee.texte.startsWith(avant ? `${avant}, ${compte.toLowerCase()}, ` : `${compte}, `), fiche.arrivee.texte);
     assert.ok(fiche.arrivee.texte.includes(`« ${medailleDuPlan(planDuNiveau(ville.plan, dernier))} »`));
     programmes(ville).forEach((programme, i) => {
         const voyage = ville.niveaux.voyages.get(niveauxDeLaVille(ville)[i])[0];
@@ -73,7 +77,7 @@ function verifier(ville, fiche, villes) {
     });
     // Les monuments du niveau d'avant ne sont pas répétés ; à eux tous, les niveaux citent toute la ville
     const cites = programmes(ville).flatMap((p) => partie(p, /^\d+ monument/).lignes);
-    assert.deepEqual([...cites].sort(), [...new Set([...lireMonuments(planDuNiveau(ville.plan, UN)), ...complet].map((m) => m.nom))].sort());
+    assert.deepEqual([...cites].sort(), complet.map((m) => m.nom).sort());
 }
 
 for (const ville of VILLES) {
@@ -100,11 +104,15 @@ for (const ville of GRANDES) {
         fiche.etapes.forEach((etape) => {
             const presents = ville.niveaux.voyages.get(etape.niveau)[0].points.map((p) => p.donnees?.nom);
             const cites = [...tous].filter((nom) => contient(`${etape.titre} ${etape.texte}`, nom));
-            assert.ok(cites.length, 'au moins un habitant');
+            assert.ok(cites.length || contient(etape.texte, 'Lou'), 'au moins un habitant, ou Lou');
             for (const nom of cites) assert.ok(presents.includes(nom), `${nom} n'est pas au niveau ${etape.niveau}`);
         });
     });
 }
+
+test('toute ville du jeu de données a sa fiche, sans exception', () => {
+    assert.deepEqual(VILLES.filter((v) => !TEXTES[v.id]).map((v) => v.id), []);
+});
 
 test('manifeste à jour des plans ; une scène sans texte n’a pas de version', () => {
     const plans = Object.values(SCENES);
@@ -183,7 +191,7 @@ test('ville à trois niveaux (#760) : trois étapes qui s’ouvrent l’une apr�
     assert.deepEqual(Object.entries(fiche.niveaux).map(([id, n]) => [id, n.nom ?? null, n.duree ?? null, n.image.fichier]), [
         [UN, '1 · La tour', null, 'fiche/cite-b.webp'], [DEUX, null, null, 'fiche/cite-c.webp'], [TROIS, '3 · Le pont', 'environ 10 min', 'fiche/cite-d.webp'],
     ]);
-    for (const v of GRANDES) assert.deepEqual(Object.keys(FICHE.versions[v.id].niveaux), v.id === 'paris' ? TOUS : [UN, DEUX], v.id);
+    for (const v of GRANDES) assert.deepEqual(Object.keys(FICHE.versions[v.id].niveaux), ['paris', 'lyon'].includes(v.id) ? TOUS : [UN, DEUX], v.id);
     assert.deepEqual([FICHE.versions.paris.sousTitre, FICHE.versions.marseille.sousTitre], ['juillet 1880', 'vers 1880']);
     assert.deepEqual(Object.values(FICHE.versions.paris.niveaux).map((n) => n.nom), ['1 · L\'île de la Cité', '2 · La ville qui se refait', '3 · Au fil de la Seine']);
 });
