@@ -92,7 +92,7 @@ export function sans(arbre, { type, id, exposition, portee }) {
         sans_exposition: arbre.sans_exposition.filter(garder).map(alleger),
         expositions: arbre.expositions.filter((e) => !('exposition' === type && e.id === id)).map((e) => {
             const parcours = 'exposition' === portee && e.id !== exposition ? e.parcours : e.parcours.filter(garder).map(alleger);
-            return { ...e, parcours, pleine: parcours.length >= arbre.parcours_max, dans_le_portail: e.dans_le_portail && parcours.some((p) => p.etapes.length > 0) };
+            return { ...e, parcours, pleine: parcours.length >= e.parcours_max, dans_le_portail: e.dans_le_portail && parcours.some((p) => p.etapes.length > 0) };
         }),
     };
 }
@@ -115,7 +115,7 @@ function empechement(arbre, chemin, parent) {
     const e = arbre.expositions.find((x) => x.id === parent);
     if (!e) return 'Un parcours ne se range pas dans « Dans aucune exposition ».';
     if (e.parcours.some((p) => p.id === de.id)) return `Ce parcours est déjà dans « ${e.libelle} ».`;
-    return e.pleine ? `« ${e.libelle} » est pleine : ${arbre.parcours_max} parcours au maximum. Retires-en un d’abord.` : null;
+    return e.pleine ? `« ${e.libelle} » est pleine : ${e.parcours_max} parcours au maximum. Retires-en un d’abord.` : null;
 }
 
 /** `Sortable` : SortableJS, sans lui on ne glisse pas ; `delai` : temps pour annuler, en millisecondes. */
@@ -553,11 +553,13 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
 
     const plus = (cle, texte, click) => h('button', { type: 'button', class: 'adm-plus', 'data-cle': `plus:${cle}`, click }, texte);
 
-    function dessinerParcours(base, p) {
+    /** `pasPlace` : en carte, ce parcours n'y a pas encore de place (#875). */
+    function dessinerParcours(base, p, pasPlace = false) {
         const chemin = `${base}/${p.id}`;
         return h('li', { class: 'adm-rangee', 'data-chemin': chemin },
             h('div', { class: 'adm-rangee-tete' }, poignee(chemin, p.libelle, 'parcours'), nom(chemin, p.libelle, p.libelle)),
             corbeille(chemin, p.libelle),
+            pasPlace && h('p', { class: 'adm-a-placer' }, 'Pas encore sur la carte : donne-lui une place, sur la page du parcours.'),
             h('ol', { class: 'adm-jeux' },
                 p.etapes.map((e, i) => h('li', { class: 'adm-jeu', 'data-chemin': `${chemin}/${e.id}` },
                     poignee(`${chemin}/${e.id}`, e.titre, 'etape'), nom(`${chemin}/${e.id}`, [h('span', { class: 'adm-rang' }, String(i + 1)), ` ${e.titre}`], e.titre), corbeille(`${chemin}/${e.id}`, e.titre))),
@@ -581,9 +583,9 @@ export function monterMusee(racine, { envoyer = requete, Sortable = null, delai 
                     click: () => { if (plie) replies.delete(e.id); else replies.add(e.id); dessiner(); },
                 })),
             h('div', { class: 'adm-liste', hidden: plie },
-                h('ul', {}, e.parcours.map((p) => dessinerParcours(e.id, p))),
+                h('ul', {}, e.parcours.map((p) => dessinerParcours(e.id, p, e.hors_carte?.includes(p.id)))),
                 h('div', { class: 'adm-pied' }, edition?.dans === e.id ? edition.bloc
-                    : e.pleine ? `Exposition pleine : ${e.parcours.length} parcours sur ${arbre.parcours_max}`
+                    : e.pleine ? `Exposition pleine : ${e.parcours.length} parcours sur ${e.parcours_max}`
                         : plus(e.id, 'Ajouter un parcours', () => editer({ dans: e.id, etiquette: 'Nom du nouveau parcours' })))));
     }
 

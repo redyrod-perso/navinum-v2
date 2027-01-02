@@ -21,7 +21,7 @@
     portail: path('portail_exposition', {exposition: A}),
 } %}
 {% set jeux = catalogue|map(i => {id: i.id ~ '', libelle: i.libelle, image: i.logo, texte: i.synopsis}) %}
-<div class="adm-parcours" data-parcours="{{ {adresses: adresses, jeton: csrf_token('arbre'), jetonPlacement: token, catalogue: jeux, page: page}|json_encode }}">
+<div class="adm-parcours" data-parcours="{{ {adresses: adresses, jeton: csrf_token('arbre'), jetonPlacement: token, catalogue: jeux, page: page, cartes: cartes}|json_encode }}">
 <div class="adm-parcours-regler" data-regler>
 <div data-page hidden></div>
 <div data-secours>

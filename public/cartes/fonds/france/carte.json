@@ -1,0 +1,28 @@
+{
+    "libelle": "France",
+    "bornes": { "sud": 41.2, "nord": 51.15, "ouest": -5.2, "est": 9.65 },
+    "projection": { "parallele1": 44, "parallele2": 49, "latitude0": 46.5, "longitude0": 3, "x0": 700, "y0": 6600 },
+    "x0": -110,
+    "y1": 7300,
+    "cote": 1440,
+    "mailles": 480,
+    "pasAltitude": 6,
+    "exageration": 9,
+    "fixe": { "x0": 50, "y1": 7140, "cote": 1200 },
+    "credits": [
+        {
+            "titre": "Relief ETOPO1",
+            "auteur": "NOAA National Centers for Environmental Information",
+            "source": "https://doi.org/10.7289/V5C8276M",
+            "licence": "Domaine public",
+            "modifications": "Relief exagéré et redessiné en carte de papier"
+        },
+        {
+            "titre": "Côtes, lacs et fleuves Natural Earth",
+            "auteur": "Natural Earth",
+            "source": "https://www.naturalearthdata.com/",
+            "licence": "Domaine public",
+            "modifications": "Redessinés en carte de papier"
+        }
+    ]
+}

@@ -672,3 +672,10 @@ kbd { background: var(--adm-creux); color: var(--adm-doux); border: 1px solid va
 @media (max-height: 420px) { .adm-haut:not(:has(~ .adm-contenu .adm-message:not(:empty))) { position: static; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media print { .adm-colonne, .adm-haut { display: none; } }
+
+/* Vue en carte (#875) : parcours sans place dans l'arbre, et place à toucher sur la page du parcours */
+.adm-a-placer { grid-column: 1 / -1; margin: 0 0 .25rem 2.5rem; color: var(--adm-attente-texte); font-size: .9rem; }
+.adm-plan-carte { position: relative; width: min(100%, 26rem); aspect-ratio: 1; margin-bottom: 1rem; border-radius: .5rem; overflow: hidden; cursor: crosshair; }
+.adm-plan-carte > img { width: 100%; height: 100%; display: block; }
+.adm-plan-point { position: absolute; width: 22px; height: 22px; margin: -11px; border: 3px solid #fff; border-radius: 50%; background: var(--bs-primary); box-shadow: 0 1px 5px rgba(0, 0, 0, .6); pointer-events: none; }
+.adm-apercu-carte { display: block; width: min(100%, 24.4rem); height: 44rem; max-height: 85vh; margin-top: .5rem; border: 1px solid var(--adm-trait); border-radius: 1rem; }

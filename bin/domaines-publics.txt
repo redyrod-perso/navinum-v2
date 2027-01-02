@@ -18,6 +18,9 @@ mapeditor.org
 
 # Sources de médias libres
 commons.wikimedia.org
+# Relief et côtes des fonds de carte (public/cartes)
+doi.org
+naturalearthdata.com
 clevelandart.org          # œuvres CC0 du musée de Cleveland (scènes du portail, #870)
 wikipedia.org
 # Livre du domaine public sur les noms des rues de Nantes (WorldTrip #663)

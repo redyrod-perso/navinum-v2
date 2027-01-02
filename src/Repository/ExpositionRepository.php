@@ -43,7 +43,8 @@ class ExpositionRepository extends ServiceEntityRepository
 
         return $this->createQueryBuilder('e')
             ->where('e.id IN (:ids)')->setParameter('ids', $ids)
-            ->andWhere('SIZE(e.parcours) >= :max')->setParameter('max', Exposition::PARCOURS_MAX)
+            ->andWhere('SIZE(e.parcours) >= :max AND (e.affichage <> :carte OR SIZE(e.parcours) >= :maxCarte)')
+            ->setParameter('max', Exposition::PARCOURS_MAX)->setParameter('carte', Exposition::CARTE)->setParameter('maxCarte', Exposition::PARCOURS_MAX_CARTE)
             ->andWhere(':parcours NOT MEMBER OF e.parcours')->setParameter('parcours', $parcours->getId(), 'uuid')
             ->orderBy('e.libelle', \SortDirection::Ascending)
             ->getQuery()->getResult();

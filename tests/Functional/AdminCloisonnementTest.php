@@ -57,6 +57,7 @@ final class AdminCloisonnementTest extends WebTestCase
         'admin_exposition_edit' => 'ressource',
         'admin_exposition_delete' => 'ressource',
         'admin_exposition_scene' => 'ressource',
+        'admin_exposition_apercu' => 'ressource',
         'admin_integration_index' => 'admin',
         'admin_integration_revoquer' => 'admin',
         'admin_integration_webhook_creer' => 'admin',

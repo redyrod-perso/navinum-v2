@@ -1,9 +1,8 @@
 import { cadrer } from '../../portail/chemin/camera.js';
 import { carrefourPossible, tracerCarrefour } from '../../portail/chemin/carrefour.js';
 import { largeurNom, placerNom } from '../../portail/chemin/etiquette.js';
-import { api, EN_APERCU, etapesDeLaPage, reglages } from '../../portail/navinum.js';
-import { PageChemin } from '../../portail/page_chemin.js';
-import { nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties } from '../../portail/parties.js';
+import { EN_APERCU, etapesDeLaPage } from '../../portail/navinum.js';
+import { PageDExposition } from '../../portail/page_chemin.js';
 import { estInterrompu, etatJeu, jeuAttendu, progressionExposition, texteGains, texteJeu } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
@@ -20,8 +19,8 @@ const SUITE = 0.3;
 /** Avancée au-delà de laquelle le visiteur a quitté la scène où ses gains sont montrés. */
 const PARTI = 0.8;
 
-export default class extends PageChemin {
-    static targets = ['ligne', 'nom', 'etat', 'action', 'gains', 'annonce', 'partiesJeu', 'partiesJeuListe', 'partiesJeuNombre', 'erreurJeu'];
+export default class extends PageDExposition {
+    static targets = ['ligne', 'nom', 'etat', 'action', 'gains', 'annonce'];
     static values = { id: String }; // et ceux de PageChemin
 
     connect() {
@@ -216,27 +215,6 @@ export default class extends PageChemin {
         this.reprendreDepuisLeDepart(progression, index);
         this.montrerGains(progression.gains);
         this.chemin?.demander();
-    }
-
-    montrerParties(liste) {
-        super.montrerParties(liste);
-        this.montrerPartiesDuJeu();
-    }
-
-    /**
-     * Parties ouvertes du jeu présenté (#500), dans sa présentation, qui la demande aussi à son ouverture. Ouverte par le lien
-     * d'une partie, elle ne propose que celle-ci (#499).
-     */
-    montrerPartiesDuJeu() {
-        const { ouverte: etape } = this.element.dataset;
-        const index = etapesDeLaPage();
-        const seule = Boolean(api.multijoueur.idPartieOuverte());
-        const parties = this.parties && etape && !seule ? partiesDe(this.parties.flat(), 'etape', etape, index) : [];
-        const nombre = this.parties && etape && !seule ? nombreParties(this.partiesParEtape, [etape], index) : 0;
-        this.partiesJeuTarget.hidden = !nombre;
-        const rejoindre = (partie, bouton) => this.lancer(bouton, partie.etape, { ouverte: partie.id }, this.erreurJeuTarget);
-        this.listerParties(this.partiesJeuListeTarget, parties, rejoindre, (partie) => placesPartie(partie));
-        this.ecrireNombre(this.partiesJeuNombreTarget, parties.length ? 0 : nombre, proposerParties(nombre), { ouvrable: reglages.mode !== 'sur_place', simple: partiesAttendent(nombre) });
     }
 
     /** Partie en cours dans cette exposition : proposée dès l'arrivée, et l'avatar avance sur la ligne de ce jeu. */

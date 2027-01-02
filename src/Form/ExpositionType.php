@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Contexte;
 use App\Entity\Exposition;
 use App\Entity\Organisateur;
+use App\Portail\Cartes;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -20,6 +21,10 @@ use Symfony\Component\Validator\Constraints\NotNull;
 
 class ExpositionType extends AbstractType
 {
+    public function __construct(private readonly Cartes $cartes)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -46,6 +51,25 @@ class ExpositionType extends AbstractType
                 'label' => 'Mode de visite',
                 'constraints' => [new NotNull(message: 'Choisissez le mode de l\'exposition.')],
                 'help' => 'Vaut pour la page de l\'exposition et ses jeux dans le portail. Sur place, on y lit « 12 joueurs ici » et le nombre de parties à rejoindre s\'affiche seul, sans bouton, et les jeux s\'ouvrent en mode borne (appareil partagé : le joueur est déconnecté à la fin de sa partie). En ligne, jamais. Une nouvelle exposition prend d\'abord le mode réglé dans Réglages › Portail, qui reste celui des pages communes (accueil, profil).',
+            ])
+            ->add('affichage', ChoiceType::class, [
+                'choices' => ['Un chemin : les parcours partent d\'un carrefour, 5 au plus' => Exposition::CHEMIN, 'Une carte : chaque parcours est un lieu à visiter, 20 au plus' => Exposition::CARTE],
+                'expanded' => true,
+                'label' => 'Affichage dans le portail',
+                'help' => 'Sur la carte, les lieux se suivent dans l\'ordre des parcours. La position, la phrase et le repère de chacun se règlent sur la page du parcours.',
+            ])
+            ->add('fondCarte', ChoiceType::class, [
+                'choices' => array_flip($this->cartes->fonds()),
+                'label' => 'Fond de la carte',
+                'required' => false,
+                'placeholder' => 'Aucun',
+                'help' => 'Obligatoire pour une carte.',
+            ])
+            ->add('bientot', BientotType::class, [
+                'label' => 'Prochain lieu, annoncé « Bientôt »',
+                'required' => false,
+                'error_bubbling' => false,
+                'help' => 'Facultatif, sur une carte seulement : un lieu montré au bout du tour, qui n\'ouvre rien. Ne l\'écrivez que s\'il peut être annoncé aux visiteurs. Videz tout pour l\'enlever.',
             ])
             ->add('enPreparation', CheckboxType::class, [
                 'label' => 'En préparation : cachée aux visiteurs',

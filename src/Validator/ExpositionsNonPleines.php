@@ -4,7 +4,7 @@ namespace App\Validator;
 
 use Symfony\Component\Validator\Constraint;
 
-/** Un parcours ne rejoint pas une exposition qui a déjà `Exposition::PARCOURS_MAX` parcours (#598). */
+/** Un parcours ne rejoint pas une exposition qui a déjà `Exposition::parcoursMax()` parcours (#598, #875). */
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final class ExpositionsNonPleines extends Constraint
 {

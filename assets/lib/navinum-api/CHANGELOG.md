@@ -7,6 +7,13 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
 ---
 
+## [0.126.0] - 2027-01-02
+
+### Added
+- **Exposition en carte** (#874), dans `api.portail.catalogue()` : `affichage` (`chemin` ou `carte`) et `fondCarte` de chaque exposition ; `latitude`,
+  `longitude`, `phrase` et `repere` de chaque parcours, null si vides.
+- `bientot` d'une exposition en carte (#877) : prochain lieu annoncé, sans identifiant ni adresse, `{ nom, latitude, longitude, phrase, repere }` ou null.
+
 ## [0.125.0] - 2026-12-31
 
 ### Added
