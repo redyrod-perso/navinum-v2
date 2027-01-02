@@ -72,8 +72,10 @@ async function ouvrirLeJeu() {
             ? { enPartie: true, retour: () => page.jeu.accueil() }
             : { enPartie: false, retour: null }),
         // Points fixes (règles du manifeste), une fois par jour (`parJour`) : la page dit seulement que la partie est réussie, sans annoncer de points
+        // Perdue aussi, la partie est finie : sans événement, le portail ne saurait pas que le jeu a été joué (#855)
         surFin: ({ gagne }) => {
-            if (gagne) api.gamification.evenement(interactif.evenement, { [interactif.champ]: page.config[interactif.champ] }).catch(() => null);
+            const [type, details] = gagne ? [interactif.evenement, { [interactif.champ]: page.config[interactif.champ] }] : ['partie.terminee', { reussie: false }];
+            api.gamification.evenement(type, details).catch(() => null);
         },
     });
     if (essai) window.miniJeu = page.jeu;
@@ -97,7 +99,7 @@ async function demarrer() {
  * @param {object} o
  * @param {object} o.jeu un mini-jeu du paquet, ex. `leverDeRideau`
  * @param {(config: object, base: string) => object} o.reglages configuration de l'admin → réglages du jeu (adresses d'images complètes)
- * @param {string} o.evenement envoyé à chaque partie réussie, déclaré au manifeste
+ * @param {string} o.evenement envoyé à chaque partie réussie, déclaré au manifeste, `x-navinum.finDePartie` compris ; perdue : `partie.terminee`
  * @param {string} o.champ champ de la configuration joint à l'événement : ce qui est réussi, compté une fois par jour (`x-navinum.decouvertes`, `parJour`)
  */
 export function ouvrirLaPage(o) {

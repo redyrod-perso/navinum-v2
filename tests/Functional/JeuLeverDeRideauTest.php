@@ -30,7 +30,8 @@ class JeuLeverDeRideauTest extends WebTestCase
         $schema = $manifeste['configSchema'];
         $this->assertSame(self::ID, $manifeste['id']);
         $this->assertSame([], ConfigSchema::erreursDuSchema($schema));
-        $this->assertSame(['spectacle.reussi'], array_column($manifeste['events'], 'type'));
+        $this->assertSame(['spectacle.reussi', 'partie.terminee'], array_column($manifeste['events'], 'type'));
+        $this->assertSame(['spectacle.reussi'], $schema['x-navinum']['finDePartie'], 'réussie, la partie est finie (#855)');
         $this->assertCount(4, $schema['properties']['artistes']['default']);
         foreach ([$schema['properties']['artistes'], $schema['properties']['pieges']] as $liste) {
             $this->assertSame('navinum-media', $liste['items']['properties']['image']['format']);
