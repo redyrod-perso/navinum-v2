@@ -431,6 +431,12 @@ body:has(:not(.wt-app--chargement) > .wt-jeu:not([hidden])) { overflow: hidden; 
 .wt-jeu--a-bord .wt-traversee__boutons { flex: none; gap: 0; max-width: 60%; }
 .wt-jeu--a-bord .wt-traversee__boutons .nv-bouton { padding-inline: var(--nv-esp-3); line-height: 1.15; box-shadow: none; }
 .wt-jeu--a-bord .wt-traversee__boutons .wt-traversee__descendre { padding-inline: var(--nv-esp-2); font-size: var(--nv-taille-petite); font-weight: normal; }
+.wt-noir { position: absolute; inset: 0; background: var(--nv-fond-profond); opacity: 0; pointer-events: none; transition: opacity 0.6s ease; }
+/* Trajet dans le noir (#866) : restent la barre du trajet, la bulle du compagnon et les boutons du haut */
+.wt-jeu--noir .wt-noir { opacity: 1; }
+.wt-jeu--noir :is(.wt-direction, .wt-action, .wt-repere, .wt-nom) { visibility: hidden; }
+.wt-jeu--reduit .wt-noir { transition: none; }
+@media (prefers-reduced-motion: reduce) { .wt-noir { transition: none; } }
 .wt-ferry__attente { margin: var(--nv-esp-2) 0; padding: var(--nv-esp-2); border-left: 3px solid var(--nv-turquoise); font-variant-numeric: tabular-nums; }
 .wt-ferry__attente[hidden] { display: none; }
 /* Arrêts d'une ligne (#555) : un choix par arrêt, cible d'au moins 44 px */

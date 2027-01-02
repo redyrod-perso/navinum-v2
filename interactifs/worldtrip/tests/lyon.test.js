@@ -15,6 +15,7 @@ import { dansCouloir } from '../src/logique/couloirs.js';
 import { RAYON, libre } from '../src/logique/deplacement.js';
 import { cercleDuTour } from '../src/logique/drone.js';
 import { indexer } from '../src/logique/grille.js';
+import { lireVehicule } from '../src/logique/ferry.js';
 import { lireLueurs } from '../src/logique/lueurs.js';
 import { FORMES_CIRCUIT, lireVie, positionCircuit } from '../src/logique/vie.js';
 import { dansPolygone, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
@@ -482,6 +483,16 @@ test('Terreaux, Sathonay et gare de la ficelle : chaque personnage est devant so
     const halle = retouches.monuments.find(({ id }) => id === 'gare-de-la-ficelle').pieces.find(({ id }) => id === 'halle').emprise;
     assert.ok(halle.every(([x, z]) => dansPolygone(x, z, decoupage.contour)), 'halle entière dans la ville');
     assert.ok(retouches.arbres.length > 0 && retouches.arbres.every(({ nu }) => nu), 'aucun feuillage un 8 décembre');
+});
+
+test('ficelle : au niveau 3 seulement, devant sa gare, à l\'écart du personnage de la mission (#866)', { skip: absent }, () => {
+    for (const niveau of ['decouverte', 'explorateur']) assert.equal(lireVehicule(plan, { niveau }), null, niveau);
+    const v = lireVehicule(plan, { niveau: 'troisieme' });
+    assert.ok(v.allerRetour && v.son && v.lou.length === 3 && v.louRetour.length === 1);
+    const [{ passeur, arrivee }] = v.embarcaderes;
+    const anthelme = plan.emplacements.find(({ id }) => id === 'gare-de-la-ficelle');
+    assert.ok(Math.hypot(anthelme.x - passeur.x, anthelme.z - passeur.z) > 6);
+    for (const p of [passeur, arrivee]) assert.ok(libre(p.x, p.z, RAYON, terrain.obstacles), `${p.x}, ${p.z}`);
 });
 
 test('paysage : ce qui passe sous la ville ne perce jamais le sol, même bombé ; la limite ne bouge pas', { skip: absent }, () => {

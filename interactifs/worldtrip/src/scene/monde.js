@@ -971,9 +971,9 @@ export async function creerMonde(canvas, {
 
     // Véhicule de la scène (src/logique/ferry.js, src/scene/vehicule.js) : ferry-boat (#492) ou voiture d'une ligne
     // (#555), au premier embarcadère, puis là où il s'est arrêté
-    const gabarit = ferry ? GABARITS[ferry.forme] : null;
+    const gabarit = GABARITS[ferry?.forme] ?? null; // aucun pour un aller-retour (#866) : rien à dessiner
     const teinte = (nom, defaut) => lineaire(plan.couleurs[nom] ?? defaut);
-    const vehicule3d = ferry ? construireVehicule(scene, ferry.forme, {
+    const vehicule3d = gabarit ? construireVehicule(scene, ferry.forme, {
         coque: teinte('ferry', [72, 58, 46]), toile: teinte('tendelet', [232, 224, 204]),
         caisse: teinte('voiture', [122, 48, 40]), bois: teinte('voitureBois', [176, 136, 92]), toit: teinte('voitureToit', [214, 204, 182]),
         fer: teinte('voitureFer', [44, 42, 42]), reservoir: teinte('voitureReservoir', [104, 108, 106]), robe: teinte('cheval', [112, 72, 46]), crin: teinte('crin', [38, 30, 26]),
@@ -985,6 +985,7 @@ export async function creerMonde(canvas, {
     let assise = { y: 0, pente: 0 };
     /** Pose le véhicule en `b` { x, z, angle } : à plat sur l'eau, sur le relief à terre. */
     const placerBateau = (b) => {
+        if (!bateau) return;
         if (gabarit.aTerre) assise = assiette(b, sol, gabarit.aTerre.demi);
         bateau.position.set(b.x, assise.y, b.z);
         bateau.rotation.set(-Math.atan(assise.pente), b.angle, 0);
@@ -1193,7 +1194,7 @@ export async function creerMonde(canvas, {
     };
 
     function placer() {
-        etat.y = aBordIci() ? surLePont(maPlace()).y : sol(etat.x, etat.z);
+        etat.y = aBordIci() && bateau ? surLePont(maPlace()).y : sol(etat.x, etat.z);
         racine.position.set(etat.x, etat.y, etat.z);
         racine.rotation.y = etat.angle;
         if (aRaccorder && suivi && !mouvementsReduits) raccord.sauter(suivi, etat);
@@ -1210,12 +1211,12 @@ export async function creerMonde(canvas, {
             : vueDeDrone(vue, zoom, partDrone, Math.min(RECUL_DRONE, reculMax), reglageABord && { avant: reglageABord, joueur: auSol, max: reculMax });
         vue.tangage = plane.tangage;
         // À bord du ferry-boat, le tendelet arrête aussi la caméra (#521)
-        const mobiles = aBordIci() ? [toitDuBateau(bateauIci(), gabarit.toit)] : [];
+        const mobiles = aBordIci() && bateau ? [toitDuBateau(bateauIci(), gabarit.toit)] : [];
         const dt = precedente ?? 0;
         const glisse = raccord.pas(dt);
         const vise = { x: etat.x + glisse.x, y: etat.y + glisse.y, z: etat.z + glisse.z };
         const { position, cible, proche, recul } = cadre.pas({
-            vise, vue, plane, lever, sol: aBordIci() ? null : sol, obstacles: obstaclesCamera, mobiles, dt, reduit: mouvementsReduits,
+            vise, vue, plane, lever, sol: aBordIci() && bateau ? null : sol, obstacles: obstaclesCamera, mobiles, dt, reduit: mouvementsReduits,
         });
         camera.minZ = proche;
         // Vue de dessus (#525) : la brume et la distance d'affichage reculent avec la caméra au-delà du recul net
@@ -1281,8 +1282,9 @@ export async function creerMonde(canvas, {
             // de marche attendent (#527 : chacun à sa place)
             const b = positionBateau(traversee.tr, (maintenant - traversee.debut) / 1000);
             placerBateau(b);
-            if (gabarit.aTerre && !mouvementsReduits) vehicule3d.animer(distance(b, traversee.tr.de));
-            if (passager) Object.assign(etat, aBord(b, maPlace()), { angle: b.angle, vitesse: 0, allure: 'repos' });
+            if (gabarit?.aTerre && !mouvementsReduits) vehicule3d.animer(distance(b, traversee.tr.de));
+            if (passager && !bateau) Object.assign(etat, { vitesse: 0, allure: 'repos' }); // aller-retour (#866) : il ne bouge pas, l'écran est noir
+            else if (passager) Object.assign(etat, aBord(b, maPlace()), { angle: b.angle, vitesse: 0, allure: 'repos' });
             if (b.fini) finTraversee();
         }
         if (!traversee) avancerRonde(dt);
@@ -1310,7 +1312,7 @@ export async function creerMonde(canvas, {
             suivreDrone(suivre ? { x: 0, y: 0, intensite: 0 } : commande, dt, court);
             jouer(pas.allure, pas.vitesse);
         }
-        if (lou && aBordIci()) {
+        if (lou && aBordIci() && bateau) {
             const place = surLePont(traversee.equipe ? gabarit.compagnonEquipe : gabarit.compagnon);
             Object.assign(lou.etat, { x: place.x, z: place.z });
             lou.racine.position.set(place.x, place.y, place.z);
@@ -1411,7 +1413,7 @@ export async function creerMonde(canvas, {
         // Descente près du véhicule (accostage) : la vue de drone revient à celle du joueur sans saut ; plus loin, on coupe
         const pres = Math.hypot(etat.x - lieu.x, etat.z - lieu.z) <= RACCORD_MAX - 2;
         if (t.passager) poser(lieu, { raccorder: pres });
-        else if (gabarit.aTerre) Object.assign(etat, degager(etat, obstacles, plan.limites)); // resté là où elle s'arrête
+        else if (gabarit?.aTerre) Object.assign(etat, degager(etat, obstacles, plan.limites)); // resté là où elle s'arrête
         t.fin?.();
     }
 
@@ -1629,7 +1631,7 @@ export async function creerMonde(canvas, {
          * voit les autres passagers partir) ; `equipe` : le bateau de l'équipe. Une traversée où il est à bord n'est jamais remplacée.
          */
         traverser(tr, fin, { debut = performance.now(), place = 0, passager = true, equipe = false } = {}) {
-            if (!bateau || aBordIci()) return;
+            if ((!bateau && !tr.noir) || aBordIci()) return;
             if (passager && trajet) finTrajet(false);
             if (passager) occupe = false;
             // L'avant du bateau dans le sens de la traversée (#521) : au retour, le passager reste à l'arrière, hors

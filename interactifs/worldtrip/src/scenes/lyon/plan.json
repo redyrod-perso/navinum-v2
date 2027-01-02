@@ -62,6 +62,19 @@
     {"id": "lanterne-de-la-gare", "libelle": "rue Terme, un peu plus bas que la gare", "x": 323, "z": -951, "angle": -2.6, "pour": ["pnj", "objet"]},
     {"id": "bas-de-la-pente", "libelle": "au bas de la pente, rue Terme", "x": 338, "z": -840, "angle": 2.97, "pour": ["pnj", "objet"]}
   ],
+  "vehicule": {
+    "nom": "La ficelle", "passeur": "L'employé", "apparence": "officier",
+    "histoire": "Un petit train tiré par un câble. Il monte à la Croix-Rousse pendant que son jumeau redescend. Ici, tout le monde l'appelle la ficelle.",
+    "bout": "la Croix-Rousse", "duree": 14, "son": "cable", "apres": "drole-de-ficelle",
+    "arrets": [{"id": "rue-terme", "nom": "Rue Terme", "passeur": {"x": 283.4, "z": -999.5, "angle": 0}, "arrivee": {"x": 281.5, "z": -997.5, "angle": 0}}],
+    "desserte": {"decouverte": [], "explorateur": []},
+    "lou": [
+      "Il fait noir, ça grince et ça penche. J'adore. Enfin… je crois.",
+      "On a croisé l'autre train ! Il y avait une dame avec trois poules.",
+      "Et si la ficelle fait un nœud ? Je demande, c'est tout.",
+      {"texte": "Déjà en bas ? On recommence !", "retour": true}
+    ]
+  },
   "vie": {
     "ecart": 22,
     "portee": 90,

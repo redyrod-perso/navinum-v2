@@ -156,15 +156,15 @@ export function ouvrirSortie(point, suivante, { avertissement = null, texteBouto
 /**
  * Passeur du ferry-boat (#492) : où va le bateau, combien de temps, son histoire, puis « Monter à bord » ; si un quai
  * est dans un quartier fermé (src/logique/ferry.js traverseePermise()), la mission qui l'ouvre et « Voir sur la
- * carte » à la place. `surMonter` / `surCarte` sont appelés une fois le panneau fermé.
+ * carte » à la place. Aller-retour (#866) : où il va, et `verrou`, la mission à réussir d'abord ({ titre }). `surMonter` / `surCarte` sont appelés une fois le panneau fermé.
  */
-export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCarte = null, surFermer }) {
+export function ouvrirFerry(point, { ferry, vers, ferme = null, verrou = null, surMonter, surCarte = null, surFermer }) {
     let suite = null;
     let panneau = null;
     const choisir = (f) => { suite = f; panneau.fermer(); };
-    const principal = ferme
+    const principal = verrou ? null : ferme
         ? (surCarte ? el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surCarte) }, 'Voir sur la carte') : null)
-        : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surMonter) }, 'Monter à bord');
+        : el('button', { type: 'button', class: 'nv-bouton nv-bouton--principal', onclick: () => choisir(surMonter) }, ferry.mots.monter);
     const minutes = ferry.duree >= 60 ? `${Math.round(ferry.duree / 60)} min` : `${ferry.duree} s`;
     // Bateau de l'équipe à ce quai (#535) : attente restante, mise à jour à chaque image par main.js (attente())
     const ligneAttente = el('p', { class: 'wt-ferry__attente', hidden: true });
@@ -173,7 +173,9 @@ export function ouvrirFerry(point, { ferry, vers, ferme = null, surMonter, surCa
         classe: 'wt-panneau--ferry',
         decrit: 'wt-ferry-texte',
         contenu: [
-            el('p', { id: 'wt-ferry-texte' }, ferme
+            el('p', { id: 'wt-ferry-texte' }, verrou
+                ? `${ferry.passeur} : pas de départ pour l’instant. Réussis d’abord la mission « ${verrou.titre} ».`
+                : ferry.allerRetour ? `${ferry.passeur} : vers ${ferry.bout}, aller et retour. Environ ${minutes}.` : ferme
                 ? `${ferry.passeur} : pas de traversée pour l’instant, « ${ferme.nom} » est fermé. La mission « ${ferme.mission.titre} » l’ouvrira.`
                 : `${ferry.passeur} : en face, ${vers.nom}. Environ ${minutes} de traversée.`),
             ferry.histoire ? el('p', { class: 'nv-doux' }, ferry.histoire) : null,

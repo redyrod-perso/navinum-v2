@@ -7,6 +7,7 @@ const FICHIERS = {
     elan: new URL('../sons/elan.mp3', import.meta.url).href,
     bouchon: new URL('../sons/bouchon.mp3', import.meta.url).href, // photographe de 1880 (#655)
     tirette: new URL('../sons/tirette.mp3', import.meta.url).href,
+    cable: new URL('../sons/cable.mp3', import.meta.url).href, // aller-retour dans le noir (#866)
 };
 const VOLUME = 0.5;
 /** Fondu (ms) d'un son coupé avant sa fin : pas de claquement. */

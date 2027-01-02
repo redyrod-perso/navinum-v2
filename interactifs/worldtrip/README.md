@@ -1549,6 +1549,7 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   monuments.js    pages de monuments du carnet (#493) : lecture sûre, pages du voyage, événement de la médaille de chaque ville
   ferry.js        ferry-boat (#492) : plan relu, passeurs, traversée permise (quartiers fermés), mouvement du bateau,
                   places à bord ; aussi ce qui est commun à tout véhicule (lireVehicule(), gabarits, état de l'équipe)
+  aller-retour.js  véhicule à un seul arrêt (#866) : plan relu, voyage dans le noir, mission qui l'ouvre
   ligne.js        ligne à plusieurs arrêts (#555) : plan relu (tracé, arrêts, niveau), voiture sur son tracé, trajet entre
                   deux arrêts, descente au prochain arrêt
   vie.js          vie de la ville (#494) : passants et mouettes selon le cran, trajets des passants, houle, pavillons,
@@ -5038,7 +5039,7 @@ Tous facultatifs : une ville qui ne les écrit pas ne change pas. Logique dans `
 Rangées de lumignons et cheminées fumantes affichées : 220 et 12 (`haute`), 180 et 8 (`moyenne`), 140 et 5 (`basse`), 40 et 0 (`minimale`), choisies **devant la caméra**. Les lumignons sont
 des copies d'un même petit modèle : trois appels de dessin. En mouvements réduits, vapeurs et fumées s'arrêtent ; lumignons et brume ne bougent jamais.
 
-## Lyon, décembre 1880 : la Saône, la ville, ses passages et trois niveaux (#859 à #865)
+## Lyon, décembre 1880 : la Saône, la ville, ses passages et trois niveaux (#859 à #866)
 
 Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865), passages (#864). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
 l'admin. Encore à venir : missions (#868).
@@ -5142,3 +5143,25 @@ seconde ; dans les passages et leurs cours, 125 appels et 201 k triangles. Essai
 
 - **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont, Henri IV vu de la place, paysage qui ne perce pas le sol, longue allée, lumignons devant les murs, étals et trajets dégagés), `tests/passage.test.js` (traversées, caméra, Lou, clarté, autres villes), `tests/lueurs.test.js` et `tests/vie.test.js`. Manifeste **0.176.0**. Jeu de données, socle et
   librairie : rien.
+
+### La ficelle, un voyage à un seul arrêt (#866)
+
+Le funiculaire de la rue Terme n'a qu'une gare sur la carte, et son tunnel n'est pas construit (décision du porteur). On monte devant la gare, l'écran s'assombrit 14 s, on entend le câble, Lou parle, et l'on
+est de retour au même endroit. Niveau 3 seulement, une fois la mission `drole-de-ficelle` réussie.
+
+**Option générique du moteur** (`src/logique/aller-retour.js`), sans nom de ville : `vehicule` du plan avec un `bout` et sans `trace`.
+
+| Réglage | Rôle |
+|---|---|
+| `bout` | où l'on va, avec son article (« la Croix-Rousse ») ; c'est lui qui fait du véhicule un aller-retour |
+| `duree` | aller et retour, en secondes (6 à 40, 14 par défaut) |
+| `arrets` | un seul desservi au niveau joué : `id`, `nom`, `passeur`, `arrivee`, comme sur une ligne ; `desserte` aussi |
+| `apres` | id de la mission qui l'ouvre ; si le niveau n'a pas cette mission, le véhicule est ouvert |
+| `son` | `cable`, le seul pour l'instant (`node outils/sons/cable.mjs`, fabriqué par calcul) |
+| `lou` | paroles dans le noir ; `{ "texte", "retour": true }` : dite une seule fois, une fois revenu |
+
+- **Rien en 3D** : ni voiture, ni tracé. Le véhicule est un point de la carte, et Lou ne le conseille jamais pour se rendre quelque part.
+- **À plusieurs** : même départ commun que le ferry-boat (8 s, « Monter », « Partir »). Seul celui qui a lancé peut passer, et tout le monde revient aussitôt. Qui reste dehors voit les autres partir puis revenir.
+- **Page rechargée** : seul, on se retrouve devant la gare ; à plusieurs, on rentre dans le noir avec les autres si le voyage dure encore.
+- **Mouvements réduits** : le noir vient sans fondu, et le voyage a lieu (rien ne bouge).
+- **Tests** : `tests/aller-retour.test.js`, `tests/lyon.test.js`. Manifeste **0.177.0**. Socle et librairie : rien.

@@ -452,6 +452,8 @@ Sources (faits seulement, aucune image copiée) :
 **Sons du bouchon et de la tirette** (#655) : fabriqués par calcul (`outils/sons/photographe.mjs`), sans enregistrement ni source
 extérieure, CC0.
 
+**Son du câble** (#866) : fabriqué par calcul (`outils/sons/cable.mjs`), sans enregistrement ni source extérieure, CC0.
+
 **Grande scène « Lyon, décembre 1880 »** (`outils/blender/lyon.py`, `paysage.py`, `immeubles_hauts.py`, `pont_suspendu.py`, `portes.py`, `monuments/`, modèles et terrains de `ressources/`, #859 à #863) : mêmes données IGN et même licence que
 Marseille (`outils/ign/lyon/extrait.json`, `voies.json`, `paysage.json`). Murs de quai relevés sur les photographies aériennes de 1950-1965 et comparés à la carte de
 l'état-major (IGN) : référence seulement, aucune image copiée. Façades dessinées par calcul ; pont du Change d'après une

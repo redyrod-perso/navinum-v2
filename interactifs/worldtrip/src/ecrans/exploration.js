@@ -172,8 +172,10 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
     let etatTraversee = null;
     const traversee = el('div', { class: 'wt-traversee nv-panneau', hidden: true }, texteTraversee,
         el('div', { class: 'wt-traversee__boutons' }, boutonDescendre, boutonPasser));
+    // Trajet dans le noir (#866) : entre la scène et le calque, où le compagnon a sa bulle
+    const noir = el('div', { class: 'wt-noir', 'aria-hidden': 'true' });
     // La scène prend le focus à l'entrée (main.js) : les raccourcis Tab et Entrée y sont ceux du jeu
-    const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, calque);
+    const zone = el('div', { class: 'wt-scene', tabindex: '-1' }, canvas, noir, calque);
     let noeudMini = mini?.noeud ?? null;
     // Ligne « À faire », carte d'avis et consignes d'équipe
     const infos = el('div', { class: 'wt-hud__infos' }, bandeau, proposition.attente, avis.noeud, consignes, voix.parle, ips);
@@ -515,6 +517,8 @@ export function ecranExploration(actions, destination, compagnon = null, mini = 
         sons: afficherSons,
         /** Barre du trajet en véhicule : voir afficherTraversee() ci-dessus. */
         traversee: afficherTraversee,
+        /** L'écran s'assombrit, ou la scène revient (#866). */
+        noir: (oui) => racine.classList.toggle('wt-jeu--noir', oui),
         /** Bulle de conseil (#582) : { cle, moment, contenu() } (nœuds du texte), à chaque image ; null : cachée. */
         conseil: conseil.montrer,
         /** Chevrons (#779), à chaque image : { cote: 'gauche' | 'droite', type: 'virage' | 'demi-tour' }, ou null (cachés). */
