@@ -122,6 +122,11 @@ a.carte-puce { color: var(--nv-progression-texte); }
 :is(.carte--relief:not(.carte--loin), .carte--fixe) .carte-lieu--ici .carte-fiche { visibility: visible; opacity: 1; transform: translateY(calc(-1 * var(--carte-suite))); transition: opacity 0.2s, transform 0.25s; }
 :is(.carte--relief, .carte--fixe) .carte-phrase { min-height: 2.8em; line-height: 1.4; }
 :is(.carte--relief, .carte--fixe) .carte-jeux:not(.carte-jeux--seul) { max-height: min(154px, 34dvh); overflow-y: auto; overscroll-behavior: contain; margin: -4px; padding: 4px; }
+/* Très petit téléphone : la fiche ne cache pas le nom du lieu */
+@media (max-width: 699px) and (max-height: 600px) {
+    .carte--relief .carte-jeux:not(.carte-jeux--seul) { max-height: 106px; }
+    .carte--relief .carte-fiche:has(.portail-greffe:not([hidden])):has(.carte-jeux:not(.carte-jeux--seul)) .carte-phrase { display: none; }
+}
 @media (min-width: 700px) {
     :is(.carte--relief, .carte--fixe) .carte-fiche { right: auto; width: 290px; }
 }
