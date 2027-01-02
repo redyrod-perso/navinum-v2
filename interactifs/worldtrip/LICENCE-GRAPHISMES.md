@@ -452,10 +452,11 @@ Sources (faits seulement, aucune image copiée) :
 **Sons du bouchon et de la tirette** (#655) : fabriqués par calcul (`outils/sons/photographe.mjs`), sans enregistrement ni source
 extérieure, CC0.
 
-**Grande scène « Lyon, décembre 1880 »** (`outils/blender/lyon.py`, `paysage.py`, `immeubles_hauts.py`, `pont_suspendu.py`, `portes.py`, modèles et terrains de `ressources/`, #859, #860) : mêmes données IGN et même licence que
+**Grande scène « Lyon, décembre 1880 »** (`outils/blender/lyon.py`, `paysage.py`, `immeubles_hauts.py`, `pont_suspendu.py`, `portes.py`, `monuments/`, modèles et terrains de `ressources/`, #859 à #861) : mêmes données IGN et même licence que
 Marseille (`outils/ign/lyon/extrait.json`, `voies.json`, `paysage.json`). Murs de quai relevés sur les photographies aériennes de 1950-1965 et comparés à la carte de
 l'état-major (IGN) : référence seulement, aucune image copiée. Façades dessinées par calcul ; pont du Change d'après une
-photographie vers 1870 et une gravure de 1861 (Wikimedia Commons, CC0), regardées seulement. Noms de rues : Archives municipales de Lyon (faits seulement). Bas-ports, ponts, niveau de la Saône et couleurs : dessin plausible, marqué `provisoire` dans
+photographie vers 1870 et une gravure de 1861 (Wikimedia Commons, CC0), regardées seulement. Cathédrale, palais de justice, temple du Change et fontaine : modelés par script d'après des photographies du XIXe siècle
+(domaine public) et d'aujourd'hui, regardées seulement ; aucune image copiée, liens dans `sources`. Noms de rues : Archives municipales de Lyon (faits seulement). Bas-ports, ponts, niveau de la Saône et couleurs : dessin plausible, marqué `provisoire` dans
 `outils/ign/lyon/1880.json`.
 
 Aucun autre modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera

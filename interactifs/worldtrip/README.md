@@ -5019,25 +5019,31 @@ ignorait plus de 140 tests (guidage, trajets témoins, caméra dans les pentes, 
 
 Jeu, manifeste et build : inchangés. Socle et librairie : rien.
 
-## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859, #860)
+## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859 à #861)
 
-Sixième ville de la chaîne (lot #798), terrain (#859) puis ville (#860). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
-l'admin. Encore à venir : monuments (#861 à #863), passages (#864), 8 décembre (#865), missions (#868).
+Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments du niveau 1 (#861). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
+l'admin. Encore à venir : autres monuments (#862, #863), passages (#864), 8 décembre (#865), missions (#868).
 
 - **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
   bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
   (143 m : sur la BD TOPO, le passage s'ouvre rue Lanterne, bien plus à l'ouest que le point donné).
 - **Limite** : 820 × 1 090 m, de la place Saint-Jean à la place Sathonay. Au nord, elle coupe la rue Terme juste après la gare de la ficelle ; à l'est, elle prend l'hôtel de
   ville en entier (40 m de plus que la spécification). La presqu'île au sud de la rue Dubois, les pentes et le quai Saint-Vincent sont un décor.
-- **Trois quartiers** : `q1` Le Vieux-Lyon, `q2` Saint-Paul et Saint-Nizier (dès le niveau 2), `q3` Les Terreaux (niveau 3).
+- **Trois quartiers** : `q1` Le Vieux-Lyon, `q2` Saint-Paul et Saint-Nizier (dès le niveau 2), `q3` Les Terreaux (niveau 3). Le bout de la
+  passerelle du palais est dans `q1`, pour servir dès le niveau 1.
 - **La Saône** : eau à 162,1 m NGF, quais hauts 5 à 7 m au-dessus. Aujourd'hui, parkings et voies basses avancent de 10 à 30 m sur l'eau ; les murs sont ramenés à leur
   place de la photographie de 1950. **Deux bas-ports**, à 1,80 m de l'eau, chacun au bout d'une rampe. **Places de 1880, niveau de l'eau et hauteurs : non trouvés, dessin plausible.**
 - **Immeubles** (#860) : bâtiments de l'IGN, hauts et étroits, quatre à six étages, toits de tuiles. Deux sortes de façades : `ancien` rive droite (enduits colorés, arcs au
   rez-de-chaussée), `classique` ailleurs (hautes fenêtres, devantures). Teintes plausibles, sans source. 76 immeubles d'après 1880 ramenés à la hauteur de leurs voisins ;
-  édicules et petits bâtiments récents retirés. Églises, palais de justice, temple du Change et gare Saint-Paul : volumes de pierre sans fenêtre, en attendant leurs tickets.
+  édicules et petits bâtiments récents retirés. Autres églises et gare Saint-Paul : volumes de pierre sans fenêtre, en attendant leurs tickets.
 - **Ponts de 1880, tous `provisoire`** : **le Change** (pierre ; six arches plausibles, cinq visibles sur la photographie de 1870) et **La Feuillée** (suspendu : déduit de sa travée de
-  67 m, aucune image d'avant 1910 trouvée) se traversent ; **passerelle du palais** fermée par une barrière (travées publiées : 88 m ; murs de quai : 157 m ; proportions gardées) ;
+  67 m, aucune image d'avant 1910 trouvée) se traversent ; **passerelle du palais** ouverte sur 124 m, puis fermée par une barrière, pour voir le palais de loin (travées publiées : 88 m ; murs de quai : 157 m ; proportions gardées) ;
   **passerelle Saint-Vincent** vue de loin. Le pont au sud de la cathédrale, hors de la promenade, n'est pas dessiné.
+- **Monuments du niveau 1** (#861, `outils/blender/monuments/`, tous `provisoire`) : **cathédrale Saint-Jean** (quatre tours sans flèche, rose, horloge, trois portails ; 9 400 triangles,
+  1 150 en allégé), **palais de justice** (**24 colonnes exactement, comptées par un test** ; 6 700 et 900), **temple du Change** (cinq arcades ; 4 300 et 260) et **fontaine de la place
+  Saint-Jean** (1844 ; 800 et 170). Non dessinés, faute d'image ou de source : les grilles posées devant la cathédrale en 1879, les deux horloges du temple.
+- **Voir les 24 colonnes ensemble** : couché, depuis le quai en face du palais ; debout, le quai est trop étroit, il faut aller au bout de la passerelle (239, -83). Ses deux pylônes y cachent
+  presque deux colonnes : un pas de côté les découvre. Une question sur leur nombre doit donc laisser le joueur marcher.
 - **Passages** : cinq portes simples et fermées (longue allée, cour de la rue Juiverie, passage des Terreaux). Rien derrière avant #864.
 - **Rues** : noms vers 1880 d'après la table des voies anciennes des Archives municipales ; un nom sans `sources` dans `1880.json` n'est pas vérifié, une voie sans ancien nom trouvé
   n'a pas de plaque.
@@ -5056,12 +5062,13 @@ l'admin. Encore à venir : monuments (#861 à #863), passages (#864), 8 décembr
 
 | Quartier | Détaillé | Allégé | Terrain |
 |---|---|---|---|
-| `q1` Le Vieux-Lyon (et tout le paysage) | 3,81 Mo | 1,95 Mo | 30 Ko |
-| `q2` Saint-Paul et Saint-Nizier | 3,28 Mo | 1,05 Mo | 54 Ko |
+| `q1` Le Vieux-Lyon (et tout le paysage) | 5,00 Mo | 2,05 Mo | 30 Ko |
+| `q2` Saint-Paul et Saint-Nizier | 3,25 Mo | 1,05 Mo | 54 Ko |
 | `q3` Les Terreaux | 3,14 Mo | 0,95 Mo | 29 Ko |
 
-Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de douze lieux dans 12 directions : 120 appels et 184 k triangles (visé avant
-monuments : 180 et 180 k ; limite : 250 et 250 k), 30 images par seconde (plafond). La pire vue est celle du quai du palais : il y reste peu de place pour les monuments. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
+Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 120 appels (bas de la
+ficelle) et 205 k triangles (rue derrière le palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 30 images par seconde (plafond). Debout : 95 appels, 178 k triangles.
+**`q1` est plein** (4 999 468 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
 
-- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues). Manifeste **0.170.0**. Jeu de données, socle et
+- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments). Manifeste **0.171.0**. Jeu de données, socle et
   librairie : rien.

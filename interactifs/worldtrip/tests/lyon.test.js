@@ -98,7 +98,7 @@ test('Lyon : les quartiers de quartiers.json, publiés, au plus 5 Mo en détail 
     assert.ok(!schema.properties.destinations.items.properties.scene.enum.includes('lyon'));
 });
 
-test('on ne marche jamais sur la Saône ; on passe les deux ponts, pas les deux passerelles, on descend aux deux bas-ports et on en remonte', { skip: absent }, () => {
+test('on ne marche jamais sur la Saône ; on passe les deux ponts, pas au-delà de la barrière des passerelles, on descend aux deux bas-ports et on en remonte', { skip: absent }, () => {
     assert.ok(promenade().size > 100000, `${promenade().size} m² seulement`);
     for (const cle of promenade()) {
         const [x, z] = cle.split(',').map(Number);
@@ -106,8 +106,14 @@ test('on ne marche jamais sur la Saône ; on passe les deux ponts, pas les deux 
     }
     for (const p of retouches.ponts) {
         const milieu = pres((p.de[0] + p.a[0]) / 2, (p.de[1] + p.a[1]) / 2);
-        assert.equal(milieu, !p.ferme && !p.decor, p.id);
-        if (p.ferme) assert.ok(pres(p.de[0] + (p.a[0] - p.de[0]) * 0.03, p.de[1] + (p.a[1] - p.de[1]) * 0.03), `${p.id} : on avance jusqu'à la barrière`);
+        if (!p.ferme) {
+            assert.equal(milieu, !p.decor, p.id);
+            continue;
+        }
+        const lg = Math.hypot(p.a[0] - p.de[0], p.a[1] - p.de[1]);
+        const au = (t) => [p.de[0] + ((p.a[0] - p.de[0]) * t) / lg, p.de[1] + ((p.a[1] - p.de[1]) * t) / lg];
+        assert.ok(pres(...au(p.ferme - 3)), `${p.id} : on avance jusqu'à la barrière`);
+        for (let t = p.ferme + 5; t < lg; t += 5) assert.ok(!pres(...au(t)), `${p.id} : on passe la barrière, à ${Math.round(t)} m`);
     }
     for (const p of retouches.ports) {
         const au = (t) => [p.de[0] + (p.a[0] - p.de[0]) * t, p.de[1] + (p.a[1] - p.de[1]) * t];
@@ -297,4 +303,82 @@ test('rues de 1880 : chaque voie d\'aujourd\'hui classée ; une source ou l\'ave
     assert.deepEqual(oubliees, []);
     const plaques = JSON.stringify(lire('../src/scenes/lyon/plaques.json'));
     for (const recent of ['Pradel', 'Juin', 'Neyret', 'Herriot', 'Blandan', 'Chenavard']) assert.ok(!plaques.includes(recent), recent);
+});
+
+test('monuments du premier niveau : 24 colonnes et cinq arcades dans les deux versions, deux matières, dans leur emprise, sans une face fautive', { skip: absent }, () => {
+    const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
+import importlib, villes
+villes.choisir('lyon')
+import terrain
+d, _ = terrain.charger()
+res = {}
+class Atelier:
+    def rgb(s, h, k=1.0):
+        return tuple(min(1.0, int(h[i:i + 2], 16) / 255 * k) for i in (1, 3, 5)) + (1.0,)
+    def sol(s, x, z):
+        return terrain.altitude(d['relief'], x, z)
+    def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
+        s.triangles += sum(len(x) - 2 for x in faces)
+        s.matieres.add(matiere)
+        s.pts += sommets
+        s.fautes += any(max(x) >= len(sommets) for x in faces) + (uvs is not None and [len(u) for u in uvs] != [len(x) for x in faces])
+for m in d['monuments']:
+    script = importlib.import_module(m['script'])
+    emprises = [b['emprise'] for b in d['batiments'] if b.get('monument') == m['id']]
+    res[m['id']] = {'textures': list(script.TEXTURES)}
+    for detail in (True, False):
+        a = Atelier()
+        a.monument, a.detail, a.triangles, a.matieres, a.pts, a.fautes, motifs = m, detail, 0, set(), [], 0, []
+        nom = {'palais_des_colonnes': 'colonne', 'temple_du_change': 'etages'}.get(m['script'])
+        if nom:
+            vrai = getattr(script, nom)
+            setattr(script, nom, lambda *x: (motifs.append(x[-1] if nom == 'colonne' else len(x[2])), vrai(*x))[1])
+        script.construire(a)
+        if nom:
+            setattr(script, nom, vrai)
+        loin = max(min(0 if terrain.dans(x, z, e) else terrain.distance_ligne((x, z), e + e[:1])[0] for e in emprises) for x, _, z in a.pts)
+        res[m['id']]['detaille' if detail else 'allege'] = {'triangles': a.triangles, 'matieres': sorted(a.matieres), 'fautes': a.fautes, 'loin': loin, 'motifs': motifs,
+            'haut': max(p[1] for p in a.pts) - a.sol(*m['repere']['centre'])}
+print(json.dumps(res))`);
+    assert.deepEqual(Object.keys(r), ['cathedrale-saint-jean', 'fontaine-saint-jean', 'palais-de-justice', 'temple-du-change']);
+    for (const [id, m] of Object.entries(r)) {
+        assert.deepEqual(m.textures, ['pierre-claire'], id);
+        for (const [version, budget] of [['detaille', 12000], ['allege', 1500]]) {
+            const v = m[version];
+            assert.ok(v.triangles <= budget, `${id}, ${version} : ${v.triangles} triangles`);
+            assert.equal(v.fautes, 0, id);
+            assert.deepEqual(v.matieres, ['couleurs', 'pierre-claire'], id);
+            assert.ok(v.loin < 2.2, `${id}, ${version} : déborde de ${v.loin.toFixed(1)} m de ce qui arrête le joueur`);
+        }
+        assert.ok(Math.abs(m.detaille.haut - m.allege.haut) < 3.1, `${id} : croix et fleurons seulement en plus`);
+    }
+    const ecarts = (places) => places.slice(1).map((v, i) => v - places[i]);
+    for (const version of ['detaille', 'allege']) {
+        const places = r['palais-de-justice'][version].motifs;
+        assert.equal(places.length, 24, 'le joueur compte les colonnes');
+        assert.ok(ecarts(places).every((e) => Math.abs(e - ecarts(places)[0]) < 1e-9 && e > 3), 'régulières');
+        assert.deepEqual(r['temple-du-change'][version].motifs, [5, 2, 2], 'cinq arcades devant, deux sur chaque côté');
+    }
+});
+
+test('monuments : sources connues, repérés plausibles, aucun bâtiment ordinaire ne reste dedans ; les 24 colonnes tiennent dans un téléphone tenu debout', { skip: absent }, () => {
+    for (const m of retouches.monuments) {
+        assert.equal(m.provisoire, true, m.id);
+        for (const s of m.sources) assert.ok(retouches.sources[s], `${m.id} : ${s}`);
+        const [cx, cz] = m.repere.centre;
+        const [ax, az] = m.repere.axe;
+        for (const u of [3, 8]) assert.ok(!ville.batiments.some((b) => b.monument !== m.id && dansPolygone(cx + ax * u, cz + az * u, b.emprise)), m.id);
+    }
+    // Du bout de la passerelle, recul ordinaire de la caméra : champ vertical de 0,9 rad (CHAMP de monde.js), écran de 375 × 812
+    const p = retouches.ponts.find(({ id }) => id === 'passerelle-du-palais');
+    const lg = Math.hypot(p.a[0] - p.de[0], p.a[1] - p.de[1]);
+    const t = p.ferme - 1.5 + 6;
+    const oeil = [p.de[0] + ((p.a[0] - p.de[0]) * t) / lg, p.de[1] + ((p.a[1] - p.de[1]) * t) / lg];
+    const { repere: { centre, axe } } = retouches.monuments.find(({ id }) => id === 'palais-de-justice');
+    const n = Math.hypot(...axe);
+    const [ux, uz] = axe.map((v) => v / n);
+    const angles = [-37.2, 37.2].map((v) => Math.atan2(centre[1] + ux * v - oeil[1], centre[0] - uz * v - oeil[0]));
+    const vu = Math.abs(Math.atan2(Math.sin(angles[0] - angles[1]), Math.cos(angles[0] - angles[1])));
+    const champ = 2 * Math.atan(Math.tan(0.45) * (375 / 812));
+    assert.ok(vu < champ, `${vu.toFixed(3)} rad pour un champ de ${champ.toFixed(3)}`);
 });

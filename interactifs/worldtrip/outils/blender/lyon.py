@@ -8,7 +8,8 @@
 - Bâti de 1880 (#860) : mêmes données (`retirer`, `remplacer`, `aspects`) ; façades, toits et cheminées : immeubles_hauts.py ; pont du Change en
   pierre, pont La Feuillée et deux passerelles suspendus : pont_suspendu.py ; portes fermées des passages : portes.py.
 - Ici : les becs de gaz des quais et des places. Leurs places ne sont pas dans les sources : dessin plausible.
-- Encore à venir : monuments (#861 à #863), passages (#864), 8 décembre (#865).
+- Monuments du niveau 1 (#861) : outils/blender/monuments/, pierre commune dans pierre_de_lyon.py.
+- Encore à venir : autres monuments (#862, #863), passages (#864), 8 décembre (#865).
 """
 import math
 import os

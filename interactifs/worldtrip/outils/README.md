@@ -445,7 +445,7 @@ partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : repr
 conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
 modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.
 
-## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859, #860)
+## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859 à #861)
 
 Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs savent faire de plus (les cinq autres villes sont identiques à l'octet près) :
 
@@ -460,6 +460,9 @@ Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs sav
   zone (`rues_facades`). Les murs mitoyens ne sont pas dessinés : c'est là que se gagnent les triangles d'une ville serrée. Pas de grain fin dans la texture : il coûtait 1 Mo par quartier.
 - **`aspects`** (`1880.json`) : `pierre` fait d'un bâtiment un volume simple sans fenêtre, en attendant son monument ; l'obstacle ne change pas.
 - **`style: 'suspendu'`** d'un pont (`blender/pont_suspendu.py`) : piles, pylônes, câbles ancrés dans des massifs, suspentes, tablier de planches. `portees` relatives, `fleche` en mètres.
+- **Façade à l'ombre** (`blender/monuments/pierre_de_lyon.py`, #861) : avec la pierre de Paris, un mur à l'ombre devient brun sous des moulures blanches. Joints deux fois plus
+  discrets, moulures à peine plus claires que le mur. À reprendre pour les autres monuments de la ville : une seule texture pour tous.
+- **`ferme` d'un pont** : distance de la barrière depuis `de`, en mètres. La passerelle du palais est ouverte sur 124 m : c'est le recul qu'il faut pour voir tout le palais, téléphone debout.
 - **Photographie de 1950-1965** : elle montre les murs de quai d'avant les voies sur berge et les parkings. Plus nette que la carte de l'état-major, qui sert de contrôle.
 - **Point de la limite sur un mur de quai** : calculez-le (croisement de la trace de `rives` et du `contour`), puis mettez le même point dans les deux fichiers.
 - **Objet à rapporter et retour sur ses pas** : trois allers-retours dans la même rue s'additionnent, même courts (164 m ici). Décaler un personnage de 12 m, de l'autre
