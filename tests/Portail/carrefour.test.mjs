@@ -1,6 +1,7 @@
 // Carrefour d'une exposition (#601) : une ligne par parcours, de 1 à 5 ; places des scènes, des textes et des noms.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { cadrer, placerCamera, projeter } from '../../assets/portail/chemin/camera.js';
 import { carrefourPossible, lignesPossibles, tracerCarrefour } from '../../assets/portail/chemin/carrefour.js';
 import { HAUT, largeurEtiquette, largeurNom, placerEtiquette, placerNom } from '../../assets/portail/chemin/etiquette.js';
@@ -151,4 +152,9 @@ test('un jeu : son état et son bouton en mots, rien pour un jeu simplement à j
     assert.deepEqual(['termine', 'en_cours', 'dispo', 'verrou'].map((etat) => Object.values(texteJeu(etat))), [
         ['Exploré', 'Rejouer'], ['En cours', 'Reprendre'], ['', 'Jouer'], ['Bientôt disponible', ''],
     ]);
+});
+
+test('écran étroit : le pied de page laisse libre la colonne du bouton « Liste », fixe en bas à droite (#882)', () => {
+    const css = readFileSync(new URL('../../assets/styles/portail.css', import.meta.url), 'utf8');
+    assert.match(css, /@media \(max-width: 32rem\) \{ \.portail:has\(\.portail-accueil--anime\) \.portail-pied \{ right: calc\(var\(--nv-esp-4\) \+ 6rem\); \} \}/);
 });

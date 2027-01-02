@@ -53,3 +53,21 @@ la droite, z vers l'avant, hauteur `y` facultative (0).
 | `face` | teinte, puis des points `[x, y, z]` d'un même plan |
 
 Teintes : `mur`, `pierre`, `toit`, `ardoise`, `bois`, `voile`, `or`. Sans repère, un lieu a des maisons (`maisons`).
+
+Le nom du lieu s'écrit juste au-dessus de 1,3 : un nouveau repère ne monte pas plus haut. Il est vu d'en haut, de trois quarts, large de 100 à 150 pixels sur
+un téléphone : de grandes formes, des baies sombres (`ardoise`, `bois`) posées à 0,005 devant le mur (`face`), de l'eau en `tour` très basse.
+
+### Repères des villes de WorldTrip (#879)
+
+Dessinés pour Navinum d'après les monuments du jeu (mêmes bâtiments, état de 1880), sans image ni modèle repris.
+
+| Ville | Repère |
+|---|---|
+| Paris | `notre-dame-de-paris` |
+| Nantes | `trois-mats` |
+| La Rochelle | `tours-de-la-rochelle` : Saint-Nicolas et la Chaîne, sans toit, comme en 1880 |
+| Bordeaux | `pont-de-pierre`, et la flèche Saint-Michel |
+| Marseille | `notre-dame-de-la-garde` |
+| Lyon (cachée) | `saint-nizier` : une flèche de brique, une de pierre |
+
+Choisis par le porteur le 02/01/2027. Changer de repère : `repere` du parcours dans `data/jeux/worldtrip/jeu.yaml`, ou sur la page du parcours dans l'admin.

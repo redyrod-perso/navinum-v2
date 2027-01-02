@@ -4,7 +4,7 @@ import { rayonCouvrant } from '../../portail/chemin/scene.js';
 import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pageDExposition, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
 import { suivreChemin } from '../../portail/fiche.js';
 import { montresAEtape, nombreAu, phrasePresence } from '../../portail/presence.js';
-import { boutonsJeu, detailJeu, etatJeu, jeuAttendu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
+import { boutonsJeu, detailJeu, estInterrompu, etatJeu, jeuAttendu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
 import { partieDeRetour } from '../../portail/retour.js';
 
 /*
@@ -233,7 +233,7 @@ export default class extends Controller {
         const jeu = this.index[this.choisie];
         const etat = etatJeu(this.choisie, jeu, this.progression);
         this.ecrire(this.detailTarget, detailJeu(etat, this.progression?.etapes[this.choisie], jeuAttendu(jeu, this.progression)));
-        const { action, nouvelle } = boutonsJeu(etat, Boolean(this.partieOuverte));
+        const { action, nouvelle } = boutonsJeu(etat, Boolean(this.partieOuverte), estInterrompu(this.choisie, this.progression));
         this.ecrire(this.actionTarget, action);
         this.nouvelleTarget.hidden = !nouvelle;
         const finis = this.progression?.niveauxFinis ?? [];

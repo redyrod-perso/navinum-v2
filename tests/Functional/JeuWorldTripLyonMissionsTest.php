@@ -110,12 +110,12 @@ class JeuWorldTripLyonMissionsTest extends WebTestCase
         $this->assertStringStartsWith('J\'ai fini les derniers cartons', $mission['conclusionSiPasse']);
     }
 
-    /** Jusqu'à la fin du lot (#869), la ville est dans une exposition que les visiteurs ne voient pas. */
-    public function testLaVilleResteCacheeDesVisiteurs(): void
+    /** Avec les autres villes, dans une exposition que les visiteurs voient. */
+    public function testLaVilleEstMontreeAuxVisiteurs(): void
     {
         $jeu = Yaml::parseFile(static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/worldtrip/jeu.yaml');
-        $this->assertSame(['@exposition:lyon-en-preparation'], $jeu['parcours']['lyon-1880']['expositions']);
-        $this->assertTrue($jeu['exposition']['lyon-en-preparation']['enPreparation']);
+        $this->assertSame(['@exposition:villes-de-1880'], $jeu['parcours']['lyon-1880']['expositions']);
+        $this->assertArrayNotHasKey('enPreparation', $jeu['exposition']['villes-de-1880']);
     }
 
     public function testLeVoyageCorrespondALaScene(): void

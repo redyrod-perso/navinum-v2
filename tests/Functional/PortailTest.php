@@ -380,6 +380,42 @@ class PortailTest extends WebTestCase
         $this->assertNull($p['reprendre']);
     }
 
+    /** #882 : la dernière partie d'un jeu compte, même s'il a déjà été fini ; elle ne cache pas celle d'un autre jeu. */
+    public function testReprendreUnJeuDejaFini(): void
+    {
+        $jeton = $this->json('POST', '/api/visiteur/invite', ['pseudo' => 'Ana'])['body']['token'];
+        $a = $this->expositionDeTest()['parcours'][0]['etapes'][0]['id'];
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $etape = $em->find(ParcoursInteractif::class, $a);
+        $em->persist($seconde = new ParcoursInteractif($etape->getParcours(), $etape->getInteractif()));
+        $em->flush();
+        $b = (string) $seconde->getId();
+        // Une partie par lancement, aux heures données (minutes avant maintenant ; null : pas finie)
+        $jouer = function (string $etape, int $debut, ?int $fin) use ($jeton): void {
+            $lancement = substr($this->json('POST', "/api/portail/etapes/$etape/lancer", [], $jeton)['body']['url'], -48);
+            $this->json('POST', "/api/launch/$lancement/events", ['type' => null === $fin ? 'partie.started' : 'partie.completed', 'payload' => []]);
+            $this->assertResponseIsSuccessful();
+            static::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement(
+                'UPDATE log_visite SET start_at = :debut, end_at = :fin WHERE connection = :c',
+                ['debut' => date('Y-m-d H:i:s', time() - 60 * $debut), 'fin' => null === $fin ? null : date('Y-m-d H:i:s', time() - 60 * $fin), 'c' => 'launch:'.substr($lancement, 0, 16)],
+            );
+        };
+        $progression = fn (): array => $this->json('GET', '/api/visiteur/moi/progression', [], $jeton)['body'];
+
+        $jouer($b, 300, null);      // B interrompu
+        $jouer($a, 250, null);      // A interrompu, puis rejoué et fini : ne cache plus B
+        $jouer($a, 200, 190);
+        $this->assertSame($b, $progression()['reprendre']['etape']);
+
+        $jouer($a, 100, null);      // A, déjà fini, relancé puis interrompu : le plus récent
+        $p = $progression();
+        $this->assertSame([$a, 'termine', 3], [$p['reprendre']['etape'], $p['etapes'][$a]['etat'], $p['etapes'][$a]['parties']]);
+
+        $jouer($b, 350, 50);        // B fini après son dernier lancement, dans un autre onglet : plus à reprendre
+        $jouer($a, 40, 30);         // A fini pour de bon
+        $this->assertNull($progression()['reprendre']);
+    }
+
     /** #150 : XP du joueur par typologie (bandeau des interactifs), du plus grand au plus petit. */
     public function testXpParTypologie(): void
     {

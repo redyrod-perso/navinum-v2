@@ -234,6 +234,8 @@ body.portail {
 .portail:has(.portail-accueil--anime) { position: relative; padding-bottom: 0; }
 .portail:has(.portail-accueil--anime) .portail-pied { position: absolute; left: var(--nv-esp-4); right: var(--nv-esp-4); bottom: max(30vh, 64px + env(safe-area-inset-bottom)); margin: 0; }
 .portail:has(.portail-accueil--anime) .portail-pied .portail-depart { display: flex; justify-content: center; width: max-content; margin-inline: auto; padding: 0 var(--nv-esp-3); color: var(--nv-texte); font-size: 1rem; font-weight: 600; text-decoration: none; }
+/* Écran étroit : la colonne de « Liste », fixe en bas à droite, reste vide ; sinon le bouton couvre « Crédits » quand le pied arrive (#882) */
+@media (max-width: 32rem) { .portail:has(.portail-accueil--anime) .portail-pied { right: calc(var(--nv-esp-4) + 6rem); } }
 
 /* « Liste » : toutes les expositions en texte, en bas de l'écran sur un téléphone debout */
 .portail-popin--liste ul { list-style: none; padding: 0; }

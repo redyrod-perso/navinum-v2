@@ -5,7 +5,7 @@
 import { borner, lisser } from './outils.js';
 import { aplanir, hauteur, surface } from './relief.js';
 import { surfaceDesReperes } from './reperes.js';
-import { PAS_POINTS } from './tour.js';
+import { GROS, PAS_POINTS } from './tour.js';
 
 /** Rayon d'un repère sur la maquette. */
 export const RAYON_REPERE = 0.15;
@@ -28,7 +28,7 @@ attribute vec3 position; uniform mat4 uVue; varying vec3 vP;
 void main(){ vP = position; gl_Position = uVue*vec4(position,1.); }`;
 
 const SOL_F = `${COMMUN}
-uniform sampler2D uTerre; uniform sampler2D uTraits; uniform sampler2D uGrain; uniform float uPixel;
+uniform sampler2D uTerre; uniform sampler2D uTraits; uniform sampler2D uGrain; uniform sampler2D uLarge; uniform float uPixel;
 varying vec3 vP;
 vec3 dist(vec2 uv){ vec3 t = (texture2D(uTraits, uv).rgb*255. - 128.)/127.; return 12.*t + 108.*t*t*t; }
 float palier(float d, float bord, float doux){ return smoothstep(bord-doux, bord+doux, d); }
@@ -38,15 +38,7 @@ void main(){
   float px = distance(vP, uOeil)*uPixel*100.;            // km pour un pixel
   vec3 d = dist(uv);
   float doux = max(.35, px*.75);
-  // Mer : feuilles de papier découpées, de plus en plus sombres, chacune portant une ombre sur la suivante
-  vec2 e = vec2(.0011, .0005);                            // cinq relevés mêlés : des bords nets sans marches d'escalier
-  float large = (dist(uv+e).r + dist(uv-e).r + dist(uv+vec2(-e.y,e.x)).r + dist(uv+vec2(e.y,-e.x)).r + d.r)*.2;
-  float m = -large + grain.x*.5;
-  vec3 mer = vec3(.50,.73,.69);
-  mer = mix(mer, vec3(.36,.62,.61), palier(m, 11., doux)); 
-  mer = mix(mer, vec3(.25,.50,.53), palier(m, 30., doux));
-  mer = mix(mer, vec3(.17,.39,.45), palier(m, 62., doux));
-  mer *= 1. - .24*palier(m,11.,doux)*exp(-max(m-11.,0.)/3.5) - .24*palier(m,30.,doux)*exp(-max(m-30.,0.)/5.) - .24*palier(m,62.,doux)*exp(-max(m-62.,0.)/7.);
+  vec3 mer = mix(vec3(.40,.65,.63), vec3(.24,.49,.53), texture2D(uLarge, uv).r);
   float ombre = dist(uv + vec2(-.62,-.5)*.0042).r;       // épaisseur de la côte
   mer *= 1. - .42*smoothstep(-1.5, 2.5, ombre);
   mer *= 1. + grain.x*.16;
@@ -76,10 +68,10 @@ void main(){
 
 const REPERE_V = `precision highp float;
 attribute vec3 position; attribute vec3 normal; attribute vec3 couleur; attribute vec4 base;
-uniform mat4 uVue; uniform float uTaille; uniform float uLeves[NOMBRE]; varying vec3 vP; varying vec3 vN; varying vec3 vC; varying float vI;
+uniform mat4 uVue; uniform float uTaille; uniform float uLeves[NOMBRE]; uniform float uGros[NOMBRE]; varying vec3 vP; varying vec3 vN; varying vec3 vC; varying float vI;
 void main(){
   float l = uLeves[int(base.w + .5)];
-  vec3 p = position*vec3(mix(.55,1.,l), l, mix(.55,1.,l))*uTaille;
+  vec3 p = position*vec3(mix(.55,1.,l), l, mix(.55,1.,l))*uTaille*uGros[int(base.w + .5)];
   vP = p + base.xyz; vN = normal; vC = couleur; vI = base.w;
   gl_Position = uVue*vec4(vP + vec3(0.,(l-1.)*.03,0.),1.);
 }`;
@@ -114,9 +106,9 @@ void main(){
 }`;
 
 const HALO_V = `precision highp float;
-attribute vec3 position; attribute vec4 base; uniform mat4 uVue; uniform vec3 uOeil; uniform float uLeves[NOMBRE]; varying vec2 vQ; varying vec3 vP; varying float vL; varying float vI; varying float vT;
+attribute vec3 position; attribute vec4 base; uniform mat4 uVue; uniform vec3 uOeil; uniform float uLeves[NOMBRE]; uniform float uGros[NOMBRE]; varying vec2 vQ; varying vec3 vP; varying float vL; varying float vI; varying float vT;
 void main(){ vQ = position.xz; vT = position.y; vI = base.w; vL = uLeves[int(base.w+.5)];
-  vP = base.xyz + vec3(position.x, 0., position.z)*(vT > .5 ? .265 : .38) + (vT > .5 ? vec3(0.,.006,0.) : vec3(.055,.004,.045));
+  vP = base.xyz + vec3(position.x, 0., position.z)*(vT > .5 ? .306 : .44)*uGros[int(base.w+.5)] + (vT > .5 ? vec3(0.,.006,0.) : vec3(.055,.004,.045));
   gl_Position = uVue*vec4(vP,1.);
   vec4 q = uVue*vec4(vP + normalize(uOeil - vP)*.16, 1.); gl_Position.z = q.z/q.w*gl_Position.w; }`; // posé par-dessus le relief
 const HALO_F = `${COMMUN}
@@ -190,24 +182,50 @@ export function lireCote(image, cote, taille = 480) {
     return (x, z) => { const t = (px[(rang(z) * taille + rang(x)) * 4] - 128) / 127; return 12 * t + 108 * t ** 3; };
 }
 
-/** @returns {{objets: Array, nombre: number}} `nombre` : taille du tableau `uLeves` */
-export function creerScene(moteur, { tour, relief, images, cote, reperes }) {
-    const { lieux } = tour, nombre = Math.max(1, lieux.length);
-    aplanir(relief, lieux, RAYON_REPERE);
+/**
+ * Le bleu de la mer, de la côte (0) au large (255) : il fonce doucement, sans bande ni bord (demande du porteur, 02/01/2027).
+ * Calculé une fois, à l'ouverture. Cinq relevés écartés et mêlés : un flou, sans pli là où deux côtes se font face.
+ */
+export function large(cote, largeur, n = 240) {
+    const px = new Uint8Array(n * n * 4), a = 0.006 * largeur, b = 0.0026 * largeur;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const x = ((j + 0.5) / n - 0.5) * largeur, z = ((i + 0.5) / n - 0.5) * largeur;
+        const d = (cote(x, z) + cote(x + a, z + b) + cote(x - a, z - b) + cote(x - b, z + a) + cote(x + b, z - a)) / 5;
+        px[(i * n + j) * 4] = Math.round(255 * (1 - Math.exp(-Math.max(-d, 0) / 38)));
+        px[(i * n + j) * 4 + 3] = 255;
+    }
+    return { pixels: px, largeur: n, hauteur: n };
+}
+
+/** Les programmes de dessin, à demander dès l'ouverture : la carte graphique les prépare pendant que le fond arrive. */
+export function creerProgrammes(moteur, { nombre, cote }) {
+    const avecNombre = (code) => code.replaceAll('NOMBRE', nombre);
+    const commun = ['uVue', 'uOeil', 'uFond', 'uAccent', 'uLieu', 'uRecul'];
+    return {
+        sol: moteur.programme(SOL_V, SOL_F.replaceAll(DEMI, (cote / 2).toFixed(3)), [...commun, 'uPixel']),
+        points: moteur.programme(POINT_V, POINT_F, [...commun, 'uVu', 'uAvancee']),
+        halos: moteur.programme(avecNombre(HALO_V), HALO_F, [...commun, 'uLeves', 'uGros']),
+        reperes: moteur.programme(avecNombre(REPERE_V), REPERE_F, [...commun, 'uLeves', 'uGros', 'uTaille']),
+    };
+}
+
+/** @returns {{objets: Array, nombre: number}} `nombre` : taille des tableaux `uLeves` et `uGros` */
+export function creerScene(moteur, programmes, { tour, relief, images, cote, reperes }) {
+    const { lieux } = tour;
+    aplanir(relief, lieux, RAYON_REPERE * GROS.taille);
     const sol = { ...surface(relief, (x, z) => cote(x, z) < -7) };
     const L = 30;
     const mer = { position: new Float32Array([-L, -0.004, -L, L, -0.004, -L, L, -0.004, L, -L, -0.004, L]), indices: new Uint32Array([0, 2, 1, 0, 3, 2]) };
-    const textures = {
+    programmes.sol.textures = {
         uTerre: moteur.texture(images.terre), uTraits: moteur.texture(images.traits), uGrain: moteur.texture(grain(), { repete: true }),
+        uLarge: moteur.texture(large(cote, relief.cote)),
     };
-    const avecNombre = (code) => code.replaceAll('NOMBRE', nombre);
-    const commun = ['uVue', 'uOeil', 'uFond', 'uAccent', 'uLieu', 'uRecul'];
-    const pSol = moteur.programme(SOL_V, SOL_F.replaceAll(DEMI, (relief.cote / 2).toFixed(3)), [...commun, 'uPixel'], textures);
     const objets = [
-        moteur.objet(sol, pSol), moteur.objet(mer, pSol),
-        moteur.objet(surfaceDesPoints(tour.points, relief), moteur.programme(POINT_V, POINT_F, [...commun, 'uVu', 'uAvancee'])),
-        moteur.objet(surfaceDesHalos(lieux), moteur.programme(avecNombre(HALO_V), HALO_F, [...commun, 'uLeves']), { transparent: true }),
-        moteur.objet(surfaceDesReperes(lieux, reperes, RAYON_REPERE), moteur.programme(avecNombre(REPERE_V), REPERE_F, [...commun, 'uLeves', 'uTaille'])),
+        moteur.objet(sol, programmes.sol), moteur.objet(mer, programmes.sol),
+        moteur.objet(surfaceDesPoints(tour.points, relief), programmes.points),
+        moteur.objet(surfaceDesHalos(lieux), programmes.halos, { transparent: true }),
+        moteur.objet(surfaceDesReperes(lieux, reperes, RAYON_REPERE), programmes.reperes),
     ];
-    return { objets, nombre };
+    Object.values(programmes).forEach((p) => moteur.verifier(p));
+    return { objets, nombre: lieux.length };
 }

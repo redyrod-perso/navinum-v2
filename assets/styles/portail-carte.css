@@ -57,7 +57,18 @@
 @media (scripting: enabled) {
     .portail-carte:not(.carte--relief, .carte--fixe) { min-height: 100dvh; }
     .portail-carte:not(.carte--relief, .carte--fixe) :is(.carte-entete, .carte-lieux) { animation: carte-secours 0s 10s both; }
-    .portail-carte:not(.carte--relief, .carte--fixe) .carte-attente { display: block; position: fixed; inset: 45% 0 auto; margin: 0; text-align: center; animation: carte-secours 0s 10s reverse both; }
+    .portail-carte:not(.carte--relief, .carte--fixe) .carte-attente { display: grid; grid-template: 100% / 100%; place-items: center; position: fixed; z-index: -1; inset: 0; overflow: hidden; animation: carte-secours 0s 10s reverse both; }
+}
+/* La carte vue de haut, floue : déjà là pendant que le relief se prépare */
+.carte-attente > * { grid-area: 1 / 1; }
+.carte-attente img { width: 100%; height: 100%; object-fit: cover; filter: blur(7px) brightness(0.75); transform: scale(1.06); }
+.carte-attente p { z-index: 1; margin: 0; padding: var(--nv-esp-2) var(--nv-esp-4); border-radius: var(--nv-rayon-rond); background: var(--carte-panneau); }
+/* Au doigt : un glissement mène au lieu suivant, jamais plus loin ; après le dernier, le pied de page */
+.carte-espace { position: relative; }
+.carte-cran { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
+@media (pointer: coarse) {
+    html:has(.carte--relief) { scroll-snap-type: y mandatory; }
+    .portail:has(.carte--relief) > .portail-pied { scroll-snap-align: end; }
 }
 @keyframes carte-secours { from { visibility: hidden; } to { visibility: visible; } }
 
@@ -136,6 +147,18 @@ a.carte-puce { color: var(--nv-progression-texte); }
 @media (max-height: 30rem) {
     :is(.carte--relief, .carte--fixe) .carte-phrase { min-height: 0; }
 }
+/* Téléphone, debout ou couché, un seul jeu : le bouton à droite de la phrase, la fiche cache moins la carte */
+@media (max-width: 999px) {
+    .carte--relief .carte-fiche:has(.carte-jeux--seul) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--nv-esp-3); padding: 8px 10px 10px 14px; }
+    .carte--relief .carte-fiche:has(.carte-jeux--seul) > * { grid-column: 1 / -1; }
+    .carte--relief .carte-fiche:has(.carte-jeux--seul) > :is(.carte-rang, .carte-phrase) { grid-column: 1; margin: 0; }
+    .carte--relief .carte-fiche:has(.carte-jeux--seul) > .carte-rang { justify-content: start; font-size: 0.85rem; }
+    .carte--relief .carte-fiche:has(.carte-jeux--seul) > .carte-phrase { order: 1; min-height: 2.6em; font-size: 0.95rem; line-height: 1.3; }
+    .carte--relief .carte-fiche > .carte-jeux--seul { grid-column: 2; grid-row: span 2; order: 0; max-width: 9.5rem; }
+    .carte--relief .carte-jeux--seul .carte-jeu { min-height: 44px; font-size: 1rem; text-align: center; }
+    .carte--relief .carte-jeux--seul .carte-jeu-action { flex: 0 1 auto; }
+}
+@media (min-width: 700px) and (max-width: 999px) { .carte--relief .carte-fiche:has(.carte-jeux--seul) { width: 320px; } }
 
 /* ------------------------------------------------------------------ Carte en relief */
 .carte--relief .carte-toile { display: block; position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; }
@@ -149,7 +172,7 @@ a.carte-puce { color: var(--nv-progression-texte); }
 .carte--relief .carte-nom--grand { z-index: 3; font-size: clamp(1.7rem, 1.2rem + 2.4vw, 3.1rem); letter-spacing: 0.01em; }
 .carte--relief .carte-nom:focus-visible { opacity: 1; border-radius: var(--nv-rayon-petit); }
 .carte--relief .carte-geste {
-    display: grid; justify-items: center; position: fixed; z-index: 3; left: 50%; bottom: 220px; margin: 0; padding: 4px 16px 0; border-radius: 20px; background: color-mix(in srgb, var(--nv-fond-profond) 78%, transparent);
+    display: grid; justify-items: center; position: fixed; z-index: 3; left: 50%; bottom: 124px; margin: 0; padding: 4px 16px 0; border-radius: 20px; background: color-mix(in srgb, var(--nv-fond-profond) 78%, transparent);
     font-size: 0.95rem; line-height: 1.2; transform: translateX(-50%); transition: opacity 0.3s; pointer-events: none;
 }
 .carte-geste svg { animation: portail-descend 1.5s ease-in-out infinite; }

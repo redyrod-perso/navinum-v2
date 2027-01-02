@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SINUS } from '../../assets/portail/chemin/camera.js';
 import { rayonCouvrant } from '../../assets/portail/chemin/scene.js';
-import { boutonsJeu, detailJeu, etatJeu, jeuAttendu, memesImages, quiJoue, texteJeu } from '../../assets/portail/progression.js';
+import { boutonsJeu, detailJeu, estInterrompu, etatJeu, jeuAttendu, memesImages, quiJoue, texteJeu } from '../../assets/portail/progression.js';
 
 test('l\'anneau grandit jusqu\'à couvrir les quatre coins, d\'où qu\'il parte, même hors de l\'écran', () => {
     for (const [largeur, hauteur] of [[390, 844], [844, 390], [320, 568], [1440, 900]]) {
@@ -53,6 +53,16 @@ test('boutons : ceux de l\'état du jeu ; par le lien d\'une partie ouverte, la 
     assert.deepEqual(boutonsJeu('termine'), { action: 'Rejouer', nouvelle: false });
     assert.deepEqual(boutonsJeu('en_cours', true), { action: 'Rejoindre la partie', nouvelle: false });
     assert.equal(boutonsJeu('verrou', true).action, '', 'jeu pas encore jouable');
+});
+
+test('un jeu déjà fini, relancé puis interrompu : « Exploré », et à reprendre (#882)', () => {
+    const progression = { etapes: { a: { etat: 'termine' }, b: { etat: 'termine' } }, reprendre: { etape: 'a' } };
+    assert.deepEqual(['a', 'b'].map((id) => estInterrompu(id, progression)), [true, false]);
+    assert.equal(estInterrompu('a', null), false, 'visiteur sans joueur');
+    assert.equal(estInterrompu(undefined, { reprendre: null }), false);
+    assert.deepEqual(boutonsJeu('termine', false, true), { action: 'Reprendre', nouvelle: true });
+    assert.deepEqual(texteJeu('termine', null, true), { texte: 'Exploré', action: 'Reprendre' });
+    assert.deepEqual(boutonsJeu('verrou', false, true), { action: '', nouvelle: false }, 'retiré depuis : rien à lancer');
 });
 
 test('qui joue : ceux qui se montrent, et le nombre des autres', () => {

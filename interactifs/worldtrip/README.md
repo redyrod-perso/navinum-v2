@@ -2162,7 +2162,7 @@ Ce que le voyage demande à la scène ; les personnages, les objets et les missi
 
 ## Lot 8, partie 7/8 (2/2) : Bordeaux, les missions (#557)
 
-Le parcours **« Bordeaux vers 1880 »** (`bordeaux-1880`) du jeu de données : 8 personnages, 6 objets et 6 missions, textes validés par
+Le parcours **« Bordeaux »** (`bordeaux-1880`) du jeu de données : 8 personnages, 6 objets et 6 missions, textes validés par
 le porteur le 23/12, le 28/12 (#745) et le 31/12 (#852), repris mot pour mot. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartier |
@@ -3001,7 +3001,7 @@ Point faible : de la Petite-Hollande vers la ville, en paysage, le **décor seul
 
 ## Lot 9, partie 9/9 : Nantes, missions, personnages, objets et carnet (#667)
 
-Le parcours **« Nantes vers 1880 »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 5 missions (deux au niveau 1, trois au niveau 2 depuis #697), 10 pages de carnet. Textes validés
+Le parcours **« Nantes »** (`nantes-1880`) du jeu de données : 7 personnages, 6 objets, 5 missions (deux au niveau 1, trois au niveau 2 depuis #697), 10 pages de carnet. Textes validés
 dans le ticket, repris mot pour mot ; faits et sources dans #658. La scène n'est plus `enPreparation` : elle est proposée dans l'admin.
 
 | Mission (`id`) | Niveau | Personnage | Étapes | Quartiers |
@@ -3825,7 +3825,7 @@ Partie 8/8. La scène n'est plus `enPreparation` : elle est proposée dans l'adm
 
 Durées calculées sur les vrais terrains, mêmes hypothèses que « Recette des niveaux et durées ». Tout le niveau 1 est côté port.
 
-- **Exposition** : « Villes de 1880 » (`villes-de-1880`), avec Marseille, Bordeaux et Nantes ; il reste une place (cinq parcours au plus, #598).
+- **Exposition** : « Villes de 1880 » (`villes-de-1880`), avec Marseille, Bordeaux et Nantes ; en carte depuis #879, 20 parcours au plus.
 - **Récompenses** : événement `monuments.decouverts.la-rochelle`, une règle et une médaille par niveau (« Premiers pas à La Rochelle », « La Rochelle 1880 »).
 - **Mission sobre** : `ton: sobre` sur une mission (champ « Ton » de l'admin). Lou n'y plaisante pas et ne crie pas de joie (situations `…Sobre` de
   `src/logique/repliques.js`), hoche la tête au lieu de sauter ou de danser. Sans `ton`, rien ne change. Mission d'Adèle seulement pour l'instant.
@@ -5207,6 +5207,5 @@ Textes validés par le porteur (#798), repris mot pour mot : douze personnages, 
   `TEXTES.lyon`, puis `node outils/schema.js`.
 - **Benoîte à l'entrée de la longue allée** : image voulue par les textes ; dans le jeu, elle attend place Saint-Jean. Elle n'a pas de rouleau de soie dans les mains : aucun modèle n'en a.
 - **Scène du portail** (`data/jeux/worldtrip/images/scene/`) : plan de la Saône (`lyon-carte.webp` recadrée), Saint-Nizier (`lyon-q2.glb`, seule) et la marionnette de Philibert (`objets.glb`), rendues dans Blender.
-- **Pour montrer Lyon** : mettre `expositions: ['@exposition:villes-de-1880']` au parcours `lyon-1880` et retirer l'exposition `lyon-en-preparation` du jeu de données. Attention : « Villes de 1880 » a déjà
-  cinq parcours, le nombre que #598 donne comme maximum.
+- **Lyon est montrée** avec les autres villes depuis le 02/01/2027 (`data/jeux/worldtrip/jeu.yaml`), au bout du tour.
 - **Tests** : `fiche-ville` (toutes les villes, sans exception), `photo`, `lueurs-scene`. Manifeste **0.179.0**, puis jeu de données à recharger. Librairie et socle : rien.

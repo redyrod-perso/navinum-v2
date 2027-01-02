@@ -274,6 +274,9 @@ final class VueEnCarteTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $page = $crawler->filter('[data-controller="portail--carte portail--presentation"]');
         $this->assertSame('2', $page->attr('data-portail--carte-nombre-value'));
+        // Le fond et le code de la carte sont annoncés d'emblée : ils n'attendent pas le code du portail
+        $this->assertCount(3, $crawler->filter('link[rel="preload"][as="fetch"][href^="/cartes/fonds/"]'));
+        $this->assertCount(1, $crawler->filter('link[rel="modulepreload"][href*="/portail/carte/maquette"]'));
         // La vraie liste, sans script : chaque parcours a son jeu, celui sans place après les autres et sans coordonnées
         $lieux = $crawler->filter('.carte-lieu');
         $this->assertSame([true, true, false], $lieux->each(static fn ($l): bool => null !== $l->attr('data-lieu')));

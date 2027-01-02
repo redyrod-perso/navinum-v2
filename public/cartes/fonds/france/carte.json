@@ -5,7 +5,7 @@
     "x0": -110,
     "y1": 7300,
     "cote": 1440,
-    "mailles": 480,
+    "mailles": 240,
     "pasAltitude": 6,
     "exageration": 9,
     "fixe": { "x0": 50, "y1": 7140, "cote": 1200 },

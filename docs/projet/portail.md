@@ -176,7 +176,9 @@
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir qui ont un jeu → parcours → étapes, images
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, et sa `fiche`, #705, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
-  étape `termine`/`en_cours` (`termine` : une fin de partie reçue, `App\Partie\FinDePartie`, #855), partie à `reprendre` de moins de 7 jours),
+  étape `termine`/`en_cours` (`termine` : une fin de partie reçue, `App\Partie\FinDePartie`, #855), partie à `reprendre` de moins de 7 jours : la plus récente,
+  même si son jeu a déjà été fini une fois ; la dernière partie de chaque jeu compte, jamais une partie finie, #882. Ce jeu reste « Exploré » et
+  propose « Reprendre » et « Nouvelle partie »),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
 - **Exposition ou parcours sans jeu (#775)** : une exposition dont aucun parcours n'a d'étape n'existe pas pour les visiteurs :
   ni sur le chemin, ni dans les listes, ni dans `GET /api/portail/catalogue`, ni dans `GET /api/expositions` ; son
@@ -220,11 +222,15 @@
     parcours au moins y a sa place, sinon le chemin. `Cartes::page()` sépare les `lieux` (posés) et les `ailleurs` (sans place : dans la « Liste » seulement).
   - **Le serveur rend une liste de liens complète**, lisible sans JavaScript ; `portail--carte` (chargé seulement sur cette page) pose ces mêmes textes sur la carte.
     `PageDExposition` (`assets/portail/page_chemin.js`) réunit ce que les deux vues partagent : parties, rendez-vous, fenêtres.
-  - **Calcul sans écran**, testé par `node --test tests/Portail/*.test.mjs`, dans `assets/portail/carte/` : `geo.js` (places), `tour.js` (tracé, caméra, rotation
-    limitée), `vue.js` (projection), `etiquettes.js` (noms qui ne se chevauchent pas), `lieux.js` (états en mots, lieu de départ), `relief.js`, `reperes.js`.
+  - **Calcul sans écran**, testé par `node --test tests/Portail/*.test.mjs`, dans `assets/portail/carte/` : `geo.js` (places), `tour.js` (tracé, caméra, nord toujours
+    en haut), `vue.js` (projection), `etiquettes.js` (noms qui ne se chevauchent pas), `lieux.js` (états en mots, lieu de départ), `relief.js`, `reperes.js`.
     **Dessin** : `scene.js` et `moteur.js` (WebGL 2, sans librairie), `maquette.js` (boucle d'images, vol, plongée), `carte-fixe.js`.
-  - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. La page s'ouvre sur la partie en cours, sinon le dernier lieu
-    joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`).
+  - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. Le lieu où l'on est grossit
+    (`GROS`, `tour.js`), moins si un voisin est tout près. La page s'ouvre sur la partie en cours, sinon le dernier lieu
+    joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`). Au doigt (`pointer: coarse`), un
+    glissement mène au lieu suivant : des crans (`.carte-cran`), tenus par le défilement du navigateur (`scroll-snap`).
+  - **Ouverture** : rien ne s'attend. La page annonce le code de la carte (`portail-carte`, `importmap.php`) et les fichiers du fond (`preload`) ;
+    les programmes de dessin se préparent pendant ce temps, derrière la carte vue de haut, floue.
   - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue, ou moins de 20 images par seconde malgré une image moins fine ; la bascule garde le lieu choisi, et l'onglet s'en souvient
     (`sessionStorage`, `navinum.portail.carte-fixe`).
   - **Accessibilité (#878)** : flèches gauche et droite (lieu d'avant, d'après), tabulation (chaque nom mène devant son lieu, puis à ses jeux), Entrée, Échap (arrête la
@@ -306,7 +312,8 @@
   - **Une seule exposition** : `/` redirige vers elle (302), et sa page n'a plus de bouton retour. Sa question à
     découvrir, posée sur le chemin de l'accueil, n'est alors pas montrée. **Aucune** : un message.
   - **Pied de page** au bout du chemin, avec « Revenir au départ » (bloc Twig `pied_debut`) et, comme sur toutes les pages,
-    le lien « Crédits » (#447, `_layout.html.twig`).
+    le lien « Crédits » (#447, `_layout.html.twig`). Écran étroit (32rem au plus) : il laisse vide la colonne du bouton « Liste », fixe en
+    bas à droite, qui couvrait « Crédits » pendant que le pied arrivait à l'écran (#882).
   - Le récapitulatif (étapes jouées, médailles, niveau) et la liste « Ils se montrent en ce moment » ont quitté l'accueil.
 - **Page d'une exposition : un carrefour, une ligne de couleur par parcours (#601)** : `templates/portail/exposition.html.twig`,
   contrôleur `portail--exposition`.

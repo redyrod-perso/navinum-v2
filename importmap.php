@@ -21,6 +21,11 @@ return [
         'path' => './assets/portail.js',
         'entrypoint' => true,
     ],
+    // Page d'une exposition en carte (#876) : son code est annoncé dans la page, pour ne pas attendre celui du portail
+    'portail-carte' => [
+        'path' => './assets/controllers/portail/carte_controller.js',
+        'entrypoint' => true,
+    ],
     'admin' => [
         'path' => './assets/admin.js',
         'entrypoint' => true,

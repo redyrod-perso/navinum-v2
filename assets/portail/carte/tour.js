@@ -3,16 +3,15 @@
  * vient de la liste, dans son ordre. L'avancée `v` compte les lieux, comme sur le chemin du portail : 0 sur le premier, 1 sur le deuxième…
  */
 import { placer } from './geo.js';
-import { DEGRE, borner, ecartAngle, lisser, melanger } from './outils.js';
+import { DEGRE, borner, lisser, melanger } from './outils.js';
 
 /** Écart entre deux points du pointillé, et marge autour d'un lieu. */
 export const PAS_POINTS = 0.115;
 export const RAYON_LIEU = 0.27;
 /** Deux repères plus proches que cela seraient l'un dans l'autre : ils sont écartés sur la carte. */
 export const ECART_MIN = 0.3;
-/** Rotation la plus rapide permise, en radians par lieu. */
-export const ROTATION_MAX = 78 * DEGRE;
-const FINESSE = 48; // relevés de cap par lieu
+/** Le nord reste en haut, comme sur toute carte, même quand le tour descend vers le sud (demande du porteur, 02/01/2027). */
+const CAP = 0;
 
 /** Détours entre deux lieux : plusieurs angles, trois dessins qui se suivent (`[part du trajet, écart sur le côté]`), dans l'esprit du portail. */
 const DETOURS = [
@@ -21,8 +20,10 @@ const DETOURS = [
     [[0.25, -0.7], [0.45, -0.2], [0.58, 0.85], [0.8, 0.45]],
 ];
 
-/** Vue de la carte : distance, angle et lieux levés d'avance choisis par le porteur (caméra « haute », 02/01/2027). */
-export const VUE = { recul: 1.75, site: 7 * DEGRE, avance: 1, repere: 1.3 };
+/** Vue de la carte : distance, angle et lieux levés d'avance choisis par le porteur (caméra « haute », reculée de 20 % après essai au téléphone, 02/01/2027). */
+export const VUE = { recul: 2.1, site: 7 * DEGRE, avance: 1, repere: 1.5 };
+/** Le lieu où l'on est grossit jusque-là, en tant de secondes. */
+export const GROS = { taille: 1.45, duree: 0.45 };
 
 const distance = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 
@@ -66,28 +67,6 @@ export function pointiller(noeuds, rang) {
     return points;
 }
 
-/** Cap du voyage à chaque relevé : directions voisines mêlées, puis adoucies jusqu'à ne jamais tourner trop vite. */
-function relevesDeCap(lieux) {
-    const directions = lieux.slice(1).map((b, i) => { const a = lieux[i], d = distance(a, b) || 1; return { x: (b.x - a.x) / d, z: (b.z - a.z) / d }; });
-    if (!directions.length) return [0];
-    const nombre = (lieux.length - 1) * FINESSE + 1;
-    const caps = [];
-    for (let k = 0; k < nombre; k++) {
-        const v = k / FINESSE;
-        let x = 0, z = 0;
-        directions.forEach((d, j) => { const p = Math.exp(-(((v - j - 0.5) / 0.95) ** 2)); x += d.x * p; z += d.z * p; });
-        const cap = Math.atan2(x, -z); // 0 = nord, sens des aiguilles d'une montre
-        caps.push(k ? caps[k - 1] + ecartAngle(cap - caps[k - 1]) : cap);
-    }
-    const vitesse = (c) => c.reduce((max, x, i) => (i ? Math.max(max, Math.abs(x - c[i - 1]) * FINESSE) : 0), 0);
-    let doux = caps;
-    for (let tour = 0; tour < 160 && (tour < 2 || vitesse(doux) > ROTATION_MAX); tour++) {
-        const r = (FINESSE >> 2) * (1 + Math.floor(tour / 20)); // un tour en zigzag demande d'adoucir plus large
-        doux = doux.map((_, i) => { let s = 0; for (let j = -r; j <= r; j++) s += doux[borner(i + j, 0, nombre - 1)]; return s / (2 * r + 1); });
-    }
-    return doux;
-}
-
 /** Lieux trop proches (deux adresses d'une même ville) : poussés de part et d'autre, juste assez pour se voir et se toucher. */
 export function ecarter(lieux, ecart = ECART_MIN) {
     const places = lieux.map(({ x, z }) => ({ x, z }));
@@ -114,16 +93,26 @@ export function ecarter(lieux, ecart = ECART_MIN) {
 export function preparerTour(donnees, carte, surTerre) {
     const lieux = ecarter(donnees.map((l, i) => ({ ...l, i, ...placer(l.latitude, l.longitude, carte) })));
     const lignes = lieux.slice(1).map((b, i) => detourner(lieux[i], b, i, surTerre));
-    const caps = relevesDeCap(lieux);
-    lieux.forEach((l, i) => { l.face = capDuVoyage({ caps }, i) - 0.35; }); // repère vu de trois quarts
+    lieux.forEach((l) => { l.face = CAP - 0.35; }); // repère vu de trois quarts
     return {
         lieux,
         fin: Math.max(0, lieux.length - 1),
         lignes,
         points: lignes.flatMap((noeuds, i) => pointiller(noeuds, i)),
-        caps,
         ecarts: lignes.map((n) => distance(n[0], n[n.length - 1])),
     };
+}
+
+/** Taille d'un lieu où l'on est, par rapport aux autres : moins grande si un voisin est tout près, pour ne pas le couvrir. */
+export function tailleChoisie(lieux, i) {
+    const voisin = Math.min(Infinity, ...lieux.filter((_, k) => k !== i).map((l) => distance(l, lieux[i])));
+    return borner(voisin * 1.3, 1, GROS.taille);
+}
+
+/** Taille à la part `g` (0 à 1) du grossissement : part vite, dépasse à peine, puis se pose. */
+export function grossir(g, taille) {
+    const u = borner(g, 0, 1) - 1;
+    return 1 + (taille - 1) * (1 + 2.2 * u ** 3 + 1.2 * u ** 2);
 }
 
 /** Hauteur de vue (distance à la caméra) devant un lieu : plus basse quand ses voisins sont proches. */
@@ -132,14 +121,8 @@ export function reculDuLieu(tour, i) {
     return borner(1.55 + 0.75 * Math.min(...voisins, 3), 2.1, 3.3);
 }
 
-/** Cap relevé à l'avancée `v`. */
-export function capDuVoyage(tour, v) {
-    const k = borner(v * FINESSE, 0, tour.caps.length - 1), i = Math.floor(k);
-    return melanger(tour.caps[i], tour.caps[Math.min(i + 1, tour.caps.length - 1)], k - i);
-}
-
 /**
- * Caméra à l'avancée `v`. Elle s'attarde devant chaque lieu, prend de la hauteur entre deux lieux éloignés, et ne penche jamais.
+ * Caméra à l'avancée `v`. Elle s'attarde devant chaque lieu, prend de la hauteur entre deux lieux éloignés, et ne tourne ni ne penche jamais.
  * @returns {{x, z, cap, recul, site, proche: number, ecart: number}} `site` : angle au-dessus de l'horizon ; `ecart` : 0 devant un lieu, 0.5 à mi-chemin
  */
 export function cameraDuTour(tour, v) {
@@ -152,7 +135,7 @@ export function cameraDuTour(tour, v) {
     const bosse = Math.max(0, long - (ra + rb) / 2) * Math.sin(Math.PI * t) ** 2;
     return {
         x: melanger(a.x, b.x, t), z: melanger(a.z, b.z, t),
-        cap: capDuVoyage(tour, w),
+        cap: CAP,
         recul: (melanger(ra, rb, t) + bosse) * VUE.recul,
         site: (34 + 4 * bosse) * DEGRE + VUE.site,
         proche: Math.round(w), ecart: Math.abs(w - Math.round(w)),

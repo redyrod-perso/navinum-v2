@@ -7,7 +7,6 @@ export function creerMoteur(toile) {
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
     const compiler = (type, code) => {
         const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
         return s;
     };
     return {
@@ -24,13 +23,18 @@ export function creerMoteur(toile) {
             for (const sens of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, sens, repete ? gl.REPEAT : gl.CLAMP_TO_EDGE);
             return t;
         },
-        programme(vs, fs, uniformes, textures = {}) {
-            const p = gl.createProgram();
-            gl.attachShader(p, compiler(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compiler(gl.FRAGMENT_SHADER, fs));
+        /** Préparé par la carte graphique pendant que la page fait autre chose : rien n'est demandé au programme avant `verifier()`. */
+        programme(vs, fs, uniformes) {
+            const p = gl.createProgram(), codes = [compiler(gl.VERTEX_SHADER, vs), compiler(gl.FRAGMENT_SHADER, fs)];
+            codes.forEach((s) => gl.attachShader(p, s));
             NOMS.forEach((n, i) => gl.bindAttribLocation(p, i, n));
             gl.linkProgram(p);
-            if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
-            return { p, textures, places: Object.fromEntries([...uniformes, ...Object.keys(textures)].map((n) => [n, gl.getUniformLocation(p, n)])) };
+            return { p, codes, uniformes, textures: {}, places: {} };
+        },
+        verifier(programme) {
+            const { p, codes, uniformes, textures } = programme;
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error([gl.getProgramInfoLog(p), ...codes.map((s) => gl.getShaderInfoLog(s))].filter(Boolean).join('\n'));
+            programme.places = Object.fromEntries([...uniformes, ...Object.keys(textures)].map((n) => [n, gl.getUniformLocation(p, n)]));
         },
         objet({ indices, ...attributs }, programme, { transparent = false } = {}) {
             const vao = gl.createVertexArray();
@@ -58,7 +62,7 @@ export function creerMoteur(toile) {
                     const ou = places[n];
                     if (!ou) continue;
                     if (typeof v === 'number') gl.uniform1f(ou, v);
-                    else if (n === 'uLeves') gl.uniform1fv(ou, v);
+                    else if (['uLeves', 'uGros'].includes(n)) gl.uniform1fv(ou, v);
                     else if (v.length === 16) gl.uniformMatrix4fv(ou, false, v);
                     else if (v.length === 4) gl.uniform4fv(ou, v);
                     else gl.uniform3fv(ou, v);

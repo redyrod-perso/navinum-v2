@@ -7,7 +7,8 @@ import { placer, placerFixe, projeterEnKm, situer } from '../../assets/portail/c
 import { actionDuJeu, dernierLieu, etatDuLieu, intitule, jeuConseille, texteDuLieu } from '../../assets/portail/carte/lieux.js';
 import { aplanir, hauteur, lireRelief, surface } from '../../assets/portail/carte/relief.js';
 import { surfaceDesReperes } from '../../assets/portail/carte/reperes.js';
-import { ECART_MIN, ROTATION_MAX, cameraDuTour, preparerTour } from '../../assets/portail/carte/tour.js';
+import { large } from '../../assets/portail/carte/scene.js';
+import { ECART_MIN, GROS, cameraDuTour, grossir, preparerTour, tailleChoisie } from '../../assets/portail/carte/tour.js';
 import { projeter, regarder } from '../../assets/portail/carte/vue.js';
 
 const racine = new URL('../../public/cartes/', import.meta.url);
@@ -63,13 +64,14 @@ test('1, 2, 15 et 20 lieux : un tour complet, dans l\'ordre donné, sans valeur 
     }
 });
 
-test('caméra : rotation limitée, sans saut', () => {
+test('caméra : le nord toujours en haut, sans saut, même si le tour descend vers le sud', () => {
     for (const nombre of [2, 15, 20]) {
         const t = preparerTour(desLieux(nombre), CARTE);
         let avant = null;
         lelong(t.fin, (v) => {
             const c = cameraDuTour(t, v);
-            if (avant) assert.ok(Math.abs(c.cap - avant.cap) <= ROTATION_MAX * 0.011 && Math.hypot(c.x - avant.x, c.z - avant.z) < 0.25 && Math.abs(c.recul - avant.recul) < 0.4, `${nombre} lieux, à ${v}`);
+            assert.equal(c.cap, 0);
+            if (avant) assert.ok(Math.hypot(c.x - avant.x, c.z - avant.z) < 0.25 && Math.abs(c.recul - avant.recul) < 0.4, `${nombre} lieux, à ${v}`);
             avant = c;
         });
     }
@@ -96,12 +98,27 @@ test('lieux très proches, ou au même endroit : écartés, chacun se voit ; les
     assert.deepEqual([t.lieux[3].x, t.lieux[3].z], [seul.x, seul.z]);
 });
 
+test('le lieu où l\'on est grossit, à peine plus que prévu en route ; moins si un voisin est tout près', () => {
+    const lieux = [{ x: 0, z: 0 }, { x: 3, z: 0 }, { x: 3, z: ECART_MIN }];
+    assert.deepEqual([0, 1, 2].map((i) => tailleChoisie(lieux, i)), [GROS.taille, 1, 1]);
+    assert.equal(tailleChoisie([lieux[0]], 0), GROS.taille, 'seul sur la carte');
+    assert.deepEqual([grossir(0, GROS.taille), grossir(1, GROS.taille)].map((t) => +t.toFixed(9)), [1, GROS.taille]);
+    for (let g = 0; g <= 1; g += 0.01) assert.ok(grossir(g, GROS.taille) >= 1 - 1e-9 && grossir(g, GROS.taille) < GROS.taille * 1.05, `à ${g}`);
+});
+
 test('noms : jamais l\'un sur l\'autre ni sur une place réservée, même très serrés ; le premier passe d\'abord', () => {
     const noms = Array.from({ length: 12 }, (_, i) => ({ i, x: 60 + (i % 4) * 55, y: 80 + Math.floor(i / 4) * 30, l: 90, h: 20, r: 12, haut: 14 }));
     const ou = [...ranger(noms, [{ x: 0, y: 0, l: 390, h: 50 }], { l: 390, h: 300 })];
     assert.ok(ou.length >= 4 && ou[0][0] === 0);
     const r = ou.map(([, p]) => ({ x: p.x, y: p.y, l: 90, h: 20 }));
     r.forEach((p, i) => { assert.ok(p.y >= 50); r.slice(i + 1).forEach((q) => assert.ok(!seTouchent(p, q, 0))); });
+});
+
+test('mer : fonce sans saut de la côte vers le large', () => {
+    const { pixels, largeur } = large((x) => -x * 100, 14); // côte au milieu, mer à l'est
+    const ligne = Array.from({ length: largeur }, (_, j) => pixels[(120 * largeur + j) * 4]);
+    assert.ok(ligne[0] === 0 && ligne.at(-1) > 240);
+    ligne.slice(1).forEach((v, j) => assert.ok(v >= ligne[j] && v - ligne[j] < 40));
 });
 
 test('relief : lu, aplani sous un lieu, et la mer sans surface', () => {
@@ -134,7 +151,9 @@ test('état d\'un lieu, en mots du chemin ; jeu conseillé', () => {
         [['termine', 'dispo', 'dispo'], 'en_cours', '1 sur 3 explorés', 1], [['termine', 'en_cours', 'apres'], 'en_cours', '1 sur 3 explorés', 1], [['termine', 'termine'], 'termine', 'Exploré', 0],
         [['dispo', 'apres'], 'dispo', '', 0], [['termine', 'verrou'], 'termine', '1 sur 2 explorés', 0],
     ]) assert.deepEqual([etatDuLieu(etats), texteDuLieu(etats), jeuConseille(etats)], [etat, texte, rang], JSON.stringify(etats));
-    assert.deepEqual(['dispo', 'en_cours', 'termine', 'verrou', 'apres'].map(actionDuJeu), ['Partir', 'Reprendre', 'Rejouer', 'Découvrir', 'Découvrir']);
+    assert.deepEqual(['dispo', 'en_cours', 'termine', 'verrou', 'apres'].map((etat) => actionDuJeu(etat)), ['Partir', 'Reprendre', 'Rejouer', 'Découvrir', 'Découvrir']);
+    // Jeu déjà fini, relancé puis interrompu (#882) : il se reprend, et c'est lui qu'on conseille
+    assert.deepEqual([actionDuJeu('termine', true), jeuConseille(['termine', 'termine', 'dispo'], 1)], ['Reprendre', 1]);
     assert.equal(intitule('Le port', 2, 15, 'Exploré'), 'Le port, 3 sur 15, exploré');
     assert.equal(intitule('Le port', 0, 1, ''), 'Le port, 1 sur 1');
     assert.equal(intitule('Le phare', 15, 15, 'Bientôt'), 'Le phare, bientôt', 'pas compté parmi les lieux ouverts');

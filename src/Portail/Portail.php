@@ -527,7 +527,7 @@ final class Portail
         $parties = $this->em->getRepository(LogVisite::class)->createQueryBuilder('l')
             ->where('l.visiteur = :joueur')->andWhere('l.connection LIKE :lancement')
             ->setParameter('joueur', $joueur)->setParameter('lancement', 'launch:%')
-            ->orderBy('l.start_at', \SortDirection::Descending)->setMaxResults(500)
+            ->orderBy('l.start_at', \SortDirection::Descending)->addOrderBy('l.id', \SortDirection::Descending)->setMaxResults(500)
             ->getQuery()->getResult();
         $prefixes = array_values(array_unique(array_map(static fn (LogVisite $l) => explode(':', (string) $l->getConnection())[1] ?? '', $parties)));
         $etapeDuPrefixe = [];
@@ -539,7 +539,8 @@ final class Portail
         }
 
         $etapes = [];
-        $reprendre = null;
+        $interrompues = []; // dernière partie de chaque étape, si elle n'est pas finie et date de moins de 7 jours ; la plus récente d'abord
+        $dernieresFins = [];
         foreach ($parties as $partie) {
             $etapeId = $etapeDuPrefixe[explode(':', (string) $partie->getConnection())[1] ?? ''] ?? null;
             if (null === $etapeId) {
@@ -547,22 +548,27 @@ final class Portail
             }
             $etapeId = Uuid::fromString($etapeId)->toRfc4122();
             $terminee = null !== $partie->getEndAt();
+            if (!isset($etapes[$etapeId]) && !$terminee && $partie->getStartAt() > new \DateTime('-7 days')) {
+                $interrompues[$etapeId] = $partie;
+            }
             $etat = $etapes[$etapeId] ?? ['etat' => 'en_cours', 'meilleurScore' => null, 'parties' => 0, 'fini' => false, 'derniereFois' => $partie->getStartAt()->format(\DATE_ATOM)];
             ++$etat['parties'];
             $etat['fini'] = $etat['fini'] || $partie->isFini(); // ouvre le jeu suivant (#818)
             if ($terminee) {
                 $etat['etat'] = 'termine';
+                $dernieresFins[$etapeId] = max($dernieresFins[$etapeId] ?? null, $partie->getEndAt());
                 // Un jeu sans score n'a pas de « meilleur score : 0 » (#855)
                 $etat['meilleurScore'] = null === $partie->getScore() ? $etat['meilleurScore'] : max($etat['meilleurScore'] ?? 0, $partie->getScore());
             }
             $etapes[$etapeId] = $etat;
-            // La plus récente partie non terminée, si elle date de moins de 7 jours
-            if (null === $reprendre && !$terminee && $partie->getStartAt() > new \DateTime('-7 days')) {
-                $reprendre = ['etape' => $etapeId, 'depuis' => $partie->getStartAt()->format(\DATE_ATOM), 'score' => $partie->getScore()];
-            }
         }
-        if (null !== $reprendre && 'termine' === ($etapes[$reprendre['etape']]['etat'] ?? null)) {
-            $reprendre = null; // rejouée et terminée depuis
+        // Un jeu déjà fini, relancé puis interrompu, se reprend (#882) ; pas s'il a été fini depuis ce lancement (autre onglet)
+        $reprendre = null;
+        foreach ($interrompues as $etapeId => $partie) {
+            if (!isset($dernieresFins[$etapeId]) || $dernieresFins[$etapeId] <= $partie->getStartAt()) {
+                $reprendre = ['etape' => $etapeId, 'depuis' => $partie->getStartAt()->format(\DATE_ATOM), 'score' => $partie->getScore()];
+                break;
+            }
         }
 
         $finis = array_map(static fn (MemoireJoueur $m): array => Fiches::niveauxFinis($m->getInteractif()->getId()->toRfc4122(), $m->getEtat()),

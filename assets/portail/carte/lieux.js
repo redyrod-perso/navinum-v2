@@ -25,9 +25,11 @@ export function texteDuLieu(etats) {
 /**
  * Jeu conseillé d'un lieu : celui commencé, sinon le premier à jouer, sinon le premier à rejouer.
  * @param {string[]} etats - un par jeu, dans l'ordre
+ * @param {number} [interrompu] - rang du jeu déjà fini dont une partie attend (`estInterrompu`), conseillé d'abord ; -1 : aucun
  * @returns {number} son rang ; -1 : aucun jeu jouable
  */
-export function jeuConseille(etats) {
+export function jeuConseille(etats, interrompu = -1) {
+    if (interrompu >= 0) return interrompu;
     for (const voulu of ['en_cours', 'dispo', 'termine']) {
         const rang = etats.indexOf(voulu);
         if (rang >= 0) return rang;
@@ -36,8 +38,8 @@ export function jeuConseille(etats) {
 }
 
 /** Bouton d'un jeu : les mots du chemin, sauf « Jouer », qui devient « Partir ». Pas encore jouable : on peut lire sa présentation. */
-export function actionDuJeu(etat) {
-    const { action } = texteJeu(etat);
+export function actionDuJeu(etat, interrompu = false) {
+    const { action } = texteJeu(etat, null, interrompu);
     return action === 'Jouer' ? 'Partir' : action || 'Découvrir';
 }
 
