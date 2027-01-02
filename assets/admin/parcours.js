@@ -424,9 +424,9 @@ export function monterParcours(racine, { envoyer = requete, Sortable = null, del
         const repere = h('select', { class: 'form-select', id: 'adm-repere', 'data-cle': 'repere', change: (x) => modifier('parcours', page.id, 'repere', x.target.value, 'Repère enregistré', 'repere') },
             h('option', { value: '' }, 'Des maisons'), Object.entries(cartes.reperes).map(([cle, nom]) => h('option', { value: cle, selected: cle === page.repere }, nom)));
         return h('section', {}, h('h2', { class: 'h5' }, 'Sur la carte'),
-            !e.place && h('p', { class: 'alert alert-warning' }, page.position ? 'Cette position est hors de la carte : les visiteurs ne trouvent ce lieu que dans la liste.' : 'Pas encore placé : les visiteurs ne trouvent ce lieu que dans la liste. Touche la carte pour le poser.'),
+            !e.place && h('p', { class: 'alert alert-warning' }, page.position ? 'Cette position est hors de la carte : les visiteurs ne trouvent ce lieu que dans la liste.' : 'Pas encore placé : les visiteurs ne trouvent ce lieu que dans la liste. Touchez la carte pour le poser.'),
             plan,
-            champ('position', 'Position', page.position ?? '', { type: 'text', placeholder: '48.8566, 2.3522' }, placerIci, 'Touche la carte, ou colle ici la latitude et la longitude. Vide : pas sur la carte.'),
+            champ('position', 'Position', page.position ?? '', { type: 'text', placeholder: '48.8566, 2.3522' }, placerIci, 'Touchez la carte, ou collez ici la latitude et la longitude. Vide : pas sur la carte.'),
             champ('phrase', 'Phrase sous le nom', page.phrase ?? '', { type: 'text', maxlength: 120 }, (v) => modifier('parcours', page.id, 'phrase', v, 'Phrase enregistrée', 'phrase'), 'Une phrase courte pour donner envie.'),
             h('div', { class: 'adm-champ' }, h('label', { class: 'form-label', for: 'adm-repere' }, 'Repère'), repere, sousLeChamp('repere')));
     }
