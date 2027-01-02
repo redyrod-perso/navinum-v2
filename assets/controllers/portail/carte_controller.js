@@ -51,10 +51,8 @@ export default class extends PageDExposition {
         this.calme = window.matchMedia('(prefers-reduced-motion: reduce)');
         this.ecouter();
         const progression = this.afficherProgression();
-        const depart = this.placeDeDepart() ?? await this.placeDuJoueur(progression);
-        if (this.ecouteur.signal.aborted) return;
-        this.depart = depart;
-        await this.dessiner();
+        this.depart = 0;
+        await this.dessiner(this.placeDeDepart() ?? this.placeDuJoueur(progression));
         if (this.ecouteur.signal.aborted) return;
         this.suivreParties({ exposition: this.idValue });
     }
@@ -119,7 +117,7 @@ export default class extends PageDExposition {
     // ---------------------------------------------------------------- Dessin
 
     /** Carte en relief si l'appareil le permet, sinon carte fixe ; sans l'une ni l'autre, la liste du serveur reste. */
-    async dessiner() {
+    async dessiner(depart = this.depart) { // peut être encore attendu : la carte se prépare pendant ce temps
         const { carte, adresses } = this.fondValue;
         this.tour = preparerTour(this.lieux, carte);
         const lent = rangement((onglet) => onglet.getItem(CLE_LENT));
@@ -129,10 +127,13 @@ export default class extends PageDExposition {
                 lieux: this.lieux, fond: this.fondValue, couleurs: { fond: couleur('--nv-fond-profond'), accent: couleur('--nv-accent') },
                 cible: () => this.cible(), auDessin: (etat) => this.suivre(etat), auRepos: () => this.auRepos(), abandonner: () => this.passerEnFixe(),
             }).catch((erreur) => { console.warn('Carte en relief indisponible', erreur); return null; });
+            this.depart = await depart;
             if (this.ecouteur.signal.aborted) return maquette?.arreter();
             if (this.calme.matches) maquette?.arreter(); // réglage changé pendant le chargement
             else this.maquette = maquette;
         }
+        this.depart = await depart;
+        if (this.ecouteur.signal.aborted) return;
         if (this.maquette) {
             this.tour = this.maquette.tour;
             this.preparerRelief();
@@ -219,7 +220,14 @@ export default class extends PageDExposition {
         if (!this.maquette) return;
         const v = this.taillePage ? this.cible() : this.depart;
         const [largeur, visible] = this.taillePage = [window.innerWidth, window.innerHeight];
-        this.pas = Math.round(borner(visible * 0.85, 420, 680));
+        // Au doigt, un cran par lieu (portail-carte.css) : un petit glissement suffit à passer au suivant
+        this.pas = Math.round(window.matchMedia('(pointer: coarse)').matches ? borner(visible * 0.34, 180, 300) : borner(visible * 0.85, 420, 680));
+        const debut = this.espaceTarget.getBoundingClientRect().top + window.scrollY;
+        this.espaceTarget.replaceChildren(...this.lieux.map((_, i) => {
+            const cran = Object.assign(document.createElement('i'), { className: 'carte-cran' });
+            cran.style.top = `${i * this.pas - debut}px`;
+            return cran;
+        }));
         this.espaceTarget.style.height = `${Math.round(this.tour.fin * this.pas + visible)}px`;
         if (Math.abs(window.scrollY - v * this.pas) > 1 && window.scrollY <= this.tour.fin * this.pas) window.scrollTo({ top: v * this.pas, behavior: 'instant' });
         const fiches = this.ficheTargets.slice(0, this.lieux.length), cadre = fiches[0].getBoundingClientRect(), debout = largeur < 700;

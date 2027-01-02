@@ -227,7 +227,10 @@
     **Dessin** : `scene.js` et `moteur.js` (WebGL 2, sans librairie), `maquette.js` (boucle d'images, vol, plongée), `carte-fixe.js`.
   - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. Le lieu où l'on est grossit
     (`GROS`, `tour.js`), moins si un voisin est tout près. La page s'ouvre sur la partie en cours, sinon le dernier lieu
-    joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`).
+    joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`). Au doigt (`pointer: coarse`), un
+    glissement mène au lieu suivant : des crans (`.carte-cran`), tenus par le défilement du navigateur (`scroll-snap`).
+  - **Ouverture** : rien ne s'attend. La page annonce le code de la carte (`portail-carte`, `importmap.php`) et les fichiers du fond (`preload`) ;
+    les programmes de dessin se préparent pendant ce temps, derrière la carte vue de haut, floue.
   - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue, ou moins de 20 images par seconde malgré une image moins fine ; la bascule garde le lieu choisi, et l'onglet s'en souvient
     (`sessionStorage`, `navinum.portail.carte-fixe`).
   - **Accessibilité (#878)** : flèches gauche et droite (lieu d'avant, d'après), tabulation (chaque nom mène devant son lieu, puis à ses jeux), Entrée, Échap (arrête la

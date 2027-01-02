@@ -197,25 +197,35 @@ export function large(cote, largeur, n = 240) {
     return { pixels: px, largeur: n, hauteur: n };
 }
 
+/** Les programmes de dessin, à demander dès l'ouverture : la carte graphique les prépare pendant que le fond arrive. */
+export function creerProgrammes(moteur, { nombre, cote }) {
+    const avecNombre = (code) => code.replaceAll('NOMBRE', nombre);
+    const commun = ['uVue', 'uOeil', 'uFond', 'uAccent', 'uLieu', 'uRecul'];
+    return {
+        sol: moteur.programme(SOL_V, SOL_F.replaceAll(DEMI, (cote / 2).toFixed(3)), [...commun, 'uPixel']),
+        points: moteur.programme(POINT_V, POINT_F, [...commun, 'uVu', 'uAvancee']),
+        halos: moteur.programme(avecNombre(HALO_V), HALO_F, [...commun, 'uLeves', 'uGros']),
+        reperes: moteur.programme(avecNombre(REPERE_V), REPERE_F, [...commun, 'uLeves', 'uGros', 'uTaille']),
+    };
+}
+
 /** @returns {{objets: Array, nombre: number}} `nombre` : taille des tableaux `uLeves` et `uGros` */
-export function creerScene(moteur, { tour, relief, images, cote, reperes }) {
-    const { lieux } = tour, nombre = Math.max(1, lieux.length);
+export function creerScene(moteur, programmes, { tour, relief, images, cote, reperes }) {
+    const { lieux } = tour;
     aplanir(relief, lieux, RAYON_REPERE * GROS.taille);
     const sol = { ...surface(relief, (x, z) => cote(x, z) < -7) };
     const L = 30;
     const mer = { position: new Float32Array([-L, -0.004, -L, L, -0.004, -L, L, -0.004, L, -L, -0.004, L]), indices: new Uint32Array([0, 2, 1, 0, 3, 2]) };
-    const textures = {
+    programmes.sol.textures = {
         uTerre: moteur.texture(images.terre), uTraits: moteur.texture(images.traits), uGrain: moteur.texture(grain(), { repete: true }),
         uLarge: moteur.texture(large(cote, relief.cote)),
     };
-    const avecNombre = (code) => code.replaceAll('NOMBRE', nombre);
-    const commun = ['uVue', 'uOeil', 'uFond', 'uAccent', 'uLieu', 'uRecul'];
-    const pSol = moteur.programme(SOL_V, SOL_F.replaceAll(DEMI, (relief.cote / 2).toFixed(3)), [...commun, 'uPixel'], textures);
     const objets = [
-        moteur.objet(sol, pSol), moteur.objet(mer, pSol),
-        moteur.objet(surfaceDesPoints(tour.points, relief), moteur.programme(POINT_V, POINT_F, [...commun, 'uVu', 'uAvancee'])),
-        moteur.objet(surfaceDesHalos(lieux), moteur.programme(avecNombre(HALO_V), HALO_F, [...commun, 'uLeves', 'uGros']), { transparent: true }),
-        moteur.objet(surfaceDesReperes(lieux, reperes, RAYON_REPERE), moteur.programme(avecNombre(REPERE_V), REPERE_F, [...commun, 'uLeves', 'uGros', 'uTaille'])),
+        moteur.objet(sol, programmes.sol), moteur.objet(mer, programmes.sol),
+        moteur.objet(surfaceDesPoints(tour.points, relief), programmes.points),
+        moteur.objet(surfaceDesHalos(lieux), programmes.halos, { transparent: true }),
+        moteur.objet(surfaceDesReperes(lieux, reperes, RAYON_REPERE), programmes.reperes),
     ];
-    return { objets, nombre };
+    Object.values(programmes).forEach((p) => moteur.verifier(p));
+    return { objets, nombre: lieux.length };
 }

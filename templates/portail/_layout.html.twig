@@ -14,7 +14,7 @@
 
     {# Librairie @navinum/api (globale NavinumAPI), utilisée par les contrôleurs Stimulus pour tout ce qui touche au joueur #}
     <script src="/build/navinum-api.js"></script>
-    {{ importmap('portail') }}
+    {% block importmap %}{{ importmap('portail') }}{% endblock %}
 </head>
 {# Écran du musée (#128) : ses pages communes prennent le mode de son exposition, et signalent qu'il est allumé #}
 {# `apercu` (#819) : page montrée dans un cadre de l'admin. Ni joueur, ni présence, ni écran du musée : rien n'est compté.

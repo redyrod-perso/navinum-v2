@@ -57,7 +57,18 @@
 @media (scripting: enabled) {
     .portail-carte:not(.carte--relief, .carte--fixe) { min-height: 100dvh; }
     .portail-carte:not(.carte--relief, .carte--fixe) :is(.carte-entete, .carte-lieux) { animation: carte-secours 0s 10s both; }
-    .portail-carte:not(.carte--relief, .carte--fixe) .carte-attente { display: block; position: fixed; inset: 45% 0 auto; margin: 0; text-align: center; animation: carte-secours 0s 10s reverse both; }
+    .portail-carte:not(.carte--relief, .carte--fixe) .carte-attente { display: grid; grid-template: 100% / 100%; place-items: center; position: fixed; z-index: -1; inset: 0; overflow: hidden; animation: carte-secours 0s 10s reverse both; }
+}
+/* La carte vue de haut, floue : déjà là pendant que le relief se prépare */
+.carte-attente > * { grid-area: 1 / 1; }
+.carte-attente img { width: 100%; height: 100%; object-fit: cover; filter: blur(7px) brightness(0.75); transform: scale(1.06); }
+.carte-attente p { z-index: 1; margin: 0; padding: var(--nv-esp-2) var(--nv-esp-4); border-radius: var(--nv-rayon-rond); background: var(--carte-panneau); }
+/* Au doigt : un glissement mène au lieu suivant, jamais plus loin ; après le dernier, le pied de page */
+.carte-espace { position: relative; }
+.carte-cran { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
+@media (pointer: coarse) {
+    html:has(.carte--relief) { scroll-snap-type: y mandatory; }
+    .portail:has(.carte--relief) > .portail-pied { scroll-snap-align: end; }
 }
 @keyframes carte-secours { from { visibility: hidden; } to { visibility: visible; } }
 

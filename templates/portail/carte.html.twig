@@ -8,7 +8,13 @@
 {% extends 'portail/_layout.html.twig' %}
 {% block title %}{{ ouverte ? index[ouverte].titre : expo.libelle }} · Navinum{% endblock %}
 {% block description %}{{ (ouverte ? index[ouverte].synopsis) ?: expo.synopsis ?: expo.libelle }}{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ asset('styles/portail-carte.css') }}">{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="{{ asset('styles/portail-carte.css') }}">
+    {# Le fond arrive en même temps que le code, pas après lui ; inutile à la carte fixe #}
+    {% for nom in ['terre', 'traits', 'hauteurs'] %}<link rel="preload" as="fetch" href="{{ carte.fond.adresses[nom] }}" crossorigin media="(prefers-reduced-motion: no-preference)">
+    {% endfor %}
+{% endblock %}
+{% block importmap %}{{ importmap(['portail', 'portail-carte']) }}{% endblock %}
 {% block contexte %}{% include 'portail/_contexte_exposition.html.twig' with { retourLibelle: 'Retour aux expositions' } %}{% endblock %}
 {% block presence_visibles %}true{% endblock %}
 {% block contenu %}
@@ -27,7 +33,7 @@
         <h1>{{ expo.libelle }}</h1>
         {% if expo.synopsis %}<p>{{ expo.synopsis }}</p>{% endif %}
     </div>
-    <p class="carte-attente" aria-hidden="true">La carte arrive…</p>
+    <div class="carte-attente" aria-hidden="true"><img src="{{ carte.fond.adresses.fixe }}" alt=""><p>La carte arrive…</p></div>
     {# Visiteurs présents et parties à rejoindre, « Liste » et petite carte #}
     <div class="carte-outils" data-portail--carte-target="outils">
         <a class="carte-puce" href="{{ path('portail_en_ce_moment') }}" data-portail--presence-target="nombre" data-lieu="exposition:{{ expo.id }}" hidden><span class="portail-point" aria-hidden="true"></span><span data-phrase></span></a>
@@ -82,7 +88,7 @@
     <p class="portail-accueil-erreur carte-erreur" role="alert" data-portail--carte-target="erreur" hidden></p>
     <p class="carte-geste" aria-hidden="true">Fais défiler<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6" /></svg></p>
     <div class="carte-voile" data-portail--carte-target="voile"></div>
-    <div data-portail--carte-target="espace"></div>
+    <div class="carte-espace" data-portail--carte-target="espace"></div>
     {% include 'portail/_presentation.html.twig' with { fermer: path('portail_exposition', { exposition: expo.slug }), page: c } %}
     {# Chemins des fiches (#705), posés dans la présentation à son ouverture : leurs images ne se chargent qu'alors #}
     {% for id in expo.etapeIds %}{% set chemin = index[id].chemin %}{% if chemin.etapes or chemin.arrivee %}

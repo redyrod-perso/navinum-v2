@@ -5,7 +5,7 @@
 import { creerMoteur } from './moteur.js';
 import { borner, ecartAngle, lisser, melanger } from './outils.js';
 import { lireRelief } from './relief.js';
-import { RAYON_REPERE, creerScene, lireCote } from './scene.js';
+import { RAYON_REPERE, creerProgrammes, creerScene, lireCote } from './scene.js';
 import { GROS, VUE, cameraDuTour, grossir, preparerTour, tailleChoisie } from './tour.js';
 import { projeter, regarder } from './vue.js';
 
@@ -38,10 +38,11 @@ export async function creerMaquette(toile, options) {
     const { lieux, fond: { carte, adresses, reperes } } = options;
     const moteur = creerMoteur(toile);
     if (!moteur) return null;
+    const programmes = creerProgrammes(moteur, { nombre: lieux.length, cote: carte.cote / 100 });
     const [traits, terre, tampon] = await Promise.all([image(adresses.traits), image(adresses.terre), lire(adresses.hauteurs).then((r) => r.arrayBuffer())]);
     const cote = lireCote(traits, carte.cote / 100);
     const tour = preparerTour(lieux, carte, (x, z) => cote(x, z) > 2);
-    const scene = creerScene(moteur, { tour, relief: lireRelief(tampon, carte), images: { traits, terre }, cote, reperes });
+    const scene = creerScene(moteur, programmes, { tour, relief: lireRelief(tampon, carte), images: { traits, terre }, cote, reperes });
     traits.close();
     terre.close();
     return new Maquette(toile, moteur, scene, tour, options);
