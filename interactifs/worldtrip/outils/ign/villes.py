@@ -15,7 +15,8 @@ src/scenes/<ville>/plan.json.
 Clés d'une ville :
 - `dossier` : dossier des fichiers versionnés ; `extrait` : nom de l'extrait IGN dans ce dossier ;
 - `zone` (sud, ouest, nord, est) et `origine` (latitude, longitude) : extraction (extraire.py) ;
-- `eau` : nature des surfaces d'eau de la BD TOPO qui forment le bassin (texte contenu dans `nature`) ;
+- `eau` : nature des surfaces d'eau de la BD TOPO qui forment le bassin (texte contenu dans `nature`) ; `eau_en` (#885) : (x, z) d'un point
+  du bassin, quand plusieurs eaux de cette nature se partagent la ville : les autres sont des `nappes` de 1880.json ;
 - `niveau_eau` : altitude NGF (m) du plan d'eau, retranchée de toutes les altitudes : l'eau du jeu est à 0 m ;
 - `berges` : vrai si le quai domine l'eau de plusieurs mètres (fleuve) : le relief du haut du quai est prolongé d'une
   case sur l'eau (terrain.prolonger_berges()), sinon la grille de 10 m ferait descendre le quai en pente vers l'eau ;
@@ -158,6 +159,26 @@ VILLES = {
         'carte': {'echelle': 2},
         # Fourvière à l'ouest, la Croix-Rousse au nord, le Rhône à l'est ; au-delà de la brume (1 800 m) partout
         'paysage': {'zone': (-2200, -3100, 2700, 2100), 'pas': 50},
+    },
+    'strasbourg': {
+        'dossier': os.path.join(ICI, 'strasbourg'),
+        'extrait': 'extrait.json',
+        # Du barrage des ponts couverts (ouest) au palais Rohan (est), du quai des Bateliers (sud) au nord de la cathédrale
+        'zone': (48.5759, 7.7342, 48.5855, 7.7583),
+        'origine': (48.5817, 7.7506),  # cathédrale
+        'eau': 'Ecoulement naturel',
+        'eau_en': (-200, 340),  # l'Ill en aval des moulins ; l'amont, retenu plus haut, est une nappe de 1880.json
+        'niveau_eau': 136.1,  # l'aval, valeur d'aujourd'hui : niveau de 1880 illisible sur les plans, plausible (#885)
+        'berges': True,
+        'bras_etroits': True,
+        'pointes': True,
+        'couleur_eau': (0.12, 0.16, 0.12),  # l'Ill, lente et verte : teinte plausible, sans source
+        # Enduits clairs, ocres et verts pâles : teintes plausibles, sans source (#885) ; façades et toits de 1880 : #886
+        'facades': ['#ece2cc', '#e3d3b0', '#d9c39a', '#dfe0c8', '#efe8d8', '#d8cdb6', '#e8d5bd', '#cfd3bb'],
+        'bateaux': None,
+        'carte': {'echelle': 2},
+        # La plaine, jusqu'au-delà de la brume (1 800 m) ; un point tous les 100 m suffit à un sol plat
+        'paysage': {'zone': (-3000, -2200, 2300, 2500), 'pas': 100},
     },
 }
 

@@ -1,0 +1,61 @@
+{
+  "id": "strasbourg",
+  "titre": "Strasbourg, mai 1880",
+  "enPreparation": true,
+  "description": "Grande scène « Strasbourg, mai 1880 » (#800), première version (#885) : la ville d'aujourd'hui d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), l'Ill à ses deux hauteurs, quatre bras d'eau, l'écluse, les ponts où l'on marche, la plaine au loin (outils/ign/strasbourg/1880.json). Encore à venir : bâti, rues et toits de 1880, monuments, vie, missions.",
+  "texte": "Strasbourg, un matin de mai 1880. Ton personnage est entre les ponts couverts, au bord de l'eau. La rivière se partage ici en plusieurs bras. Au loin, vers l'est, se trouve la cathédrale.",
+  "quartiers": [
+    {"id": "q1", "nom": "Les canaux", "modele": "modeles/strasbourg-q1.glb", "allege": "modeles/strasbourg-q1-allege.glb", "terrain": "terrains/strasbourg-q1.bin", "polygone": [[-3000, -2200], [-480, -2200], [-479.9, 236.6], [-461.4, 253.8], [-420.6, 289.7], [-418.8, 284.2], [-426.5, 320.7], [-428, 345], [-428, 2500], [-3000, 2500]]},
+    {"id": "q2", "nom": "Saint-Thomas et Gutenberg", "modele": "modeles/strasbourg-q2.glb", "allege": "modeles/strasbourg-q2-allege.glb", "terrain": "terrains/strasbourg-q2.bin", "niveaux": ["explorateur", "troisieme"], "polygone": [[-480, -2200], [-30, -2200], [-30, 200], [60, 200], [72.6, 191.0], [103.8, 168.8], [122.8, 153.6], [126.0, 150.1], [127.4, 146.9], [128.2, 144.0], [128.4, 141.4], [127.9, 138.0], [127.0, 136.0], [145.4, 125.1], [147.2, 126.3], [154.8, 122.5], [164.8, 115.3], [163.7, 113.6], [175.8, 105.9], [181.7, 101.5], [187.1, 98.3], [201.7, 86.8], [237.8, 56.6], [260.8, 42.1], [300, 10], [2300, -400], [2300, 2500], [-428, 2500], [-428, 345], [-426.5, 320.7], [-418.8, 284.2], [-420.6, 289.7], [-461.4, 253.8], [-479.9, 236.6]]},
+    {"id": "q3", "nom": "La cathédrale", "modele": "modeles/strasbourg-q3.glb", "allege": "modeles/strasbourg-q3-allege.glb", "terrain": "terrains/strasbourg-q3.bin", "niveaux": ["troisieme"], "polygone": [[-30, -2200], [-30, 200], [60, 200], [72.6, 191.0], [103.8, 168.8], [122.8, 153.6], [126.0, 150.1], [127.4, 146.9], [128.2, 144.0], [128.4, 141.4], [127.9, 138.0], [127.0, 136.0], [145.4, 125.1], [147.2, 126.3], [154.8, 122.5], [164.8, 115.3], [163.7, 113.6], [175.8, 105.9], [181.7, 101.5], [187.1, 98.3], [201.7, 86.8], [237.8, 56.6], [260.8, 42.1], [300, 10], [2300, -400], [2300, -2200]]}
+  ],
+  "vue": 7,
+  "brume": {"haute": [900, 1800], "moyenne": [900, 1800], "basse": [900, 1800]},
+  "couleurs": {"ciel": [158, 204, 237], "eau": [92, 118, 98], "eauPropre": true, "refletEau": [222, 222, 206], "barriere": [178, 74, 58]},
+  "ambiance": "matin-de-mai",
+  "ambiances": {"matin-de-mai": {"titre": "Fin de matinée de mai", "soleil": {"direction": [-0.129, -0.866, -0.483], "couleur": [1, 0.95, 0.85], "intensite": 2.1}, "hemisphere": 0.5, "environnement": 1.15, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}}},
+  "limites": {"minX": -974, "maxX": 264, "minZ": -110, "maxZ": 386},
+  "depart": {"x": -800, "z": 193, "angle": -1.91},
+  "niveaux": [
+    {"id": "explorateur", "depart": {"x": -385, "z": 195, "angle": 0.46}, "texte": "Strasbourg, un matin de mai 1880. Ton personnage est place Saint-Thomas, devant l'église."},
+    {"id": "troisieme", "depart": {"x": 95, "z": 219, "angle": 2.99}, "texte": "Strasbourg, un matin de mai 1880. Ton personnage est quai des Bateliers, au bord de l'eau. En face, sur l'autre rive, se trouve le palais Rohan."}
+  ],
+  "sortie": {"libelle": "Reprendre le voyage", "x": -786, "z": 188, "angle": -1.23},
+  "lieux": [
+    {"id": "devant-les-tours", "nom": "Ponts couverts", "x": -803, "z": 191, "angle": -1.89},
+    {"id": "rue-des-tanneurs", "nom": "Maison des tanneurs", "x": -653, "z": 36, "angle": -1.22},
+    {"id": "bord-de-l-ecluse", "nom": "Écluse et moulins", "x": -602, "z": 61, "angle": 0.07},
+    {"id": "place-saint-thomas", "nom": "Place Saint-Thomas", "x": -392, "z": 190, "angle": 0.56},
+    {"id": "place-gutenberg", "nom": "Place Gutenberg", "x": -113, "z": 78, "angle": -2.3},
+    {"id": "quai-des-bateliers", "nom": "Quai des Bateliers", "x": 89, "z": 227, "angle": 2.96},
+    {"id": "parvis", "nom": "Parvis de la cathédrale", "x": -64, "z": 28, "angle": 1.98},
+    {"id": "place-du-chateau", "nom": "Place du Château", "x": 79, "z": 54, "angle": -2.56}
+  ],
+  "emplacements": [
+    {"id": "devant-les-tours", "libelle": "entre les ponts couverts, devant les tours", "x": -792, "z": 188, "angle": -1.01, "pour": ["pnj", "objet"]},
+    {"id": "rue-des-tanneurs", "libelle": "rue du Bain-aux-Plantes, devant la maison des tanneurs", "x": -641, "z": 39, "angle": -1.44, "pour": ["pnj", "objet"]},
+    {"id": "banc-du-cuir-souple", "libelle": "au bord du canal, sur un banc", "x": -613, "z": 37, "angle": -1.57, "pour": ["pnj", "objet"]},
+    {"id": "banc-du-cuir-epais", "libelle": "place Benjamin-Zix, sur un banc", "x": -603, "z": 30, "angle": -1.38, "pour": ["pnj", "objet"]},
+    {"id": "bord-de-l-ecluse", "libelle": "sur le quai, face à l’écluse", "x": -592, "z": 76, "angle": -0.55, "pour": ["pnj", "objet"]},
+    {"id": "quai-de-l-ecluse", "libelle": "au bord de l’eau, un peu après l’écluse", "x": -569, "z": 112, "angle": -2.57, "pour": ["pnj", "objet"]},
+    {"id": "pont-saint-martin", "libelle": "au pied du pont Saint-Martin, côté moulins", "x": -566, "z": 193, "angle": -2.47, "pour": ["pnj", "objet"]},
+    {"id": "place-saint-thomas", "libelle": "place Saint-Thomas, devant l’église", "x": -385, "z": 188, "angle": 0.39, "pour": ["pnj", "objet"]},
+    {"id": "marche-de-l-eglise", "libelle": "place Saint-Thomas, près d’une marche", "x": -345, "z": 182, "angle": -0.95, "pour": ["pnj", "objet"]},
+    {"id": "banc-de-l-eglise", "libelle": "place Saint-Thomas, sur un banc", "x": -338, "z": 190, "angle": -1.27, "pour": ["pnj", "objet"]},
+    {"id": "place-gutenberg", "libelle": "place Gutenberg, près de la statue", "x": -132, "z": 71, "angle": -2.55, "pour": ["pnj", "objet"]},
+    {"id": "carton-a-dessins", "libelle": "près de la place Gutenberg, contre un mur", "x": -85, "z": 110, "angle": -2.23, "pour": ["pnj", "objet"]},
+    {"id": "feuille-envolee", "libelle": "près de la place Gutenberg, au sol", "x": -90, "z": 125, "angle": -2.47, "pour": ["pnj", "objet"]},
+    {"id": "devant-la-douane", "libelle": "devant l’ancienne douane", "x": -65, "z": 228, "angle": -1.12, "pour": ["pnj", "objet"]},
+    {"id": "cour-du-corbeau", "libelle": "devant le porche de la cour du Corbeau", "x": 63, "z": 278, "angle": 0.53, "pour": ["pnj", "objet"]},
+    {"id": "quai-des-bateliers", "libelle": "quai des Bateliers, face au palais Rohan", "x": 96, "z": 222, "angle": 2.99, "pour": ["pnj", "objet"]},
+    {"id": "palais-rohan", "libelle": "devant le palais Rohan", "x": 154, "z": 50, "angle": -0.76, "pour": ["pnj", "objet"]},
+    {"id": "chevet", "libelle": "derrière la cathédrale", "x": 85, "z": -85, "angle": -0.29, "pour": ["pnj", "objet"]},
+    {"id": "maison-du-marchand", "libelle": "place de la Cathédrale, devant la maison Kammerzell", "x": -55, "z": -20, "angle": 2.16, "pour": ["pnj", "objet"]},
+    {"id": "parvis", "libelle": "sur le parvis de la cathédrale", "x": -52, "z": 11, "angle": 1.78, "pour": ["pnj", "objet"]},
+    {"id": "pierre-du-parvis", "libelle": "au bord du parvis, sur une pierre", "x": -15, "z": 55, "angle": -2.3, "pour": ["pnj", "objet"]},
+    {"id": "caisse-de-pierres", "libelle": "au bord du parvis, sur une caisse", "x": -25, "z": 45, "angle": -2.28, "pour": ["pnj", "objet"]},
+    {"id": "portail-sud", "libelle": "devant le portail sud de la cathédrale", "x": 50, "z": 28, "angle": 3.14, "pour": ["pnj", "objet"]},
+    {"id": "place-du-chateau", "libelle": "place du Château", "x": 72, "z": 53, "angle": -2.67, "pour": ["pnj", "objet"]}
+  ],
+  "obstacles": []
+}

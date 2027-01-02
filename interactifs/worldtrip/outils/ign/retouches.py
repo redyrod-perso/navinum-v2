@@ -34,7 +34,13 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   proche (percer()) ; ses deux côtés ne sont pas une rive, voir aretes().
 - `nappes` (#717) : [{ id, nom, raison, sources, provisoire?, hauteur, contour }] : eau retenue plus haut que la mer (bassin à flot
   derrière ses portes), à `hauteur` m, à part du bassin. Murs de quai, bord qui arrête et relief comme au bord du bassin ; le jeu
-  n'a rien à savoir : le relief y est à 0, il n'y marche pas. Laissez une bande de terre entre une nappe et la mer.
+  n'a rien à savoir : le relief y est à 0, il n'y marche pas. Laissez une bande de terre entre une nappe et la mer, sauf là où une
+  chute les sépare (ci-dessous).
+- `chutes` (#885) : [{ id, nom, raison, sources, provisoire?, nappe, forme, de, a }] : là où l'eau d'une nappe (`nappe` : son id) tombe dans
+  le bassin, du point `de` au point `a` du bord de celui-ci. `forme` : 'deversoir' (l'eau passe par-dessus un seuil) ou 'portes' (portes de
+  bois d'une écluse, fermées) : la nappe et le bassin se touchent le long de ce bord, sans terre ni mur de quai ; 'vanne' : l'eau sort d'une
+  ouverture du mur de quai, après être passée sous une maison. Les deux points s'ajoutent seuls aux rives ; erreur s'ils en sont à plus de
+  ECART_CHUTE m. Dessin seul (blender/ville.py) : on ne marche sur aucune des deux eaux.
 - `vases` (#717) : [{ id, raison, sources, provisoire?, zone, pas, bord, pente, chenal, largeur }] : fond découvert à marée basse, dans
   la `zone` du bassin ; à `bord` m contre la rive, il descend sous l'eau sur `pente` m jusqu'au `chenal` ([[x, z], …], large de
   `largeur` m). Dessiné par mailles de `pas` m, jamais marché.
@@ -141,6 +147,7 @@ import galeries  # noqa: E402
 CHEMIN = os.path.join(ICI, '1880.json')
 PAS_RUE = 4.0          # m : longueur des morceaux de rue testés (sous une maison ajoutée, dans une zone)
 MARGE = 0.5            # m : écart minimal entre une parcelle et un bâtiment gardé ou une autre parcelle
+ECART_CHUTE = 0.5  # m : écart toléré entre le bout d'une chute et le bord de l'eau (#885)
 NATURE = 'Indifférenciée'
 
 
@@ -316,6 +323,19 @@ def aretes(bassin):
     toutes = [(tuple(a), tuple(b)) for a, b in zip(bassin, bassin[1:] + bassin[:1])]
     connues = set(toutes)
     return [(a, b) for a, b in toutes if a == b or (b, a) not in connues]
+
+
+def ouvrir(anneau, chute):
+    """Anneau de l'eau où les deux bouts de la chute (`chutes`, #885) sont des sommets : le mur de quai s'y arrête juste. Erreur s'il n'y passe pas."""
+    res = [tuple(p) for p in anneau]
+    for bout in (tuple(chute['de']), tuple(chute['a'])):
+        if bout in res:
+            continue
+        k = min(range(len(res)), key=lambda i: distance_segment(bout, res[i], res[(i + 1) % len(res)]))
+        if distance_segment(bout, res[k], res[(k + 1) % len(res)]) > ECART_CHUTE:
+            raise SystemExit(f"{chute['id']} : {list(bout)} n'est pas au bord de l'eau")
+        res.insert(k + 1, bout)
+    return res
 
 
 def distance_rive(p, bassin):
@@ -578,6 +598,14 @@ def appliquer(donnees, retouches):
             bassin = percer(bassin, ile['trace'])
         donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
         bilan['iles'] = len(retouches['iles'])
+    if retouches.get('chutes'):
+        ancien, nappes = bassin, {n['id']: dict(n) for n in retouches['nappes']}
+        for chute in retouches['chutes']:
+            bassin = ouvrir(bassin, chute)
+            if chute['forme'] != 'vanne':
+                nappes[chute['nappe']]['contour'] = ouvrir(nappes[chute['nappe']]['contour'], chute)
+        donnees = dict(donnees, bassin=[bassin if b is ancien else b for b in donnees['bassin']])
+        retouches = dict(retouches, nappes=list(nappes.values()))
     eaux = [bassin] + [n['contour'] for n in retouches.get('nappes', [])]
     regles = retouches.get('retirer', []) + [dict(m['retirer'], id=m['id']) for m in retouches.get('monuments', [])
                                              if 'retirer' in m]
@@ -651,7 +679,7 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres', 'horizon', 'paysage', 'passages'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'chutes', 'vases', 'terres', 'horizon', 'paysage', 'passages'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
             bilan[cle] = len(retouches[cle]) if cle not in ('horizon', 'paysage') else 1

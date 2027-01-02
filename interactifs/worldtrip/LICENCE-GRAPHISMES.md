@@ -464,6 +464,10 @@ de la ficelle : de même, d'après des photographies, une gravure de 1884 et des
 Jacquard : aucune image trouvée, dessin plausible. Noms de rues : Archives municipales de Lyon (faits seulement). Bas-ports, ponts, niveau de la Saône et couleurs : dessin plausible, marqué `provisoire` dans
 `outils/ign/lyon/1880.json`.
 
+**Grande scène « Strasbourg, mai 1880 »** (`outils/blender/strasbourg.py`, modèles et terrains de `ressources/`, #885) : mêmes données IGN et même licence que Marseille
+(`outils/ign/strasbourg/extrait.json`, `voies.json`, `paysage.json`). Plans de 1880 et 1881 (Harvard Map Collection), photographies de 1871 et 1897 (BNU, Numistral) : référence seulement, aucune
+image copiée, liens dans `sources` de `outils/ign/strasbourg/1880.json`. Écluse, chutes, ponts et niveau d'aval : dessin plausible, marqué `provisoire` dans le même fichier.
+
 Aucun autre modèle CC0 externe n'est utilisé à ce jour. Tout modèle ou texture ajouté (Kenney, Quaternius, Poly Haven…) sera
 noté ici avec sa source, son auteur et sa licence, et retouché pour garder le style du jeu (low poly coloré, matières
 unies).

@@ -91,7 +91,7 @@ def dessiner(v, lots, p):
     x0, z0 = p['x0'], p['z0']
     x1, z1 = x0 + (p['nx'] - 1) * p['pas'], z0 + (p['nz'] - 1) * p['pas']
     bassin = [tuple(c) for c in v.BASSIN]
-    eaux = [bassin] + [[tuple(c) for c in e] for e in p['eaux']]
+    eaux = [bassin] + [[tuple(c) for c in n[0]] for n in v.NAPPES] + [[tuple(c) for c in e] for e in p['eaux']]
     boites = [terrain.boite(e) for e in eaux]
 
     def mouille(x, z):

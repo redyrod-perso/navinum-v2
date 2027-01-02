@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.180.0",
+  "version": "0.181.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -1127,6 +1127,36 @@
           "taille": 1438860,
           "sha256": "16e6c4e05c1cfca58db70e879a429fd5fc39826098d5e91cc2d8bd47693ba7d0"
         },
+        "modeles/strasbourg-q1-allege.glb": {
+          "fichier": "strasbourg-q1-allege-d97e8551.glb",
+          "taille": 1597952,
+          "sha256": "d97e8551cf630a722e98bf8a1e0baba52031a3e10accf78470cd88be6a8593ac"
+        },
+        "modeles/strasbourg-q1.glb": {
+          "fichier": "strasbourg-q1-d3096884.glb",
+          "taille": 4379296,
+          "sha256": "d3096884080d2b8e88a8370fdea0a3134a1ff68cdfd8854112ef8e078160de23"
+        },
+        "modeles/strasbourg-q2-allege.glb": {
+          "fichier": "strasbourg-q2-allege-639f53c6.glb",
+          "taille": 1517352,
+          "sha256": "639f53c61fa829b29142e2c68aa2d4fcbc53ff4e058f86138b864d3a617c8374"
+        },
+        "modeles/strasbourg-q2.glb": {
+          "fichier": "strasbourg-q2-735adc50.glb",
+          "taille": 4463360,
+          "sha256": "735adc509e7a6d4b93e12d2aeac5b88e945b3bd29affc5815e8b10029c084f8a"
+        },
+        "modeles/strasbourg-q3-allege.glb": {
+          "fichier": "strasbourg-q3-allege-9d2c4472.glb",
+          "taille": 422016,
+          "sha256": "9d2c447268b99e86b541e66787a5af1e45fbb867710d44538a7b340833e5220b"
+        },
+        "modeles/strasbourg-q3.glb": {
+          "fichier": "strasbourg-q3-ad18d3ee.glb",
+          "taille": 1420340,
+          "sha256": "ad18d3ee9563fda3911cc44fd3315bb5c9feeebff08510302629a2eda12586a1"
+        },
         "terrains/bordeaux-q1.bin": {
           "fichier": "bordeaux-q1-b11fd0e4.bin",
           "taille": 106185,
@@ -1231,6 +1261,21 @@
           "fichier": "paris-q4-33e14533.bin",
           "taille": 91860,
           "sha256": "33e145335b6dfc568e7f64f101f5348aff1af4ffb9cd9e6a7c3698476a4844f5"
+        },
+        "terrains/strasbourg-q1.bin": {
+          "fichier": "strasbourg-q1-c0a6e11e.bin",
+          "taille": 39010,
+          "sha256": "c0a6e11e7a843e0a4e7021007aa93edcad9cfc03debd4252c66555287eeeda7b"
+        },
+        "terrains/strasbourg-q2.bin": {
+          "fichier": "strasbourg-q2-c9184e25.bin",
+          "taille": 52768,
+          "sha256": "c9184e256e12624f9ba44308098ee51f033cc9d88c15b6ac4779f57bd68de9b2"
+        },
+        "terrains/strasbourg-q3.bin": {
+          "fichier": "strasbourg-q3-51d916b4.bin",
+          "taille": 14969,
+          "sha256": "51d916b4dbebeddf030c9f53c4dafd7d09ca6f873bfc243d3d98e6f25f5b49b7"
         }
       }
     },

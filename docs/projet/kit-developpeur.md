@@ -3355,6 +3355,8 @@ hauteur manque le plus.
   lobby.
 - **Zones cliquables sur mobile** : un détail de 10 px avec 12 px de tolérance fait environ 20 px à l'écran ; prévoir
   un zoom.
+- **Deux eaux à des hauteurs différentes** (WorldTrip, Strasbourg, #885) : dessinez la marche (seuil, portes, chute et son écume), sinon l'œil voit une erreur de niveau. Le joueur ne marche sur
+  aucune des deux : le calcul du relief n'a pas à les connaître. Vérifiez par un test qu'aucun mur de quai ne barre la chute.
 - **Tester tôt dans le bac à sable** (« Aperçu ») puis dans un parcours lancé depuis le portail (`?nv=`), dans une
   exposition sur place (mode borne) et dans une exposition en ligne, à deux joueurs. Pour voir le mode borne dans « Aperçu »,
   activez-le dans la configuration de l'interactif.

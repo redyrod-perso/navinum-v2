@@ -1,0 +1,53 @@
+{
+ "description": "Les trois niveaux prévus de « Strasbourg, mai 1880 » (#885), d'après la spécification validée : départ, puis ce que l'on fait, dans l'ordre conseillé. `vers` : un emplacement de src/scenes/strasbourg/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `mots` : mots à lire, estimés d'après les textes validés. Le jeu ne lit pas ce fichier : les départs sont recopiés dans `depart` et `niveaux` du plan (égalité vérifiée par tests/strasbourg.test.js). Lu par outils/ign/trajets.mjs et tests/strasbourg.test.js.",
+ "niveaux": [
+  {"id": "decouverte", "titre": "Au fil de l'eau", "depart": {"x": -800, "z": 193, "angle": -1.91}, "mots": 900, "etapes": [
+    {"vers": "devant-les-tours", "fait": "rencontre"},
+    {"vers": "devant-les-tours", "fait": "monument"},
+    {"vers": "devant-les-tours", "fait": "monument"},
+    {"vers": "devant-les-tours", "fait": "etape"},
+    {"vers": "rue-des-tanneurs", "fait": "monument"},
+    {"vers": "rue-des-tanneurs", "fait": "etape"},
+    {"vers": "banc-du-cuir-souple", "fait": "trajet"},
+    {"vers": "rue-des-tanneurs", "fait": "etape"},
+    {"vers": "bord-de-l-ecluse", "fait": "rencontre"},
+    {"vers": "bord-de-l-ecluse", "fait": "etape"},
+    {"vers": "quai-de-l-ecluse", "fait": "trajet"},
+    {"vers": "bord-de-l-ecluse", "fait": "etape"},
+    {"vers": "pont-saint-martin", "fait": "monument"},
+    {"vers": "pont-saint-martin", "fait": "etape"}
+  ]},
+  {"id": "explorateur", "titre": "Des lettres et des livres", "depart": {"x": -385, "z": 195, "angle": 0.46}, "mots": 900, "etapes": [
+    {"vers": "place-saint-thomas", "fait": "rencontre"},
+    {"vers": "place-saint-thomas", "fait": "monument"},
+    {"vers": "place-saint-thomas", "fait": "etape"},
+    {"vers": "marche-de-l-eglise", "fait": "trajet"},
+    {"vers": "place-saint-thomas", "fait": "etape"},
+    {"vers": "place-gutenberg", "fait": "monument"},
+    {"vers": "place-gutenberg", "fait": "etape"},
+    {"vers": "place-gutenberg", "fait": "etape"},
+    {"vers": "carton-a-dessins", "fait": "trajet"},
+    {"vers": "place-gutenberg", "fait": "etape"},
+    {"vers": "devant-la-douane", "fait": "monument"},
+    {"vers": "cour-du-corbeau", "fait": "monument"},
+    {"vers": "quai-des-bateliers", "fait": "etape"}
+  ]},
+  {"id": "troisieme", "titre": "Avant midi", "depart": {"x": 95, "z": 219, "angle": 2.99}, "mots": 900, "etapes": [
+    {"vers": "quai-des-bateliers", "fait": "rencontre"},
+    {"vers": "quai-des-bateliers", "fait": "monument"},
+    {"vers": "quai-des-bateliers", "fait": "etape"},
+    {"vers": "palais-rohan", "fait": "trajet"},
+    {"vers": "chevet", "fait": "trajet"},
+    {"vers": "maison-du-marchand", "fait": "monument"},
+    {"vers": "maison-du-marchand", "fait": "etape"},
+    {"vers": "parvis", "fait": "monument"},
+    {"vers": "parvis", "fait": "etape"},
+    {"vers": "pierre-du-parvis", "fait": "trajet"},
+    {"vers": "portail-sud", "fait": "monument"},
+    {"vers": "portail-sud", "fait": "etape"},
+    {"vers": "portail-sud", "fait": "etape"},
+    {"vers": "portail-sud", "fait": "etape"},
+    {"vers": "place-du-chateau", "fait": "etape"}
+  ]}
+ ]
+}

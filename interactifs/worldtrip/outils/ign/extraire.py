@@ -328,6 +328,8 @@ def main():
     surfaces = [f['geometry'] for f in wfs('surface_hydrographique') if VILLE['eau'] in (f['properties'].get('nature') or '')]
     eau = [[jeu(lon, lat) for lon, lat, *_ in a] for g in surfaces for a in anneaux(g)]
     terres = [i for g in surfaces for i in iles(g)]
+    if VILLE.get('eau_en'):  # plusieurs eaux de cette nature (#885) : celle qui contient ce point
+        eau = [e for e in eau if dans(*VILLE['eau_en'], e)]
     quais = [[jeu(lon, lat) for lon, lat, *_ in f['geometry']['coordinates']] for f in wfs('construction_lineaire')
              if f['properties'].get('nature') == 'Quai']
     eau = plan_d_eau(eau)

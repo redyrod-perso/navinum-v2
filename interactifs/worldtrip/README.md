@@ -5210,3 +5210,41 @@ Textes validés par le porteur (#798), repris mot pour mot : douze personnages, 
 - **Pour montrer Lyon** : mettre `expositions: ['@exposition:villes-de-1880']` au parcours `lyon-1880` et retirer l'exposition `lyon-en-preparation` du jeu de données. Attention : « Villes de 1880 » a déjà
   cinq parcours, le nombre que #598 donne comme maximum.
 - **Tests** : `fiche-ville` (toutes les villes, sans exception), `photo`, `lueurs-scene`. Manifeste **0.179.0**, puis jeu de données à recharger. Librairie et socle : rien.
+
+## Strasbourg, mai 1880 : l'eau à deux hauteurs (#885)
+
+Septième ville de la chaîne (lot #800). Premier ticket : terrain, canaux, quais, trois quartiers. Scène `src/scenes/strasbourg/plan.json`, `enPreparation` : on la voit avec `?scene=strasbourg`,
+elle n'est proposée nulle part. **Maisons, tours et monuments sont encore ceux de l'IGN d'aujourd'hui**, en volume simple (#886 à #890). Pas de carte ni de plaques de rue.
+
+- **Origine** : la cathédrale. **Limite** : 1 160 × 560 m, des ponts couverts au quai des Bateliers.
+- **Trois quartiers** : `q1` Les canaux, `q2` Saint-Thomas et Gutenberg (avec le pont du Corbeau et le quai des Bateliers, où finit le niveau 2), `q3` La cathédrale (niveau 3). Les limites passent
+  dans l'épaisseur des murs de quai et du parapet du pont Saint-Thomas : aucune barrière au milieu de l'eau.
+- **Deux hauteurs d'eau** : 137,55 m en amont (écrit sur les deux plans de 1880 et 1881), 136,1 m en aval (**valeur d'aujourd'hui, plausible** : celle des plans est illisible). La marche de 1,45 m
+  tombe à l'écluse et aux moulins, par les `chutes` de `1880.json` : portes, déversoir, trois sorties de moulin. Dessin des portes et du seuil, place des sorties : plausibles.
+- **Quatre bras** : canal de navigation, Spitz, Düntz, Zorn. Rives de l'IGN gardées : en quatorze points, l'écart médian avec le plan de 1880 est de 5 m, celui de la lecture du plan. Le fossé des
+  tanneurs est une rue : comblé sur le plan de 1881.
+- **Douze ponts**, dessin simple et `provisoire` : onze se traversent, celui de l'Abattoir est un décor. **Non dessinés** : la passerelle des Moulins et les portes d'aval du sas.
+- **Alentours** : la plaine, en vrai relief (`paysage`, un point tous les 100 m).
+
+**Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs strasbourg`, ordre dans `outils/ign/strasbourg/niveaux.json`) :
+
+| Niveau | Départ | À pied | Prévu | Écart | Durée estimée | Plus long retour |
+|---|---|---|---|---|---|---|
+| 1. Au fil de l'eau | ponts couverts | 784 m | 951 m | **-18 %** | 13 min | 52 m |
+| 2. Des lettres et des livres | place Saint-Thomas | 926 m | 1 239 m | **-25 %** | 14 min | 72 m |
+| 3. Avant midi | quai des Bateliers | 944 m | 901 m | +5 % | 14 min | 74 m |
+
+Les niveaux 1 et 2 sont plus courts que prévu de plus de 10 % : à savoir avant d'écrire les missions. Au niveau 1, Florent attend sur le quai **nord**, face à l'écluse, et la corde est à côté : de
+l'autre côté du sas, le retour faisait 174 m.
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Les canaux (et tout le paysage) | 4,38 Mo | 1,60 Mo | 39 Ko |
+| `q2` Saint-Thomas et Gutenberg | 4,46 Mo | 1,52 Mo | 53 Ko |
+| `q3` La cathédrale | 1,42 Mo | 0,42 Mo | 15 Ko |
+
+Mesures du 02/01/2027, téléphone simulé sur un ordinateur, cran « basse », pire vue dans 12 directions : couché (812 × 375, douze lieux), 142 appels et 173 k triangles au plus (quai des Bateliers) ; debout
+(375 × 812, six lieux), 107 appels et 148 k. 30 à 31 images par seconde (plafond : 30). Visé : 180 et 180 k. Il reste 77 k triangles avant la limite (250 k), pour la ville, les monuments et la vie
+des rues (#886 à #891). Essai sur un vrai téléphone à faire.
+
+- **Tests** : `tests/strasbourg.test.js` (eau, chutes, murs invisibles, trajets, départs, données de 1880). Manifeste **0.181.0**. Librairie et socle : rien.

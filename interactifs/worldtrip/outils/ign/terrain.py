@@ -563,6 +563,11 @@ def obstacles_passages(donnees):
     return res
 
 
+def sur_une_chute(donnees, a, b):
+    """Vrai si le bord [a, b] d'une eau est une chute (`chutes`, #885) où nappe et bassin se touchent : ni mur, ni bord qui arrête."""
+    return any(c['forme'] != 'vanne' and all(retouches.distance_segment(p, c['de'], c['a']) < 0.3 for p in (a, b)) for c in donnees.get('chutes', []))
+
+
 def obstacles_quais(donnees):
     """(centre, obstacle) du bord de chaque quai (#514) : le relief au pas de 10 m ne suit pas le mur du quai (la mer
     interpolée commence jusqu'à plusieurs mètres au large), si bien qu'on marchait dans l'eau. Une bande fine par côté
@@ -581,7 +586,7 @@ def obstacles_quais(donnees):
     rives += [(a, b, n['contour']) for n in donnees.get('nappes', []) for a, b in retouches.aretes(n['contour'])]
     for k, ((xa, za), (xb, zb), eau) in enumerate(rives):
         lg = math.hypot(xb - xa, zb - za)
-        if lg < 0.2:
+        if lg < 0.2 or sur_une_chute(donnees, (xa, za), (xb, zb)):
             continue
         mx, mz = (xa + xb) / 2, (za + zb) / 2
         if not (zone[0] <= mx <= zone[2] and zone[1] <= mz <= zone[3]):

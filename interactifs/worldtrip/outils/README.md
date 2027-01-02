@@ -12,7 +12,7 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   `immeubles_zinc.py` (#751) : façades et toits de zinc, appelé par `ville.py` ;
   `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
   `paysage.py` (#859) : relief autour d'une ville, appelé par `ville.py` ;
-  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py`, `paris.py` et `lyon.py` → `ressources/` (modèles hors Git, terrains dans Git, ci-dessous) : six lanceurs de `ville.py`, le
+  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py`, `paris.py`, `lyon.py` et `strasbourg.py` → `ressources/` (modèles hors Git, terrains dans Git, ci-dessous) : sept lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -289,7 +289,7 @@ Avec les rues (#663) :
 Mêmes fichiers et mêmes commandes, avec `la-rochelle`. Règles nouvelles de `1880.json` (format en tête de `ign/retouches.py`) :
 
 - **`nappes`** : eau retenue plus haut que la mer (bassin à flot, écluse, canal). Murs de quai, bord qui arrête, écume et mini-carte suivent. Laissez une
-  bande de terre de 10 m entre une nappe et la mer, sinon le relief (pas de 10 m) n'a plus de quai où passer.
+  bande de terre de 10 m entre une nappe et la mer, sinon le relief (pas de 10 m) n'a plus de quai où passer. Là où l'une tombe dans l'autre : `chutes` (Strasbourg, ci-dessous).
 - **`vases`** : fond découvert à marée basse, au large du quai. **`niveau_eau`** (`ign/villes.py`) se compte alors depuis la basse mer.
 - **`terres`** : ce qui entoure la ville jusque dans la brume. Prenez le même tracé que `rives` et `contour`, point par point : un écart fait un trou.
   Le plan d'`eau` du quartier du port doit dépasser la brume (1 800 m).
@@ -477,3 +477,14 @@ Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs sav
 - **Point de la limite sur un mur de quai** : calculez-le (croisement de la trace de `rives` et du `contour`), puis mettez le même point dans les deux fichiers.
 - **Objet à rapporter et retour sur ses pas** : trois allers-retours dans la même rue s'additionnent, même courts (164 m ici). Décaler un personnage de 12 m, de l'autre
   côté de la rue, a suffi (84 m).
+
+## Strasbourg, mai 1880 : une eau qui tombe dans l'autre (#885)
+
+Mêmes fichiers et mêmes commandes, avec `strasbourg`. Ce que les scripts communs savent faire de plus (les six autres villes sont identiques à l'octet près) :
+
+- **`chutes`** (`1880.json`, format en tête de `ign/retouches.py`) : l'endroit où l'eau d'une `nappe` tombe dans le bassin. `portes` (écluse fermée) et `deversoir` (seuil) : les deux eaux se touchent,
+  sans mur de quai entre elles. `vanne` : l'eau sort d'une ouverture du mur, sous une maison. Donnez les deux bouts, sur la rive du bassin : ils s'y ajoutent seuls. Dessin fait par `ville.py`.
+- **`eau_en`** (`ign/villes.py`) : un point de l'eau qui sert de bassin, quand plusieurs eaux de même nature se partagent la ville.
+- **Rive coupée par la limite de la ville** : posez un point de `rives` à l'endroit exact où le `contour` la coupe, sinon on marche sur un liseré d'eau.
+- **Limite de quartier le long d'un quai** : faites-la passer dans l'épaisseur du mur, sinon la barrière du quartier fermé se dresse au milieu de l'eau.
+- **`paysage`** : il suit aussi le bord des `nappes`. Au pas de 50 m, il pesait trop pour le premier quartier ; 100 m suffisent en plaine.

@@ -616,7 +616,7 @@ def quais(lots, detail):
     pierre = rgb(PIERRE)
     for (xa, za), (xb, zb), nappe in BORDS:
         lg = math.hypot(xb - xa, zb - za)
-        if lg < 0.2:
+        if lg < 0.2 or terrain.sur_une_chute(D, (xa, za), (xb, zb)):
             continue
         niveau = nappe[2] if nappe else 0
         mx, mz = (xa + xb) / 2, (za + zb) / 2
@@ -691,6 +691,61 @@ def nappes(lots):
     """Plan d'eau de chaque nappe (#717), à sa hauteur : un objet à part, le jeu y lit la hauteur de ses reflets."""
     for k, (contour, _, hauteur) in enumerate(NAPPES):
         aplat(lots, f'{quartier(*terrain.centre(contour))}-nappe{k}', 'eau', (1, 1, 1, 1), contour, hauteur + 0.05)
+
+
+def chutes(lots, detail):
+    """Là où l'eau d'une nappe tombe dans le bassin (`chutes`, #885, format dans ign/retouches.py) : portes d'écluse, seuil, ou vanne dans le mur."""
+    hauteurs = {n['id']: n['hauteur'] for n in D.get('nappes', [])}
+    bois, ferrure, pierre, ombre, clair, ecume = (rgb(c) for c in ('#5b4a37', '#3d3a36', PIERRE, '#23241f', '#a9b8a4', '#e3e9e0'))
+    for chute in D.get('chutes', []):
+        haut, forme = hauteurs[chute['nappe']], chute['forme']
+        (xa, za), (xb, zb) = chute['de'], chute['a']
+        lg = math.hypot(xb - xa, zb - za)
+        ux, uz = (xb - xa) / lg, (zb - za) / lg
+        nx, nz = -uz, ux
+        if not dans_bassin((xa + xb) / 2 + nx, (za + zb) / 2 + nz):  # vers l'eau basse
+            nx, nz = -nx, -nz
+        cle = lot((xa + xb) / 2, (za + zb) / 2)
+
+        def panneau(t0, t1, y0, y1, v0, v1, couleur):
+            """Panneau de t0 à t1 le long du bord ; son bas est à v1 m vers l'aval, son haut à v0 m."""
+            pts = [(xa + ux * t + nx * v, y, za + uz * t + nz * v) for t, y, v in ((t0, y0, v1), (t1, y0, v1), (t1, y1, v0), (t0, y1, v0))]
+            lots.ajouter(cle, 'couleurs', couleur, pts, [(0, 1, 2, 3), (3, 2, 1, 0)])
+
+        if forme == 'portes':  # deux vantaux qui butent vers l'amont, tenus par l'eau haute
+            busc, dessus = lg / 6, haut + 0.9
+            for p, q in ((0, lg / 2), (lg, lg / 2)):
+                bouts = [(xa + ux * t - nx * v, za + uz * t - nz * v) for t, v in ((p, 0), (q, busc))]
+                (x0, z0), (x1, z1) = bouts
+                n = 5 if detail else 1
+                for k in range(n):  # bordages, avec un joint sombre
+                    y0, y1 = -1 + (dessus + 1) * k / n, -1 + (dessus + 1) * (k + 1) / n - (0.06 if detail else 0)
+                    for cote in (0, 0.25):
+                        pts = [(x - nx * cote, y, z - nz * cote) for (x, z), y in ((bouts[0], y0), (bouts[1], y0), (bouts[1], y1), (bouts[0], y1))]
+                        lots.ajouter(cle, 'couleurs', bois, pts, [(0, 1, 2, 3), (3, 2, 1, 0)])
+                cap = [(x0, dessus, z0), (x1, dessus, z1), (x1 - nx * 0.25, dessus, z1 - nz * 0.25), (x0 - nx * 0.25, dessus, z0 - nz * 0.25)]
+                lots.ajouter(cle, 'couleurs', ferrure, cap, [(0, 1, 2, 3), (3, 2, 1, 0)])
+            continue
+        if forme == 'vanne':  # bouche sombre dans le mur, encadrée de pierre
+            panneau(0, lg, -0.5, haut + 0.8, 0.06, 0.06, ombre)
+            for t0, t1, y0, y1 in ((-0.4, 0, -0.5, haut + 1.2), (lg, lg + 0.4, -0.5, haut + 1.2), (0, lg, haut + 0.8, haut + 1.2)):
+                panneau(t0, t1, y0, y1, 0.12, 0.12, pierre)
+            nappe_ = haut - 0.3
+        else:  # seuil de pierre, sous la lame d'eau
+            panneau(0, lg, -3, haut - 0.1, 0, 0, pierre)
+            nappe_ = haut + 0.05
+        # Lame d'eau courbe, rayée de clair, puis l'écume à son pied ; aucune animation
+        profil = [(0.0, nappe_), (0.5, nappe_ * 0.86), (0.95, nappe_ * 0.5), (1.2, 0.0)] if detail else [(0.0, nappe_), (1.2, 0.0)]
+        n = max(1, round(lg / (0.35 if detail else 2)))
+        for k in range(n):
+            part = _bruit(k + 40, 7, 11)
+            teinte = tuple(a + (b - a) * part for a, b in zip(clair, ecume))
+            for (v0, y1), (v1, y0) in zip(profil, profil[1:]):
+                panneau(lg * k / n, lg * (k + 1) / n, y0, y1, v0 + 0.08, v1 + 0.08, teinte)
+            # Écume au pied, en langues inégales qui s'effilent vers l'aval
+            t0, t1, large = lg * k / n, lg * (k + 1) / n, 1.9 + 2.4 * _bruit(k + 70, 3, 11)
+            pts = [(xa + ux * t + nx * v, 0.09, za + uz * t + nz * v) for t, v in ((t0, 1.1), (t1, 1.1), (t1, 1.7), ((t0 + t1) / 2, large), (t0, 1.7))]
+            lots.ajouter(cle, 'couleurs', ecume, pts, [(0, 1, 2, 3, 4), (4, 3, 2, 1, 0)])
 
 
 def aplat(lots, cle, matiere, couleur, contour, y):
@@ -2333,6 +2388,7 @@ def construire(detail, habiller, amarres=()):
     glacis(lots, detail)
     mers(lots)
     nappes(lots)
+    chutes(lots, detail)
     vases(lots, detail)
     terres(lots)
     if PAYSAGE:
