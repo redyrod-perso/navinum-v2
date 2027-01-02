@@ -16,6 +16,7 @@
 .carte-toile, .carte-geste, .carte-attente, .carte-outils, .carte-voile { display: none; }
 
 /* ------------------------------------------------------------------ Liste, sans JavaScript */
+.portail-carte { max-width: 44rem; margin: 0 auto; padding: var(--nv-esp-4); }
 .carte-entete h1 { margin: 0; }
 .carte-entete p { margin: var(--nv-esp-2) 0 0; }
 .carte-lieux { display: grid; gap: var(--nv-esp-4); margin: var(--nv-esp-5) 0; padding: 0; list-style: none; }
@@ -65,6 +66,7 @@
 .portail:has(:is(.carte--relief, .carte--fixe)) > main { max-width: none; margin: 0; padding: 0; }
 .portail:has(.portail-carte) > .portail-entete .portail-contexte { visibility: visible; opacity: 1; transform: none; }
 .portail:has(.portail-carte):has(.portail-contexte-retour) .portail-marque-nom { max-width: 0; opacity: 0; }
+@media (max-width: 30rem) { .portail:has(.portail-carte) .portail-plein-ecran { display: none; } }
 /* Téléphone : le retour mène où mène le logo, et le nom de l'exposition a besoin de la place */
 @media (max-width: 30rem) { .portail:has(.portail-carte):has(.portail-contexte-retour) > .portail-entete > .nv-marque { display: none; } }
 .portail:has(:is(.carte--relief, .carte--fixe)) > .portail-entete {
@@ -73,7 +75,7 @@
 }
 .portail:has(:is(.carte--relief, .carte--fixe)) > .portail-entete > * { pointer-events: auto; }
 .portail:has(:is(.carte--relief, .carte--fixe)) > .portail-pied { position: relative; z-index: 6; margin: 0; padding: var(--nv-esp-3) var(--nv-esp-4) calc(var(--nv-esp-3) + env(safe-area-inset-bottom)); background: var(--nv-fond-profond); }
-:is(.carte--relief, .carte--fixe) { padding: 0; }
+:is(.carte--relief, .carte--fixe) { max-width: none; margin: 0; padding: 0; }
 :is(.carte--relief, .carte--fixe) :is(.carte-entete, .carte-lieu--ailleurs) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :is(.carte--relief, .carte--fixe) .carte-lieu--ailleurs { visibility: hidden; }
 :is(.carte--relief, .carte--fixe) .carte-lieux { display: block; margin: 0; }

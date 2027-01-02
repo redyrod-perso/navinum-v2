@@ -123,16 +123,20 @@ class Maquette {
         this.moteur.arreter();
     }
 
-    /** Image moins fine si l'appareil peine, sans revenir en arrière ; toujours injouable : la carte fixe prend le relais. */
+    /**
+     * Image moins fine si l'appareil peine, sans revenir en arrière ; à moins de 20 images par seconde malgré cela, la carte fixe prend le relais.
+     * 30 images par seconde (téléphone en économie d'énergie) n'est pas lent.
+     */
     surveiller(ecoule) {
-        this.lent = ecoule > 0.03 ? this.lent + 1 : Math.max(0, this.lent - 0.5);
+        this.lent = ecoule > 0.036 ? this.lent + 1 : Math.max(0, this.lent - 0.5);
         if (this.lent > (ecoule > 0.08 ? 5 : 14) && this.finesse > 0.5) {
             this.finesse = ecoule > 0.08 ? 0.5 : Math.max(0.5, this.finesse - 0.17);
             this.lent = -20;
             this.cadrer(this.ecran);
         }
-        this.tresLent = ecoule > 0.1 && ecoule < 2 ? this.tresLent + 1 : 0;
-        return this.tresLent <= 12 || this.finesse > 0.5;
+        // Au plus fin possible seulement ; une longue pause (onglet caché) ne compte pas
+        this.tresLent = this.finesse <= 0.5 && ecoule > 0.05 && ecoule < 2 ? this.tresLent + 1 : Math.max(0, this.tresLent - 1);
+        return this.tresLent <= 16;
     }
 
     avancer(dt) {

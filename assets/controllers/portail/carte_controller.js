@@ -153,6 +153,7 @@ export default class extends PageDExposition {
 
     preparerFixe(image) {
         this.element.classList.add('carte--fixe');
+        for (const el of this.nomTargets) el.tabIndex = -1; // titres non visibles ici : au clavier, les points de la carte
         this.fixe = this.carteFixe(this.fixeTarget, image, (rang) => this.allerA(rang));
         this.montrer(this.depart);
         this.annoncer();
@@ -193,6 +194,7 @@ export default class extends PageDExposition {
         this.maquette = this.fixe = null;
         this.element.classList.remove('carte--relief', 'carte--fixe', 'carte--loin', 'carte--parti');
         for (const el of [this.espaceTarget, this.voileTarget, ...this.nomTargets]) el.removeAttribute('style');
+        for (const el of this.nomTargets) el.removeAttribute('tabindex');
         window.history.scrollRestoration = 'auto';
     }
 

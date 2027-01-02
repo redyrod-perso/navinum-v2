@@ -13,12 +13,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Crédits des œuvres montrées aux visiteurs (#447) : page `/credits` du portail.
  *
- * Trois sources, rien de propre à un jeu :
+ * Quatre sources, rien de propre à un jeu :
  * - la **médiathèque** (auteur, source, licence de chaque image) pour les images d'une exposition, d'un parcours, d'un
  *   interactif, d'une médaille ou d'une configuration ;
  * - la clé **`credits`** du manifeste d'un interactif, pour ce qui est livré dans son dossier (photos, modèles, données) ;
  * - le fichier **`public/theme/credits.json`** (même format, #614) pour ce qui appartient à Navinum lui-même : logo,
- *   avatars, polices. Vide : rien n'est affiché.
+ *   avatars, polices. Vide : rien n'est affiché ;
+ * - le **fond de carte** de chaque exposition montrée en carte (#878), `credits` de son `carte.json` ({@see Cartes}).
  *
  * Seulement ce que le visiteur peut voir : expositions en cours ou à venir (`Portail::catalogue()`), configurations sans
  * leurs secrets. Une image secrète (révélée en cours de jeu) n'est donc pas annoncée ici : son titre serait un indice.
@@ -33,6 +34,7 @@ final class Credits
         private readonly EntityManagerInterface $em,
         private readonly Portail $portail,
         private readonly MediasConfiguration $medias,
+        private readonly Cartes $cartes,
         #[Autowire('%kernel.project_dir%/public/theme/credits.json')] private readonly string $fichierNavinum,
     ) {
     }
@@ -107,7 +109,11 @@ final class Credits
         $adressesExpositions = [];
         $parInteractif = [];
         $idsEtapes = [];
+        $fonds = [];
         foreach ($expositions as $e) {
+            if (null !== $this->cartes->page($e)) {
+                $fonds[$e['fondCarte']] = array_map(self::presenter(...), $this->cartes->fond($e['fondCarte'])['credits'] ?? []);
+            }
             foreach ($e['parcours'] as $p) {
                 foreach ($p['etapes'] as $etape) {
                     $parInteractif[$etape['interactif']['id']][] = $etape;
@@ -152,7 +158,7 @@ final class Credits
         return [
             'navinum' => self::duFichier($this->fichierNavinum),
             'interactifs' => $sections,
-            'expositions' => array_values(array_diff_key(self::uniques(self::deMedias($adressesExpositions, $medias)), $cites)),
+            'expositions' => array_values(array_diff_key(self::uniques([...self::deMedias($adressesExpositions, $medias), ...array_merge(...array_values($fonds))]), $cites)),
         ];
     }
 

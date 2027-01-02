@@ -389,6 +389,27 @@ final class VueEnCarteTest extends WebTestCase
         $this->assertSame($etape, $vus[0][0]);
     }
 
+    /** Source et licence du relief, seulement quand une carte est montrée (#878). */
+    public function testCreditsDuFondDeCarte(): void
+    {
+        $e = $this->exposition('Crédits', 1);
+        $attendus = array_column(static::getContainer()->get(Cartes::class)->fond('france')['credits'], 'titre');
+        $compter = function () use ($attendus): array {
+            $titres = $this->client->request('GET', '/credits')->filter('#expositions cite')->each(static fn ($c): string => $c->text());
+
+            return array_map(static fn (string $t): int => \count(array_keys($titres, $t, true)), $attendus);
+        };
+        $this->exposition('Crédits encore', 1);
+        $this->assertSame(array_fill(0, \count($attendus), 1), $compter(), 'une fois, même avec deux cartes');
+        foreach ($this->em()->getRepository(Exposition::class)->findBy(['affichage' => Exposition::CARTE]) as $carte) {
+            if (str_contains($carte->getLibelle(), $this->s)) {
+                $carte->setAffichage(Exposition::CHEMIN);
+            }
+        }
+        $this->em()->flush();
+        $this->assertSame(array_fill(0, \count($attendus), 0), $compter());
+    }
+
     public function testApercuDansLAdmin(): void
     {
         $e = $this->exposition('Aperçu', 2)->setEnPreparation(true);

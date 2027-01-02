@@ -225,8 +225,12 @@
     **Dessin** : `scene.js` et `moteur.js` (WebGL 2, sans librairie), `maquette.js` (boucle d'images, vol, plongée), `carte-fixe.js`.
   - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. La page s'ouvre sur la partie en cours, sinon le dernier lieu
     joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`).
-  - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue ou images trop lentes ; la bascule garde le lieu choisi, et l'onglet s'en souvient
+  - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue, ou moins de 20 images par seconde malgré une image moins fine ; la bascule garde le lieu choisi, et l'onglet s'en souvient
     (`sessionStorage`, `navinum.portail.carte-fixe`).
+  - **Accessibilité (#878)** : flèches gauche et droite (lieu d'avant, d'après), tabulation (chaque nom mène devant son lieu, puis à ses jeux), Entrée, Échap (arrête la
+    plongée, ferme la présentation) ; le lieu choisi est annoncé à l'arrivée (« Le port, 3 sur 15, exploré »). Zones tactiles de 44 px ; sur la carte fixe, toucher près
+    d'un point choisit le plus proche. Mêmes lieux et mêmes boutons partout, et dans la « Liste ».
+  - **Crédits** : ceux du fond (`credits` de `carte.json`) sont dans `/credits`, « Expositions et parcours », tant qu'une carte est montrée.
   - **Présentation d'un jeu** : `portail--presentation` demande à la page qui la porte (`pageDExposition()` de `navinum.js`, variable `page` de
     `_presentation.html.twig`) `couvrir`, `cercleDe`, `montrerJeu` et `sansAnneau` (en relief, la plongée remplace l'anneau).
   - **Lieu « Bientôt » (#877)**, facultatif : `bientot` de l'exposition (`{ nom, latitude, longitude, phrase, repere }`), posé au bout du tour. Sans jeu, sans bouton,
