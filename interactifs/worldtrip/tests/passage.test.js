@@ -115,5 +115,12 @@ test('passages.json est à jour avec 1880.json ; un couloir qui n\'en touche auc
     const ecrit = JSON.parse(python("print(json.dumps(passages.scene(d)))"));
     const { passages, clarte } = lire('../src/scenes/lyon/passages.json');
     assert.deepEqual({ passages: ecrit.passages, clarte: ecrit.clarte }, { passages, clarte });
-    assert.throws(() => python("d['passages'][0]['couloirs'][2]['a'] = [-41.5, -174.5]\npassages.lire(d)"));
+    assert.throws(() => python("d['passages'][0]['couloirs'][2]['a'] = [-41.5, -174.5]\npassages.lire(d)"), /ne débouche pas/);
+});
+
+test('angles (retouches.py) : un angle est déplacé ou ôté, un point qui ne tombe sur aucun est refusé', { skip: absent }, () => {
+    const bouger = (points) => python(`import retouches\nb = [{'emprise': [[0, 0], [4, 0], [4, 3], [0, 3]]}, {'emprise': [[9, 9], [10, 9], [10, 10]]}]
+print(json.dumps(retouches.bouger_angles(b, {'id': 'essai', 'points': json.loads('${JSON.stringify(points)}')})))`);
+    assert.deepEqual(JSON.parse(bouger([[[4, 3], [5, 3]], [[0, 3], null]])).map((b) => b.emprise), [[[0, 0], [4, 0], [5, 3]], [[9, 9], [10, 9], [10, 10]]]);
+    assert.throws(() => bouger([[[7, 7], null]]), /aucun angle/);
 });

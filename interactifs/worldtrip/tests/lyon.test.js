@@ -283,6 +283,17 @@ test('passages : une raison et l\'aveu du plausible, des entrées connues, dimen
     }
 });
 
+test('galerie de la rue Juiverie : aucune maison ne cache une de ses trois arcades depuis la cour (#862, #864)', { skip: absent }, () => {
+    const cour = plan.emplacements.find((e) => e.id === 'cour-de-la-galerie');
+    const maisons = ville.batiments.filter((b) => !b.monument && b.emprise.length > 2);
+    for (const z of [-526.3, -527.3, -528.3]) {
+        for (let t = 0; t < 1; t += 0.02) {
+            const [x, y] = [cour.x + (-24.1 - cour.x) * t, cour.z + (z - cour.z) * t];
+            assert.ok(!maisons.some((b) => dansPolygone(x, y, b.emprise)), `cachée en ${x.toFixed(1)}, ${y.toFixed(1)}`);
+        }
+    }
+});
+
 test('rues de 1880 : chaque voie d\'aujourd\'hui classée ; une source ou l\'aveu du doute', { skip: absent }, () => {
     const { noms, absentes } = retouches.rues;
     const classees = [...noms.flatMap((n) => n.aujourdhui), ...absentes.map((a) => a.aujourdhui)];
@@ -337,6 +348,7 @@ class Atelier:
         return tuple(min(1.0, int(h[i:i + 2], 16) / 255 * k) for i in (1, 3, 5)) + (1.0,)
     def sol(s, x, z):
         return terrain.altitude(d['relief'], x, z)
+    dessus_du_sol = sol
     def ajouter(s, matiere, couleur, sommets, faces, uvs=None):
         s.triangles += sum(len(x) - 2 for x in faces)
         s.matieres.add(matiere)
@@ -352,6 +364,7 @@ for m in d['monuments']:
     res[m['id']] = {'textures': list(script.TEXTURES)}
     for detail in (True,) if m.get('lointain') else (True, False):
         a = Atelier()
+        a.relief = d['relief']
         a.monument, a.detail, a.triangles, a.matieres, a.pts, a.teintes, a.marbre, a.fautes, motifs = m, detail, 0, set(), [], [], [], 0, []
         nom = {'palais_des_colonnes': 'colonne', 'temple_du_change': 'etages', 'eglise_saint_nizier': 'octogone'}.get(m['script'])
         if nom:

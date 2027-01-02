@@ -6,12 +6,12 @@
 - La Saône, ses quais hauts et deux bas-ports : données de outils/ign/lyon/1880.json, avec leurs sources.
 - Fourvière, la pente de la Croix-Rousse et le Rhône au loin : vrai relief (`paysage`, outils/blender/paysage.py).
 - Bâti de 1880 (#860) : mêmes données (`retirer`, `remplacer`, `aspects`) ; façades, toits et cheminées : immeubles_hauts.py ; pont du Change en
-  pierre, pont La Feuillée et deux passerelles suspendus : pont_suspendu.py ; portes fermées des passages : portes.py.
+  pierre, pont La Feuillée et deux passerelles suspendus : pont_suspendu.py ; portes des passages : portes.py.
 - Ici : les becs de gaz des quais et des places. Leurs places ne sont pas dans les sources : dessin plausible.
 - Monuments des niveaux 1 (#861), 2 (#862) et 3 (#863) : outils/blender/monuments/, pierre commune dans pierre_de_lyon.py ; Fourvière, hors de la zone, va dans
   lyon-lointain.glb (basilique_en_chantier.py).
 - 8 décembre (#865) : aucun modèle ne change. Les lumignons aux fenêtres et les cheminées qui fument sont des places (lumignons.py), que le jeu lit.
-- Encore à venir : passages (#864).
+- Passages où l'on marche (#864) : passages_couverts.py, dans lyon-passages.glb ; `couloirs` de 1880.json.
 """
 import math
 import os

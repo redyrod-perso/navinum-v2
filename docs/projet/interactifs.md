@@ -2127,10 +2127,13 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   passages, monuments en volume simple. Toujours cachée. Manifeste 0.170.0. **Socle : rien.**
 - **Lyon, troisième ticket (#861) : monuments du niveau 1** : cathédrale Saint-Jean, palais de justice (24 colonnes, comptées par un test), temple du Change, fontaine de la place. Passerelle du
   palais ouverte jusqu'à 124 m, pour voir les 24 colonnes ensemble, téléphone debout. Toujours cachée. Manifeste 0.171.0. **Socle : rien.**
-- **Lyon, quatrième ticket (#862) : monuments du niveau 2** : Saint-Nizier et ses deux flèches différentes, Saint-Paul, gare de 1876, galerie de Philibert Delorme dans sa cour (fermée jusqu'à
-  #864). Fourvière en décor lointain, avec sa statue dorée et la grande église en chantier, vue du pont La Feuillée. Toujours cachée. Manifeste 0.172.0. **Socle : rien.**
+- **Lyon, quatrième ticket (#862) : monuments du niveau 2** : Saint-Nizier et ses deux flèches différentes, Saint-Paul, gare de 1876, galerie de Philibert Delorme dans sa cour (on y
+  entre depuis #864). Fourvière en décor lointain, avec sa statue dorée et la grande église en chantier, vue du pont La Feuillée. Toujours cachée. Manifeste 0.172.0. **Socle : rien.**
 - **Lyon, cinquième ticket (#863) : monuments du niveau 3** : hôtel de ville avec Henri IV à cheval (un test vérifie qu'on le voit de la place, téléphone debout), fontaine de Tourny
   (1857-1892), palais Saint-Pierre, statue de Jacquard sur sa place aux arbres nus, gare basse de la ficelle à son vrai emplacement. Toujours cachée. Manifeste 0.173.0. **Socle : rien.**
+- **Lyon, sixième ticket (#864) : les passages couverts** : la longue allée, l'allée de la rue Juiverie et le passage des Terreaux se traversent à pied, sous les maisons, avec des lanternes.
+  Caméra basse derrière l'épaule, qui montre le couloir en coupe quand un mur la gêne ; Lou marche à côté ou dans les pas du joueur. Génériques : `couloirs` de `1880.json`, `passages.json` et
+  `modelePassages` du plan ; une ville qui n'en a pas ne change pas. Tests : `tests/passage.test.js`. Toujours cachée. Manifeste 0.176.0. **Socle : rien.**
 - **Lyon, septième ticket (#865) : le 8 décembre** : lumignons aux fenêtres, allumés près des lieux de fin et pendant les photos, étals, petits vapeurs sur la Saône, fumées, brume basse,
   passants en habits d'hiver. Réglages génériques de `vie` et `lueurs.json` : une ville qui ne les écrit pas ne change pas. Toujours cachée. Manifeste 0.174.0. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les

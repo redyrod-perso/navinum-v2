@@ -1512,6 +1512,8 @@ src/logique/      sans DOM ni Babylon.js, testé (npm test) :
   mobiles.js      passants et attelages (#784) : glisser autour, être écarté, étape d'un trajet recouverte
   proximite.js    points d'intérêt présents, distances, point à portée, lieux proches, taille des repères
   trajet.js       chemin jusqu'à un point (A* sur une grille), suivi du trajet (arrivée, abandon), commande
+  couloirs.js     passages couverts d'une ville (#864) : lecture de passages.json, être dans un couloir, distance
+  passage.js      dans un passage (#864) : caméra basse puis en coupe, compagnon à côté ou dans les pas, clarté, coéquipier effacé
   guidage.js      le guide (#779) : chemin jusqu'à l'objectif, mètres à marcher, virages, ce que Lou dit de la distance
   direction.js    chevrons au bord de l'écran, en course, 2 secondes avant un virage ou pour se retourner (#779, #828)
   bulle-cote.js   la bulle de Lou s'efface quand le côté qu'elle dit n'est plus le bon (#828)
@@ -5036,10 +5038,10 @@ Tous facultatifs : une ville qui ne les écrit pas ne change pas. Logique dans `
 Rangées de lumignons et cheminées fumantes affichées : 220 et 12 (`haute`), 180 et 8 (`moyenne`), 140 et 5 (`basse`), 40 et 0 (`minimale`), choisies **devant la caméra**. Les lumignons sont
 des copies d'un même petit modèle : trois appels de dessin. En mouvements réduits, vapeurs et fumées s'arrêtent ; lumignons et brume ne bougent jamais.
 
-## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859 à #863, #865)
+## Lyon, décembre 1880 : la Saône, la ville, ses passages et trois niveaux (#859 à #865)
 
-Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
-l'admin. Encore à venir : passages (#864), missions (#868).
+Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865), passages (#864). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
+l'admin. Encore à venir : missions (#868).
 
 - **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
   bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
@@ -5061,8 +5063,9 @@ l'admin. Encore à venir : passages (#864), missions (#868).
   Saint-Jean** (1844 ; 800 et 170). Non dessinés, faute d'image ou de source : les grilles posées devant la cathédrale en 1879, les deux horloges du temple.
 - **Monuments du niveau 2** (#862, tous `provisoire`, hauteurs relevées dans le LiDAR HD de l'IGN) : **Saint-Nizier** (flèche de **brique rose au nord**, 54,6 m, de **pierre claire au
   sud**, 57 m ; 7 700 triangles, 1 050 en allégé), **Saint-Paul** (clocher-porche à flèche d'ardoise, lanterne octogonale ; 5 000 et 700), **gare Saint-Paul** (1876, sur son vrai plan en
-  coin ; 3 400 et 660) et **galerie de Philibert Delorme** (1536 : trois arcades entre deux tourelles sur trompes ; 1 200 et 270). Cour de la galerie : vide, plate, dallée ; on n'y entre
-  pas encore (#864). Elle ne se voit ni de la rue ni du drone ordinaire. Cotes et orientation plausibles, aucun relevé trouvé. Un angle de la maison voisine (IGN) cache une arcade depuis le milieu de la cour.
+  coin ; 3 400 et 660) et **galerie de Philibert Delorme** (1536 : trois arcades entre deux tourelles sur trompes ; 1 200 et 270). Cour de la galerie : dallée ; on y
+  entre par l'allée de la rue Juiverie (#864). Il faut lever les yeux pour voir les arcades, à 9 m de haut. Cotes et orientation plausibles, aucun relevé trouvé. Un ressaut d'un mètre de la maison voisine (IGN), qui cachait
+  la troisième arcade, est ôté (`angles` de `1880.json`).
 - **Fourvière** (#862) : décor lointain (`lyon-lointain.glb`, 137 Ko, 2 800 triangles), à sa vraie place. Ancienne chapelle, son clocher et la **statue dorée** de 1852, grande église en
   chantier avec échafaudages et grue. **La hauteur des tours en décembre 1880 n'est pas établie** : elles s'arrêtent au niveau des murs, comme sur une photographie que Wikimedia Commons
   date de 1875. La statue se voit de la **moitié est du pont La Feuillée** (vers 180, -649) ; plus près de Saint-Paul, les maisons du quai la cachent.
@@ -5077,12 +5080,10 @@ l'admin. Encore à venir : passages (#864), missions (#868).
 - **Voir les deux flèches de Saint-Nizier ensemble** : depuis le pont du Change (200, -456), vers l'est.
 - **Voir les 24 colonnes ensemble** : couché, depuis le quai en face du palais ; debout, le quai est trop étroit, il faut aller au bout de la passerelle (239, -83). Ses deux pylônes y cachent
   presque deux colonnes : un pas de côté les découvre. Une question sur leur nombre doit donc laisser le joueur marcher.
-- **Passages** : cinq portes simples et fermées (longue allée, cour de la rue Juiverie, passage des Terreaux). Rien derrière avant #864.
+- **Passages** (#864) : voir « Passages couverts » ci-dessous.
 - **Rues** : noms vers 1880 d'après la table des voies anciennes des Archives municipales ; un nom sans `sources` dans `1880.json` n'est pas vérifié, une voie sans ancien nom trouvé
   n'a pas de plaque.
 - **Collines** : Fourvière (120 m au-dessus du quai), la Croix-Rousse et le Rhône, en vrai relief (`outils/blender/paysage.py`). On ne monte pas à Fourvière : la promenade s'arrête au pied.
-- **Longue allée** : tracé et deux entrées réservés (`longue-allee-saint-jean`, `rue-du-boeuf`), rien de construit. Le détour par les rues fait 160 m. La canette, prévue dans la
-  cour, attend la décision sur les traboules.
 - **Lumière** : fin de matinée du 8 décembre (soleil au sud-sud-est, 19° de haut). La façade de la cathédrale est alors à l'ombre : le ciel l'éclaire davantage.
 - **Lumignons** (#865) : 12 642 fenêtres en portent (1er et 2e étages, trois maisons sur quatre), dans `src/scenes/lyon/lueurs.json`, écrit par Blender (`outils/blender/lumignons.py`) ; les
   modèles ne changent pas. Il fait jour : ils sont éteints, sauf dans quatre cercles (`vie.lumignons.allumes` : lieux de fin des niveaux), et **tous allumés pendant la photo**. Une matière
@@ -5092,25 +5093,52 @@ l'admin. Encore à venir : passages (#864), missions (#868).
   couleurs des verres, cheminées allumées. Aucun texte du jeu ne doit les présenter comme des faits. Pas faits : bateaux-lavoirs et vitrines décorées ; personne ne marche sur le pont La Feuillée.
 - **Photo** : vérifiée place du Change, à Saint-Nizier, au bas de la pente, à la gare de la ficelle et aux Terreaux. Ces trois derniers lieux sont dans `q3`, fermé avant le niveau 3.
 
-**Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs lyon`, ordre dans `outils/ign/lyon/niveaux.json`), sans la longue allée :
+**Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs lyon`, ordre dans `outils/ign/lyon/niveaux.json`), par la longue allée :
 
 | Niveau | Départ | À pied | Durée estimée | Déjà parcouru dans le niveau | Aux niveaux d'avant | Plus long retour |
 |---|---|---|---|---|---|---|
-| 1. Le Vieux-Lyon | place Saint-Jean | 884 m | 15 min | 14 % | 0 % | 56 m |
-| 2. D'une rive à l'autre | place du Change | 1 030 m | 15 min | 17 % | 1 % | 84 m |
-| 3. Jusqu'à la ficelle | Saint-Nizier | 1 212 m | 16 min | 14 % | 4 % | 88 m |
+| 1. Le Vieux-Lyon | place Saint-Jean | 884 m | 15 min | 14 % | 0 % | 72 m |
+| 2. D'une rive à l'autre | place du Change | 1 060 m | 15 min | 17 % | 0 % | 84 m |
+| 3. Jusqu'à la ficelle | Saint-Nizier | 1 192 m | 16 min | 10 % | 4 % | 88 m |
 
 | Quartier | Détaillé | Allégé | Terrain |
 |---|---|---|---|
-| `q1` Le Vieux-Lyon (et tout le paysage) | 5,00 Mo | 2,05 Mo | 30 Ko |
-| `q2` Saint-Paul et Saint-Nizier | 4,24 Mo | 1,15 Mo | 54 Ko |
-| `q3` Les Terreaux | 4,17 Mo | 1,12 Mo | 31 Ko |
+| `q1` Le Vieux-Lyon (et tout le paysage) | 4,99 Mo | 2,06 Mo | 35 Ko |
+| `q2` Saint-Paul et Saint-Nizier | 4,24 Mo | 1,16 Mo | 55 Ko |
+| `q3` Les Terreaux | 4,17 Mo | 1,12 Mo | 32 Ko |
+| Intérieur des passages (`lyon-passages.glb`) | 0,82 Mo | le même | |
 
 Mesures du 02/01/2027 avec la vie du 8 décembre (#865), téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 127 appels
 (Terreaux) et 208 k triangles (quai du palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 28 à 31 images par seconde (plafond : 30). Debout : 101 appels, 174 k triangles. Pour faire la place (240 k
 avant #865), le sol et les façades lointaines sont allégés plus tôt sur téléphone (`dalles.basse` du plan : 110 k triangles). Le survol d'arrivée, vu de haut, monte à 136 appels et 229 k.
 Il reste donc **environ 20 k triangles** avant la limite.
-**`q1` est plein** (4 999 868 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, un peu adouci par la brume (#865).
+**`q1` est plein** (4 994 996 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, un peu adouci par la brume (#865).
 
-- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont, Henri IV vu de la place, paysage qui ne perce pas le sol, lumignons devant les murs, étals et trajets dégagés), `tests/lueurs.test.js` et `tests/vie.test.js`. Manifeste **0.174.0**. Jeu de données, socle et
+### Passages couverts (#864)
+
+Trois passages où l'on marche vraiment, sous les maisons : la **longue allée** (rue Saint-Jean → rue du Bœuf, 82 m au lieu de 160 par les rues, trois cours à ciel ouvert, escalier à vis et coursives),
+l'**allée de la rue Juiverie**, qui mène à la cour de la galerie, et le **passage des Terreaux** (rue Lanterne → place). **Les cours sont celles de l'IGN. Tout le reste est plausible, aucun relevé
+trouvé** : tracé, largeur (2 m, 2,4 m aux Terreaux), hauteur (2,7 m et 3 m), lanternes, poutres, escalier, coursives. L'ouverture à tous en 1880 n'est pas établie.
+
+**Données** : `couloirs` d'un passage dans `outils/ign/<ville>/1880.json` (format en tête de `outils/ign/passages.py`). Rien n'est propre à Lyon : une autre ville en reçoit avec ces seules données, et
+`modelePassages` dans son plan. Dans l'ordre :
+
+1. `python3 outils/ign/passages.py <ville>` écrit `src/scenes/<ville>/passages.json` (couloirs et clarté), lu par `src/logique/couloirs.js` ; une ville nouvelle y passe aussi dans `src/scenes/index.js` ;
+2. Blender perce les façades et dessine l'intérieur dans `<ville>-passages.glb` (`outils/blender/passages_couverts.py`) : murs à une seule face, lumière **calculée d'avance** dans les couleurs, aucune lampe ;
+3. `outils/ign/terrain.py <ville>` perce les obstacles ; un plafond arrête la caméra, pas les personnages.
+
+**Dans le jeu** (`src/logique/passage.js`) :
+
+- **Caméra** : basse, derrière l'épaule. Si un mur la colle au personnage (coude, demi-tour), elle recule dans l'épaisseur de la maison et montre le couloir en coupe. Elle ne tourne jamais seule : on
+  ressort au joystick seul.
+- **Lou** marche à côté du joueur, ou dans ses pas s'il n'y a pas la place. Un **coéquipier** trop près de la caméra s'efface.
+- Les personnages s'assombrissent loin des portes et des lanternes, sans jamais devenir illisibles.
+- **Chemins** : près d'un couloir, la marge autour du personnage passe de 35 à 3 cm, sinon aucun trajet ne franchirait une porte.
+- L'intérieur n'est dessiné qu'à moins de 45 m. Hors d'un passage, et dans les villes qui n'en ont pas, caméra et suivi sont ceux d'avant.
+
+**Mesures** (`node outils/mesure/passages.mjs lyon`, 5 s, sans navigateur ; aller et retour, vue tournée au doigt, joystick seul, en courant) : joueur caché moins de 1 % du temps, jamais dans un mur, Lou à moins de
+1,7 m, coéquipier à moins de 3,5 m. Téléphone simulé 812 × 375 sur un ordinateur, cran « basse », 21 lieux dans 12 directions : au pire 130 appels et 209 k triangles (place Sathonay), 28 à 31 images par
+seconde ; dans les passages et leurs cours, 125 appels et 201 k triangles. Essai sur un vrai téléphone à faire.
+
+- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont, Henri IV vu de la place, paysage qui ne perce pas le sol, longue allée, lumignons devant les murs, étals et trajets dégagés), `tests/passage.test.js` (traversées, caméra, Lou, clarté, autres villes), `tests/lueurs.test.js` et `tests/vie.test.js`. Manifeste **0.176.0**. Jeu de données, socle et
   librairie : rien.

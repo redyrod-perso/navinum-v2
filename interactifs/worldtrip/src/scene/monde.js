@@ -1112,11 +1112,11 @@ export async function creerMonde(canvas, {
     /** Personnages assombris dans un passage : intensité de la lumière sur leurs matières, par étapes de 2 %. */
     const clartes = new Map();
     const assombrir = (cle, maillages, p, dt) => {
-        const c = clartes.get(cle) ?? { vue: 1, posee: 1 };
+        const c = clartes.get(cle) ?? { vue: 1, posee: null }; // null : la copie d'un joueur déjà assombri l'est aussi
         clartes.set(cle, c);
         const voulue = clarteEn(p, plan);
         c.vue = mouvementsReduits ? voulue : c.vue + (voulue - c.vue) * Math.min(1, dt * 4);
-        if (Math.abs(c.vue - c.posee) <= 0.02 && !(voulue === 1 && c.posee !== 1 && c.vue > 0.99)) return;
+        if (c.posee !== null && Math.abs(c.vue - c.posee) <= 0.02 && !(voulue === 1 && c.posee !== 1 && c.vue > 0.99)) return;
         c.posee = c.vue > 0.99 ? 1 : c.vue;
         for (const m of new Set(maillages().map((n) => n.material).filter(Boolean))) {
             m.directIntensity = c.posee;
