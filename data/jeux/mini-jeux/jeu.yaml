@@ -5,7 +5,7 @@
 #
 # TEXTES À VALIDER PAR LE PORTEUR : noms et présentation de l'exposition et du parcours.
 titre: Mini-jeux
-description: "Les mini-jeux d'une minute, une exposition et un parcours : « Lever de rideau », « Rayon de soleil », « La tour du sonneur » et « Cartons percés »."
+description: "Les mini-jeux d'une minute, une exposition et un parcours : « Lever de rideau », « Rayon de soleil », « La tour du sonneur », « Cartons percés » et « Rouages »."
 environnements: [dev, prod, test]
 
 image:
@@ -61,6 +61,13 @@ image:
     auteur: Navinum
     licence: Création Navinum
 
+  rouages:
+    fichier: images/rouages.webp
+    titre: Rouages, le coq perché
+    texteAlternatif: "Un coq en gros pixels, perché sur des roues à dents rouges, bleues, jaunes et orange."
+    auteur: Navinum
+    licence: Création Navinum
+
 organisateur:
   navinum:
     libelle: Navinum (mini-jeux)
@@ -74,6 +81,8 @@ interactif:
     manifeste: public/interactifs/dac7d970-c870-4bad-8be6-35ef756c052a/navinum.json
   cartons-perces:
     manifeste: public/interactifs/6b447306-5271-4c03-ac76-43f83b1fa8a6/navinum.json
+  rouages:
+    manifeste: public/interactifs/37c8b643-71d2-4954-9f94-631a1b646b6b/navinum.json
 
 exposition:
   petits-jeux:
@@ -116,3 +125,6 @@ parcours:
       - interactif: '@interactif:cartons-perces'
         ordre: 4
         titre: Cartons percés
+      - interactif: '@interactif:rouages'
+        ordre: 5
+        titre: Rouages

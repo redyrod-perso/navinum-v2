@@ -55,6 +55,12 @@
 }
 .mj-rond svg { width: 22px; height: 22px; }
 
+/* « Passer » en pleine partie (jeu sans échec) */
+.mj-passer { flex: none; font-weight: var(--nv-graisse-forte); pointer-events: auto; }
+@container (max-width: 330px) {
+    .mj--passer .mj-info { visibility: hidden; padding: 0; }
+}
+
 /* Boutons à l'écran : le doigt est lu par tout le cadre (commun/commandes.js) */
 .mj-commandes { pointer-events: none; }
 .mj-commande {
@@ -150,9 +156,18 @@
     .mj-carte h2 { margin-bottom: 4px; font-size: 20px; }
     .mj-carte p, .mj-options { margin-bottom: 7px; font-size: var(--nv-taille-petite); }
 }
+/* Message entre l'état et les boutons : il ne cache pas le mécanisme */
+.mj--rouages .mj-message { top: 64px; }
+@container (orientation: landscape) and (max-height: 520px) {
+    .mj--rouages .mj-message { left: 190px; right: 196px; top: 5px; width: auto; max-width: none; transform: none; padding: 4px 8px; font-size: var(--nv-taille-petite); line-height: 1.2; }
+}
+@container (orientation: portrait) and (max-width: 330px) {
+    .mj--rouages .mj-message { top: auto; bottom: 62px; }
+}
 /* Petit panneau d'un autre jeu */
 @container (orientation: landscape) and (max-width: 560px) {
     .mj-info { max-width: 112px; padding-inline: 8px; }
+    .mj--rouages .mj-message { left: 128px; }
 }
 /* Jeu à boutons : rien d'autre en haut, l'état peut dire où l'on en est */
 @container (orientation: landscape) {

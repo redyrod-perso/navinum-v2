@@ -2,7 +2,8 @@
 
 Jeux d'environ une minute, en gros pixels. Ce paquet local (sans build) contient leur **logique et leur affichage** ; il ne connaît
 ni Navinum ni le jeu qui l'accueille (sauf `src/page/`, la page d'un mini-jeu joué seul). Un même cœur sert, sans copie, à l'interactif du
-mini-jeu (`interactifs/lever-de-rideau`, `interactifs/rayon-de-soleil`, `interactifs/tour-du-sonneur`, `interactifs/cartons-perces`)
+mini-jeu (`interactifs/lever-de-rideau`, `interactifs/rayon-de-soleil`, `interactifs/tour-du-sonneur`, `interactifs/cartons-perces`,
+`interactifs/rouages`)
 et à un autre jeu qui en fait une étape.
 
 ```js
@@ -16,6 +17,7 @@ const jeu = await monter(element, leverDeRideau, {
     suite: { texte: 'Continuer la mission' }, // bouton de fin ; `toujours: true` : aussi après un échec
     surFin: ({ gagne, perdus }) => {},     // une partie finit (carte de fin affichée)
     surSuite: () => {}, surPasser: () => {},
+    surRate: ({ perdus }) => {},           // jeu `sansEchec` : un essai raté, la partie continue
     // Étape d'un autre jeu : commence sans carte de départ, sans « Le savais-tu ? » (la page le montre), avec une sortie
     direct: true, anecdote: false, perdus: 1, // `perdus` : essais déjà perdus avant un rechargement
     sortie: { texte: 'Quitter le jeu' }, surSortie: () => {},
@@ -50,7 +52,9 @@ jeu.pause(); jeu.accueil(); jeu.detruire(); // detruire : écouteurs, boucle et 
 `src/lever-de-rideau/index.js`. Pour des boutons à l'écran au lieu du doigt qui glisse : `commandes: creerCommandes` (exemple :
 `src/tour-du-sonneur/index.js`) ; `avancer(dt, entrees)` reçoit alors `entrees.saut`, vrai un seul pas par appui. Pour des cases à toucher : `appuis: true` (exemple : `src/cartons-perces/index.js`) ; `entrees.appuis`
 est la liste des appuis depuis le pas d'avant, doigt (`{ x, y }`, pixels du jeu) ou clavier (`numero`, `cote`, `choisir`, `valider`). `taille.haut` (place prise
-par la ligne d'état) et `taille.doigt` (44 px de l'écran) sont en pixels du jeu, pour placer ce qui se touche. Puis son interactif : copier `interactifs/rayon-de-soleil` (moins de cent lignes à lui, manifeste à part).
+par la ligne d'état) et `taille.doigt` (44 px de l'écran) sont en pixels du jeu, pour placer ce qui se touche. En plus d'`appuis` : `glisser: true` suit le doigt posé (`{ bouge }`, puis `{ lache }`, null si le geste est
+interrompu) ; `clavier: true` laisse la partie lire ses touches (`touche(évènement)` → un appui, ou null si la touche est pour la page). Jeu où l'on ne perd jamais : `sansEchec: true`, et
+`creer()` appelle `rater()` à chaque essai raté ; il n'y a pas de carte de fin perdue, « Passer » apparaît dans la ligne du haut après `passerApres` essais. Exemple des trois : `src/rouages/index.js`. Puis son interactif : copier `interactifs/rayon-de-soleil` (moins de cent lignes à lui, manifeste à part).
 Son manifeste déclare l'événement de réussite dans `x-navinum.finDePartie` et `partie.terminee` (partie perdue, envoyé par la page) : sans cela, le
 portail garderait le jeu « En cours » (#855).
 Simuler des parties sur les vraies tailles d'écran : un téléphone debout donne 225 × 454 à 250 × 542 pixels du jeu, couché 320 × 180 à 488 × 192.
@@ -96,10 +100,27 @@ tissée telle que le joueur l'a percée, en miroir sur dix fils. Une erreur lais
 - **Ne rien percer, ou tout percer, ne réussit pas** : 40 % et 60 % de cases justes avec le lion. À vérifier pour un autre motif : garder à peu près autant de 1 que de 0.
 - **Place** (`plan.js`, testée sur quatorze écrans) : debout, modèle, étoffe puis carton ; couché, le carton à droite, sous le pouce.
 
+## Rouages (#892)
+
+Poser des roues à dents pour que le mouvement aille du moteur à ce qui doit s'animer, dans le bon sens. Ni échec, ni chronomètre.
+
+- **Règles** (`regles.js`) : des axes, des roues de rayon 3, 4 ou 5, un moteur, un but. Deux roues se touchent si la distance entre leurs axes est la somme des rayons ; le mouvement va
+  de proche en proche, chaque contact change le sens, une boucle qui demande deux sens à une roue bloque tout. Une roue trop grande est refusée.
+- **Mécanismes** (`plan.js`) : une roue parmi deux, deux parmi trois, trois parmi cinq. Au troisième, deux chemins arrivent au but, un seul dans le bon sens ; ils sont trop
+  proches pour être remplis ensemble. Le test essaie **toutes** les poses : une solution et une seule pour chacun, sans roue inutile à côté.
+- **Réglages** : `arrivee` (`coq`, `cloche`), `combien` (1 à 3), `noms`, `petite`, `moyenne`, `grande` (#rrggbb), `consigne`, `envers`, `bravo`, `fin`, `anecdote` ; par le code seulement,
+  `mecanismes` (même forme que `plan.js`, gardés seulement s'ils ont une solution). **Ajouter ce qui s'anime** : `ARRIVEES`, un dessin dans `images.js`, `dessinerSujet()`.
+- **Temps** : 15 s au plus court (toutes les roues posées d'un coup), donc jamais sous la durée minimale d'une étape de WorldTrip. Avec `combien` à 1 ou 2, c'est plus court.
+- **Vitesse douce** : les roues partent deux fois plus lentement, chacune montre son sens. **Mouvements réduits** : aucune rotation, un trait avance et des flèches disent le sens.
+- **Jamais la couleur seule** : 3, 4 ou 5 bras ; une flèche pour chaque sens ; une croix là où le mouvement s'arrête. Rien ne demande le son.
+- **Les dents s'emboîtent** : angle de chaque roue calé sur celle qui l'entraîne, et un nombre entier de dents passe entre deux départs (`DENTS_PAR_PAS`).
+- **Place** (`atelier.js`, testée sur seize écrans, de 225 à 1 920 px de large) : debout, le plateau puis les roues ; couché, les roues à droite.
+
 **Après un changement** : `npm test` ici, puis `npm run build` dans chaque interactif qui utilise le paquet, et sa version montée.
 
 ## Versions
 
+- **0.7.0** (#892) : « Rouages », jeu sans échec (`sansEchec`, `rater()`, `surRate`, « Passer » en pleine partie), doigt qui glisse avec `appuis` (`glisser`), touches lues par le jeu (`clavier`).
 - **0.6.0** (#867) : « Cartons percés », image fine à la réussite (`imageFin`, `imageFinClin`, lion du jeu).
 - **0.5.0** (#867) : « Cartons percés », cases à toucher (`appuis`), `taille.haut` et `taille.doigt`.
 - **0.4.0** (#644) : « La tour du sonneur », boutons à l'écran, saut au clavier ; une touche encore tenue ne valide plus la carte qui s'ouvre ;

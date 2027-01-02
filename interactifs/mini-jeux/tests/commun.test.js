@@ -165,3 +165,33 @@ test('entrées d’un jeu à cases : chaque appui dans l’ordre, du doigt ou du
     relacher();
     assert.deepEqual(etat.appuis, [], 'rien ne reste après une pause');
 });
+
+test('entrées d’un jeu où l’on glisse : un doigt suivi du début à la fin, touches lues par le jeu, geste interrompu', () => {
+    const page = Object.assign(new EventTarget(), { hidden: false });
+    Object.assign(globalThis, { window: new EventTarget(), document: page });
+    const zone = Object.assign(new EventTarget(), { getBoundingClientRect: () => ({ left: 0, top: 0 }) });
+    const { etat, relacher } = ecouterEntrees(zone, {
+        actif: () => true, echelle: () => 2, surPause() {}, glisser: true, appuis: (e) => (e.key === 'Tab' && !e.shiftKey ? { cote: 1, tab: true } : null),
+    });
+    const envoyer = (cible, type, donnees) => {
+        const e = Object.assign(new Event(type, { cancelable: true }), donnees);
+        cible.dispatchEvent(e);
+        return e.defaultPrevented;
+    };
+    const fenetre = globalThis.window;
+    envoyer(zone, 'pointerdown', { pointerId: 1, clientX: 10, clientY: 20 });
+    envoyer(zone, 'pointerdown', { pointerId: 2, clientX: 90, clientY: 90 });
+    envoyer(fenetre, 'pointermove', { pointerId: 2, clientX: 80, clientY: 90 });
+    envoyer(fenetre, 'pointermove', { pointerId: 1, clientX: 30, clientY: 20 });
+    envoyer(fenetre, 'pointerup', { pointerId: 2, clientX: 80, clientY: 90 });
+    envoyer(fenetre, 'pointerup', { pointerId: 1, clientX: 30, clientY: 40 });
+    assert.deepEqual(etat.appuis, [{ x: 5, y: 10 }, { bouge: { x: 15, y: 10 } }, { lache: { x: 15, y: 20 } }]);
+    relacher();
+    envoyer(zone, 'pointerdown', { pointerId: 3, clientX: 0, clientY: 0 });
+    envoyer(fenetre, 'pointercancel', { pointerId: 3 });
+    assert.deepEqual(etat.appuis.at(-1), { lache: null });
+    relacher();
+    assert.equal(envoyer(fenetre, 'keydown', { key: 'Tab' }), true);
+    assert.equal(envoyer(fenetre, 'keydown', { key: 'Tab', shiftKey: true }), false, 'laissée à la page');
+    assert.deepEqual(etat.appuis, [{ cote: 1, tab: true }]);
+});

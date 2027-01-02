@@ -35,7 +35,8 @@ export function echelleDe(largeur, hauteur, densite = 1) {
  * @param {() => void} [options.surSortie] bouton `sortie` touché
  * @param {{ texte: string, toujours?: boolean }} [options.suite] bouton de la carte de fin (`toujours` : aussi après un échec)
  * @param {() => void} [options.surSuite] bouton `suite` touché
- * @param {() => void} [options.surPasser] « Passer et continuer » touché
+ * @param {() => void} [options.surPasser] « Passer et continuer » touché (« Passer », en pleine partie, pour un jeu `sansEchec`)
+ * @param {(essai: { perdus: number }) => void} [options.surRate] jeu `sansEchec` : un essai raté, la partie continue
  * @param {(fin: { gagne: boolean, perdus: number }) => void} [options.surFin] une partie vient de finir
  * @param {(etat: 'debut'|'jeu'|'pause'|'fin') => void} [options.surEtat]
  * @returns {Promise<{ pause: Function, accueil: Function, ouvrirSuite: Function, detruire: Function, etat: string }>}
@@ -43,7 +44,7 @@ export function echelleDe(largeur, hauteur, densite = 1) {
 export async function monter(racine, jeu, options = {}) {
     const {
         passerApres = 0, perdus = 0, direct = false, anecdote = true, suite = null, sortie = null,
-        surSuite = () => {}, surPasser = () => {}, surSortie = () => {}, surFin = () => {}, surEtat = () => {},
+        surSuite = () => {}, surPasser = () => {}, surSortie = () => {}, surFin = () => {}, surRate = () => {}, surEtat = () => {},
     } = options;
     const reglages = jeu.normaliser(options.reglages);
     const textes = jeu.textes(reglages);
@@ -63,6 +64,7 @@ export async function monter(racine, jeu, options = {}) {
     const eclats = creerEclats(reduit);
     const essais = compterEssais(passerApres, perdus);
     let suiteToujours = Boolean(suite?.toujours);
+    let suiteOuverte = false;
     const cadence = creerCadence();
 
     const toile = el('canvas', { class: 'mj-toile', role: 'img', 'aria-label': textes.scene });
@@ -72,7 +74,9 @@ export async function monter(racine, jeu, options = {}) {
     const blocInfo = el('div', { class: 'mj-info' }, texteInfo, el('div', { class: 'mj-barre' }, barre));
     const boutonSon = el('button', { type: 'button', class: 'mj-rond', 'aria-label': 'Son', onclick: () => { basculerSon(); boutonSon.blur(); } });
     const boutonPause = el('button', { type: 'button', class: 'mj-rond', 'aria-label': 'Pause', ...desLAppui(() => mettreEnPause()) }, icone('pause'));
-    const haut = el('div', { class: 'mj-haut' }, blocInfo, boutonSon, boutonPause);
+    // Jeu où l'on ne perd jamais (`jeu.sansEchec`) : sans carte de fin ratée, « Passer » est dans la partie, comme la suite ouverte par un coéquipier
+    const boutonPasser = el('button', { type: 'button', class: 'mj-option mj-passer', hidden: true, onclick: () => (suiteOuverte ? surSuite() : surPasser()) });
+    const haut = el('div', { class: 'mj-haut' }, blocInfo, boutonPasser, boutonSon, boutonPause);
     const message = el('p', { class: 'mj-message', role: 'status' });
     const carte = el('div', { class: 'mj-carte', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `mj-titre-${jeu.id}` });
     const voile = el('div', { class: 'mj-voile', hidden: true }, carte);
@@ -82,7 +86,7 @@ export async function monter(racine, jeu, options = {}) {
     if (commandes) { haut.before(commandes.element); cadre.classList.add('mj--commandes'); }
     racine.replaceChildren(cadre);
 
-    const entrees = ecouterEntrees(cadre, { actif: () => etat === 'jeu', echelle: () => k, surPause: () => mettreEnPause(), commandes, appuis: Boolean(jeu.appuis) });
+    const entrees = ecouterEntrees(cadre, { actif: () => etat === 'jeu', echelle: () => k, surPause: () => mettreEnPause(), commandes, appuis: jeu.clavier ? (e) => scene.touche(e) : Boolean(jeu.appuis), glisser: Boolean(jeu.glisser) });
 
     function dire(texte, duree = 1800) {
         message.textContent = texte;
@@ -124,13 +128,14 @@ export async function monter(racine, jeu, options = {}) {
     function changerEtat(nouveau) {
         etat = nouveau;
         entrees.relacher();
+        scene?.relacher?.();
         surEtat(nouveau);
     }
 
     function preparer() {
         eclats.vider();
         mesurer();
-        scene = jeu.creer({ ctx, taille, reglages, charge, douce, reduit, sons, eclats, dire, finir });
+        scene = jeu.creer({ ctx, taille, reglages, charge, douce, reduit, sons, eclats, dire, finir, rater });
         message.classList.remove('mj-message--visible');
     }
 
@@ -163,6 +168,20 @@ export async function monter(racine, jeu, options = {}) {
     }
 
     const boutonSortie = () => (sortie ? bouton(sortie.texte, () => surSortie()) : null);
+
+    /** Jeu `sansEchec` : « Passer » après assez d'essais ratés, ou la suite qu'un coéquipier a ouverte. */
+    function proposerDePasser() {
+        boutonPasser.textContent = suiteOuverte ? 'Continuer' : 'Passer';
+        boutonPasser.setAttribute('aria-label', suiteOuverte ? suite.texte : 'Passer et continuer');
+        boutonPasser.hidden = !jeu.sansEchec || !(suiteOuverte || essais.peutPasser());
+        cadre.classList.toggle('mj--passer', !boutonPasser.hidden);
+    }
+
+    function rater() {
+        essais.noter(false);
+        proposerDePasser();
+        surRate({ perdus: essais.perdus });
+    }
 
     function finir({ gagne, titre, texte }) {
         if (etat !== 'jeu') return;
@@ -246,6 +265,7 @@ export async function monter(racine, jeu, options = {}) {
     });
 
     dessinerSon();
+    proposerDePasser();
     if (direct) lancer();
     else accueil();
 
@@ -259,6 +279,8 @@ export async function monter(racine, jeu, options = {}) {
         ouvrirSuite(texte) {
             if (suiteToujours) return;
             suiteToujours = true;
+            suiteOuverte = true;
+            proposerDePasser();
             dire(texte, 3000);
             if (etat === 'fin') carte.querySelector('.mj-actions').append(bouton(suite.texte, () => surSuite()));
         },

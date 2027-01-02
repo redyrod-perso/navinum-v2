@@ -12,6 +12,7 @@ const COEURS = {
     'rayon-de-soleil': () => import('@navinum/mini-jeux/rayon-de-soleil').then((m) => m.rayonDeSoleil),
     'tour-du-sonneur': () => import('@navinum/mini-jeux/tour-du-sonneur').then((m) => m.tourDuSonneur),
     'cartons-perces': () => import('@navinum/mini-jeux/cartons-perces').then((m) => m.cartonsPerces),
+    rouages: () => import('@navinum/mini-jeux/rouages').then((m) => m.rouages),
 };
 
 /** Charge le cadre et le jeu `id` → { monter, jeu }. Un échec (connexion) est levé ; l'appel suivant réessaie. */
@@ -70,6 +71,8 @@ export async function ouvrirMiniJeu({ jeu: id, reglages }, { perdus = 0, reduit,
                 if (etat === 'jeu' && avant !== 'pause') surDebut?.();
                 avant = etat;
             },
+            // Jeu où l'on ne perd jamais : un départ raté compte, la partie continue
+            surRate: () => surPerdu?.(),
             surFin: (r) => {
                 if (r.gagne && !gagne) surGagne?.();
                 gagne ||= r.gagne;

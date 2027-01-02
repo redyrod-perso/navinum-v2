@@ -32,6 +32,13 @@ export const MINI_JEUX = {
         manifeste: 'cartons-perces',
         reglages: ['rythme', 'part'],
     },
+    // Sans « combien » : avec moins de trois mécanismes, la partie serait plus courte que la durée minimale du serveur (`dureeMin`)
+    rouages: {
+        libelle: 'Rouages : poser les roues à dents d’un mécanisme',
+        champ: 'rouages',
+        manifeste: 'rouages',
+        reglages: ['arrivee'],
+    },
 };
 
 /** Mini-jeu d'une étape de la configuration → { jeu, reglages (bornés par le mini-jeu lui-même), apres (ce que dit le personnage une fois réussi, absent si vide) }, ou null s'il est inconnu. */

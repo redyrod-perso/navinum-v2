@@ -59,6 +59,12 @@ function suite() {
     return { texte: api.bandeau.libelleRetour(), action: () => api.bandeau.retourPortail() };
 }
 
+/** Dit au serveur que la partie est finie ; un échec d'envoi ne bloque pas le joueur. */
+function terminer(gagne) {
+    const [type, details] = gagne ? [interactif.evenement, { [interactif.champ]: page.config[interactif.champ] }] : ['partie.terminee', { reussie: false }];
+    return api.gamification.evenement(type, details).catch(() => null);
+}
+
 async function ouvrirLeJeu() {
     const { texte, action } = suite();
     app.className = 'en-jeu';
@@ -67,16 +73,16 @@ async function ouvrirLeJeu() {
         reglages: { ...interactif.reglages(page.config, document.baseURI), titre: page.nom },
         suite: { texte, toujours: true },
         surSuite: () => Promise.resolve(action()).catch(afficherErreur),
+        // Jeu où l'on ne perd jamais : « Passer » après deux essais ratés. La partie est finie, sans être réussie
+        passerApres: interactif.jeu.sansEchec ? 2 : 0,
+        surPasser: () => terminer(false).then(action).catch(afficherErreur),
         // En partie, le retour de l'en-tête ramène à la carte de départ ; ailleurs, à la page du jeu dans le portail
         surEtat: (etat) => api.bandeau.ecran(['jeu', 'pause'].includes(etat)
             ? { enPartie: true, retour: () => page.jeu.accueil() }
             : { enPartie: false, retour: null }),
         // Points fixes (règles du manifeste), une fois par jour (`parJour`) : la page dit seulement que la partie est réussie, sans annoncer de points
         // Perdue aussi, la partie est finie : sans événement, le portail ne saurait pas que le jeu a été joué (#855)
-        surFin: ({ gagne }) => {
-            const [type, details] = gagne ? [interactif.evenement, { [interactif.champ]: page.config[interactif.champ] }] : ['partie.terminee', { reussie: false }];
-            api.gamification.evenement(type, details).catch(() => null);
-        },
+        surFin: ({ gagne }) => { terminer(gagne); },
     });
     if (essai) window.miniJeu = page.jeu;
 }

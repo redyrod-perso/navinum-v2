@@ -1,0 +1,250 @@
+{
+  "id": "37c8b643-71d2-4954-9f94-631a1b646b6b",
+  "libelle": "Rouages",
+  "logo": {
+    "fichier": "logo.webp",
+    "texteAlternatif": "Un coq en gros pixels, perché sur une roue à dents.",
+    "auteur": "Navinum",
+    "licence": "Création Navinum"
+  },
+  "version": "1.0.0",
+  "editeur": "Navinum",
+  "description": "Pose les roues à dents qui manquent pour que le mouvement arrive jusqu'au coq, dans le bon sens. Une à deux minutes, seul, sans jamais perdre.",
+  "source_type": "html5",
+  "pointEntree": "index.html",
+  "events": [
+    {
+      "type": "mecanisme.repare",
+      "description": "Tous les mécanismes marchent. Payload : { mecanique (identifiant, champ `mecanique` de la configuration) }"
+    },
+    {
+      "type": "partie.terminee",
+      "description": "Partie finie par « Passer », proposé après deux départs ratés. Payload : { reussie (toujours faux) }. Aucun gain ; le portail sait que le jeu a été joué."
+    }
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "consigne": {
+        "title": "Consigne",
+        "description": "Lue sur la carte de départ.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 220,
+        "default": "Pose les roues pour que le mouvement aille du moteur jusqu’au coq. Il doit tourner dans le bon sens."
+      },
+      "arrivee": {
+        "title": "Ce qui s'anime à l'arrivée",
+        "description": "Posé au-dessus de la dernière roue. Le coq gonfle le cou, bat des ailes, puis chante trois fois ; la cloche se balance. Adapter les textes si vous changez.",
+        "type": "string",
+        "enum": [
+          "coq",
+          "cloche"
+        ],
+        "default": "coq"
+      },
+      "combien": {
+        "title": "Nombre de mécanismes",
+        "description": "De plus en plus grands : une, deux, puis trois roues à poser.",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3,
+        "default": 3
+      },
+      "noms": {
+        "title": "Nom de chaque mécanisme",
+        "description": "Écrit en haut pendant la partie, dans l’ordre.",
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 3,
+        "items": {
+          "title": "Nom",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "default": [
+          "Le soufflet",
+          "Les ailes",
+          "Le chant"
+        ]
+      },
+      "envers": {
+        "title": "Phrase quand tout tourne à l’envers",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 90,
+        "default": "Il manque une roue, ou il y en a une de trop."
+      },
+      "bravo": {
+        "title": "Titre de la fin",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "default": "Le coq a retrouvé sa voix !"
+      },
+      "fin": {
+        "title": "Phrase de la fin",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "default": "Le mouvement va du moteur jusqu’au coq, dans le bon sens."
+      },
+      "anecdote": {
+        "title": "Le savais-tu ?",
+        "description": "Montré à la fin.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 260,
+        "default": "Deux roues qui se touchent tournent toujours en sens contraires. Une roue de plus change le sens."
+      },
+      "petite": {
+        "title": "Couleur de la petite roue",
+        "description": "Trois bras : la taille se lit toujours aussi sans la couleur.",
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#f0b93c"
+      },
+      "moyenne": {
+        "title": "Couleur de la roue moyenne",
+        "description": "Quatre bras.",
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#d9703f"
+      },
+      "grande": {
+        "title": "Couleur de la grande roue",
+        "description": "Cinq bras.",
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#6fb3c8"
+      },
+      "mecanique": {
+        "title": "Identifiant de la mécanique",
+        "description": "Les points d'une mécanique sont donnés une fois par jour et par joueur, même en relançant le jeu. Lettres minuscules, chiffres et tirets.",
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,40}$",
+        "default": "coq"
+      },
+      "modeBorne": {
+        "title": "Mode borne (appareil partagé)",
+        "description": "Le joueur saisit son nom sur place et rien n'est conservé sur l'appareil.",
+        "type": "boolean",
+        "default": false
+      },
+      "bandeau": {
+        "title": "Bandeau Navinum",
+        "description": "Affiche en haut du jeu l'en-tête commun (retour, nom, XP, profil).",
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "x-navinum": {
+      "finDePartie": [
+        "mecanisme.repare"
+      ],
+      "joueurs": {
+        "min": 1,
+        "max": 1,
+        "seul": true
+      },
+      "decouvertes": {
+        "mecanisme.repare": {
+          "champ": "mecanique",
+          "parmi": "/mecanique",
+          "parJour": true
+        }
+      },
+      "fiche": {
+        "duree": "1 à 2 min",
+        "texte": "Des roues à dents, un moteur, et un coq qui attend pour chanter !",
+        "etapes": [
+          {
+            "titre": "Pose les roues",
+            "texte": "Touche une roue, puis un axe. Il y en a trois tailles : leurs dents doivent se toucher.",
+            "image": {
+              "fichier": "fiche/plateau.webp",
+              "texteAlternatif": "Un mécanisme en gros pixels : une roue rouge à gauche, un coq sur une roue violette à droite, et des roues de trois tailles à poser."
+            }
+          },
+          {
+            "titre": "En marche !",
+            "texte": "Les roues partent l’une après l’autre. Le coq veut tourner dans le bon sens : regarde sa flèche."
+          }
+        ],
+        "arrivee": {
+          "titre": "Le coq chante",
+          "texte": "Trois mécanismes, et il chante trois fois. De l’XP si tu y arrives."
+        },
+        "image": {
+          "fichier": "fiche/affiche.webp",
+          "texteAlternatif": "Un coq en gros pixels, perché sur des roues à dents rouges, bleues, jaunes et orange."
+        }
+      },
+      "scene": {
+        "sol": {
+          "image": "scene/sol.webp"
+        },
+        "couleur": "#6fb3c8",
+        "objets": [
+          {
+            "image": "scene/grande-roue.webp",
+            "taille": 0.95,
+            "animation": "tourne"
+          },
+          {
+            "image": "scene/coq.webp",
+            "taille": 1,
+            "animation": "aucune"
+          },
+          {
+            "image": "scene/petite-roue.webp",
+            "taille": 0.7,
+            "animation": "tourne"
+          }
+        ]
+      },
+      "ui": {
+        "onglets": [
+          {
+            "id": "partie",
+            "titre": "Partie",
+            "champs": [
+              "combien",
+              "mecanique"
+            ]
+          },
+          {
+            "id": "contenu",
+            "titre": "Mécanique",
+            "champs": [
+              "consigne",
+              "arrivee",
+              "noms",
+              "envers",
+              "bravo",
+              "fin",
+              "anecdote",
+              "petite",
+              "moyenne",
+              "grande"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "gamification": {
+    "regles": {
+      "xp": [
+        {
+          "evenement": "mecanisme.repare",
+          "points": "50",
+          "typologie": "Joueur"
+        }
+      ],
+      "medailles": []
+    },
+    "medailles": []
+  }
+}

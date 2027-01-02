@@ -978,6 +978,9 @@ servis par Navinum. La CI reconstruit et vérifie que le build publié correspon
 - **Cartons percés** (`interactifs/cartons-perces`, #867) : percer les cartons d'un métier à tisser, ligne après ligne, pour faire apparaître un dessin en soie. Dessin, couleurs, rythme et
   part à réussir réglables. Cases à toucher ou clavier. À la réussite, une image plus fine remplace l'étoffe et cligne de l'œil : celle des réglages (`imageFin`, `imageFinClin`), sinon le lion du jeu. 50 XP à la
   réussite (découverte `etoffe.tissee`). WorldTrip sait l'ouvrir comme étape (`cartons-perces`).
+- **Rouages** (`interactifs/rouages`, #892) : poser des roues à dents de trois tailles pour que le mouvement aille du moteur jusqu'au coq, dans le bon sens. Trois mécanismes, une seule solution
+  chacun (prouvé par le test qui essaie toutes les poses). Ni échec ni chronomètre : « Passer » après deux départs ratés. Ce qui s'anime, nombre de mécanismes, noms, couleurs et textes réglables. 50 XP à la
+  réussite (découverte `mecanisme.repare`). WorldTrip sait l'ouvrir comme étape (`rouages`).
 - **XP d'un mini-jeu joué seul** : une fois par jour et par joueur, même en relançant le jeu (`parJour`, #854, `gamification.md`). L'écran de fin n'annonce pas de points.
 - **Dans une mission de WorldTrip** (#850) : étape `mini-jeu`, voir « WorldTrip ».
 - **Jeu de données** : `mini-jeux`, exposition « Les petits jeux », une étape par mini-jeu.
