@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Scénario du jeu « Rouages » (#892) : manifeste, étape du jeu de données « mini-jeux », page du portail, XP fixe à la réussite,
- * une fois par lancement. Les règles du jeu sont testées dans interactifs/mini-jeux/tests.
+ * une fois par jour, et « Passer ». Les règles du jeu sont testées dans interactifs/mini-jeux/tests.
  */
 class JeuRouagesTest extends WebTestCase
 {

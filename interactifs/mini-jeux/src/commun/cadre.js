@@ -187,6 +187,7 @@ export async function monter(racine, jeu, options = {}) {
         if (etat !== 'jeu') return;
         changerEtat('fin');
         essais.noter(gagne);
+        proposerDePasser(); // réussi : « Passer » ne revient pas en rejouant
         suiteToujours ||= gagne; // réussi une fois : rejouer et perdre n'y change rien
         const continuer = (principal) => suite && bouton(suite.texte, () => surSuite(), principal);
         const actions = gagne
