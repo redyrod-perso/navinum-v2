@@ -15,23 +15,29 @@ image:
     texteAlternatif: "Une scène de théâtre en gros pixels : un roi, Arlequin, une comédienne et une danseuse saluent devant une toile peinte."
     auteur: Navinum
     licence: Création Navinum
-  scene-couronne:
-    fichier: images/scene/couronne.webp
-    titre: Couronne de théâtre
-    texteAlternatif: Une couronne dorée en gros pixels.
-    auteur: Navinum
-    licence: Création Navinum
   scene-masque:
     fichier: images/scene/masque.webp
     titre: Masque de théâtre
     texteAlternatif: Un masque rouge en gros pixels.
     auteur: Navinum
     licence: Création Navinum
-  scene-eventail:
-    fichier: images/scene/eventail.webp
-    titre: Éventail
-    texteAlternatif: Un éventail clair en gros pixels.
-    auteur: Navinum
+  scene-sonneur:
+    fichier: images/scene/sonneur.webp
+    titre: 'Le sonneur de cloches'
+    texteAlternatif: 'Un vieux sonneur à la barbe blanche, en gros pixels.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-soleil:
+    fichier: images/scene/soleil.webp
+    titre: 'Soleil'
+    texteAlternatif: 'Un soleil jaune en gros pixels.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-damier:
+    fichier: images/scene/damier.webp
+    titre: 'Damier'
+    texteAlternatif: 'Un sol à carreaux jaunes et orange.'
+    auteur: 'Navinum'
     licence: Création Navinum
 
   rayon-de-soleil:
@@ -70,12 +76,12 @@ exposition:
     logo: '@image:lever-de-rideau'
     illustration: '@image:lever-de-rideau'
     scene:
-      sol: { image: '@image:lever-de-rideau', cadrage: { x: 8, y: 36, largeur: 84, hauteur: 50 } }
+      sol: { image: '@image:scene-damier' }
       couleur: '#e9c46a'
       objets:
-        - { image: '@image:scene-masque', taille: 0.8, animation: aucune }
-        - { image: '@image:scene-eventail', taille: 0.8, animation: flotte }
-        - { image: '@image:scene-couronne', taille: 1, animation: flotte }
+        - { image: '@image:scene-sonneur', taille: 0.95, animation: aucune }
+        - { image: '@image:scene-masque', taille: 1.05, animation: flotte }
+        - { image: '@image:scene-soleil', taille: 1.05, animation: tourne }
     publics: Tout public, dès 6 ans
     langues: fr
     debut: '2026-01-01'

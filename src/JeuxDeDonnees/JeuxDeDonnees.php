@@ -41,6 +41,8 @@ use Symfony\Component\Yaml\Yaml;
  *   utilisé tel quel et n'est jamais retiré ; s'il n'existe pas, le jeu le crée (et le retirera).
  * - **Conflits refusés** : une médaille ou un organisateur du même nom qui n'appartient pas au jeu bloque le
  *   chargement (aucune prise de contrôle de données existantes).
+ * - **Scènes d'un contenu de l'admin** (#870) : la section `scene` pose seulement la scène du portail d'une exposition ou
+ *   d'une étape que le jeu n'a pas créée ; le retrait la rend automatique, sans toucher au reste.
  * - **Le rangement de l'admin est gardé** (#778) : place, ordre, nom et adresse changés dans l'admin, élément supprimé. Le
  *   suivi retient ce que le fichier donnait ; une valeur différente en base vient de l'admin. `remettre` revient au fichier.
  * - Tout se fait dans une transaction ; `simuler` calcule le rapport sans rien écrire.
@@ -159,6 +161,7 @@ final class JeuxDeDonnees
             foreach ((array) ($def['parcours'] ?? []) as $cle => $valeurs) {
                 $this->etapes($nom, (string) $cle, (array) ($valeurs['interactifs'] ?? []));
             }
+            $this->poserScenes($nom, (array) ($def['scene'] ?? []));
             $this->em->flush();
             $this->refuserExpositionsPleines($parcoursAvant);
             if ($simuler) {
@@ -197,6 +200,12 @@ final class JeuxDeDonnees
         $medias = [];
         $this->em->beginTransaction();
         try {
+            foreach ($parType['scene'] ?? [] as $suivi) { // l'exposition ou l'étape n'est pas au jeu : seule sa scène part
+                if ($this->retirerScene($suivi)) {
+                    $retires[] = $suivi->getCle();
+                }
+            }
+            $this->em->flush();
             foreach (['etape', ...array_reverse(self::TYPES)] as $type) {
                 foreach ($parType[$type] ?? [] as $suivi) {
                     $entite = $this->em->find($suivi->getClasse(), $suivi->getEntiteId());
@@ -693,6 +702,99 @@ final class JeuxDeDonnees
                 $id, $interactif->getLibelle(), \count($inconnus) > 1 ? 'champs' : 'champ', \count($inconnus) > 1 ? 's' : '', implode(', ', \array_slice($inconnus, 0, 5)),
             ));
         }
+    }
+
+    /**
+     * Scènes posées sur des expositions et des étapes créées dans l'admin (#870), trouvées par leur adresse dans le portail :
+     * rien d'autre n'y est modifié, rien n'est créé. Une scène composée ou retirée dans l'admin est gardée. Retirée du
+     * fichier : l'exposition ou l'étape retrouve sa scène automatique.
+     *
+     * @param array<mixed> $scenes
+     */
+    private function poserScenes(string $jeu, array $scenes): void
+    {
+        $suivis = [];
+        foreach ($this->em->getRepository(JeuDonneesElement::class)->findBy(['jeu' => $jeu]) as $suivi) {
+            if (str_starts_with($suivi->getCle(), 'scene:')) {
+                $suivis[$suivi->getCle()] = $suivi;
+            }
+        }
+        foreach ($scenes as $cle => $v) {
+            $id = 'scene:'.$cle;
+            if (!preg_match('/^[a-z0-9-]+$/', (string) $cle)) {
+                throw new JeuInvalide(\sprintf('Clé « %s » invalide (minuscules, chiffres, tirets).', $cle));
+            }
+            $v = \is_array($v) ? $v : [];
+            $adresse = $this->texte($v, 'adresse', $id);
+            $scene = $this->scene($v['scene'] ?? null, $id) ?? throw new JeuInvalide("$id : champ « scene » obligatoire.");
+            $suivi = $suivis[$id] ?? null;
+            unset($suivis[$id]);
+            $cible = $this->cibleDeScene($suivi);
+            if (null !== $suivi && (null === $cible || $adresse !== ($suivi->getRangement()['adresse'] ?? null))) {
+                $this->retirerScene($suivi); // supprimée depuis, ou le fichier en désigne une autre
+                $this->em->flush();
+                $suivi = $cible = null;
+            }
+            $cible ??= $this->parAdresse($adresse, $id);
+            if (null === $cible) {
+                $this->rapport['avertissements'][] = "$id : rien à l'adresse « $adresse », scène non posée.";
+                continue;
+            }
+            // Comparaison souple : la base ne garantit ni l'ordre des clés, ni 1 plutôt que 1.0
+            if (!$this->remettre && $cible->getScene() != ($suivi?->getRangement()['scene'] ?? null)) {
+                $this->rapport['gardes'][] = "$id : scène réglée dans l'admin";
+                continue;
+            }
+            $cible->setScene($scene);
+            $rangement = ['adresse' => $adresse, 'scene' => $scene];
+            if (null === $suivi) {
+                $this->suivre($jeu, $id, $cible, false, $rangement);
+            } else {
+                $suivi->setRangement($rangement);
+                $this->rapport['misAJour'][] = $id;
+            }
+        }
+        foreach ($suivis as $id => $suivi) {
+            if ($this->retirerScene($suivi)) {
+                $this->rapport['retires'][] = $id;
+            }
+        }
+    }
+
+    /** Oublie une scène posée, et revient à la scène automatique si l'admin ne l'a pas changée depuis : vrai dans ce cas. */
+    private function retirerScene(JeuDonneesElement $suivi): bool
+    {
+        $cible = $this->cibleDeScene($suivi);
+        $this->em->remove($suivi);
+        if (null === $cible || null === $cible->getScene() || $cible->getScene() != ($suivi->getRangement()['scene'] ?? null)) {
+            return false;
+        }
+        $cible->setScene(null);
+
+        return true;
+    }
+
+    private function cibleDeScene(?JeuDonneesElement $suivi): Exposition|ParcoursInteractif|null
+    {
+        $cible = null === $suivi ? null : $this->em->find($suivi->getClasse(), $suivi->getEntiteId());
+
+        return $cible instanceof Exposition || $cible instanceof ParcoursInteractif ? $cible : null;
+    }
+
+    /** Exposition (`<exposition>`) ou étape (`<exposition>/<parcours>/<étape>`) à cette adresse du portail ; null si aucune. */
+    private function parAdresse(string $adresse, string $id): Exposition|ParcoursInteractif|null
+    {
+        $slugs = explode('/', $adresse);
+        if (!\in_array(\count($slugs), [1, 3], true)) {
+            throw new JeuInvalide("$id : adresse « $adresse » invalide (attendu : exposition, ou exposition/parcours/étape).");
+        }
+        $exposition = $this->em->getRepository(Exposition::class)->findOneBy(['slug' => $slugs[0]]);
+        if (null === $exposition || 1 === \count($slugs)) {
+            return $exposition;
+        }
+        $parcours = $exposition->getParcours()->findFirst(static fn (int $i, Parcours $p): bool => $p->getSlug() === $slugs[1]);
+
+        return $parcours?->getParcoursInteractifs()->findFirst(static fn (int $i, ParcoursInteractif $e): bool => $e->getSlug() === $slugs[2]);
     }
 
     /**

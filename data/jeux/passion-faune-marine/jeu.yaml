@@ -57,6 +57,27 @@ image:
     auteur: 'NOAA Okeanos Explorer'
     source: https://commons.wikimedia.org/wiki/File:Dumbo-hires.jpg
     licence: Domaine public
+  scene-clown:
+    fichier: images/scene/poisson-clown.webp
+    titre: 'Poisson-clown dans son anémone (2006), détouré'
+    texteAlternatif: 'Un poisson-clown brun et orange aux deux bandes blanches.'
+    auteur: 'Dwayne Meadows, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef0528_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  scene-ange:
+    fichier: images/scene/poisson-ange.webp
+    titre: 'Le poisson-ange royal, détouré'
+    texteAlternatif: 'Un poisson rayé de bleu, de blanc et d''orange.'
+    auteur: 'Dwayne Meadows, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef0544_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
+  scene-recif:
+    fichier: images/scene/recif.webp
+    titre: 'Récif de Pohnpei, détail'
+    texteAlternatif: 'Un récif de corail dans une eau bleue.'
+    auteur: 'David Burdick, NOAA'
+    source: https://commons.wikimedia.org/wiki/File:Reef1445_-_Flickr_-_NOAA_Photo_Library.jpg
+    licence: Domaine public
   # Images de Dévoilement, une par niveau (1440 × 900)
   niveau-tortue:
     fichier: images/devoilement/tortue.webp
@@ -277,12 +298,13 @@ exposition:
     logo: '@image:affiche-tortue'
     illustration: '@image:affiche-volants'
     scene:
-      sol: { image: '@image:eau' }
-      couleur: '#1f7a9c'
+      sol: { image: '@image:scene-recif' }
+      forme: globe
+      couleur: '#2aa6c9'
       objets:
-        - { image: '@image:scene-tortue', taille: 1.4, animation: flotte }
-        - { image: '@image:scene-dumbo', taille: 1, animation: flotte }
-        - { image: '@image:scene-vampire', taille: 1.1, animation: balance }
+        - { image: '@image:scene-clown', taille: 1.1, animation: flotte }
+        - { image: '@image:scene-ange', taille: 1.2, animation: flotte }
+        - { image: '@image:scene-tortue', taille: 1.2, animation: flotte }
     publics: Tout public, dès 12 ans
     langues: fr
     debut: '2026-01-01'
