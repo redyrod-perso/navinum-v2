@@ -4,7 +4,7 @@
     "minimum-stability": "RC",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.4",
+        "php": ">=8.6",
         "ext-ctype": "*",
         "ext-iconv": "*",
         "api-platform/doctrine-orm": "^4.4.12",
@@ -69,7 +69,7 @@
         "bump-after-update": true,
         "sort-packages": true,
         "platform": {
-            "php": "8.4.28"
+            "php": "8.6.1"
         }
     },
     "autoload": {

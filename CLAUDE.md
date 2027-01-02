@@ -6,7 +6,7 @@ Ce fichier ne garde que l'essentiel ; le détail de chaque domaine est dans `doc
 
 ## Stack
 
-- **Backend** : PHP 8.4, Symfony 8.2, Doctrine ORM, PostgreSQL 16, API Platform (GET par DTO, voir
+- **Backend** : PHP 8.6, Symfony 8.2, Doctrine ORM, PostgreSQL 16, API Platform (GET par DTO, voir
   `docs/dto-architecture.md`), Messenger et Scheduler (conteneur `worker`,
   tâches planifiées dans `src/Schedule.php`, pas de cron serveur), Symfony Mailer.
 - **Serveur** : FrankenPHP en **mode worker** (application gardée en mémoire : services sans état, rien de propre à

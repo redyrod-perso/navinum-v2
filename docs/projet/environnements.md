@@ -44,7 +44,7 @@
   Site principal : `X-Frame-Options: SAMEORIGIN` (sauf `/profil/jeu`, encadrable par le sous-domaine des interactifs
   seulement, #542, voir `portail.md`), `nosniff`, `Referrer-Policy` ; corps des requêtes `/api/*` limité à
   1 Mo (413 au-delà). **Compression** (`encode zstd br gzip`) : la liste des types que Caddy compresse par défaut,
-  recopiée dans un bloc `match` (Caddy v2.11.9, celle de l'image FrankenPHP 1.14.0), plus `model/gltf-binary` et
+  recopiée dans un bloc `match` (Caddy v2.11.9, celle de l'image FrankenPHP 1.14.3), plus `model/gltf-binary` et
   `model/gltf+json` (modèles 3D des interactifs, #385) ; une ligne `header Content-Type` par type (sur une seule ligne,
   plus rien n'est compressé). À revoir si une montée de version de Caddy change sa liste. Images et sons, déjà
   compressés, n'y sont pas ; une réponse de moins de 512 octets n'est jamais compressée. Le type des `.glb` vient de
@@ -332,7 +332,7 @@ Retour arrière : restaurer la sauvegarde, revenir au commit noté, `composer in
 
 `.github/workflows/ci.yml`, à chaque push sur `main` et chaque pull request **vers `main`** (ne fusionner une PR que si
 tout est vert), et à la demande (`gh workflow run CI --ref <branche>`, ou onglet Actions) :
-- **Symfony** (PHP 8.4 + PostgreSQL 16) : `composer install`, lint YAML/Twig/conteneur, migrations depuis une base vide,
+- **Symfony** (PHP 8.6 + PostgreSQL 16 ; le nom du job dit encore 8.4, celui qu'exige la protection de `main`) : `composer install`, lint YAML/Twig/conteneur, migrations depuis une base vide,
   `doctrine:schema:validate`, PHPUnit.
 - **Librairie JS et quiz** : bilan des deux jobs suivants, rouge dès que l'un n'est pas réussi. C'est ce nom que la
   protection de `main` exige ; le garder si l'on ajoute ou découpe un job (et l'ajouter à ses `needs`).
@@ -352,8 +352,9 @@ tout est vert), et à la demande (`gh workflow run CI --ref <branche>`, ou ongle
   `tests/Unit/Kit/CheckDomainesTest.php`). Enfin **`shellcheck bin/deployer bin/verifier-pr.sh bin/check-entetes-http.sh bin/check-domaines.sh`**
   (scripts de déploiement, #371, de vérification avant relecture et garde-fou des domaines).
 - Un clone neuf doit suffire : toute variable d'environnement utilisée doit avoir une valeur par défaut dans `.env`.
-- Composer est réglé sur la plateforme **PHP 8.4.28** (`config.platform` de `composer.json`, la version de l'image) :
-  aucune dépendance exigeant PHP 8.5 n'est installée ni proposée par Dependabot tant que l'image reste en 8.4.
+- Composer est réglé sur la plateforme **PHP 8.6.1** (`config.platform` de `composer.json`, la version de l'image) :
+  aucune dépendance exigeant une version plus récente n'est installée ni proposée par Dependabot. Changer de version de PHP : `Dockerfile`,
+  `config.platform`, puis `composer update --lock`, et `php-version` de `ci.yml`. Les images PHP 8.6 ne fournissent plus `mbstring` : il est installé par le `Dockerfile`.
 
 ### Branche de sprint
 
