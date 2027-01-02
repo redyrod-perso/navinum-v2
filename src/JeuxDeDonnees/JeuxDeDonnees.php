@@ -493,6 +493,13 @@ final class JeuxDeDonnees
                         ->setFondCarte(\array_key_exists('fondCarte', $v) ? $this->texteOuNull($v, 'fondCarte', $id) : $e->getFondCarte());
                     $this->controler($id, [...$this->validateur->validateProperty($e, 'affichage'), ...$this->validateur->validate($e, new AffichagePossible())]);
                 }
+                if (\array_key_exists('bientot', $v)) { // #877
+                    if (null !== $v['bientot'] && !\is_array($v['bientot'])) {
+                        throw new JeuInvalide("$id : bientot : un lieu (nom, latitude, longitude…) ou null est attendu.");
+                    }
+                    $e->setBientot($v['bientot']);
+                }
+                $this->controler($id, $this->validateur->validateProperty($e, 'bientot')); // aussi quand seul le fond change
                 break;
             case 'parcours':
                 \assert($e instanceof Parcours);

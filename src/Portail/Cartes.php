@@ -21,6 +21,9 @@ final readonly class Cartes
     /** Repère d'un lieu qui n'en choisit pas. */
     public const SANS_REPERE = 'maisons';
 
+    /** Identifiant, dans la page, du lieu « Bientôt » (#877) : il n'en a pas d'autre. */
+    public const BIENTOT = 'bientot';
+
     private const CLE = '/^[a-z0-9]+(-[a-z0-9]+)*$/D';
 
     public function __construct(#[Autowire('%kernel.project_dir%/public/cartes')] private string $dossier)
@@ -88,7 +91,7 @@ final readonly class Cartes
      * @param array<string, mixed> $expo exposition du catalogue
      *
      * @return array{fond: array{carte: array<string, mixed>, adresses: array<string, string>, reperes: array<string, mixed>}, lieux: list<array<string, mixed>>, ailleurs: list<array<string, mixed>>}|null
-     *                                                                                                                                                                                                        `lieux` : parcours posés sur la carte, `ailleurs` : sans place ; null : exposition en chemin, fond inconnu ou aucun parcours à poser, montrée en chemin
+     *                                                                                                                                                                                                        `lieux` : parcours posés sur la carte, et au bout du tour le lieu « Bientôt » (sans jeu) ; `ailleurs` : sans place ; null : exposition en chemin, fond inconnu ou aucun parcours à poser, montrée en chemin
      */
     public function page(array $expo): ?array
     {
@@ -103,6 +106,10 @@ final readonly class Cartes
         }
         if (null === $carte || [] === $lieux) {
             return null;
+        }
+        $bientot = $expo['bientot'] ?? null;
+        if (null !== $bientot && $this->place($expo['fondCarte'], $bientot['latitude'], $bientot['longitude'])) { // au bout du tour, sans jeu
+            $lieux[] = ['id' => self::BIENTOT, 'libelle' => $bientot['nom'], 'etapes' => []] + $bientot;
         }
         $reperes = [];
         foreach ([self::SANS_REPERE, ...array_column($lieux, 'repere')] as $cle) {

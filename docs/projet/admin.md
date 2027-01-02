@@ -534,7 +534,8 @@ ranger ailleurs ou le supprimer : dans « Programmation ». Les réglages d'un j
   au plus (`Exposition::parcoursMax()`, aussi dans l'arbre, `parcours_max` de chaque exposition). Un fond est obligatoire ; revenir au chemin avec plus de
   5 parcours est refusé, avec le nombre. Chaque parcours a sa place, sa phrase et son repère : section « Sur la carte » de sa page (toucher la carte ou coller
   « latitude, longitude ») ou sa fiche. Sans place, ou hors du fond : signalé dans la fiche de l'exposition, dans l'arbre (`hors_carte`) et sur la page du
-  parcours, jamais bloquant. Aperçu : `/admin/expositions/<id>/apercu`, la vraie page, où rien n'est compté. Ajouter un fond ou un repère :
+  parcours, jamais bloquant. Aperçu : `/admin/expositions/<id>/apercu`, la vraie page, où rien n'est compté. « Prochain lieu, annoncé « Bientôt » »
+  (#877, `BientotType`, `BientotValide`) : nom et place obligatoires ensemble, sur le fond ; tout vide, aucun. Ajouter un fond ou un repère :
   `public/cartes/README.md`. Tests : `VueEnCarteTest`, `parcours-admin.test.cjs`.
 - **Périmètre d'un compte** : `App\Arbre\Perimetre` (ce qu'il gère, ce qu'il supprime), utilisé par `OrganisateurScopeTrait`
   comme par l'arbre du musée. Une règle de droits sur une exposition ou un parcours s'écrit là, une seule fois.

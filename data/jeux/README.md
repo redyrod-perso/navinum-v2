@@ -224,7 +224,8 @@ Fiche d'une étape (#705) : clé `fiche` du placement, les réglages du musée, 
 selon le rang (`{}` : l'étape du jeu telle quelle). L'image de l'affiche est `image`. Mêmes contrôles que l'admin.
 
 Exposition en carte (#875) : `affichage: carte` et `fondCarte: <clé d'un fond>` sur l'exposition ; `latitude`, `longitude` (ensemble), `phrase` (120 caractères au
-plus) et `repere` sur ses parcours. Clé absente : ce que l'admin a réglé est gardé ; `null` : vidé. Fonds et repères livrés : `public/cartes/README.md`.
+plus) et `repere` sur ses parcours. Sur l'exposition aussi,
+`bientot: { nom, latitude, longitude, phrase, repere }` (#877) : prochain lieu annoncé, sans jeu ; les deux derniers sont facultatifs. Clé absente : ce que l'admin a réglé est gardé ; `null` : vidé. Fonds et repères livrés : `public/cartes/README.md`.
 
 5 parcours au plus par exposition (20 en carte) (#598) : comptés une fois tout le jeu chargé, parcours ajoutés à la main dans l'admin
 compris. Au-delà, le chargement est refusé et rien n'est écrit.

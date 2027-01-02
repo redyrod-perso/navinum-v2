@@ -117,6 +117,8 @@ final class Portail
             // Chemin ou carte (#875), et le fond de cette carte
             'affichage' => $e->getAffichage(),
             'fondCarte' => $e->estEnCarte() ? $e->getFondCarte() : null,
+            // Prochain lieu de la carte (#877) : rien à ouvrir, donc ni identifiant ni adresse
+            'bientot' => $e->estEnCarte() && null !== $e->getBientot() ? array_replace(['nom' => '', 'latitude' => null, 'longitude' => null, 'phrase' => null, 'repere' => null], $e->getBientot()) : null,
             'synopsis' => $e->getSynopsis(),
             'description' => $e->getDescription(),
             // Petite surprise du chemin (#598) : les deux, ou aucune

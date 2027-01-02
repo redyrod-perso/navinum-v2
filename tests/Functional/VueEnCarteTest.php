@@ -305,6 +305,90 @@ final class VueEnCarteTest extends WebTestCase
         }
     }
 
+    public function testLieuBientotSaisiPuisMontreSansRienOuvrir(): void
+    {
+        $e = $this->exposition('Suite', 2);
+        $this->login($this->client);
+        $adresse = '/admin/expositions/'.$e->getId().'/edit';
+        $saisir = function (array $champs) use ($adresse): void {
+            $this->em()->clear();
+            $form = $this->client->request('GET', $adresse)->filter('form[name="exposition"]')->form();
+            $this->client->submit($form, array_combine(array_map(static fn (string $c): string => "exposition[bientot][$c]", array_keys($champs)), $champs));
+        };
+        $expo = function () use ($e): array {
+            $this->client->request('GET', '/api/portail/catalogue');
+
+            return array_column(json_decode((string) $this->client->getResponse()->getContent(), true)['expositions'], null, 'id')[$e->getId()->toRfc4122()];
+        };
+        $this->assertNull($expo()['bientot']);
+        foreach ([
+            [['nom' => 'Le phare'], 'Donnez la latitude'],
+            [['latitude' => '45', 'longitude' => '2'], 'Donnez un nom au lieu'],
+            [['nom' => 'Le phare', 'latitude' => '10', 'longitude' => '2'], 'en dehors du fond'],
+            [['nom' => 'Le phare', 'latitude' => '91', 'longitude' => '2'], 'de -90 à 90'],
+            [['nom' => str_repeat('é', 61), 'latitude' => '45', 'longitude' => '2'], '60 caractères au plus'],
+        ] as [$champs, $message]) {
+            $saisir($champs);
+            $this->assertResponseStatusCodeSame(422);
+            $this->assertSelectorTextContains('.invalid-feedback', $message);
+        }
+        $saisir(['nom' => " Le \n phare ", 'latitude' => '45', 'longitude' => '2', 'phrase' => 'Au large']);
+        $this->assertResponseRedirects();
+        $this->assertSame(['nom' => 'Le phare', 'latitude' => 45, 'longitude' => 2, 'phrase' => 'Au large', 'repere' => null], $expo()['bientot']);
+
+        // Au bout du tour, sans lien ni jeu, et hors du compte des lieux
+        $page = '/expositions/'.$e->getSlug();
+        $crawler = $this->client->request('GET', $page);
+        $lieu = $crawler->filter('.carte-lieu')->last();
+        $this->assertSame('3', $crawler->filter('.portail-carte')->attr('data-portail--carte-nombre-value'));
+        $this->assertStringContainsString('Le phare', $lieu->text());
+        $this->assertSame('Bientôt', $lieu->filter('.carte-rang')->text());
+        $this->assertSame('1 / 2', $crawler->filter('.carte-rang')->first()->text());
+        $this->assertSame(['#lieu-bientot'], $lieu->filter('a')->each(static fn ($a): string => (string) $a->attr('href')));
+        $this->client->request('GET', $page.'/bientot');
+        $this->assertNotSame(200, $this->client->getResponse()->getStatusCode());
+        $this->client->request('GET', $page.'/le-phare');
+        $this->assertNotSame(200, $this->client->getResponse()->getStatusCode());
+
+        // En chemin : gardé, pas montré ; vidé : enlevé
+        $this->soumettre($adresse, 'exposition', ['affichage' => 'chemin']);
+        $this->assertNull($expo()['bientot']);
+        $this->assertStringNotContainsString('Le phare', (string) $this->client->request('GET', $page)->html());
+        $this->assertNotNull($this->relire($e)->getBientot());
+        $saisir(['nom' => '', 'latitude' => '', 'longitude' => '', 'phrase' => '', 'repere' => '']);
+        $this->assertNull($this->relire($e)->getBientot());
+    }
+
+    public function testLieuBientotSeulNeFaitPasUneCarte(): void
+    {
+        $e = $this->exposition('Seul', 1, places: false)->setBientot(['nom' => 'Le phare', 'latitude' => 45, 'longitude' => 2]);
+        $this->em()->flush();
+        $this->client->request('GET', '/expositions/'.$e->getSlug());
+        $this->assertSelectorExists('.portail-accueil--expo');
+    }
+
+    /** Un parcours dans deux expositions : la même place, et une adresse par exposition. */
+    public function testParcoursDansDeuxExpositions(): void
+    {
+        $e = $this->exposition('Une', 2);
+        $autre = $this->exposition('Deux', 1);
+        $partage = $this->em()->find(Parcours::class, $this->relire($e)->getParcours()->first()->getId());
+        $partage->addExposition($this->em()->find(Exposition::class, $autre->getId()));
+        $this->em()->flush();
+        $etape = $partage->getParcoursInteractifs()->first()->getId()->toRfc4122();
+        $vus = [];
+        foreach ([$e, $autre] as $expo) {
+            $crawler = $this->client->request('GET', '/expositions/'.$expo->getSlug());
+            $lieu = $crawler->filter('#lieu-'.$partage->getId());
+            $this->assertCount(1, $lieu);
+            $jeu = $lieu->filter('.carte-jeu');
+            $this->assertStringStartsWith('/expositions/'.$expo->getSlug().'/', (string) $jeu->attr('href'));
+            $vus[] = [$jeu->attr('data-etape-id'), json_decode((string) $lieu->attr('data-lieu'), true)];
+        }
+        $this->assertSame($vus[0], $vus[1]); // la même étape : la progression du joueur se voit dans les deux
+        $this->assertSame($etape, $vus[0][0]);
+    }
+
     public function testApercuDansLAdmin(): void
     {
         $e = $this->exposition('Aperçu', 2)->setEnPreparation(true);
@@ -359,8 +443,11 @@ final class VueEnCarteTest extends WebTestCase
         $e = $expo();
         $e->getParcours()->first()->setLatitude(47.0);
         $this->em()->flush();
+        $ecrire(", bientot: { nom: 'Là-bas', latitude: 45, longitude: 2.5, repere: phare }", 20, '');
+        $jeux->charger($s);
         $ecrire('', 20, '');
         $jeux->charger($s);
+        $this->assertSame(['nom' => 'Là-bas', 'latitude' => 45, 'longitude' => 2.5, 'repere' => 'phare'], $expo()->getBientot());
         $this->assertTrue($expo()->estEnCarte());
         $this->assertContains(47.0, $expo()->getParcours()->map(static fn (Parcours $p) => $p->getLatitude())->getValues());
 
@@ -368,6 +455,11 @@ final class VueEnCarteTest extends WebTestCase
             [', affichage: globe', '', 'exposition:e : affichage : Affichage inconnu'],
             [', affichage: carte, fondCarte: lune', '', 'exposition:e : fondCarte : Fond de carte inconnu'],
             [', affichage: carte, fondCarte: null', '', 'exposition:e : fondCarte : Choisissez le fond'],
+            [", bientot: { nom: 'Là', latitude: 10, longitude: 2 }", '', 'exposition:e : bientot[latitude] : Ce lieu est en dehors'],
+            [", bientot: { nom: 'Là', latitude: '45', longitude: 2 }", '', 'exposition:e : bientot[latitude] : Donnez la latitude'],
+            [", bientot: { nom: 'Là', latitude: 45, longitude: 2, adresse: x }", '', 'Champ inconnu : « adresse »'],
+            [", bientot: { nom: [x], latitude: 45, longitude: 2 }", '', 'bientot[nom] : Un texte est attendu'],
+            [', bientot: demain', '', 'exposition:e : bientot : un lieu'],
             ['', ', latitude: 45, longitude: null', 'parcours:p1 : longitude : Donnez la latitude'],
             ['', ', latitude: nord', 'parcours:p1 : latitude : un nombre'],
             ['', ', repere: inconnu', 'parcours:p1 : repere : Repère inconnu'],

@@ -13,6 +13,7 @@
 {% block presence_visibles %}true{% endblock %}
 {% block contenu %}
 {% set c = 'portail--carte' %}
+{% set ouverts = carte.lieux|filter(l => l.etapes is not empty)|length %}{# sans le lieu « Bientôt » (#877) #}
 <div class="portail-carte" data-controller="portail--carte portail--presentation" data-exposition="{{ expo.id }}"
      data-portail--carte-id-value="{{ expo.id }}" data-portail--carte-nombre-value="{{ carte.lieux|length }}" data-portail--carte-fond-value="{{ carte.fond|json_encode }}"
      data-portail--carte-rendez-vous-value="{{ rendezVous|json_encode }}"
@@ -48,12 +49,12 @@
                 {%- if pose %} data-lieu="{{ { id: parcours.id, nom: parcours.libelle, latitude: parcours.latitude, longitude: parcours.longitude, phrase: parcours.phrase, repere: parcours.repere }|json_encode }}"{% endif %}>
                 <h2 class="carte-titre"><a class="carte-nom" href="#lieu-{{ parcours.id }}" data-portail--carte-target="nom" data-action="portail--carte#choisir focus->portail--carte#approcher">{{ parcours.libelle }}</a></h2>
                 <div class="carte-fiche" data-portail--carte-target="fiche">
-                    <p class="carte-rang"><span>{% if pose %}{{ loop.index }} / {{ carte.lieux|length }}{% endif %}</span> <span data-portail--carte-target="etat"></span></p>
+                    <p class="carte-rang"><span>{% if pose and parcours.etapes %}{{ loop.index }} / {{ ouverts }}{% endif %}</span> <span data-portail--carte-target="etat">{{ parcours.etapes ? '' : 'Bientôt' }}</span></p>
                     <p class="carte-nom-fiche" aria-hidden="true">{{ parcours.libelle }}</p>
                     {% if parcours.phrase %}<p class="carte-phrase">{{ parcours.phrase }}</p>{% endif %}
                     {% include 'portail/_partie.html.twig' with { controleur: c } only %}
                     {% include 'portail/_rendez_vous.html.twig' with { controleur: c } only %}
-                    <ul class="carte-jeux{{ parcours.etapes|length > 1 ? '' : ' carte-jeux--seul' }}">
+                    {% if parcours.etapes %}<ul class="carte-jeux{{ parcours.etapes|length > 1 ? '' : ' carte-jeux--seul' }}">
                         {% for etape in parcours.etapes %}
                         {# Jeux à finir avant (#818), pour cet écran ; le script le redit d'après ce que le joueur a fini #}
                         {% set apres = index[etape.id].apres %}
@@ -64,7 +65,7 @@
                             <span class="carte-jeu-action" data-portail--carte-target="action">{{ not etape.lancable ? 'Bientôt disponible' : apres ? "Après « #{apres|first.titre} »" : 'Partir' }}</span>
                         </a></li>
                         {% endfor %}
-                    </ul>
+                    </ul>{% endif %}
                 </div>
             </li>
             {% endfor %}

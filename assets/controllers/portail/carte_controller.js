@@ -41,6 +41,7 @@ export default class extends PageDExposition {
     async connect() {
         this.scenes = this.sceneTargets.map(() => ({}));
         this.lieux = this.sceneTargets.slice(0, this.nombreValue).map((el) => ({ ...JSON.parse(el.dataset.lieu), el, etapes: JSON.parse(el.dataset.etapes) }));
+        this.ouverts = this.lieux.filter(({ etapes }) => etapes.length).length; // le lieu « Bientôt » (#877) n'a pas de jeu
         this.index = etapesDeLaPage();
         this.courant = -1;
         this.places = new Map();
@@ -142,6 +143,7 @@ export default class extends PageDExposition {
         this.boussoleImageTarget.src = this.fondValue.adresses.fixe;
         this.observateur = new ResizeObserver(() => this.mesurer());
         this.ficheTargets.slice(0, this.lieux.length).forEach((el) => this.observateur.observe(el));
+        for (const el of this.outilsTarget.children) this.observateur.observe(el); // joueurs et parties arrivent plus tard, et prennent de la place
         this.montrer(this.depart);
         this.mesurer();
         window.scrollTo({ top: this.depart * this.pas, behavior: 'instant' });
@@ -319,7 +321,7 @@ export default class extends PageDExposition {
     annoncer() {
         const lieu = this.lieux[this.courant];
         if (!lieu) return;
-        const texte = [intitule(lieu.nom, this.courant, this.lieux.length, lieu.texte ?? ''), lieu.phrase].filter(Boolean).join('. ');
+        const texte = [intitule(lieu.nom, this.courant, this.ouverts, lieu.texte ?? ''), lieu.phrase].filter(Boolean).join('. ');
         if (this.annonceTarget.textContent !== texte && !this.gainsAnnonces) this.annonceTarget.textContent = texte;
         this.gainsAnnonces = false;
         this.noterPlace();
@@ -428,7 +430,7 @@ export default class extends PageDExposition {
     arriver(rang) {
         this.allerA(rang);
         this.montrer(rang);
-        this.lieux[rang].el.querySelector('.carte-jeu--conseille, .carte-jeu')?.focus({ preventScroll: true });
+        (this.lieux[rang].el.querySelector('.carte-jeu--conseille, .carte-jeu') ?? this.nomTargets[rang]).focus({ preventScroll: true });
     }
 
     // ---------------------------------------------------------------- Joueur
@@ -462,7 +464,7 @@ export default class extends PageDExposition {
             if (!lieu) return;
             Object.assign(lieu, { etat, texte, ouvert: etat !== 'bientot' });
             this.nomTargets[rang].dataset.etat = etat;
-            this.nomTargets[rang].setAttribute('aria-label', intitule(lieu.nom, rang, this.lieux.length, texte));
+            this.nomTargets[rang].setAttribute('aria-label', intitule(lieu.nom, rang, this.ouverts, texte));
             const rappel = this.rappelTargets.find((cible) => cible.dataset.lieu === lieu.id)?.querySelector('[data-champ="etat"]');
             if (rappel) Object.assign(rappel, { textContent: texte }).dataset.etat = etat;
             for (const fixe of [this.fixe, this.grandeCarte]) if (fixe) this.decrireSur(fixe, lieu, rang);
@@ -471,7 +473,7 @@ export default class extends PageDExposition {
     }
 
     decrireSur(fixe, { nom, etat, texte }, rang) {
-        fixe.decrire(rang, etat, intitule(nom, rang, this.lieux.length, texte));
+        fixe.decrire(rang, etat, intitule(nom, rang, this.ouverts, texte));
     }
 
     /** Gains de la partie dont on revient : dans la fiche de son lieu. */

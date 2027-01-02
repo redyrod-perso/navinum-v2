@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\Post;
 use App\Portail\Slugs;
 use App\Repository\ExpositionRepository;
 use App\Validator\AffichagePossible;
+use App\Validator\BientotValide;
 use App\Validator\SceneValide;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -86,6 +87,15 @@ class Exposition
     /** Fond de la carte : un dossier de `public/cartes/fonds` ({@see \App\Portail\Cartes}) ; gardé si elle repasse en chemin. */
     #[ORM\Column(name: 'fond_carte', length: 60, nullable: true)]
     private ?string $fondCarte = null;
+
+    /**
+     * Prochain lieu de la carte, annoncé au bout du tour sans rien ouvrir (#877) ; gardé si elle repasse en chemin.
+     *
+     * @var array{nom: string, latitude: float, longitude: float, phrase?: string, repere?: string}|null
+     */
+    #[BientotValide]
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $bientot = null;
 
     #[ORM\ManyToOne(targetEntity: Contexte::class)]
     #[ORM\JoinColumn(name: 'contexte_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
@@ -244,6 +254,21 @@ class Exposition
     public function setFondCarte(?string $fondCarte): self
     {
         $this->fondCarte = '' === $fondCarte ? null : $fondCarte;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getBientot(): ?array
+    {
+        return $this->bientot;
+    }
+
+    /** @param array<string, mixed>|null $bientot champs vides retirés ; tous vides : aucun lieu */
+    public function setBientot(?array $bientot): self
+    {
+        $textes = array_map(static fn (mixed $v): mixed => \is_string($v) ? trim((string) preg_replace('/\s+/u', ' ', $v)) : $v, $bientot ?? []);
+        $this->bientot = array_filter($textes, static fn (mixed $v): bool => null !== $v && '' !== $v) ?: null;
 
         return $this;
     }

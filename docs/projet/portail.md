@@ -229,6 +229,11 @@
     (`sessionStorage`, `navinum.portail.carte-fixe`).
   - **Présentation d'un jeu** : `portail--presentation` demande à la page qui la porte (`pageDExposition()` de `navinum.js`, variable `page` de
     `_presentation.html.twig`) `couvrir`, `cercleDe`, `montrerJeu` et `sansAnneau` (en relief, la plongée remplace l'anneau).
+  - **Lieu « Bientôt » (#877)**, facultatif : `bientot` de l'exposition (`{ nom, latitude, longitude, phrase, repere }`), posé au bout du tour. Sans jeu, sans bouton,
+    sans identifiant ni adresse, et hors du compte des lieux. Le catalogue est public : n'y écrire que ce qui peut être annoncé. Seul, il ne fait pas une carte.
+  - **Joueur (#877)** : mêmes sources et mêmes mots que le chemin (`progression.js`, `parties.js`). Lieu fini ou en cours : une pastille de forme différente à côté de
+    son nom, et l'état en mots dans la fiche, la liste et pour le lecteur d'écran. Nombre de joueurs : dans la fiche, jeu par jeu. Parties à rejoindre : « Tom attend un
+    2e joueur » dans la fiche avec un compte, leur nombre en haut pour tous. Un parcours dans deux expositions y a la même progression (même étape).
   - **Poids mesuré le 02/01/2027** : 998 Ko pour toute la page avec 15 lieux (chemin : 550 Ko, inchangé), aucune ressource d'un autre site.
 - **Scènes du portail animé (#596, #597)** : une scène est ce que le portail dessinera dans l'anneau d'une exposition ou
   d'une étape. C'est une **donnée** (colonne JSON facultative `scene` d'`Exposition` et de `ParcoursInteractif`, même

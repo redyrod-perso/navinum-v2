@@ -137,6 +137,7 @@ test('état d\'un lieu, en mots du chemin ; jeu conseillé', () => {
     assert.deepEqual(['dispo', 'en_cours', 'termine', 'verrou', 'apres'].map(actionDuJeu), ['Partir', 'Reprendre', 'Rejouer', 'Découvrir', 'Découvrir']);
     assert.equal(intitule('Le port', 2, 15, 'Exploré'), 'Le port, 3 sur 15, exploré');
     assert.equal(intitule('Le port', 0, 1, ''), 'Le port, 1 sur 1');
+    assert.equal(intitule('Le phare', 15, 15, 'Bientôt'), 'Le phare, bientôt', 'pas compté parmi les lieux ouverts');
 });
 
 test('la page s\'ouvre sur la partie en cours, sinon le dernier lieu joué, sinon le premier', () => {

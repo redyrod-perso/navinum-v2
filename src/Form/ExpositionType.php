@@ -65,6 +65,12 @@ class ExpositionType extends AbstractType
                 'placeholder' => 'Aucun',
                 'help' => 'Obligatoire pour une carte.',
             ])
+            ->add('bientot', BientotType::class, [
+                'label' => 'Prochain lieu, annoncé « Bientôt »',
+                'required' => false,
+                'error_bubbling' => false,
+                'help' => 'Facultatif, sur une carte seulement : un lieu montré au bout du tour, qui n\'ouvre rien. Ne l\'écrivez que s\'il peut être annoncé aux visiteurs. Videz tout pour l\'enlever.',
+            ])
             ->add('enPreparation', CheckboxType::class, [
                 'label' => 'En préparation : cachée aux visiteurs',
                 'required' => false,

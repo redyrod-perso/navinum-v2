@@ -41,8 +41,8 @@ export function actionDuJeu(etat) {
     return action === 'Jouer' ? 'Partir' : action || 'Découvrir';
 }
 
-/** Ce que dit un lecteur d'écran : « Le port, 1 sur 15, exploré ». */
-export const intitule = (nom, rang, nombre, texte) => [nom, `${rang + 1} sur ${nombre}`, texte.toLowerCase()].filter(Boolean).join(', ');
+/** Ce que dit un lecteur d'écran : « Le port, 1 sur 15, exploré ». Après les `nombre` lieux ouverts, le lieu « Bientôt » n'est pas compté. */
+export const intitule = (nom, rang, nombre, texte) => [nom, rang < nombre && `${rang + 1} sur ${nombre}`, texte.toLowerCase()].filter(Boolean).join(', ');
 
 /**
  * Lieu où s'ouvre la page d'un joueur : celui de sa partie en cours, sinon celui où il a joué en dernier, sinon le premier.

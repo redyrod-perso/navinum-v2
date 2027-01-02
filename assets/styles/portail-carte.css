@@ -40,6 +40,11 @@
 .carte-jeu:is([data-etat="verrou"], [data-etat="apres"]) .carte-jeu-action { color: var(--nv-texte-doux); font-weight: 500; }
 .carte-jeu--conseille { border-color: transparent; background: var(--nv-accent); color: var(--nv-sur-accent); }
 .carte-jeu--conseille:hover { border-color: transparent; background: var(--nv-accent-survol); }
+/* Plusieurs jeux : le nom garde sa place, les joueurs se mettent au-dessus de l'action */
+.carte-jeux:not(.carte-jeux--seul) .carte-jeu { border-radius: 22px; font-size: 0.95rem; }
+.carte-jeux:not(.carte-jeux--seul) .carte-jeu:has(.portail-scene-presents:not([hidden])) { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--nv-esp-3); }
+.carte-jeux:not(.carte-jeux--seul) .carte-jeu:has(.portail-scene-presents:not([hidden])) .carte-jeu-nom { grid-row: 1 / span 2; }
+.carte-jeux:not(.carte-jeux--seul) .carte-jeu :is(.portail-scene-presents, .carte-jeu-action) { grid-column: 2; justify-self: end; max-width: none; }
 .carte-jeux--seul .carte-jeu { min-height: 48px; justify-content: center; font-size: 1.1rem; }
 .carte--relief .carte-jeux--seul .carte-jeu-nom, .carte--fixe .carte-jeux--seul .carte-jeu-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .carte-jeux--seul .carte-jeu-action { max-width: none; }
@@ -91,6 +96,19 @@ a.carte-puce { color: var(--nv-progression-texte); }
 .carte-boussole img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
 .carte-boussole svg { position: absolute; inset: 0; }
 .carte-boussole path { fill: color-mix(in srgb, var(--nv-accent) 55%, transparent); }
+/* Téléphone debout : joueurs et parties l'un sous l'autre à gauche, « Liste » et petite carte à droite */
+@media (max-width: 699px) {
+    .carte--relief .carte-outils, .carte--fixe .carte-outils { display: grid; grid-template-columns: 1fr auto auto; justify-items: start; align-items: start; }
+    .carte-outils > .carte-puce { grid-column: 1; }
+    .carte-outils > span.carte-puce { grid-row: 2; }
+    .carte-outils > .carte-liste { grid-area: 1 / 2; }
+    .carte-outils > .carte-boussole { grid-area: 1 / 3 / span 2; }
+}
+@media (max-width: 479px) {
+    .carte-puce, .carte-liste { padding: 0 var(--nv-esp-3); font-size: 0.9rem; white-space: nowrap; }
+    .carte-outils > .carte-liste { grid-area: 1 / 2 / auto / span 2; }
+    .carte-outils > .carte-boussole { grid-area: 2 / 3; }
+}
 .carte-boussole circle { fill: var(--nv-accent); stroke: var(--carte-papier); stroke-width: 2; }
 
 /* Fiche du lieu choisi : en bas debout, à gauche sur un écran large */
