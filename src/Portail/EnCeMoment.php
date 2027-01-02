@@ -313,7 +313,8 @@ final class EnCeMoment
                 'partie' => $enPartie[$id] ?? null, // interactif de la partie en cours
             ];
         }
-        usort($joueurs, static fn (array $a, array $b) => strcoll(mb_strtolower($a['pseudo']), mb_strtolower($b['pseudo'])));
+        $ordre = new \Collator('fr_FR'); // « Élise » avec les E
+        usort($joueurs, static fn (array $a, array $b) => $ordre->compare($a['pseudo'], $b['pseudo']));
 
         return ['disponible' => true, 'total' => \count($joueurs), 'joueurs' => \array_slice($joueurs, 0, self::LIMITE)];
     }
