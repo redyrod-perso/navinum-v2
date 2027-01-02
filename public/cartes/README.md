@@ -61,13 +61,13 @@ un téléphone : de grandes formes, des baies sombres (`ardoise`, `bois`) posée
 
 Dessinés pour Navinum d'après les monuments du jeu (mêmes bâtiments, état de 1880), sans image ni modèle repris.
 
-| Ville | Repère | Autre proposition |
-|---|---|---|
-| Paris | `notre-dame-de-paris` | |
-| Nantes | `chateau-des-ducs` | `trois-mats` |
-| La Rochelle | `tours-de-la-rochelle` : Saint-Nicolas et la Chaîne, sans toit, comme en 1880 | |
-| Bordeaux | `grosse-cloche` | `pont-de-pierre`, et la flèche Saint-Michel |
-| Marseille | `notre-dame-de-la-garde` | |
-| Lyon (cachée) | `saint-nizier` : une flèche de brique, une de pierre | `colline-a-la-statue` : Fourvière, l'église en chantier |
+| Ville | Repère |
+|---|---|
+| Paris | `notre-dame-de-paris` |
+| Nantes | `trois-mats` |
+| La Rochelle | `tours-de-la-rochelle` : Saint-Nicolas et la Chaîne, sans toit, comme en 1880 |
+| Bordeaux | `pont-de-pierre`, et la flèche Saint-Michel |
+| Marseille | `notre-dame-de-la-garde` |
+| Lyon (cachée) | `saint-nizier` : une flèche de brique, une de pierre |
 
-Changer de proposition : `repere` du parcours dans `data/jeux/worldtrip/jeu.yaml`, ou sur la page du parcours dans l'admin.
+Choisis par le porteur le 02/01/2027. Changer de repère : `repere` du parcours dans `data/jeux/worldtrip/jeu.yaml`, ou sur la page du parcours dans l'admin.
