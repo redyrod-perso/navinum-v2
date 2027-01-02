@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Essai : la cathédrale de Strasbourg, 1880</title>
+    <link rel="stylesheet" href="./theme/navinum.css">
+    <script src="./build/navinum-api.js"></script>
+</head>
+<body class="nv">
+    <main id="app" class="wt-app">
+        <div class="wt-jeu essai" id="jeu">
+            <div class="wt-scene" id="zone"><canvas class="wt-canvas" id="toile"></canvas></div>
+            <nav class="essai-vues" aria-label="Points de vue">
+                <button class="nv-bouton" type="button" data-vue="ponts">Ponts couverts</button>
+                <button class="nv-bouton" type="button" data-vue="quai">Quai</button>
+                <button class="nv-bouton" type="button" data-vue="parvis">Parvis</button>
+                <button class="nv-bouton" type="button" data-vue="rue">Arriver par la rue</button>
+            </nav>
+            <div class="nv-joystick wt-joystick" id="joystick" aria-hidden="true"><span class="nv-joystick__bouton"></span></div>
+            <p class="essai-attente nv-panneau" id="attente" role="status">Chargement…</p>
+        </div>
+    </main>
+    <script type="module" src="./essai.js"></script>
+</body>
+</html>
