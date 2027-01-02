@@ -616,7 +616,7 @@
                 "texte": "Claudius et Monsieur Vernay te racontent la révolte des canuts, chacun de son côté. Puis Marguerite te donne un peu de lumière.",
                 "image": {
                   "fichier": "fiche/lyon-pont.webp",
-                  "texteAlternatif": "Le pont La Feuillée vu de loin, et les deux flèches de Saint-Nizier au-dessus des toits"
+                  "texteAlternatif": "Le pont La Feuillée au-dessus de la Saône, les deux flèches de Saint-Nizier derrière les toits"
                 },
                 "niveau": "explorateur",
                 "apres": "decouverte"
@@ -655,7 +655,7 @@
                 "texte": "De la place du Change à Saint-Nizier, par-dessus la Saône.",
                 "image": {
                   "fichier": "fiche/lyon-pont.webp",
-                  "texteAlternatif": "Le pont La Feuillée vu de loin, et les deux flèches de Saint-Nizier au-dessus des toits"
+                  "texteAlternatif": "Le pont La Feuillée au-dessus de la Saône, les deux flèches de Saint-Nizier derrière les toits"
                 }
               },
               "troisieme": {
