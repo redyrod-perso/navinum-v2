@@ -176,7 +176,9 @@
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir qui ont un jeu → parcours → étapes, images
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, et sa `fiche`, #705, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
-  étape `termine`/`en_cours` (`termine` : une fin de partie reçue, `App\Partie\FinDePartie`, #855), partie à `reprendre` de moins de 7 jours),
+  étape `termine`/`en_cours` (`termine` : une fin de partie reçue, `App\Partie\FinDePartie`, #855), partie à `reprendre` de moins de 7 jours : la plus récente,
+  même si son jeu a déjà été fini une fois ; la dernière partie de chaque jeu compte, jamais une partie finie, #882. Ce jeu reste « Exploré » et
+  propose « Reprendre » et « Nouvelle partie »),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
 - **Exposition ou parcours sans jeu (#775)** : une exposition dont aucun parcours n'a d'étape n'existe pas pour les visiteurs :
   ni sur le chemin, ni dans les listes, ni dans `GET /api/portail/catalogue`, ni dans `GET /api/expositions` ; son
@@ -280,7 +282,8 @@
   - **Une seule exposition** : `/` redirige vers elle (302), et sa page n'a plus de bouton retour. Sa question à
     découvrir, posée sur le chemin de l'accueil, n'est alors pas montrée. **Aucune** : un message.
   - **Pied de page** au bout du chemin, avec « Revenir au départ » (bloc Twig `pied_debut`) et, comme sur toutes les pages,
-    le lien « Crédits » (#447, `_layout.html.twig`).
+    le lien « Crédits » (#447, `_layout.html.twig`). Écran étroit (32rem au plus) : il laisse vide la colonne du bouton « Liste », fixe en
+    bas à droite, qui couvrait « Crédits » pendant que le pied arrivait à l'écran (#882).
   - Le récapitulatif (étapes jouées, médailles, niveau) et la liste « Ils se montrent en ce moment » ont quitté l'accueil.
 - **Page d'une exposition : un carrefour, une ligne de couleur par parcours (#601)** : `templates/portail/exposition.html.twig`,
   contrôleur `portail--exposition`.
