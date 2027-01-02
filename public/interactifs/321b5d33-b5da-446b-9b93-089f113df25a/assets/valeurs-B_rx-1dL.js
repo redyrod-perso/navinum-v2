@@ -1,0 +1,1 @@
+const i=(t,n,s)=>Math.max(n,Math.min(s,t)),r=(t,n,s,e)=>{const o=t===null||t===""?NaN:Number(t);return i(Number.isFinite(o)?o:n,s,e)},m=(t,n)=>typeof t=="string"&&t.trim()!==""?t.trim():n,a=t=>typeof t=="string"?t:"";export{a,i as b,r as n,m as t};

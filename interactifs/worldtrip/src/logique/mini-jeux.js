@@ -26,6 +26,12 @@ export const MINI_JEUX = {
         manifeste: 'tour-du-sonneur',
         reglages: ['duree'],
     },
+    'cartons-perces': {
+        libelle: 'Cartons percés : percer les cartons d’un métier à tisser',
+        champ: 'cartonsPerces',
+        manifeste: 'cartons-perces',
+        reglages: ['rythme', 'part'],
+    },
 };
 
 /** Mini-jeu d'une étape de la configuration → { jeu, reglages (bornés par le mini-jeu lui-même), apres (ce que dit le personnage une fois réussi, absent si vide) }, ou null s'il est inconnu. */

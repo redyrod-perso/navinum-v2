@@ -57,7 +57,8 @@ export async function monter(racine, jeu, options = {}) {
     const libre = { debut: 0, fin: 0 };
     let douce = Boolean(options.douce);
     let cleMessage;
-    const taille = { largeur: 0, hauteur: 0 };
+    /** Scène en pixels du jeu ; `haut` : place prise par la ligne d'état ; `doigt` : plus petite zone à toucher (44 px de l'écran). */
+    const taille = { largeur: 0, hauteur: 0, haut: 0, doigt: 0 };
     const sons = creerSons();
     const eclats = creerEclats(reduit);
     const essais = compterEssais(passerApres, perdus);
@@ -81,7 +82,7 @@ export async function monter(racine, jeu, options = {}) {
     if (commandes) { haut.before(commandes.element); cadre.classList.add('mj--commandes'); }
     racine.replaceChildren(cadre);
 
-    const entrees = ecouterEntrees(cadre, { actif: () => etat === 'jeu', echelle: () => k, surPause: () => mettreEnPause(), commandes });
+    const entrees = ecouterEntrees(cadre, { actif: () => etat === 'jeu', echelle: () => k, surPause: () => mettreEnPause(), commandes, appuis: Boolean(jeu.appuis) });
 
     function dire(texte, duree = 1800) {
         message.textContent = texte;
@@ -198,9 +199,11 @@ export async function monter(racine, jeu, options = {}) {
         const { width, height } = cadre.getBoundingClientRect();
         if (!width || !height) return false;
         k = echelleDe(width, height, window.devicePixelRatio);
-        const { left } = cadre.getBoundingClientRect();
+        const { left, top } = cadre.getBoundingClientRect();
         libre.debut = Math.ceil((blocInfo.getBoundingClientRect().right - left) / k) + 2;
         libre.fin = Math.floor((boutonSon.getBoundingClientRect().left - left) / k) - 2;
+        taille.haut = Math.ceil((boutonSon.getBoundingClientRect().bottom - top) / k) + 2;
+        taille.doigt = 44 / k;
         const largeur = Math.ceil(width / k);
         const hauteur = Math.ceil((height - (commandes?.reserve(width, height) ?? 0)) / k);
         if (largeur === taille.largeur && hauteur === taille.hauteur) return false;
@@ -232,6 +235,7 @@ export async function monter(racine, jeu, options = {}) {
                 const pas = PAS * scene.allure();
                 scene.avancer(pas, entrees.etat);
                 entrees.etat.saut = false;
+                entrees.etat.appuis.length = 0;
                 eclats.avancer(pas);
                 return etat === 'jeu';
             });

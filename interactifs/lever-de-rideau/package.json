@@ -1,7 +1,7 @@
 {
   "name": "@navinum/interactif-lever-de-rideau",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Interactif « Lever de rideau » (#746) : mini-jeu solo, page Navinum autour du cœur partagé @navinum/mini-jeux",
   "type": "module",
   "scripts": {
