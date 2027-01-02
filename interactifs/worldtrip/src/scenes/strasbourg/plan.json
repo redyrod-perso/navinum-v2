@@ -27,8 +27,10 @@
     {"id": "bord-de-l-ecluse", "nom": "Écluse et moulins", "x": -602, "z": 61, "angle": 0.07},
     {"id": "place-saint-thomas", "nom": "Place Saint-Thomas", "x": -392, "z": 190, "angle": 0.56},
     {"id": "place-gutenberg", "nom": "Place Gutenberg", "x": -113, "z": 78, "angle": -2.3},
+    {"id": "devant-la-douane", "nom": "Ancienne douane", "x": -58, "z": 230, "angle": -1.85},
     {"id": "quai-des-bateliers", "nom": "Quai des Bateliers", "x": 89, "z": 227, "angle": 2.96},
     {"id": "parvis", "nom": "Parvis de la cathédrale", "x": -64, "z": 28, "angle": 1.98},
+    {"id": "chevet", "nom": "Derrière la cathédrale", "x": 89, "z": -90, "angle": -0.67},
     {"id": "place-du-chateau", "nom": "Place du Château", "x": 79, "z": 54, "angle": -2.56}
   ],
   "emplacements": [
