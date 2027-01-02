@@ -90,7 +90,7 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `rails` (#552) : [{ id, nom, raison, sources, provisoire?, trace, ecartement, voies?, entraxe?, ligne? }] : rails posés au ras du
   sol le long de `trace` ([[x, z], …]). `sols` : [{ id, raison, sources, zone, couleur }] : sol sans pavés (terre battue,
   prés) ; `net: true` (#755) : les cases du relief sont coupées le long de la zone, sans dents de scie. `arbres` : [{ id, raison, sources, de, a, pas, rangs, entre, quinconce? }] : `rangs` rangs parallèles à [de, a],
-  décalés d'un demi-pas un rang sur deux si `quinconce`.
+  décalés d'un demi-pas un rang sur deux si `quinconce` ; `nu: true` (#863) : sans feuilles, pour une scène d'hiver.
 - `abris` (#584) : [{ id, forme, raison, sources, provisoire?, x, z, angle, taille }] : tentes et baraques posées sur les
   quais, de `taille` [longueur, largeur] m, le faîtage le long de l'angle ; `forme` : un dessin du lanceur de la ville.
 - `ponts` (#551) : [{ id, nom, raison, sources, de, a, largeur, profil, arches }] : tablier droit de `de` à `a`

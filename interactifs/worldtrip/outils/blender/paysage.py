@@ -20,6 +20,7 @@ SECTEURS = 12
 SOUS_LA_VILLE = 12.0  # m : le paysage continue d'autant sous le bord de la ville
 ENFOUI = 0.7          # m : et passe d'autant sous elle
 BORD = 0.12           # m : juste sous le sol de la ville, à sa limite
+GARDE = 0.05          # m : ce qui reste toujours entre le sol de la ville et le paysage qui passe dessous
 RIVE = (4.0, 7.0)     # m : hauteur la plus basse et la plus haute d'un bord de fleuve
 RAIDE = 0.22          # pente au-delà de laquelle c'est un versant
 
@@ -51,6 +52,37 @@ def _coupe(anneau, pas):
         n = max(1, math.ceil(math.hypot(xb - xa, zb - za) / pas))
         res += [(xa + (xb - xa) * k / n, za + (zb - za) * k / n) for k in range(n)]
     return res
+
+
+def _centre(xz, f):
+    return tuple(sum(xz[i][k] for i in f) / 3 for k in (0, 1))
+
+
+def _enfouir(xz, h, faces, contour, sol):
+    """Abaisse les points du paysage cachés sous la ville, tant qu'une face y dépasse du sol : sur une pente bombée, elle le perçait en plaques vertes
+    au milieu de la rue (#863). Les points de la limite ne bougent pas : le paysage y rejoint la ville."""
+    bord = list(zip(contour, contour[1:] + contour[:1]))
+    caches = {i for f in faces for i in f if terrain.dans(*xz[i], contour) and min(terrain.distance_ligne(xz[i], s)[0] for s in bord) > 0.5}
+    poids = [(a / 6, b / 6, (6 - a - b) / 6) for a in range(7) for b in range(7 - a)]
+    essais = []
+    for f in faces:
+        if caches & set(f):
+            for w in poids:
+                q = [sum(k * xz[i][m] for k, i in zip(w, f)) for m in (0, 1)]
+                part = sum(k for k, i in zip(w, f) if i in caches)
+                if part > 0.1 and terrain.dans(*q, contour):
+                    essais.append((f, w, part, sol(*q)))
+    for _ in range(8):
+        baisse = {}
+        for f, w, part, y in essais:
+            trop = sum(k * h[i] for k, i in zip(w, f)) - y + GARDE
+            if trop > 0:
+                for i in caches & set(f):
+                    baisse[i] = max(baisse.get(i, 0), trop / part)
+        if not baisse:
+            break
+        for i, b in baisse.items():
+            h[i] -= b
 
 
 def dessiner(v, lots, p):
@@ -88,12 +120,14 @@ def dessiner(v, lots, p):
     sommets, _, faces, origines, _, _ = delaunay_2d_cdt([Vector(q) for q in points], aretes, [], 0, 0.05)
     h = [hauteurs[o[0]] if o else None for o in origines]
     xz = [(s.x, s.y) for s in sommets]
-    h = [altitude(p, *c) if y is None else y for c, y in zip(xz, h)]  # croisement de deux bords
+    # Croisement de deux bords : sous la ville, il reste sous son sol (un décrochement étroit du contour recoupe la bande, #863)
+    h = [(sol(*c) - ENFOUI if terrain.dans(*c, contour) else altitude(p, *c)) if y is None else y for c, y in zip(xz, h)]
+    _enfouir(xz, h, [f for f in faces if not terrain.dans(*_centre(xz, f), dedans) and not mouille(*_centre(xz, f))], contour, sol)
     cx, cz = terrain.centre(contour)
     plaine, pente, rive = (v.rgb(reglage[k]) for k in ('plaine', 'pente', 'rive'))
     n = 0
     for f in faces:
-        gx, gz = (sum(xz[i][k] for i in f) / 3 for k in (0, 1))
+        gx, gz = _centre(xz, f)
         if terrain.dans(gx, gz, dedans) or mouille(gx, gz):
             continue
         (ax, az), (bx, bz), (ex, ez) = (xz[i] for i in f)

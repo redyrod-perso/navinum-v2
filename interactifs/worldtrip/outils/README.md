@@ -445,7 +445,7 @@ partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : repr
 conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
 modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.
 
-## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859 à #862)
+## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859 à #863)
 
 Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs savent faire de plus (les cinq autres villes sont identiques à l'octet près) :
 
@@ -465,6 +465,9 @@ Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs sav
 - **Hauteur d'un monument** (#862) : le LiDAR HD de l'IGN (surface moins terrain, 50 cm) donne flèches, faîtes et murs d'un monument resté debout ; à lire avant de dessiner. Les
   premières hauteurs, estimées sur photographie, étaient fausses de 2 à 12 m, et cachaient la statue de Fourvière derrière l'église.
 - **Décor lointain à 700 m** (`monuments/basilique_en_chantier.py`) : baies à 40 cm du mur et pièces de bois de 70 cm au moins, sinon elles scintillent ou se coupent en pointillés.
+- **Arbres d'hiver** : `nu: true` sur un groupe d'`arbres` (#863) ; tronc, cinq branches et leurs rameaux, trois branches en allégé.
+- **Vitres et cadres** (`pierre_de_lyon.croisee`, `vitre`, #863) : vitre à 24 cm du mur, cadre à 12, croisillons de 18 cm. À 5 cm, comme dans `repere.py`, la vitre et la pierre se mélangeaient vues du milieu d'une place.
+- **Paysage sous la ville** (`paysage.py`, #863) : la bande cachée sous le bord de la ville est abaissée point par point tant qu'elle dépasse du sol. Avant, une pente bombée la laissait percer en plaques vertes au milieu de la rue Terme.
 - **Cour au pied d'une pente** : la grille du relief a un point tous les 10 m, elle y fait monter le sol de plus d'un mètre. Une règle `relief` avec `sol_max` l'aplanit ; vérifiez que les
   maisons voisines ne changent pas de hauteur (leur base est le point le plus bas de leur emprise).
 - **`ferme` d'un pont** : distance de la barrière depuis `de`, en mètres. La passerelle du palais est ouverte sur 124 m : c'est le recul qu'il faut pour voir tout le palais, téléphone debout.

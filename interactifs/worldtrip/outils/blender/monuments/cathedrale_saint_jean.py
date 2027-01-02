@@ -88,7 +88,7 @@ def bas_de_facade(c):
     if not c.detail:
         ouest.pan(go.ombrer(c.claire, 0.7), [(0.4, 14.9, 0.05), (ouest.lg - 0.4, 14.9, 0.05), (ouest.lg - 0.4, 17.6, 0.05), (0.4, 17.6, 0.05)], (0, 0, 1))
     ouest.barre(c.claire, -0.2, ouest.lg + 0.2, 18.2, GALERIE, 0.7)
-    ouest.balustrade(GALERIE, 1.25, 0.6, 1.25)
+    ouest.balustrade(GALERIE, 1.25, 0.6, 1.35)
     for d in (4.6, 6.3, 13.6, 16.4):
         for s in (-1, 1):
             c.pinacle(0.1, AXE + s * d, GALERIE, 0.55, 1.5, 3.6, fin=False)
@@ -153,7 +153,7 @@ def haut_de_facade(c):
     horloge(c, m, k - 8.9)
     niches(c, m, k + 8.9)
     m.barre(c.claire, 0, m.lg, HAUTE - 0.5, HAUTE, 0.5)
-    m.balustrade(HAUTE, 1.15, 0.45, 1.25, k - 11.4, k + 11.4)
+    m.balustrade(HAUTE, 1.15, 0.45, 1.35, k - 11.4, k + 11.4)
     # Pignon, et sa fenêtre entre deux pinacles ; il monte seul, le toit de la nef est juste derrière lui
     for e, sens in ((0.0, 1), (-0.9, -1)):
         go.pan(c.a, 'calcaire', c.pierre, [m.pt(k - 5.3, HAUTE, e), m.pt(k + 5.3, HAUTE, e), m.pt(k, PIGNON, e)], (sens * m.nx, 0, sens * m.nz))
@@ -232,7 +232,7 @@ def tour_de_facade(c, s):
         if c.detail or k == 0:
             m.fenetre(m.lg / 2, 1.1, HAUTE + 1.5, HAUTE + 4.9, 1.6)
         m.barre(c.claire, -0.15, m.lg + 0.15, TOURS - 0.35, TOURS, 0.3)
-        m.balustrade(TOURS, 1.1, 0.3, 1.35)
+        m.balustrade(TOURS, 1.1, 0.3, 1.45)
     cx, cz = c.xz((u0 + u1) / 2, (v0 + v1) / 2)
     f.cone(c.a, 'couleurs', c.tuile, c.poly([(u0 + 0.5, v0 + 0.5), (u1 - 0.5, v0 + 0.5), (u1 - 0.5, v1 - 0.5), (u0 + 0.5, v1 - 0.5)]), c.g + TOURS, (cx, c.g + TOURS + 2.2, cz))
     x, z = c.xz(u0 + 1.2, AXE + s * 13.3)

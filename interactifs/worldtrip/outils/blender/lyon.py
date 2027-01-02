@@ -8,9 +8,9 @@
 - Bâti de 1880 (#860) : mêmes données (`retirer`, `remplacer`, `aspects`) ; façades, toits et cheminées : immeubles_hauts.py ; pont du Change en
   pierre, pont La Feuillée et deux passerelles suspendus : pont_suspendu.py ; portes fermées des passages : portes.py.
 - Ici : les becs de gaz des quais et des places. Leurs places ne sont pas dans les sources : dessin plausible.
-- Monuments des niveaux 1 (#861) et 2 (#862) : outils/blender/monuments/, pierre commune dans pierre_de_lyon.py ; Fourvière, hors de la zone, va dans
+- Monuments des niveaux 1 (#861), 2 (#862) et 3 (#863) : outils/blender/monuments/, pierre commune dans pierre_de_lyon.py ; Fourvière, hors de la zone, va dans
   lyon-lointain.glb (basilique_en_chantier.py).
-- Encore à venir : monuments du niveau 3 (#863), passages (#864), 8 décembre (#865).
+- Encore à venir : passages (#864), 8 décembre (#865).
 """
 import math
 import os

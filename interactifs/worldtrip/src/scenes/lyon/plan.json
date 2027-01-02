@@ -2,7 +2,7 @@
   "id": "lyon",
   "titre": "Lyon, décembre 1880",
   "enPreparation": true,
-  "description": "Grande scène « Lyon, décembre 1880 » (#798), terrain (#859), ville (#860), monuments du premier niveau (#861) et du deuxième (#862) : d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Saône ramenée à ses murs de quai d'avant les voies sur berge, deux bas-ports, les ponts et passerelles de 1880 (dessin simple), des immeubles hauts et étroits, Fourvière et la Croix-Rousse au loin (outils/ign/lyon/1880.json). Cathédrale Saint-Jean, palais de justice, temple du Change, fontaine de la place Saint-Jean, Saint-Nizier, Saint-Paul, la gare et la galerie de la rue Juiverie faits à la main ; Fourvière et son chantier au loin. Encore à venir : passages, vie, missions. Départs et emplacements : provisoires, recopiés de outils/ign/lyon/niveaux.json (départs).",
+  "description": "Grande scène « Lyon, décembre 1880 » (#798), terrain (#859), ville (#860), monuments des trois niveaux (#861 à #863) : d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Saône ramenée à ses murs de quai d'avant les voies sur berge, deux bas-ports, les ponts et passerelles de 1880 (dessin simple), des immeubles hauts et étroits, Fourvière et la Croix-Rousse au loin (outils/ign/lyon/1880.json). Cathédrale Saint-Jean, palais de justice, temple du Change, fontaine de la place Saint-Jean, Saint-Nizier, Saint-Paul, la gare, la galerie de la rue Juiverie, l’hôtel de ville, la fontaine des Terreaux, le palais Saint-Pierre, la statue de Jacquard et la gare de la ficelle faits à la main ; Fourvière et son chantier au loin. Encore à venir : passages, vie, missions. Départs et emplacements : provisoires, recopiés de outils/ign/lyon/niveaux.json (départs).",
   "texte": "Lyon, le 8 décembre 1880, en fin de matinée. Ton personnage est place Saint-Jean, devant la cathédrale. Derrière les maisons, la colline de Fourvière ; de l'autre côté de la cathédrale coule la Saône.",
   "quartiers": [
     {"id": "q1", "nom": "Le Vieux-Lyon", "modele": "modeles/lyon-q1.glb", "allege": "modeles/lyon-q1-allege.glb", "terrain": "terrains/lyon-q1.bin", "polygone": [[-2200, -300], [-60, -470], [60, -487], [118, -476], [240, -470], [240, -200], [262, -170], [262, 2100], [-2200, 2100]]},
@@ -15,7 +15,7 @@
   "couleurs": {"ciel": [158, 204, 237], "eau": [104, 118, 102], "eauPropre": true, "refletEau": [222, 220, 206], "barriere": [178, 74, 58]},
   "ambiance": "matin-d-hiver",
   "ambiances": {"matin-d-hiver": {"titre": "Fin de matinée de décembre", "soleil": {"direction": [-0.354, -0.326, -0.877], "couleur": [1, 0.9, 0.75], "intensite": 2.8}, "hemisphere": 0.7, "environnement": 1.3, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}}},
-  "limites": {"minX": -140, "maxX": 680, "minZ": -996, "maxZ": 90},
+  "limites": {"minX": -140, "maxX": 680, "minZ": -1024, "maxZ": 90},
   "depart": {"x": -58, "z": -45, "angle": 0.73},
   "niveaux": [
     {"id": "explorateur", "depart": {"x": 93, "z": -431, "angle": -1.39}, "texte": "Lyon, le 8 décembre 1880, en fin de matinée. Ton personnage est place du Change, dans le Vieux-Lyon. La Saône est au bout de la place."},
@@ -33,8 +33,8 @@
     {"id": "place-saint-paul", "nom": "Place Saint-Paul", "x": 14, "z": -577, "angle": 0.76},
     {"id": "pont-la-feuillee", "nom": "Pont La Feuillée", "x": 163, "z": -642, "angle": -0.59},
     {"id": "marche-aux-lumignons", "nom": "Saint-Nizier", "x": 434, "z": -442, "angle": 1.85},
-    {"id": "place-des-terreaux", "nom": "Place des Terreaux", "x": 494, "z": -752, "angle": 1.84},
-    {"id": "place-sathonay", "nom": "Place Sathonay", "x": 238, "z": -928, "angle": -3.08}
+    {"id": "place-des-terreaux", "nom": "Place des Terreaux", "x": 482, "z": -738, "angle": 1.94},
+    {"id": "place-sathonay", "nom": "Place Sathonay", "x": 236, "z": -924, "angle": 3.02}
   ],
   "emplacements": [
     {"id": "place-saint-jean", "libelle": "place Saint-Jean, devant la cathédrale", "x": -52, "z": -28, "angle": -2.8, "pour": ["pnj", "objet"]},
@@ -51,12 +51,12 @@
     {"id": "marche-aux-lumignons", "libelle": "au marché aux lumignons, devant Saint-Nizier", "x": 440, "z": -437, "angle": 2.2, "pour": ["pnj", "objet"]},
     {"id": "passage-des-terreaux", "libelle": "rue Lanterne, à l’entrée du passage des Terreaux", "x": 347, "z": -732, "angle": 1.91, "pour": ["pnj", "objet"]},
     {"id": "place-des-terreaux", "libelle": "place des Terreaux", "x": 500, "z": -750, "angle": 1.89, "pour": ["pnj", "objet"]},
-    {"id": "place-sathonay", "libelle": "place Sathonay", "x": 238, "z": -935, "angle": -3.06, "pour": ["pnj", "objet"]},
-    {"id": "gare-de-la-ficelle", "libelle": "devant la gare de la ficelle, rue Terme", "x": 342, "z": -891, "angle": -2.21, "pour": ["pnj", "objet"]},
+    {"id": "place-sathonay", "libelle": "place Sathonay", "x": 241, "z": -931, "angle": -2.85, "pour": ["pnj", "objet"]},
+    {"id": "gare-de-la-ficelle", "libelle": "devant la gare de la ficelle, rue Terme", "x": 292, "z": -993, "angle": -2.41, "pour": ["pnj", "objet"]},
     {"id": "banc-de-guignol", "libelle": "rue Saint-Jean, sur un banc", "x": 28, "z": -312, "angle": 2.9, "pour": ["pnj", "objet"]},
     {"id": "banc-de-gnafron", "libelle": "rue de la Fronde, sur un banc", "x": 50, "z": -364, "angle": -1.19, "pour": ["pnj", "objet"]},
     {"id": "porche-de-saint-nizier", "libelle": "sous le porche de Saint-Nizier", "x": 450, "z": -462, "angle": 0.96, "pour": ["pnj", "objet"]},
-    {"id": "lanterne-de-la-gare", "libelle": "rue Terme, un peu plus bas que la gare", "x": 343, "z": -842, "angle": -2.78, "pour": ["pnj", "objet"]},
+    {"id": "lanterne-de-la-gare", "libelle": "rue Terme, un peu plus bas que la gare", "x": 323, "z": -951, "angle": -2.6, "pour": ["pnj", "objet"]},
     {"id": "bas-de-la-pente", "libelle": "au bas de la pente, rue Terme", "x": 338, "z": -840, "angle": 2.97, "pour": ["pnj", "objet"]}
   ],
   "obstacles": []

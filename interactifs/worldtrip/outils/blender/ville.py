@@ -995,8 +995,31 @@ def arbre(geo, sorte, detail):
     geo.ajouter(teintes[3], s, [(3 * n + 1, 1 + 2 * n + (i + 1) % n, 1 + 2 * n + i) for i in range(n)])
 
 
+def arbre_nu(geo, sorte, detail):
+    """Le même arbre en hiver (`nu`, #863) : tronc, cinq branches maîtresses, rameaux. De loin : tronc et trois branches."""
+    pc, couleur = Pieces(geo), rgb('#6b5a45')
+    haut = 6.6 + sorte * 0.8
+    pc.cylindre(0, 0, 0, 0.2, haut * 0.4, couleur, cotes=5 if detail else 3, r_haut=0.15)
+    n = 5 if detail else 3
+    for k in range(n):
+        t = 2 * math.pi * (k + 0.5 * _bruit(k, sorte, 31)) / n
+        r, y = haut * (0.17 + 0.05 * _bruit(k, sorte, 32)), haut * (0.66 + 0.1 * _bruit(k, sorte, 33))
+        coude = (r * math.cos(t), y, r * math.sin(t))
+        branches = [((0, haut * 0.36, 0), coude, 0.11, 0.07)]
+        for d in (-0.5, 0.45) if detail else (0.0,):
+            branches.append((coude, (1.75 * r * math.cos(t + d), haut * (0.9 + 0.1 * _bruit(k, sorte, 34 + int(d > 0))), 1.75 * r * math.sin(t + d)), 0.06, 0.02))
+        for p, q, r0, r1 in branches:
+            d = [b - a for a, b in zip(p, q)]
+            cote, devant = (-d[2], 0.0, d[0]), (0.0, 1.0, 0.0)
+            lg = math.hypot(cote[0], cote[2]) or 1.0
+            axes = [tuple(v / lg for v in cote), devant, tuple(-v / lg - w for v, w in zip(cote, devant))]
+            s = [tuple(c + e * u for c, u in zip(o_, axe)) for o_, e in ((p, r0), (q, r1)) for axe in axes]
+            for f in ((0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)):
+                geo.ajouter(couleur, s, [f])
+
+
 def arbres(lots, obstacles, detail):
-    """Rangs d'arbres (`arbres` de 1880.json) ; le tronc est un obstacle (`obstacles` en détaillé)."""
+    """Rangs d'arbres (`arbres` de 1880.json ; `nu` : sans feuilles) ; le tronc est un obstacle (`obstacles` en détaillé)."""
     n = 0
     for groupe in D.get('arbres', []):
         (xa, za), (xb, zb) = groupe['de'], groupe['a']
@@ -1012,7 +1035,8 @@ def arbres(lots, obstacles, detail):
                 t += groupe['pas']
                 if eau(x, z) or not degage(x, z, 0.3):
                     continue
-                lots.poser(f"arbre-{sorte}{'' if detail else '-allege'}", lambda g, s_=sorte: arbre(g, s_, detail),
+                nu = groupe.get('nu')
+                lots.poser(f"arbre-{'nu-' if nu else ''}{sorte}{'' if detail else '-allege'}", lambda g, s_=sorte, dessin=arbre_nu if nu else arbre: dessin(g, s_, detail),
                            x, sol(x, z) - 0.1, z, angle)
                 if detail:
                     cercle_obstacle(obstacles, f"arbre-{groupe['id']}-{n}", x, z, 0.3, 3.0)

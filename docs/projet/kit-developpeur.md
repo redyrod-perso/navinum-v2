@@ -1883,6 +1883,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   avant de choisir d'où la question se pose, puis comptez à l'écran.
 - **Un décor lointain se règle depuis la place du joueur** (WorldTrip, Lyon, #862) : une statue de 6 m à 740 m tient dans une dizaine de pixels, et une église ou les maisons du quai
   peuvent la cacher. Calculez la ligne de vue dans un test, et donnez aux pièces fines au moins la taille d'un pixel (70 cm ici).
+- **Une vitre à 5 cm du mur clignote** (WorldTrip, Lyon, #863) : à 50 m, un téléphone ne sépare plus deux surfaces si proches et mélange la vitre et la pierre. Écartez-les d'au moins
+  10 cm (vitre à 24 cm), et faites les croisillons de 18 cm au moins. Le rendu de Blender ne montre pas ce défaut : regardez dans le jeu, au cran le plus bas.
 - **Un monument haut se regarde de loin** (Paris, #753) : à 14 m d'une tour de 47 m, l'en-tête et le bloc « À faire » cachent son horloge. Placez le point de vue à deux
   fois la hauteur du détail à voir, au moins, et vérifiez-le sur téléphone, debout et couché, bloc déplié.
 - **Un décor qui entoure la scène se coupe en secteurs** (même ville, #754) : en un seul objet, il touche toujours le champ de la caméra et se dessine en entier, même
