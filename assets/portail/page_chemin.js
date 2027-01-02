@@ -6,7 +6,7 @@ import { vueDeScene } from './chemin/scene.js';
 import { repartirPresents } from './chemin/visiteurs.js';
 import { dessinerJeton } from './jeton.js';
 import { api, EN_APERCU, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, pastilleHorloge, progressionDuJoueur, reglages } from './navinum.js';
-import { aRejoindre, detailPartie, nombreOuvrable, nombreParties, partiesAttendent, partiesDe, quiAttend, rendezVousDe, sansHote, texteParties } from './parties.js';
+import { aRejoindre, detailPartie, nombreOuvrable, nombreParties, partiesAttendent, partiesDe, placesPartie, proposerParties, quiAttend, rendezVousDe, sansHote, texteParties } from './parties.js';
 import { aiguilles, annonce, compteARebours, prochain } from './rendez_vous.js';
 
 /*
@@ -321,8 +321,7 @@ export class PageChemin extends Controller {
         this.sceneTargets.forEach((el, rang) => {
             const cible = this.annonceRendezVousTargets.find((annonceEl) => el.contains(annonceEl));
             if (!cible) return; // départ d'une exposition
-            const { exposition, etape } = el.dataset;
-            const ici = exposition ? partiesDe(this.rendezVousValue, 'exposition', exposition, etapes) : partiesDe(this.rendezVousValue, 'etape', etape, etapes);
+            const ici = this.cellesDe(el, this.rendezVousValue, etapes);
             const [partie, ...autres] = this.parties?.[rang] ?? [];
             const choisi = partie ? undefined : prochain(ici, this.partiesParEtape, maintenant);
             const heure = choisi?.heure ?? null;
@@ -351,26 +350,36 @@ export class PageChemin extends Controller {
         }
     }
 
+    /** Étapes d'une scène : la sienne, ou celles de son exposition ou de son lieu (`data-etapes`). */
+    jeuxDe({ dataset }) {
+        return dataset.etape ? [dataset.etape] : JSON.parse(dataset.etapes ?? '[]');
+    }
+
+    /** Parmi des parties ou des rendez-vous, ceux d'une scène : de son exposition, sinon de ses jeux. */
+    cellesDe(el, parties, etapes) {
+        const { exposition } = el.dataset;
+        return exposition ? partiesDe(parties, 'exposition', exposition, etapes) : this.jeuxDe(el).flatMap((etape) => partiesDe(parties, 'etape', etape, etapes));
+    }
+
     montrerParties({ acces, parEtape, parties }) {
         const etapes = etapesDeLaPage();
         this.accesParties = acces;
         this.partiesParEtape = parEtape;
         this.parties = this.sceneTargets.map((el, rang) => {
-            const { exposition, etape } = el.dataset;
-            const ici = exposition ? partiesDe(parties, 'exposition', exposition, etapes) : partiesDe(parties, 'etape', etape, etapes);
+            const ici = this.cellesDe(el, parties, etapes);
             const bouton = this.boutonPartie(rang);
             if (!bouton) return []; // départ d'une exposition
             this.scenes[rang].partie = ici.length ? this.pionDePartie(ici[0]) : null;
             bouton.hidden = !ici.length;
             if (!ici.length) return ici;
             const textes = { rebours: '', ...texteParties(ici, api.horloge.maintenant()) };
-            if (etape) textes.jeu = ''; // la scène porte déjà le nom du jeu
+            if (!el.dataset.exposition && this.jeuxDe(el).length === 1) textes.jeu = ''; // la scène porte déjà le nom du jeu
             this.ecrireChamps(bouton, textes);
             if (ici.length > 1) bouton.setAttribute('aria-haspopup', 'dialog');
             else bouton.removeAttribute('aria-haspopup');
             return ici;
         });
-        const montrees = this.sceneTargets.map(({ dataset }) => ({ mode: dataset.mode, ids: dataset.etape ? [dataset.etape] : JSON.parse(dataset.etapes ?? '[]') }));
+        const montrees = this.sceneTargets.map(({ dataset }) => ({ mode: dataset.mode, ids: this.jeuxDe({ dataset }) }));
         const nombre = nombreParties(parEtape, montrees.flatMap(({ ids }) => ids), etapes);
         const ouvrable = nombreOuvrable(reglages.mode, montrees.map(({ mode, ids }) => ({ mode, nombre: nombreParties(parEtape, ids, etapes) })));
         this.ecrireNombre(this.partiesNombreTarget, nombre, aRejoindre(nombre), { ouvrable });
@@ -477,5 +486,31 @@ export class PageChemin extends Controller {
     /** Clic sur le fond, hors de la fenêtre. */
     clicFond({ target }) {
         if (target instanceof HTMLDialogElement) target.close();
+    }
+}
+
+/** Page d'une exposition, en chemin (#601) ou en carte (#876) : en plus, les parties ouvertes du jeu présenté. */
+export class PageDExposition extends PageChemin {
+    static targets = ['partiesJeu', 'partiesJeuListe', 'partiesJeuNombre', 'erreurJeu'];
+
+    montrerParties(liste) {
+        super.montrerParties(liste);
+        this.montrerPartiesDuJeu();
+    }
+
+    /**
+     * Parties ouvertes du jeu présenté (#500), dans sa présentation, qui la demande aussi à son ouverture. Ouverte par le lien
+     * d'une partie, elle ne propose que celle-ci (#499).
+     */
+    montrerPartiesDuJeu() {
+        const { ouverte: etape } = this.element.dataset;
+        const index = etapesDeLaPage();
+        const seule = Boolean(api.multijoueur.idPartieOuverte());
+        const parties = this.parties && etape && !seule ? partiesDe(this.parties.flat(), 'etape', etape, index) : [];
+        const nombre = this.parties && etape && !seule ? nombreParties(this.partiesParEtape, [etape], index) : 0;
+        this.partiesJeuTarget.hidden = !nombre;
+        const rejoindre = (partie, bouton) => this.lancer(bouton, partie.etape, { ouverte: partie.id }, this.erreurJeuTarget);
+        this.listerParties(this.partiesJeuListeTarget, parties, rejoindre, (partie) => placesPartie(partie));
+        this.ecrireNombre(this.partiesJeuNombreTarget, parties.length ? 0 : nombre, proposerParties(nombre), { ouvrable: reglages.mode !== 'sur_place', simple: partiesAttendent(nombre) });
     }
 }

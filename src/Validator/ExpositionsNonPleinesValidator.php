@@ -2,7 +2,6 @@
 
 namespace App\Validator;
 
-use App\Entity\Exposition;
 use App\Entity\Parcours;
 use App\Repository\ExpositionRepository;
 use Symfony\Component\Validator\Constraint;
@@ -26,7 +25,7 @@ final class ExpositionsNonPleinesValidator extends ConstraintValidator
         foreach ($this->expositions->pleinesPour($value) as $exposition) {
             $this->context->buildViolation($constraint->message)
                 ->setParameter('{{ exposition }}', $exposition->getLibelle())
-                ->setParameter('{{ max }}', (string) Exposition::PARCOURS_MAX)
+                ->setParameter('{{ max }}', (string) $exposition->parcoursMax())
                 ->atPath('expositions')
                 ->addViolation();
         }

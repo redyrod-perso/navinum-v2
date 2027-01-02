@@ -338,7 +338,7 @@
   (`ConfigSchema::champsInconnus()`, objets libres du schéma non contrôlés) ; `@image:cle` dans une configuration (#631) vaut
   dans les champs `navinum-media` du schéma, et une clé inconnue ou un autre champ est refusé avec son chemin ; une scène du portail (`scene` d'une
   exposition ou d'un placement, #597) a les mêmes contrôles que dans l'admin (`App\Portail\Scenes`), comme `ordre`, `question` et `reponse` d'une exposition ; une exposition du jeu
-  ne dépasse pas 5 parcours, ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
+  ne dépasse pas 5 parcours (20 en carte, #875), ceux ajoutés dans l'admin compris (#598). Un jeu par interactif (`devoilement`, `sept-differences`, `archives-oubliees`,
   `rangement-voyage` avec ses deux thèmes, `worldtrip`) plus `demo-musee` (dev, prod), `passion-cuisine`, `passion-faune-marine` et `passion-peintres` (un thème décliné sur plusieurs jeux, #409, #738, #739) et `test-minimal` (tests : `$this->chargerJeu()` du
   `DatabaseTestTrait`).
   **Rechargement et arbre du musée (#778)** : place, ordre, noms et adresses changés dans l'admin sont gardés, un élément supprimé ne
@@ -393,7 +393,7 @@ dernières sessions, qui étaient à l'accueil, sont dans Visiteurs › Activit�
 | `POST …/parcours/{id}/etape` | `interactif`, `place` (celle du parcours) |
 | `POST …/{type}/{id}/renommer` | `nom`, `etat` ; une étape au nom vide reprend le titre du jeu |
 | `POST …/exposition/{id}/modifier` | `champ` (`synopsis`, `mode`, `debut`, `fin`), `valeur` (dates : AAAA-MM-JJ, vide pour aucune), `etat` |
-| `POST …/parcours/{id}/modifier` | `champ` (`successif` : `1` ou `0` ; `slug` : vide, calculé depuis le nom), `valeur`, `etat` |
+| `POST …/parcours/{id}/modifier` | `champ` (`successif` : `1` ou `0` ; `slug` : vide, calculé depuis le nom ; `position` : « latitude, longitude » ou vide ; `phrase` ; `repere`), `valeur`, `etat` |
 | `POST …/etape/{id}/modifier` | `champ` (`minutes` : 1 à 240 ; `image` ; vides : ce que donne le jeu), `valeur`, `etat` |
 | `POST …/exposition/{id}/deplacer` | `position`, `etat`, `place` |
 | `POST …/parcours/{id}/deplacer` | `depuis`, `vers` (expositions), `position`, `etat`, `place_depart`, `place_arrivee` |
@@ -417,7 +417,7 @@ non compté.
 - **Expositions d'un organisateur** : il range les siennes entre elles ; celles des autres gardent leur rang.
 - **Déplacer** : une étape garde son identifiant (réglages, scène, scores, rendez-vous, écrans et parties en cours la suivent) ;
   adresse déjà prise à l'arrivée : `-2`, `-3`… Un écran du musée réglé sur une étape sortie de son exposition ouvre la page de
-  l'exposition. Un parcours partagé ne quitte que l'exposition de départ. Refus : exposition pleine (5 parcours), parcours déjà
+  l'exposition. Un parcours partagé ne quitte que l'exposition de départ. Refus : exposition pleine (5 parcours, 20 en carte), parcours déjà
   présent. `vers` vide (« dans aucune exposition ») : administrateur seulement.
 - **Supprimer** : le bilan dit ce qui part (parcours, jeux placés, rendez-vous, écrans), ce qui est gardé et où. Un parcours utilisé
   ailleurs demande `portee=exposition` (le retirer d'ici) ou `portee=partout` avec `confirme=1`. Les expositions et les écrans d'un
@@ -530,6 +530,13 @@ ranger ailleurs ou le supprimer : dans « Programmation ». Les réglages d'un j
   pleine. Seul un **nouveau** lien est refusé : une exposition à 5 parcours, ou qui en avait déjà plus avant la règle, et
   ses parcours restent modifiables. Expositions au-dessus du maximum :
   `SELECT e.libelle, COUNT(*) FROM exposition e JOIN exposition_parcours ep ON ep.exposition_id = e.id GROUP BY e.id HAVING COUNT(*) > 5;`
+- **Exposition en carte (#875)** : « Affichage dans le portail » (`affichage`, « Un chemin » ou « Une carte ») et « Fond de la carte » (`fondCarte`), dans la fiche. En carte : 20 parcours
+  au plus (`Exposition::parcoursMax()`, aussi dans l'arbre, `parcours_max` de chaque exposition). Un fond est obligatoire ; revenir au chemin avec plus de
+  5 parcours est refusé, avec le nombre. Chaque parcours a sa place, sa phrase et son repère : section « Sur la carte » de sa page (toucher la carte ou coller
+  « latitude, longitude ») ou sa fiche. Sans place, ou hors du fond : signalé dans la fiche de l'exposition, dans l'arbre (`hors_carte`) et sur la page du
+  parcours, jamais bloquant. Aperçu : `/admin/expositions/<id>/apercu`, la vraie page, où rien n'est compté. « Prochain lieu, annoncé « Bientôt » »
+  (#877, `BientotType`, `BientotValide`) : nom et place obligatoires ensemble, sur le fond ; tout vide, aucun. Ajouter un fond ou un repère :
+  `public/cartes/README.md`. Tests : `VueEnCarteTest`, `parcours-admin.test.cjs`.
 - **Périmètre d'un compte** : `App\Arbre\Perimetre` (ce qu'il gère, ce qu'il supprime), utilisé par `OrganisateurScopeTrait`
   comme par l'arbre du musée. Une règle de droits sur une exposition ou un parcours s'écrit là, une seule fois.
 - **Supprimer une exposition supprime aussi ses parcours utilisés nulle part ailleurs (#774)**, avec leurs étapes ; ceux d'une

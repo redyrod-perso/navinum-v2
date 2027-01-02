@@ -101,6 +101,14 @@ else
     echo "AssetMapper : public/assets vide (asset-map:compile non lancé), non vérifié"
 fi
 
+# Fonds de la vue « en carte » (#875) : ?v= dans l'adresse → cache d'un an ; le relief est compressé
+for couple in hauteurs.bin:application/x-navinum-relief:oui terre.webp:image/webp:non; do
+    IFS=: read -r nom type compresse <<<"$couple"
+    fond="$(premier cartes/fonds "$nom")"
+    [ -n "$fond" ] || { echec "aucun $nom dans public/cartes/fonds"; continue; }
+    verifier "Fond de carte, $nom" "$SITE${fond#"$PUBLIC"}?v=1" immuable "$type" "$compresse"
+done
+
 # Médias (hors git) : type MIME selon l'extension, cache long ; images et sons déjà compressés, non recompressés.
 medias=0
 for extension in svg:image/svg+xml:oui webp:image/webp:non png:image/png:non jpg:image/jpeg:non \

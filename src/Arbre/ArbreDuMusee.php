@@ -9,6 +9,7 @@ use App\Entity\ParcoursInteractif;
 use App\Entity\Poste;
 use App\Entity\RendezVous;
 use App\Form\ImageMediaType;
+use App\Portail\Cartes;
 use App\Portail\Portail;
 use App\Service\ModeBorne;
 use Doctrine\DBAL\Exception\ConstraintViolationException;
@@ -49,6 +50,7 @@ final class ArbreDuMusee
         private readonly EntityManagerInterface $em,
         private readonly ManagerRegistry $registre,
         private readonly ValidatorInterface $validateur,
+        private readonly Cartes $cartes,
     ) {
     }
 
@@ -69,7 +71,6 @@ final class ArbreDuMusee
 
         return [
             'place' => self::place($expositions),
-            'parcours_max' => Exposition::PARCOURS_MAX,
             'expositions' => array_map(fn (Exposition $e): array => [
                 'id' => self::id($e),
                 'libelle' => $e->getLibelle(),
@@ -88,6 +89,10 @@ final class ArbreDuMusee
                 'dans_le_portail' => $e->estDansLePortail(),
                 'supprimable' => $perimetre->supprime($e),
                 'pleine' => self::pleine($e),
+                // Selon l'affichage, chemin ou carte (#875)
+                'parcours_max' => $e->parcoursMax(),
+                // En carte : ses parcours qui n'y ont pas encore de place
+                'hors_carte' => array_map(self::id(...), $this->cartes->sansPlace($e)),
                 'etat' => self::etat($e),
                 'place' => self::place($liste = self::parcoursTries($e)),
                 'parcours' => array_map(self::parcours(...), $liste),
@@ -247,7 +252,7 @@ final class ArbreDuMusee
         });
     }
 
-    /** Change un champ d'un parcours, de sa page (#819) : `successif` (`1` ou `0`) ou `slug` (vide : calculé depuis son nom). */
+    /** Change un champ d'un parcours, de sa page (#819) : `successif` (`1` ou `0`), `slug` (vide : calculé depuis son nom), `position` (#875, « latitude, longitude » ou vide), `phrase` ou `repere`. */
     public function modifierParcours(Perimetre $perimetre, string $id, string $champ, string $valeur, string $etat): string
     {
         return $this->agir(function () use ($perimetre, $id, $champ, $valeur, $etat): object {
@@ -260,10 +265,13 @@ final class ArbreDuMusee
                     default => throw ActionRefusee::regle('Choisis dans quel ordre on joue.'),
                 }),
                 'slug' => $parcours->setSlug($valeur),
+                'position' => self::situer($parcours, $valeur),
+                'phrase' => $parcours->setPhrase($valeur),
+                'repere' => $parcours->setRepere($valeur),
                 default => throw ActionRefusee::regle('Ce champ ne se modifie pas ici.'),
             };
-            if ('slug' === $champ) {
-                $this->valider($parcours, 'slug');
+            foreach (['slug' => ['slug'], 'position' => ['latitude', 'longitude'], 'phrase' => ['phrase'], 'repere' => ['repere']][$champ] ?? [] as $controle) {
+                $this->valider($parcours, $controle);
             }
 
             return $parcours;
@@ -653,6 +661,22 @@ final class ArbreDuMusee
         }
     }
 
+    /** « 48.8566, 2.3522 », comme le copient les cartes en ligne ; virgule décimale acceptée : « 48,8566 2,3522 ». */
+    private static function situer(Parcours $parcours, string $valeur): void
+    {
+        $valeur = trim($valeur);
+        if ('' === $valeur) {
+            $parcours->setLatitude(null)->setLongitude(null);
+
+            return;
+        }
+        $nombre = '([-+]?\d{1,3}(?:[.,]\d+)?)';
+        if (1 !== preg_match('/^'.$nombre.'(?:\s*[;,]\s+|\s+|\s*;\s*)'.$nombre.'$/', $valeur, $m) && 1 !== preg_match('/^([-+]?\d{1,3}(?:\.\d+)?),([-+]?\d{1,3}(?:\.\d+)?)$/', $valeur, $m)) {
+            throw ActionRefusee::regle('Écris la latitude puis la longitude, par exemple « 48.8566, 2.3522 ».');
+        }
+        $parcours->setLatitude((float) str_replace(',', '.', $m[1]))->setLongitude((float) str_replace(',', '.', $m[2]));
+    }
+
     private static function date(string $valeur): ?\DateTimeImmutable
     {
         if ('' === $valeur) {
@@ -670,13 +694,13 @@ final class ArbreDuMusee
     private static function refuserPleine(Exposition $exposition): void
     {
         if (self::pleine($exposition)) {
-            throw ActionRefusee::regle(\sprintf('L\'exposition « %s » a déjà %d parcours, le maximum : retires-en un d\'abord.', $exposition->getLibelle(), Exposition::PARCOURS_MAX));
+            throw ActionRefusee::regle(\sprintf('L\'exposition « %s » a déjà %d parcours, le maximum : retires-en un d\'abord.', $exposition->getLibelle(), $exposition->parcoursMax()));
         }
     }
 
     private static function pleine(Exposition $exposition): bool
     {
-        return $exposition->getParcours()->count() >= Exposition::PARCOURS_MAX;
+        return $exposition->getParcours()->count() >= $exposition->parcoursMax();
     }
 
     private static function partage(Parcours $parcours): bool
@@ -778,7 +802,7 @@ final class ArbreDuMusee
             // Deux changements dans la même seconde se distinguent quand même
             match (true) {
                 $element instanceof Exposition => [$element->getSynopsis(), $element->getMode(), $element->getStartAt()?->format('Y-m-d'), $element->getEndAt()?->format('Y-m-d'), $element->isEnPreparation()],
-                $element instanceof Parcours => [$element->isSuccessif()],
+                $element instanceof Parcours => [$element->isSuccessif(), $element->getLatitude(), $element->getLongitude(), $element->getPhrase(), $element->getRepere()],
                 $element instanceof ParcoursInteractif => [$element->getMinutes(), $element->getImage()],
                 default => [],
             },

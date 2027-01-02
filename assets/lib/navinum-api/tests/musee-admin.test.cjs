@@ -15,10 +15,10 @@ const etape = (id, titre) => ({ id, titre, titre_saisi: titre, slug: id, etat: `
 const parcours = (id, etapes = [], plus = {}) => ({ id, libelle: `Parcours ${id}`, slug: id, partage: false, etat: `etat-${id}`, place: `place-${id}`, etapes, ...plus });
 const exposition = (id, liste, plus = {}) => ({
     id, libelle: `Expo ${id}`, slug: `expo-${id}`, logo: null, synopsis: null, mode: 'en_ligne', sans_borne: [], en_preparation: false, debut: null, fin: null, terminee: false,
-    dans_le_portail: liste.some((p) => p.etapes.length), pleine: liste.length >= 5, etat: `etat-${id}`, place: `place-${id}`, parcours: liste, ...plus,
+    dans_le_portail: liste.some((p) => p.etapes.length), pleine: liste.length >= 5, parcours_max: 5, hors_carte: [], etat: `etat-${id}`, place: `place-${id}`, parcours: liste, ...plus,
 });
 const ARBRE = () => ({
-    place: 'place', parcours_max: 5, sans_exposition: [parcours('libre')],
+    place: 'place', sans_exposition: [parcours('libre')],
     expositions: [exposition('e1', [parcours('p1', [etape('s1', 'Le quiz'), etape('s2', 'La suite')]), parcours('p2')]), exposition('e2', []), exposition('e3', ['a', 'b', 'c', 'd', 'e'].map((x) => parcours(x)))],
 });
 

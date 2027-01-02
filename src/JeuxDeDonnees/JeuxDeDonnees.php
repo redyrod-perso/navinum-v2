@@ -23,10 +23,13 @@ use App\Service\MediaRefuse;
 use App\Service\MediasConfiguration;
 use App\Service\OngletsConfiguration;
 use App\Service\Mediatheque;
+use App\Validator\AffichagePossible;
+use App\Validator\LieuValide;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -489,6 +492,19 @@ final class JeuxDeDonnees
                     }
                 }
                 $e->setOrdre($choisir('ordre', $ordreActuel, $rangement['ordre'])); // une fois celui du fichier contrôlé
+                // Vue en carte (#875) : une clé absente laisse ce que l'admin a réglé
+                if (isset($v['affichage']) || \array_key_exists('fondCarte', $v)) {
+                    $e->setAffichage($this->texteOuNull($v, 'affichage', $id) ?? $e->getAffichage())
+                        ->setFondCarte(\array_key_exists('fondCarte', $v) ? $this->texteOuNull($v, 'fondCarte', $id) : $e->getFondCarte());
+                    $this->controler($id, [...$this->validateur->validateProperty($e, 'affichage'), ...$this->validateur->validate($e, new AffichagePossible())]);
+                }
+                if (\array_key_exists('bientot', $v)) { // #877
+                    if (null !== $v['bientot'] && !\is_array($v['bientot'])) {
+                        throw new JeuInvalide("$id : bientot : un lieu (nom, latitude, longitude…) ou null est attendu.");
+                    }
+                    $e->setBientot($v['bientot']);
+                }
+                $this->controler($id, $this->validateur->validateProperty($e, 'bientot')); // aussi quand seul le fond change
                 break;
             case 'parcours':
                 \assert($e instanceof Parcours);
@@ -505,6 +521,7 @@ final class JeuxDeDonnees
                 if (null !== $rangement['slug']) {
                     $e->setSlug($choisir('slug', $e->getSlug(), $rangement['slug']));
                 }
+                $this->situer($e, $v, $id);
                 $this->placer($e, $expositions, $id, $nouveau, $avant);
                 break;
             case 'medaille':
@@ -520,6 +537,47 @@ final class JeuxDeDonnees
         }
 
         return $rangement;
+    }
+
+    /**
+     * Place d'un parcours sur une carte (#875), mêmes contrôles que dans l'admin ; une clé absente laisse ce qui y est réglé.
+     *
+     * @param array<string, mixed> $v
+     */
+    private function situer(Parcours $parcours, array $v, string $id): void
+    {
+        foreach (['latitude' => $parcours->setLatitude(...), 'longitude' => $parcours->setLongitude(...)] as $champ => $poser) {
+            if (\array_key_exists($champ, $v)) {
+                if (null !== $v[$champ] && !\is_int($v[$champ]) && !\is_float($v[$champ])) {
+                    throw new JeuInvalide("$id : $champ : un nombre est attendu.");
+                }
+                $poser(null === $v[$champ] ? null : (float) $v[$champ]);
+            }
+        }
+        foreach (['phrase' => $parcours->setPhrase(...), 'repere' => $parcours->setRepere(...)] as $champ => $poser) {
+            if (\array_key_exists($champ, $v)) {
+                $poser($this->texteOuNull($v, $champ, $id));
+            }
+        }
+        $this->controler($id, [...$this->validateur->validateProperty($parcours, 'phrase'), ...$this->validateur->validate($parcours, new LieuValide())]);
+    }
+
+    /** @param iterable<ConstraintViolationInterface> $violations */
+    private function controler(string $id, iterable $violations): void
+    {
+        foreach ($violations as $violation) {
+            throw new JeuInvalide(\sprintf('%s : %s : %s', $id, $violation->getPropertyPath(), $violation->getMessage()));
+        }
+    }
+
+    /** @param array<string, mixed> $v */
+    private function texteOuNull(array $v, string $champ, string $id): ?string
+    {
+        if (isset($v[$champ]) && !\is_string($v[$champ])) {
+            throw new JeuInvalide("$id : $champ : un texte est attendu.");
+        }
+
+        return $v[$champ] ?? null;
     }
 
     /**
@@ -1103,8 +1161,8 @@ final class JeuxDeDonnees
         $apres = $this->em->getRepository(Exposition::class)->nombresDeParcours(Exposition::PARCOURS_MAX + 1);
         foreach ($this->entites as $id => $e) {
             $nombre = $e instanceof Exposition ? $apres[$e->getId()->toRfc4122()] ?? 0 : 0;
-            if ($nombre > 0 && $nombre > ($avant[$e->getId()->toRfc4122()] ?? 0)) {
-                throw new JeuInvalide(\sprintf('%s : l\'exposition « %s » aurait %d parcours, %d au plus (parcours ajoutés dans l\'admin compris).', $id, $e->getLibelle(), $nombre, Exposition::PARCOURS_MAX));
+            if ($nombre > 0 && $nombre > $e->parcoursMax() && $nombre > ($avant[$e->getId()->toRfc4122()] ?? 0)) {
+                throw new JeuInvalide(\sprintf('%s : l\'exposition « %s » aurait %d parcours, %d au plus (parcours ajoutés dans l\'admin compris).', $id, $e->getLibelle(), $nombre, $e->parcoursMax()));
             }
         }
     }

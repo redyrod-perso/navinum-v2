@@ -4,12 +4,14 @@ namespace App\Form;
 
 use App\Entity\Exposition;
 use App\Entity\Organisateur;
+use App\Portail\Cartes;
 use Doctrine\ORM\EntityRepository;
 use App\Entity\Parcours;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -19,6 +21,10 @@ use Symfony\Component\Validator\Constraints\PositiveOrZero;
 
 class ParcoursType extends AbstractType
 {
+    public function __construct(private readonly Cartes $cartes)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -58,6 +64,35 @@ class ParcoursType extends AbstractType
                 'choices' => ['Libre : tous les jeux sont ouverts' => false, 'Un jeu après l\'autre : un jeu s\'ouvre quand le précédent est fini' => true],
                 'expanded' => true,
                 'help' => 'Un jeu, ou un de ses niveaux ou missions, fini une fois suffit pour ouvrir le suivant. Le visiteur a besoin d\'un pseudo ou d\'un compte. Un QR code du milieu montre le jeu, et dit lequel finir d\'abord. Un écran du musée réglé sur un jeu l\'ouvre toujours.',
+            ])
+            ->add('latitude', NumberType::class, [
+                'label' => 'Latitude',
+                'required' => false,
+                'html5' => true,
+                'scale' => 6,
+                'invalid_message' => 'La latitude est un nombre de -90 à 90.',
+                'attr' => ['min' => -90, 'max' => 90, 'step' => 'any', 'placeholder' => '48.8566'],
+                'help' => 'Pour une exposition montrée sur une carte. Plus simple : touchez la carte sur la page du parcours.',
+            ])
+            ->add('longitude', NumberType::class, [
+                'label' => 'Longitude',
+                'required' => false,
+                'html5' => true,
+                'scale' => 6,
+                'invalid_message' => 'La longitude est un nombre de -180 à 180.',
+                'attr' => ['min' => -180, 'max' => 180, 'step' => 'any', 'placeholder' => '2.3522'],
+            ])
+            ->add('phrase', TextType::class, [
+                'label' => 'Phrase sous le nom du lieu',
+                'required' => false,
+                'attr' => ['maxlength' => 120],
+                'help' => 'Une phrase courte, montrée sur la carte. 120 caractères au plus.',
+            ])
+            ->add('repere', ChoiceType::class, [
+                'choices' => array_flip($this->cartes->reperes()),
+                'label' => 'Repère sur la carte',
+                'required' => false,
+                'placeholder' => 'Des maisons',
             ])
             ->add('expositions', EntityType::class, [
                 'class' => Exposition::class,

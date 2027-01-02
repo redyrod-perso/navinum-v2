@@ -211,8 +211,34 @@
   - **Question à découvrir** : `question` (150 caractères au plus) et `reponse` (400 au plus), petite surprise posée sur le
     chemin avant l'exposition (« D'où vient ce mot ? »). Les deux ou aucune ; texte simple, à afficher échappé.
     La réponse est dans le catalogue public : ce n'est pas une épreuve, elle ne rapporte rien.
-  - **5 parcours au plus** par exposition (`Exposition::PARCOURS_MAX`), contrôlés dans l'admin et les jeux de données
+  - **5 parcours au plus** par exposition en chemin (`Exposition::PARCOURS_MAX`), 20 en carte (`PARCOURS_MAX_CARTE`), contrôlés dans l'admin et les jeux de données
     (`admin.md`). Le portail doit quand même afficher une exposition qui en a plus : les liens d'avant la règle restent.
+- **Exposition en carte (#874)** : `affichage` (`chemin`, par défaut, ou `carte`) et `fondCarte` d'une exposition ; `latitude`, `longitude`, `phrase` et
+  `repere` d'un parcours, tous dans le catalogue. Un parcours dans plusieurs expositions a la même place partout. Fonds et repères sont des données
+  (`public/cartes/README.md`, `App\Portail\Cartes`) : aucun nom de lieu dans le code. Réglages : `admin.md`.
+  - **Page** : même adresse que le chemin ; `PageExposition::gabarit()` rend `carte.html.twig` quand l'exposition est en carte, que son fond existe et qu'un
+    parcours au moins y a sa place, sinon le chemin. `Cartes::page()` sépare les `lieux` (posés) et les `ailleurs` (sans place : dans la « Liste » seulement).
+  - **Le serveur rend une liste de liens complète**, lisible sans JavaScript ; `portail--carte` (chargé seulement sur cette page) pose ces mêmes textes sur la carte.
+    `PageDExposition` (`assets/portail/page_chemin.js`) réunit ce que les deux vues partagent : parties, rendez-vous, fenêtres.
+  - **Calcul sans écran**, testé par `node --test tests/Portail/*.test.mjs`, dans `assets/portail/carte/` : `geo.js` (places), `tour.js` (tracé, caméra, rotation
+    limitée), `vue.js` (projection), `etiquettes.js` (noms qui ne se chevauchent pas), `lieux.js` (états en mots, lieu de départ), `relief.js`, `reperes.js`.
+    **Dessin** : `scene.js` et `moteur.js` (WebGL 2, sans librairie), `maquette.js` (boucle d'images, vol, plongée), `carte-fixe.js`.
+  - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. La page s'ouvre sur la partie en cours, sinon le dernier lieu
+    joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`).
+  - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue, ou moins de 20 images par seconde malgré une image moins fine ; la bascule garde le lieu choisi, et l'onglet s'en souvient
+    (`sessionStorage`, `navinum.portail.carte-fixe`).
+  - **Accessibilité (#878)** : flèches gauche et droite (lieu d'avant, d'après), tabulation (chaque nom mène devant son lieu, puis à ses jeux), Entrée, Échap (arrête la
+    plongée, ferme la présentation) ; le lieu choisi est annoncé à l'arrivée (« Le port, 3 sur 15, exploré »). Zones tactiles de 44 px ; sur la carte fixe, toucher près
+    d'un point choisit le plus proche. Mêmes lieux et mêmes boutons partout, et dans la « Liste ».
+  - **Crédits** : ceux du fond (`credits` de `carte.json`) sont dans `/credits`, « Expositions et parcours », tant qu'une carte est montrée.
+  - **Présentation d'un jeu** : `portail--presentation` demande à la page qui la porte (`pageDExposition()` de `navinum.js`, variable `page` de
+    `_presentation.html.twig`) `couvrir`, `cercleDe`, `montrerJeu` et `sansAnneau` (en relief, la plongée remplace l'anneau).
+  - **Lieu « Bientôt » (#877)**, facultatif : `bientot` de l'exposition (`{ nom, latitude, longitude, phrase, repere }`), posé au bout du tour. Sans jeu, sans bouton,
+    sans identifiant ni adresse, et hors du compte des lieux. Le catalogue est public : n'y écrire que ce qui peut être annoncé. Seul, il ne fait pas une carte.
+  - **Joueur (#877)** : mêmes sources et mêmes mots que le chemin (`progression.js`, `parties.js`). Lieu fini ou en cours : une pastille de forme différente à côté de
+    son nom, et l'état en mots dans la fiche, la liste et pour le lecteur d'écran. Nombre de joueurs : dans la fiche, jeu par jeu. Parties à rejoindre : « Tom attend un
+    2e joueur » dans la fiche avec un compte, leur nombre en haut pour tous. Un parcours dans deux expositions y a la même progression (même étape).
+  - **Poids mesuré le 02/01/2027** : 998 Ko pour toute la page avec 15 lieux (chemin : 550 Ko, inchangé), aucune ressource d'un autre site.
 - **Scènes du portail animé (#596, #597)** : une scène est ce que le portail dessinera dans l'anneau d'une exposition ou
   d'une étape. C'est une **donnée** (colonne JSON facultative `scene` d'`Exposition` et de `ParcoursInteractif`, même
   format), jamais du HTML ni un script. Service `App\Portail\Scenes`.

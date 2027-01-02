@@ -189,3 +189,6 @@ export function pastilleHorloge() {
     el.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>';
     return el;
 }
+
+/** Contrôleur qui dessine la page d'une exposition : en chemin (#601) ou en carte (#876) ; null s'il n'est pas encore là. */
+export const pageDExposition = (application, element) => ['portail--exposition', 'portail--carte'].map((nom) => application.getControllerForElementAndIdentifier(element, nom)).find(Boolean) ?? null;
