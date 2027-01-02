@@ -4210,8 +4210,7 @@ test('autre étape (#591) : par chaque chemin, la page va dans l’étape de la 
         invitation: (p) => p.accepterInvitation('inv-1', 'Léa'),
         groupe: (p) => p.rejoindre('Classe 4B', 'Léa'),
         création: (p) => p.creer('Léa', { prive: false, nomGroupe: 'Classe 4B' }),
-        reprise: (p) => p.reprendre(),
-        'jouer ici': (p) => p.jouerIci(),
+        reprise: (p) => p.reprendre({ forcer: true }),
     };
     try {
         for (const [chemin, entrer] of Object.entries(chemins)) {
@@ -4219,7 +4218,7 @@ test('autre étape (#591) : par chaque chemin, la page va dans l’étape de la 
                 const { etat, routes, code } = serveurAutreEtape();
                 const verrous = fauxVerrous();
                 const storage = memoryStorage();
-                if (['reprise', 'jouer ici'].includes(chemin)) partieGardee(storage, code, 1_000, { interactif: 'i-9' });
+                if (chemin === 'reprise') partieGardee(storage, code, 1_000, { interactif: 'i-9' });
                 const a = ouvrirPage(routes, depart, { verrous, storage });
                 let fini = false;
                 entrer(a.partie).then(() => { fini = true; }, () => { fini = true; });
@@ -4245,6 +4244,37 @@ test('autre étape (#591) : par chaque chemin, la page va dans l’étape de la 
                 assert.equal(b.partie.refusEntree(), null);
                 await b.partie.quitter();
             }
+        }
+    } finally {
+        delete global.window;
+        delete global.history;
+    }
+});
+
+test('partie gardée dans une autre étape : la page reste à l’étape ouverte, et le retour est proposé', async () => {
+    const ouvertures = {
+        silencieuse: [1_000, (p) => p.reprendre()],
+        'jouer ici': [1_000, (p) => p.jouerIci()],
+        'forcée par le jeu': [60_000, async (p) => (await p.reprendre()) ?? p.reprendre({ forcer: true, conduire: false })],
+    };
+    try {
+        for (const [nom, [depuis, ouvrir]] of Object.entries(ouvertures)) {
+            const { etat, routes, code } = serveurAutreEtape();
+            const storage = memoryStorage();
+            partieGardee(storage, code, depuis, { interactif: 'i-9' });
+            const { fenetre, api, partie } = ouvrirPage(routes, 'https://jeux.test/i/?nv=autre', { storage });
+            assert.equal(await Promise.race([ouvrir(partie), new Promise((fini) => { setTimeout(fini, 50, 'page conduite ailleurs'); })]), null, nom);
+            assert.deepEqual([fenetre.allees, partie.etat().etape, etat.session.players.length], [[], 'hors', 1], nom);
+            assert.notEqual(storage.getItem('navinum.partie'), null, `${nom} : la partie reste gardée`);
+
+            const entree = api.multijoueur.entree(partie, { jeu: 'Jeu test' });
+            await entree.demarrer();
+            assert.deepEqual([entree.modele().ecran, entree.modele().revenir, entree.modele().erreur], ['choix', true, null], nom);
+            assert.deepEqual([fenetre.allees.length, etat.entrees.length], [0, 1], `${nom} : le serveur n'est pas redemandé`);
+            entree.reprendre(); // « Revenir à ta partie » : là, la page y va
+            for (let i = 0; i < 6; i++) await flush();
+            assert.equal(new URL(fenetre.allees[0]).searchParams.get('nventree'), 'reprise', nom);
+            entree.detruire();
         }
     } finally {
         delete global.window;

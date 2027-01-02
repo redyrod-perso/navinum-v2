@@ -2213,7 +2213,7 @@ dernier reçu, est périmée et ignorée (#507). @private</p>
 
 
 <div class="description">
-    <p>La partie gardée est proposée au joueur après ce refus (<a href="Partie.html#partieGardee"><code>Partie#partieGardee</code></a>). @private</p>
+    <p>La partie gardée est proposée au joueur : autre étape, ou après un refus (<a href="Partie.html#partieGardee"><code>Partie#partieGardee</code></a>). @private</p>
 </div>
 
 
@@ -6218,7 +6218,7 @@ place (<code>etat.invitations</code>) ; celles qui attendent encore sont annulé
     <p>« Jouer dans cet onglet » (#540) : prend la main sur la partie jouée par ce joueur dans un autre onglet de ce
 navigateur. L'autre onglet se retire (état <code>ailleurs: true</code>, sans quitter la partie côté serveur, puis page
 rechargée sauf option <code>retrait: 'etat'</code>) et cette page y
-revient, comme <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> avec <code>forcer</code>. Sans partie à reprendre, l'autre onglet se retire quand
+revient, comme <a href="Partie.html#reprendre"><code>Partie#reprendre</code></a> avec <code>forcer</code> ; partie d'une autre étape : la page reste ici (0.126.1). Sans partie à reprendre, l'autre onglet se retire quand
 même et null est renvoyé (le joueur choisit alors une partie ici).</p>
 </div>
 
@@ -9002,10 +9002,11 @@ le voient dans <code>etat.partages</code>.</p>
 
 
 <div class="description">
-    <p>Partie gardée sur l'appareil où le joueur peut revenir après une entrée refusée sur cette page (#790) : parti d'une
+    <p>Partie gardée sur l'appareil où le joueur peut revenir alors qu'elle se joue dans une autre étape que celle qu'il a ouverte
+(0.126.1), ou après une entrée refusée sur cette page (#790) : parti d'une
 partie mise en réserve (<a href="Partie.html#mettreEnReserve"><code>Partie#mettreEnReserve</code></a>) vers celle d'une autre étape, il n'a pas pu y entrer. Y revenir :
 <code>reprendre({ forcer: true })</code>, qui conduit la page dans l'étape de la partie s'il le faut. Les écrans communs le proposent
-à côté du message. Sans appel au serveur ; null sans refus, sans partie gardée ou une fois son délai de retour passé.</p>
+à côté du choix. Sans appel au serveur ; null sans l'un de ces deux cas, sans partie gardée ou une fois son délai de retour passé.</p>
 </div>
 
 
@@ -11237,8 +11238,9 @@ encore (#842), elle ne l'est pas, et les écrans communs préviennent d'abord (<
 retour, tant qu'un coéquipier est là. Fermée entre-temps : null, et l'état porte <code>fermee: true</code> (hors de toute partie).</p>
 <p>Étape de la partie (#591) : la page conduite ici pour entrer dans une partie (invitation, code, lien…) termine cette
 entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et <a href="Partie.html#refusEntree"><code>Partie#refusEntree</code></a> dit pourquoi
-(les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite, sauf après un tel refus
-(#790) : le joueur le lit d'abord, et choisit d'y revenir (<a href="Partie.html#partieGardee"><code>Partie#partieGardee</code></a>, puis <code>{ forcer: true }</code>).</p>
+(les écrans communs l'affichent).</p>
+<p>Partie gardée d'une autre étape (0.126.1) : le joueur vient d'ouvrir celle-ci, la page y reste. Null, la partie reste gardée,
+et c'est lui qui choisit d'y revenir (<a href="Partie.html#partieGardee"><code>Partie#partieGardee</code></a>, puis <code>{ forcer: true }</code>, qui l'y conduit).</p>
 <p>Partie ouverte aux autres visiteurs (#499) : page ouverte avec <code>?nvouverte=&lt;id&gt;</code> (« Rejoindre » du portail), le
 joueur entre dans cette partie, avant toute partie gardée. L'identifiant est lu une fois, joueur connecté, puis
 retiré de l'adresse. Refus (commencée, complète, profil caché…) : null, et <a href="Partie.html#refusEntree"><code>Partie#refusEntree</code></a>.</p>
@@ -11368,6 +11370,46 @@ retiré de l'adresse. Refus (commencée, complète, profil caché…) : null, et
             
 
             <td class="description last"><p>Reprendre même après le délai d'inactivité (choix du joueur)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>conduire</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    options.forcer
+                
+                </td>
+            
+
+            <td class="description last"><p>Partie d'une autre étape : y conduire la page. <code>false</code> avec <code>forcer</code> : le
+jeu force le retour de lui-même, sans que le joueur ait demandé cette partie</p></td>
         </tr>
 
     
@@ -11612,7 +11654,7 @@ if (!(await partie.reprendre())) afficherAccueil();   // sinon onChange montre l
     
     <pre class="prettyprint"><code>// Jeu à un joueur, sans écrans d'entrée : revenir à l'élément où il en était, même des heures après
 let etat = await partie.reprendre();
-if (!etat &amp;&amp; partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });</code></pre>
+if (!etat &amp;&amp; partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true, conduire: false });</code></pre>
 
 
 

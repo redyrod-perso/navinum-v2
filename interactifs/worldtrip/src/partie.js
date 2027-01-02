@@ -28,7 +28,7 @@ export function preparerPartie(interactif) {
  */
 export async function reprendrePartie({ seul = false } = {}) {
     let etat = partie ? await partie.reprendre() : null;
-    if (!etat && seul && partie?.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
+    if (!etat && seul && partie?.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true, conduire: false }); // partie d'une autre ville : on reste ici
     if (etat) repereReprise(api, { etape: etat.etape });
     return etat;
 }

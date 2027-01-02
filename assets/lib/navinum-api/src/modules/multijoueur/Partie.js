@@ -441,7 +441,7 @@ export class Partie {
         this.refusOuverte = null;
         /** Entrée refusée sur cette page (#790) : plus de retour en silence dans la partie gardée. @private */
         this.entreeRefusee = false;
-        /** La partie gardée est proposée au joueur après ce refus ({@link Partie#partieGardee}). @private */
+        /** La partie gardée est proposée au joueur : autre étape, ou après un refus ({@link Partie#partieGardee}). @private */
         this.retourPropose = false;
         /** Délai de retour de la partie (s), donné par le serveur (#276). @private */
         this.delaiRetour = null;
@@ -685,8 +685,10 @@ export class Partie {
      *
      * Étape de la partie (#591) : la page conduite ici pour entrer dans une partie (invitation, code, lien…) termine cette
      * entrée. Refusée entre-temps (partie commencée, groupe complet…) : null, et {@link Partie#refusEntree} dit pourquoi
-     * (les écrans communs l'affichent). Une partie gardée d'une autre étape : la page y est conduite, sauf après un tel refus
-     * (#790) : le joueur le lit d'abord, et choisit d'y revenir ({@link Partie#partieGardee}, puis `{ forcer: true }`).
+     * (les écrans communs l'affichent).
+     *
+     * Partie gardée d'une autre étape (0.126.1) : le joueur vient d'ouvrir celle-ci, la page y reste. Null, la partie reste gardée,
+     * et c'est lui qui choisit d'y revenir ({@link Partie#partieGardee}, puis `{ forcer: true }`, qui l'y conduit).
      *
      * Partie ouverte aux autres visiteurs (#499) : page ouverte avec `?nvouverte=<id>` (« Rejoindre » du portail), le
      * joueur entre dans cette partie, avant toute partie gardée. L'identifiant est lu une fois, joueur connecté, puis
@@ -694,6 +696,8 @@ export class Partie {
      *
      * @param {Object} [options]
      * @param {boolean} [options.forcer=false] - Reprendre même après le délai d'inactivité (choix du joueur)
+     * @param {boolean} [options.conduire=options.forcer] - Partie d'une autre étape : y conduire la page. `false` avec `forcer` : le
+     *        jeu force le retour de lui-même, sans que le joueur ait demandé cette partie
      * @returns {Promise<EtatPartie|null>} L'état de la partie retrouvée (lobby ou en cours), ou null
      * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
      *
@@ -741,10 +745,17 @@ export class Partie {
                 return null;
             }
             this.repriseProposee = false;
+            const revenir = () => this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur(PARTIE_FINIE));
+            const conduire = options.conduire ?? options.forcer === true;
             let data;
             try {
-                data = await this.versSonEtape('reprise', () => this.api.sessions.rejoindreParCode(r.code, { ...this.entree(r.nom), reprendre: true }, this.joueur(PARTIE_FINIE)));
+                data = await (conduire ? this.versSonEtape('reprise', revenir) : revenir());
             } catch (error) {
+                if (!conduire && erreurs.est(error, 'AUTRE_ETAPE')) {
+                    // Le joueur a ouvert cette étape-ci : il y reste, et la partie gardée lui est proposée (sans message d'erreur)
+                    Object.assign(this, { entreeRefusee: true, retourPropose: true });
+                    return null;
+                }
                 if (erreurs.est(error, 'AUTRE_ETAPE', 'ETAPE_INACCESSIBLE')) {
                     this.refus = error; // la partie reste gardée : elle se reprend depuis son étape
                     this.retourPropose = false; // pas depuis cette page : ne pas la reproposer (#790)
@@ -775,7 +786,7 @@ export class Partie {
      * @example
      * // Jeu à un joueur, sans écrans d'entrée : revenir à l'élément où il en était, même des heures après
      * let etat = await partie.reprendre();
-     * if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
+     * if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true, conduire: false });
      */
     repriseEnAttente() {
         if (!this.repriseProposee || this.courant.etape !== 'hors') return null;
@@ -788,10 +799,11 @@ export class Partie {
     }
 
     /**
-     * Partie gardée sur l'appareil où le joueur peut revenir après une entrée refusée sur cette page (#790) : parti d'une
+     * Partie gardée sur l'appareil où le joueur peut revenir alors qu'elle se joue dans une autre étape que celle qu'il a ouverte
+     * (0.126.1), ou après une entrée refusée sur cette page (#790) : parti d'une
      * partie mise en réserve ({@link Partie#mettreEnReserve}) vers celle d'une autre étape, il n'a pas pu y entrer. Y revenir :
      * `reprendre({ forcer: true })`, qui conduit la page dans l'étape de la partie s'il le faut. Les écrans communs le proposent
-     * à côté du message. Sans appel au serveur ; null sans refus, sans partie gardée ou une fois son délai de retour passé.
+     * à côté du choix. Sans appel au serveur ; null sans l'un de ces deux cas, sans partie gardée ou une fois son délai de retour passé.
      * @returns {{code: string, nom: string, depuis: number}|null} Code de la partie, libellé du joueur, inactivité (ms)
      */
     partieGardee() {
@@ -1257,14 +1269,14 @@ export class Partie {
      * « Jouer dans cet onglet » (#540) : prend la main sur la partie jouée par ce joueur dans un autre onglet de ce
      * navigateur. L'autre onglet se retire (état `ailleurs: true`, sans quitter la partie côté serveur, puis page
      * rechargée sauf option `retrait: 'etat'`) et cette page y
-     * revient, comme {@link Partie#reprendre} avec `forcer`. Sans partie à reprendre, l'autre onglet se retire quand
+     * revient, comme {@link Partie#reprendre} avec `forcer` ; partie d'une autre étape : la page reste ici (0.126.1). Sans partie à reprendre, l'autre onglet se retire quand
      * même et null est renvoyé (le joueur choisit alors une partie ici).
      * @returns {Promise<EtatPartie|null>}
      * @throws {NavinumAPIError} `RESEAU`, `TROP_DE_TENTATIVES`…
      */
     async jouerIci() {
         if (this.courant.etape !== 'hors') return this.etat();
-        const etat = await this.dansCetOnglet(() => this.reprendre({ forcer: true }), { prendreLaMain: true });
+        const etat = await this.dansCetOnglet(() => this.reprendre({ forcer: true, conduire: false }), { prendreLaMain: true });
         if (!etat && this.courant.ailleurs) this.changer({ ...this.courant, ailleurs: false });
         return etat;
     }
