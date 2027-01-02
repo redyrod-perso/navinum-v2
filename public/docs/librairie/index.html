@@ -1351,13 +1351,14 @@ communs lui disent pourquoi. Un jeu qui dessine ses propres écrans revient à s
 <p><strong>Partie d'une autre étape</strong> (0.86.0, #591) : le même jeu peut être placé dans plusieurs étapes réglées différemment. Une
 partie se joue toujours avec la configuration de <strong>son</strong> étape. Si la page du joueur vient d'ailleurs, toute entrée
 (<code>rejoindre()</code>, <code>rejoindreParCode()</code>, <code>accepterInvitation()</code>, <code>creer()</code> d'un groupe public déjà
-ouvert, <code>reprendre()</code>) remplace la page par l'étape de la partie, une seule fois ; la promesse reste en attente. Dans la
+ouvert, <code>reprendre({ forcer: true })</code>) remplace la page par l'étape de la partie, une seule fois ; la promesse reste en attente. Dans la
 nouvelle page, <code>partie.reprendre()</code> termine l'entrée : <strong>appelez-la au démarrage</strong> (<code>entree.demarrer()</code> le fait), même
 si votre jeu n'a pas de retour. Refusée entre-temps (partie complète, lancée…), elle rend null et
 <code>partie.refusEntree()</code> donne l'erreur, une fois ; <code>partie.partieGardee()</code> (0.118.0, #790) dit alors si le joueur peut revenir dans la
 partie d'où il venait, par <code>partie.reprendre({ forcer: true })</code> (« Revenir à ta partie » des écrans communs). Sans ce choix du joueur,
 <code>reprendre()</code> rend null jusqu'à sa prochaine entrée : la page ne repart pas d'elle-même. Étape qui n'est pas accessible : <code>ETAPE_INACCESSIBLE</code>, sans changer de
-page.</p>
+page. <strong>Partie gardée d'une autre étape</strong> (0.126.1) : <code>reprendre()</code> au démarrage rend null et la page reste à l'étape que le joueur vient
+d'ouvrir ; <code>partie.partieGardee()</code> lui propose d'y revenir. Un jeu qui force le retour de lui-même passe <code>conduire: false</code>.</p>
 </li>
 <li>
 <p><strong>Partie en réserve</strong> (0.117.0, #786) : <code>partie.mettreEnReserve()</code> met de côté la partie en cours (une mission jouée seul, par exemple)
@@ -2303,7 +2304,7 @@ l'adresse).</p>
 serveur la garde tout ce temps, même sans activité, et le joueur y revient à l'élément où il en était, toujours jugé par le serveur.
 <code>repriseEnAttente()</code> porte alors <code>seul: true</code>. Jeu à un joueur, sans écrans d'entrée :</p>
 <pre class="prettyprint source lang-javascript"><code>let etat = await partie.reprendre();
-if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true });
+if (!etat && partie.repriseEnAttente()?.seul) etat = await partie.reprendre({ forcer: true, conduire: false });
 </code></pre>
 <p>Lancée à plusieurs, même si un seul joueur y reste, ou depuis un écran du musée : le délai habituel.</p>
 </li>
