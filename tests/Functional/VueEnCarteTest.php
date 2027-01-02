@@ -264,6 +264,61 @@ final class VueEnCarteTest extends WebTestCase
         $this->assertSame('', $modifier('position', '')['page']['position']);
     }
 
+    public function testPageEnCarte(): void
+    {
+        $e = $this->exposition('Visite', 3);
+        $sans = $this->em()->find(Parcours::class, $e->getParcours()[1]->getId());
+        $sans->setLatitude(null)->setLongitude(null);
+        $this->em()->flush();
+        $crawler = $this->client->request('GET', '/expositions/'.$e->getSlug());
+        $this->assertResponseIsSuccessful();
+        $page = $crawler->filter('[data-controller="portail--carte portail--presentation"]');
+        $this->assertSame('2', $page->attr('data-portail--carte-nombre-value'));
+        // La vraie liste, sans script : chaque parcours a son jeu, celui sans place après les autres et sans coordonnées
+        $lieux = $crawler->filter('.carte-lieu');
+        $this->assertSame([true, true, false], $lieux->each(static fn ($l): bool => null !== $l->attr('data-lieu')));
+        $this->assertStringContainsString('lieu 02', $lieux->eq(2)->text());
+        $this->assertSame(['latitude' => 43.25, 'longitude' => 1.2, 'phrase' => 'Phrase 1', 'repere' => 'phare'], \array_slice(json_decode((string) $lieux->eq(0)->attr('data-lieu'), true), 2));
+        $liens = $crawler->filter('.carte-jeu')->each(static fn ($a): string => (string) $a->attr('href'));
+        $this->assertCount(3, array_unique($liens));
+        $fond = json_decode((string) $page->attr('data-portail--carte-fond-value'), true);
+        $this->assertSame(['maisons', 'phare'], array_keys($fond['reperes']));
+        $this->assertArrayNotHasKey('credits', $fond['carte']);
+        // Le lien d'un jeu (QR code) : la même page, sa présentation déjà là
+        $crawler = $this->client->request('GET', $liens[2]);
+        $this->assertResponseIsSuccessful();
+        $this->assertNotNull($crawler->filter('.portail-carte')->attr('data-ouverte'));
+        $this->assertSelectorExists('dialog.portail-presentation[open]');
+        $this->assertSelectorNotExists('[data-portail--exposition-target]');
+    }
+
+    public function testRienDeLaCarteSurUnePageEnChemin(): void
+    {
+        $sansPlace = $this->exposition('Nulle part', 2, places: false);
+        $chemin = $this->exposition('Chemin', 2, Exposition::CHEMIN);
+        foreach ([$chemin, $sansPlace] as $e) { // aucun parcours placé : le chemin, qui les montre tous
+            $this->client->request('GET', '/expositions/'.$e->getSlug());
+            $this->assertResponseIsSuccessful();
+            $this->assertSelectorExists('.portail-accueil--expo');
+            $this->assertSelectorNotExists('.portail-carte, link[href*="portail-carte"]');
+            $this->assertStringNotContainsString('/cartes/', (string) $this->client->getResponse()->getContent());
+        }
+    }
+
+    public function testApercuDansLAdmin(): void
+    {
+        $e = $this->exposition('Aperçu', 2)->setEnPreparation(true);
+        $this->em()->flush();
+        $this->client->request('GET', '/admin/expositions/'.$e->getId().'/apercu');
+        $this->assertResponseRedirects(); // connexion demandée
+        $this->login($this->client);
+        foreach (['/admin/expositions/'.$e->getId().'/apercu', '/admin/parcours/'.$e->getParcours()->first()->getId().'/apercu/'.$e->getId()] as $adresse) {
+            $this->client->request('GET', $adresse);
+            $this->assertResponseIsSuccessful();
+            $this->assertSelectorExists('body[data-apercu] .portail-carte');
+        }
+    }
+
     public function testJeuDeDonnees(): void
     {
         $this->jeuTemporaire = static::getContainer()->getParameter('kernel.project_dir').'/data/jeux/tmp-'.$this->s;

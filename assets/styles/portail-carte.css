@@ -1,0 +1,181 @@
+/*
+ * Page d'une exposition « en carte » (#876, #878), chargée seulement par elle (templates/portail/carte.html.twig).
+ * Sans classe : la liste rendue par le serveur. `carte--relief` : carte en 3D, conduite par le défilement. `carte--fixe` : carte vue de haut.
+ */
+.portail-carte {
+    --carte-police: "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", "Noto Serif", Georgia, serif;
+    /* Noms écrits à l'encre sur le papier de la carte, dont les couleurs ne dépendent pas du thème clair ou sombre */
+    --carte-encre: var(--nv-nuit-950);
+    --carte-papier: var(--nv-sable-50);
+    --carte-halo: 0 0 2px var(--carte-papier), 0 0 3px var(--carte-papier), 0 0 5px var(--carte-papier), 0 0 8px var(--carte-papier), 1px 1px 1px var(--carte-papier), -1px -1px 1px var(--carte-papier);
+    --carte-bord: max(12px, env(safe-area-inset-left));
+    --carte-suite: 0px;
+    --carte-panneau: color-mix(in srgb, var(--nv-fond-profond) 93%, transparent);
+}
+.portail-carte [hidden] { display: none !important; }
+.carte-toile, .carte-geste, .carte-attente, .carte-outils, .carte-voile { display: none; }
+
+/* ------------------------------------------------------------------ Liste, sans JavaScript */
+.carte-entete h1 { margin: 0; }
+.carte-entete p { margin: var(--nv-esp-2) 0 0; }
+.carte-lieux { display: grid; gap: var(--nv-esp-4); margin: var(--nv-esp-5) 0; padding: 0; list-style: none; }
+.carte-lieu { scroll-margin-top: 5rem; }
+.nv .carte-titre { margin: 0; }
+.carte-nom { color: inherit; font-family: var(--carte-police); font-weight: 700; text-decoration: none; }
+.carte-nom-fiche { display: none; }
+.carte-rang { display: flex; justify-content: space-between; gap: var(--nv-esp-3); margin: 0; color: var(--nv-texte-doux); font-size: 0.9rem; }
+.carte-rang [data-etat] { font-weight: 650; }
+.carte-rang :is([data-etat="termine"], [data-etat="en_cours"]) { color: var(--nv-progression-texte); }
+.carte-phrase { margin: var(--nv-esp-1) 0 var(--nv-esp-3); text-wrap: pretty; }
+.carte-fiche .portail-greffe { margin: 0 0 var(--nv-esp-3); }
+.carte-jeux { display: grid; gap: var(--nv-esp-2); margin: 0; padding: 0; list-style: none; }
+.carte-jeu {
+    display: flex; align-items: center; gap: var(--nv-esp-3); min-height: 44px; padding: var(--nv-esp-1) var(--nv-esp-4);
+    border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon-rond); color: var(--nv-texte); font-weight: 600; line-height: 1.2; text-decoration: none;
+}
+.carte-jeu:hover { border-color: var(--nv-texte); }
+.carte-jeu:focus-visible { outline: none; box-shadow: var(--nv-focus); }
+.carte-jeu-nom { flex: 1; }
+.carte-jeu-action { flex: none; max-width: 55%; }
+.carte-jeu:is([data-etat="verrou"], [data-etat="apres"]) .carte-jeu-action { color: var(--nv-texte-doux); font-weight: 500; }
+.carte-jeu--conseille { border-color: transparent; background: var(--nv-accent); color: var(--nv-sur-accent); }
+.carte-jeu--conseille:hover { border-color: transparent; background: var(--nv-accent-survol); }
+.carte-jeux--seul .carte-jeu { min-height: 48px; justify-content: center; font-size: 1.1rem; }
+.carte--relief .carte-jeux--seul .carte-jeu-nom, .carte--fixe .carte-jeux--seul .carte-jeu-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.carte-jeux--seul .carte-jeu-action { max-width: none; }
+.carte-gains { display: grid; justify-items: start; gap: var(--nv-esp-1); margin-bottom: var(--nv-esp-3); padding-bottom: var(--nv-esp-2); border-bottom: 1px solid var(--nv-bordure-forte); }
+.carte-gains > p { margin: 0; color: var(--nv-recompense); }
+.carte-gains > .carte-gains-titre { color: inherit; font-size: 1.1rem; font-weight: 700; }
+
+/* La carte se prépare : la liste n'apparaît que si le script n'arrive pas */
+@media (scripting: enabled) {
+    .portail-carte:not(.carte--relief, .carte--fixe) { min-height: 100dvh; }
+    .portail-carte:not(.carte--relief, .carte--fixe) :is(.carte-entete, .carte-lieux) { animation: carte-secours 0s 10s both; }
+    .portail-carte:not(.carte--relief, .carte--fixe) .carte-attente { display: block; position: fixed; inset: 45% 0 auto; margin: 0; text-align: center; animation: carte-secours 0s 10s reverse both; }
+}
+@keyframes carte-secours { from { visibility: hidden; } to { visibility: visible; } }
+
+/* ------------------------------------------------------------------ Carte : ce que les deux dessins ont en commun */
+.portail:has(:is(.carte--relief, .carte--fixe)) { position: relative; max-width: none; padding: 0; }
+.portail:has(:is(.carte--relief, .carte--fixe)) > main { max-width: none; margin: 0; padding: 0; }
+.portail:has(.portail-carte) > .portail-entete .portail-contexte { visibility: visible; opacity: 1; transform: none; }
+.portail:has(.portail-carte):has(.portail-contexte-retour) .portail-marque-nom { max-width: 0; opacity: 0; }
+/* Téléphone : le retour mène où mène le logo, et le nom de l'exposition a besoin de la place */
+@media (max-width: 30rem) { .portail:has(.portail-carte):has(.portail-contexte-retour) > .portail-entete > .nv-marque { display: none; } }
+.portail:has(:is(.carte--relief, .carte--fixe)) > .portail-entete {
+    position: fixed; z-index: 7; inset: 0 0 auto; backdrop-filter: none; pointer-events: none;
+    background: linear-gradient(var(--nv-fond-profond) 55%, transparent);
+}
+.portail:has(:is(.carte--relief, .carte--fixe)) > .portail-entete > * { pointer-events: auto; }
+.portail:has(:is(.carte--relief, .carte--fixe)) > .portail-pied { position: relative; z-index: 6; margin: 0; padding: var(--nv-esp-3) var(--nv-esp-4) calc(var(--nv-esp-3) + env(safe-area-inset-bottom)); background: var(--nv-fond-profond); }
+:is(.carte--relief, .carte--fixe) { padding: 0; }
+:is(.carte--relief, .carte--fixe) :is(.carte-entete, .carte-lieu--ailleurs) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.carte--relief, .carte--fixe) .carte-lieu--ailleurs { visibility: hidden; }
+:is(.carte--relief, .carte--fixe) .carte-lieux { display: block; margin: 0; }
+
+.carte--relief .carte-outils, .carte--fixe .carte-outils {
+    display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--nv-esp-2); position: fixed; z-index: 4; top: calc(var(--nv-entete-place) + var(--nv-esp-1)); right: var(--carte-bord); left: var(--carte-bord); pointer-events: none;
+}
+.carte-outils > * { pointer-events: auto; }
+.carte-puce, .carte-liste {
+    display: inline-flex; align-items: center; gap: var(--nv-esp-2); min-height: 44px; padding: 0 var(--nv-esp-4); border: 1px solid var(--nv-bordure-forte); border-radius: var(--nv-rayon-rond);
+    background: var(--carte-panneau); color: var(--nv-texte); font: inherit; font-size: 0.95rem; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+a.carte-puce { color: var(--nv-progression-texte); }
+.carte-puce > button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.carte-liste { margin-left: auto; }
+.carte-liste svg, .carte-geste svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is(.carte-puce, .carte-liste, .carte-boussole):hover { border-color: var(--nv-texte); }
+:is(.carte-puce, .carte-puce > button, .carte-liste, .carte-boussole, .carte-point, .carte-nom):focus-visible { outline: none; box-shadow: var(--nv-focus); }
+.carte-boussole { position: relative; flex: none; width: 78px; height: 78px; padding: 0; overflow: hidden; border: 2px solid var(--nv-texte); border-radius: 50%; background: var(--nv-fond); cursor: pointer; }
+.carte-boussole img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.carte-boussole svg { position: absolute; inset: 0; }
+.carte-boussole path { fill: color-mix(in srgb, var(--nv-accent) 55%, transparent); }
+.carte-boussole circle { fill: var(--nv-accent); stroke: var(--carte-papier); stroke-width: 2; }
+
+/* Fiche du lieu choisi : en bas debout, à gauche sur un écran large */
+:is(.carte--relief, .carte--fixe) .carte-fiche {
+    position: fixed; z-index: 4; left: var(--carte-bord); right: var(--carte-bord); bottom: max(12px, env(safe-area-inset-bottom)); visibility: hidden; opacity: 0;
+    padding: 14px 16px 16px; border: 1px solid var(--nv-bordure-forte); border-radius: 20px; background: var(--carte-panneau); transform: translateY(calc(14px - var(--carte-suite)));
+    transition: opacity 0.2s, transform 0.25s, visibility 0s 0.2s;
+}
+:is(.carte--relief:not(.carte--loin), .carte--fixe) .carte-lieu--ici .carte-fiche { visibility: visible; opacity: 1; transform: translateY(calc(-1 * var(--carte-suite))); transition: opacity 0.2s, transform 0.25s; }
+:is(.carte--relief, .carte--fixe) .carte-phrase { min-height: 2.8em; line-height: 1.4; }
+:is(.carte--relief, .carte--fixe) .carte-jeux:not(.carte-jeux--seul) { max-height: min(154px, 34dvh); overflow-y: auto; overscroll-behavior: contain; margin: -4px; padding: 4px; }
+@media (min-width: 700px) {
+    :is(.carte--relief, .carte--fixe) .carte-fiche { right: auto; width: 290px; }
+}
+@media (min-width: 1000px) {
+    :is(.carte--relief, .carte--fixe) .carte-fiche { left: 28px; bottom: 28px; width: 340px; padding: 20px; }
+}
+@media (max-height: 30rem) {
+    :is(.carte--relief, .carte--fixe) .carte-phrase { min-height: 0; }
+}
+
+/* ------------------------------------------------------------------ Carte en relief */
+.carte--relief .carte-toile { display: block; position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; }
+.portail:has(.carte--relief) { overflow-x: clip; }
+.carte--relief .carte-nom {
+    position: fixed; z-index: 2; left: 0; top: 0; color: var(--carte-encre); font-size: 1rem; line-height: 1.15; white-space: nowrap; text-shadow: var(--carte-halo);
+    opacity: 0; pointer-events: none; transition: opacity 0.22s;
+}
+.carte--relief .carte-nom::before { content: ""; position: absolute; inset: -13px -6px; }
+.carte--relief .carte-nom--vu { opacity: 1; pointer-events: auto; }
+.carte--relief .carte-nom--grand { z-index: 3; font-size: clamp(1.7rem, 1.2rem + 2.4vw, 3.1rem); letter-spacing: 0.01em; }
+.carte--relief .carte-nom:focus-visible { opacity: 1; border-radius: var(--nv-rayon-petit); }
+.carte--relief .carte-geste {
+    display: grid; justify-items: center; position: fixed; z-index: 3; left: 50%; bottom: 220px; margin: 0; padding: 4px 16px 0; border-radius: 20px; background: color-mix(in srgb, var(--nv-fond-profond) 78%, transparent);
+    font-size: 0.95rem; line-height: 1.2; transform: translateX(-50%); transition: opacity 0.3s; pointer-events: none;
+}
+.carte-geste svg { animation: portail-descend 1.5s ease-in-out infinite; }
+.carte--parti .carte-geste { opacity: 0; }
+.carte--relief .carte-voile { display: block; position: fixed; z-index: 8; inset: 0; background: var(--carte-papier); opacity: 0; pointer-events: none; }
+.portail-carte .carte-erreur { position: fixed; z-index: 9; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100% - 2 * var(--nv-esp-4)); transform: translateX(-50%); }
+@media (min-width: 700px) { .carte--relief .carte-geste { left: calc(50% + 151px); bottom: 14px; } }
+@media (min-width: 1000px) { .carte--relief .carte-geste { left: 50%; bottom: 28px; } }
+
+/* État d'un lieu : un signe à côté du nom, et les mêmes mots dans la fiche et la liste. Jamais la couleur seule */
+.carte-nom[data-etat="termine"]::after, .carte-nom[data-etat="en_cours"]::after {
+    content: "✓"; content: "✓" / ""; display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; margin-left: 0.3em; border-radius: 50%; background: var(--nv-turquoise-fonce); color: var(--carte-papier);
+    font: 700 max(0.72em, 11px)/1 var(--nv-police); letter-spacing: 0; text-shadow: none; vertical-align: 0.12em;
+}
+.carte-nom[data-etat="en_cours"]::after { content: ""; border: 2px solid var(--nv-turquoise-fonce); background: linear-gradient(90deg, var(--nv-turquoise-fonce) 50%, var(--carte-papier) 50%); }
+.carte--relief .carte-nom--grand::after { font-size: 0.5em; vertical-align: 0.35em; }
+
+/* ------------------------------------------------------------------ Carte vue de haut : petite carte ouverte, et page sans 3D */
+.carte-vue-fixe { position: relative; aspect-ratio: 1; cursor: pointer; user-select: none; }
+.carte-vue-fixe > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: var(--nv-rayon-grand); }
+.carte-vue-fixe circle { fill: var(--nv-corail-fonce); }
+.carte-vue-fixe ol { margin: 0; padding: 0; list-style: none; }
+.carte-point { position: absolute; width: 18px; height: 18px; margin: -9px; padding: 0; border: 2px solid var(--carte-encre); border-radius: 50%; background: var(--nv-corail); cursor: pointer; }
+.carte--fixe .carte-fixe .carte-point { scroll-margin: 130px 0 270px; }
+.carte-point::before { content: ""; position: absolute; inset: -5px; }
+.carte-point[data-etat="bientot"] { background: var(--nv-sable-300); }
+.carte-point[data-etat="termine"] { background: var(--nv-turquoise-fonce); }
+.carte-point[data-etat="termine"]::after { content: "✓"; content: "✓" / ""; position: absolute; inset: 0; color: var(--carte-papier); font: 700 11px/14px var(--nv-police); text-align: center; }
+.carte-point[data-etat="en_cours"] { background: linear-gradient(90deg, var(--nv-turquoise-fonce) 50%, var(--carte-papier) 50%); }
+.carte-point.ici { z-index: 1; box-shadow: 0 0 0 4px var(--carte-papier), 0 0 0 7px var(--nv-accent); }
+.carte-nom-fixe { position: absolute; left: 0; top: 0; color: var(--carte-encre); font: 700 0.875rem/1.1 var(--carte-police); white-space: nowrap; text-shadow: var(--carte-halo); pointer-events: none; }
+.carte-nom-fixe.ici { z-index: 1; font-size: 1.35rem; }
+.carte-nom-fixe.sans-place { visibility: hidden; }
+.portail-popin.carte-popin { width: min(620px, 100vw - 24px, 100dvh - 70px); max-width: none; max-height: calc(100dvh - 16px); overflow: hidden; }
+
+.carte--fixe { display: flow-root; min-height: 100vh; min-height: 100lvh; }
+.carte--fixe .carte-boussole { display: none; }
+.carte--fixe .carte-titre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.carte--fixe .carte-nom-fiche { display: block; margin: 0; font: 700 1.5rem/1.2 var(--carte-police); }
+.carte--fixe .carte-fixe { width: min(100vw - 24px, 100dvh - 300px); min-width: min(296px, 100vw - 24px); margin: max(calc(var(--nv-entete-place) + 56px), (100dvh - 168px - 100vw) / 2) auto 236px; }
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) { .carte--fixe .carte-lieu .carte-fiche { left: 50%; width: 560px; margin-left: -280px; } }
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) { .carte--fixe .carte-fixe { width: min(100vw - 340px, 100dvh - var(--nv-entete-place) - 20px); margin: calc(var(--nv-entete-place) + 6px) 14px 14px auto; } .carte--fixe .carte-outils { right: auto; } }
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) { .carte--fixe .carte-fixe { width: min(100vw - 440px, 100dvh - var(--nv-entete-place) - 30px); margin: calc(var(--nv-entete-place) + 10px) 40px 20px auto; } }
+
+/* « Liste » : dans l'ordre du tour */
+.carte-rappels { max-height: 62dvh; margin: 0; padding: 0; overflow-y: auto; counter-reset: lieu; list-style: none; }
+.carte-rappels .portail-liste-lien { padding: 0 var(--nv-esp-2); border-radius: var(--nv-rayon-petit); }
+.carte-rappels [data-lieu]::before { counter-increment: lieu; content: counter(lieu); width: 1.6em; color: var(--nv-texte-doux); font-weight: 500; text-align: right; }
+.carte-rappels .portail-liste-lien > span { margin-left: auto; }
+.carte-rappels .portail-liste-lien > [data-etat="bientot"] { color: var(--nv-texte-doux); }
+.carte-rappels [aria-current] { background: var(--nv-info-fond); }
+.carte-rappels .portail-liste-lien:focus-visible { outline: none; box-shadow: inset var(--nv-focus); }
+
+@media (prefers-reduced-motion: reduce) { .portail-carte * { transition: none !important; animation: none !important; } }

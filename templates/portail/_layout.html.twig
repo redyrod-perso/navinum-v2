@@ -9,6 +9,7 @@
     <link rel="icon" href="/theme/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/theme/navinum.css">
     <link rel="stylesheet" href="{{ asset('styles/portail.css') }}">
+    {% block styles %}{% endblock %}
     {% if apercu|default(false) %}<style>@view-transition { navigation: none; } /* rechargé à chaque changement */</style>{% endif %}
 
     {# Librairie @navinum/api (globale NavinumAPI), utilisée par les contrôleurs Stimulus pour tout ce qui touche au joueur #}

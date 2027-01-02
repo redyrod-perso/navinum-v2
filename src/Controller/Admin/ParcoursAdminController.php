@@ -194,7 +194,7 @@ final class ParcoursAdminController extends AbstractCrudController
      * compté ni lancé (`apercu` du gabarit, contrôleur portail--apercu).
      */
     #[Route('/{id}/apercu/{exposition}', name: 'apercu', requirements: ['id' => self::ID, 'exposition' => self::ID], methods: ['GET'])]
-    public function apercu(string $id, string $exposition, Portail $portail): Response
+    public function apercu(string $id, string $exposition, Portail $portail, Cartes $cartes): Response
     {
         /** @var Parcours $parcours */
         $parcours = $this->findEntity($id);
@@ -204,10 +204,12 @@ final class ParcoursAdminController extends AbstractCrudController
             throw $this->createAccessDeniedException();
         }
         $expo = PageExposition::completer($portail->apercu($montree));
+        $carte = $cartes->page($expo);
 
-        return $this->render('portail/exposition.html.twig', [
+        return $this->render(PageExposition::gabarit($carte), [
             'apercu' => true,
             'expo' => $expo,
+            'carte' => $carte,
             'retour' => null,
             'index' => PageExposition::index([$expo]),
             'ouverte' => null,

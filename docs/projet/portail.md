@@ -216,6 +216,20 @@
 - **Exposition en carte (#874)** : `affichage` (`chemin`, par défaut, ou `carte`) et `fondCarte` d'une exposition ; `latitude`, `longitude`, `phrase` et
   `repere` d'un parcours, tous dans le catalogue. Un parcours dans plusieurs expositions a la même place partout. Fonds et repères sont des données
   (`public/cartes/README.md`, `App\Portail\Cartes`) : aucun nom de lieu dans le code. Réglages : `admin.md`.
+  - **Page** : même adresse que le chemin ; `PageExposition::gabarit()` rend `carte.html.twig` quand l'exposition est en carte, que son fond existe et qu'un
+    parcours au moins y a sa place, sinon le chemin. `Cartes::page()` sépare les `lieux` (posés) et les `ailleurs` (sans place : dans la « Liste » seulement).
+  - **Le serveur rend une liste de liens complète**, lisible sans JavaScript ; `portail--carte` (chargé seulement sur cette page) pose ces mêmes textes sur la carte.
+    `PageDExposition` (`assets/portail/page_chemin.js`) réunit ce que les deux vues partagent : parties, rendez-vous, fenêtres.
+  - **Calcul sans écran**, testé par `node --test tests/Portail/*.test.mjs`, dans `assets/portail/carte/` : `geo.js` (places), `tour.js` (tracé, caméra, rotation
+    limitée), `vue.js` (projection), `etiquettes.js` (noms qui ne se chevauchent pas), `lieux.js` (états en mots, lieu de départ), `relief.js`, `reperes.js`.
+    **Dessin** : `scene.js` et `moteur.js` (WebGL 2, sans librairie), `maquette.js` (boucle d'images, vol, plongée), `carte-fixe.js`.
+  - **Défilement** : la position de la page donne celle de la caméra ; rien n'est dessiné au repos. La page s'ouvre sur la partie en cours, sinon le dernier lieu
+    joué, sinon le premier ; retour arrière et rechargement retrouvent le lieu (`history.state.lieu`).
+  - **Carte fixe** : mouvements réduits, pas de WebGL 2, 3D perdue ou images trop lentes ; la bascule garde le lieu choisi, et l'onglet s'en souvient
+    (`sessionStorage`, `navinum.portail.carte-fixe`).
+  - **Présentation d'un jeu** : `portail--presentation` demande à la page qui la porte (`pageDExposition()` de `navinum.js`, variable `page` de
+    `_presentation.html.twig`) `couvrir`, `cercleDe`, `montrerJeu` et `sansAnneau` (en relief, la plongée remplace l'anneau).
+  - **Poids mesuré le 02/01/2027** : 998 Ko pour toute la page avec 15 lieux (chemin : 550 Ko, inchangé), aucune ressource d'un autre site.
 - **Scènes du portail animé (#596, #597)** : une scène est ce que le portail dessinera dans l'anneau d'une exposition ou
   d'une étape. C'est une **donnée** (colonne JSON facultative `scene` d'`Exposition` et de `ParcoursInteractif`, même
   format), jamais du HTML ni un script. Service `App\Portail\Scenes`.

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { publierPresence, textesPresence } from '../../portail/navinum.js';
+import { pageDExposition, publierPresence, textesPresence } from '../../portail/navinum.js';
 import { ecrireNombres } from '../../portail/presence.js';
 
 /*
@@ -60,11 +60,11 @@ export default class extends Controller {
     /** Nombres d'exemple, une fois la page prête à les dessiner. */
     montrerDesJoueurs() {
         const lieux = { expositions: {}, etapes: {} };
-        document.querySelectorAll('.portail-scene[data-exposition], .portail-scene[data-etape]').forEach(({ dataset }, i) => {
-            const [type, id] = dataset.exposition ? ['expositions', dataset.exposition] : ['etapes', dataset.etape];
+        document.querySelectorAll('.portail-scene[data-exposition], .portail-scene[data-etape], .carte-jeu').forEach(({ dataset }, i) => {
+            const [type, id] = dataset.exposition ? ['expositions', dataset.exposition] : ['etapes', dataset.etape ?? dataset.etapeId];
             lieux[type][id] = EXEMPLES[i % EXEMPLES.length];
         });
-        const ici = document.querySelector('.portail-accueil--expo')?.dataset.exposition;
+        const ici = document.querySelector('.portail-accueil--expo, .portail-carte')?.dataset.exposition;
         if (ici) lieux.expositions[ici] = EXEMPLES[0];
         const nombres = { disponible: true, musee: 27, ...lieux };
         ecrireNombres(document.querySelectorAll('[data-portail--presence-target="nombre"]'), nombres, textesPresence);
@@ -73,7 +73,6 @@ export default class extends Controller {
 
     montrer({ source, origin, data }) {
         if (source !== window.parent || origin !== window.location.origin || data?.type !== 'navinum:apercu-montrer') return;
-        const page = document.querySelector('[data-controller~="portail--exposition"]');
-        this.application.getControllerForElementAndIdentifier(page, 'portail--exposition')?.montrerJeu(data.etape);
+        pageDExposition(this.application, document.querySelector('[data-controller~="portail--presentation"]'))?.montrerJeu(data.etape);
     }
 }

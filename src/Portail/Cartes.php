@@ -18,6 +18,9 @@ final readonly class Cartes
     /** Fichiers d'un fond, chargés par la page (assets/portail/carte). */
     public const FICHIERS = ['terre' => 'terre.webp', 'traits' => 'traits.webp', 'hauteurs' => 'hauteurs.bin', 'fixe' => 'fixe.webp'];
 
+    /** Repère d'un lieu qui n'en choisit pas. */
+    public const SANS_REPERE = 'maisons';
+
     private const CLE = '/^[a-z0-9]+(-[a-z0-9]+)*$/D';
 
     public function __construct(#[Autowire('%kernel.project_dir%/public/cartes')] private string $dossier)
@@ -30,10 +33,10 @@ final readonly class Cartes
         return $this->noms(glob($this->dossier.'/fonds/*/carte.json') ?: [], static fn (string $f): string => basename(\dirname($f)));
     }
 
-    /** @return array<string, string> nom par clé, dans l'ordre des noms */
+    /** @return array<string, string> nom par clé, dans l'ordre des noms ; sans {@see SANS_REPERE} */
     public function reperes(): array
     {
-        return $this->noms(glob($this->dossier.'/reperes/*.json') ?: [], static fn (string $f): string => basename($f, '.json'));
+        return array_diff_key($this->noms(glob($this->dossier.'/reperes/*.json') ?: [], static fn (string $f): string => basename($f, '.json')), [self::SANS_REPERE => true]);
     }
 
     /** @return array<string, mixed>|null contenu de son `carte.json` ; null : fond inconnu */
@@ -77,6 +80,40 @@ final readonly class Cartes
             $exposition->getParcours()->toArray(),
             fn (Parcours $p): bool => !$this->place($exposition->getFondCarte(), $p->getLatitude(), $p->getLongitude()),
         ));
+    }
+
+    /**
+     * Ce qu'il faut à la page d'une exposition en carte (#876).
+     *
+     * @param array<string, mixed> $expo exposition du catalogue
+     *
+     * @return array{fond: array{carte: array<string, mixed>, adresses: array<string, string>, reperes: array<string, mixed>}, lieux: list<array<string, mixed>>, ailleurs: list<array<string, mixed>>}|null
+     *                                                                                                                                                                                                        `lieux` : parcours posés sur la carte, `ailleurs` : sans place ; null : exposition en chemin, fond inconnu ou aucun parcours à poser, montrée en chemin
+     */
+    public function page(array $expo): ?array
+    {
+        $carte = 'carte' === $expo['affichage'] ? $this->fond($expo['fondCarte']) : null;
+        $lieux = $ailleurs = [];
+        foreach ($expo['parcours'] as $parcours) {
+            if ($this->place($expo['fondCarte'], $parcours['latitude'], $parcours['longitude'])) {
+                $lieux[] = $parcours;
+            } else {
+                $ailleurs[] = $parcours;
+            }
+        }
+        if (null === $carte || [] === $lieux) {
+            return null;
+        }
+        $reperes = [];
+        foreach ([self::SANS_REPERE, ...array_column($lieux, 'repere')] as $cle) {
+            $reperes[$cle ?? self::SANS_REPERE] ??= $this->repere($cle) ?? [];
+        }
+
+        return [
+            'fond' => ['carte' => array_diff_key($carte, ['libelle' => 0, 'credits' => 0]), 'adresses' => $this->adresses($expo['fondCarte']), 'reperes' => $reperes],
+            'lieux' => $lieux,
+            'ailleurs' => $ailleurs,
+        ];
     }
 
     /** @return array<string, mixed>|null */

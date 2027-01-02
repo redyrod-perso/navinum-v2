@@ -223,7 +223,7 @@
 			query v=*
 		}
 		header @fondDeCarte Cache-Control "public, max-age=31536000, immutable"
-		@relief path /cartes/*.bin
+		@relief path_regexp ^/cartes/.+\.bin$
 		header @relief Content-Type "application/x-navinum-relief"
 		# Fichiers compilés par AssetMapper (asset-map:compile, public/assets/<chemin>-<7 caractères>.<ext>) : le nom
 		# change avec le contenu, cache d'un an sans revalidation (#451). La règle précédente (« ? ») ne s'applique alors pas.

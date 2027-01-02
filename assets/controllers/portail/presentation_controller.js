@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { SINUS } from '../../portail/chemin/camera.js';
 import { rayonCouvrant } from '../../portail/chemin/scene.js';
-import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
+import { api, estUnCompte, etapesDeLaPage, etatPresence, ouvrirJeu, pageDExposition, pastille, progressionDuJoueur, textesPresence } from '../../portail/navinum.js';
 import { suivreChemin } from '../../portail/fiche.js';
 import { montresAEtape, nombreAu, phrasePresence } from '../../portail/presence.js';
 import { boutonsJeu, detailJeu, etatJeu, jeuAttendu, memesImages, quiJoue, texteGains } from '../../portail/progression.js';
@@ -47,9 +47,14 @@ export default class extends Controller {
         this.arreterChemin?.();
     }
 
-    /** Page de l'exposition, qui dessine les scènes (contrôleur portail--exposition, sur le même élément). */
+    /** Page de l'exposition, qui dessine les scènes : contrôleur portail--exposition ou portail--carte (#876), sur le même élément. */
     get page() {
-        return this.application.getControllerForElementAndIdentifier(this.element, 'portail--exposition');
+        return pageDExposition(this.application, this.element);
+    }
+
+    /** La page en carte ouvre et ferme la présentation à sa façon : sa caméra plonge vers le lieu. */
+    get sansAnneau() {
+        return this.sansAnimation || Boolean(this.page?.sansAnneau);
     }
 
     get sansAnimation() {
@@ -64,7 +69,11 @@ export default class extends Controller {
     choisir(event) {
         if (event.ctrlKey || event.metaKey || event.shiftKey) return; // ouvert dans un autre onglet
         event.preventDefault();
-        const lien = event.currentTarget;
+        this.presenter(event.currentTarget);
+    }
+
+    /** Présente le jeu d'un lien (`data-etape-id`). */
+    presenter(lien) {
         const id = lien.dataset.etapeId;
         if (this.choisie === id) return;
         window.history.pushState({ ...window.history.state, jeu: id }, '', lien.href);
@@ -87,7 +96,7 @@ export default class extends Controller {
         defile.scrollTop = 0;
         this.arreterChemin?.();
         this.arreterChemin = suivreChemin(defile, this.cheminTarget);
-        if (!anneau || this.sansAnimation) return this.page?.couvrir(true);
+        if (!anneau || this.sansAnneau) return this.page?.couvrir(true);
         this.viser(id);
         fenetre.classList.add('portail-presentation--ouvre');
     }
@@ -116,7 +125,10 @@ export default class extends Controller {
         this.page?.couvrir(false);
         fenetre.classList.remove('portail-presentation--ouvre');
         if (!fenetre.open) return;
-        if (this.sansAnimation) return fenetre.close();
+        if (this.sansAnneau) {
+            fenetre.close();
+            return this.lienDe(id)?.focus({ preventScroll: true });
+        }
         this.viser(id);
         fenetre.classList.add('portail-presentation--ferme');
     }

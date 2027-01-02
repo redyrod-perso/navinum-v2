@@ -77,10 +77,12 @@ final class ExpositionAdminController extends AbstractCrudController
         /** @var Exposition $exposition */
         $exposition = $this->findEntity($id);
         $expo = PageExposition::completer($portail->apercu($exposition));
+        $carte = $this->cartes->page($expo);
 
-        return $this->render('portail/exposition.html.twig', [
+        return $this->render(PageExposition::gabarit($carte), [
             'apercu' => true,
             'expo' => $expo,
+            'carte' => $carte,
             'retour' => null,
             'index' => PageExposition::index([$expo]),
             'ouverte' => null,

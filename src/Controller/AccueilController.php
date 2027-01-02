@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\PageLegale;
 use App\Portail\AnciennesAdresses;
+use App\Portail\Cartes;
 use App\Portail\PageExposition;
 use App\Portail\Portail;
 use App\Portail\RendezVousAVenir;
@@ -26,7 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class AccueilController extends AbstractController
 {
-    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous, private readonly AnciennesAdresses $anciennes, private readonly PosteCourant $postes)
+    public function __construct(private readonly Portail $portail, private readonly RendezVousAVenir $rendezVous, private readonly AnciennesAdresses $anciennes, private readonly PosteCourant $postes, private readonly Cartes $cartes)
     {
     }
 
@@ -77,9 +78,11 @@ final class AccueilController extends AbstractController
     private function pageExposition(array $expositions, array $expo, ?string $ouverte = null): Response
     {
         $expo = PageExposition::completer($expo);
+        $carte = $this->cartes->page($expo);
 
-        return $this->render('portail/exposition.html.twig', [
+        return $this->render(PageExposition::gabarit($carte), [
             'expo' => $expo,
+            'carte' => $carte,
             // Seule exposition du musée (#600) : l'accueil ramènerait ici, donc pas de retour
             'retour' => \count($expositions) > 1 ? $this->generateUrl('portail_accueil') : null,
             'index' => PageExposition::index($expositions, $this->postes->actuel()),

@@ -4,7 +4,7 @@ namespace App\Portail;
 
 use App\Entity\Poste;
 
-/** Ce que le gabarit d'une exposition (`portail/exposition.html.twig`) attend en plus du catalogue : portail, et aperçu de l'admin (#819). */
+/** Ce que le gabarit d'une exposition (`portail/exposition.html.twig`, ou `carte.html.twig`, #876) attend en plus du catalogue : portail, et aperçu de l'admin (#819). */
 final class PageExposition
 {
     /**
@@ -21,6 +21,12 @@ final class PageExposition
         $exposition['etapeIds'] = self::etapeIds($exposition);
 
         return $exposition;
+    }
+
+    /** Gabarit de la page : en carte (#876) ou en chemin. `$carte` : {@see Cartes::page()} */
+    public static function gabarit(?array $carte): string
+    {
+        return null === $carte ? 'portail/exposition.html.twig' : 'portail/carte.html.twig';
     }
 
     /**
