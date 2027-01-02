@@ -49,5 +49,6 @@ textures). **Ces débits viennent de la carte graphique d'un ordinateur : seul u
 | Flèche, 142 m | ticket #800 | deux sources |
 | Hauteurs des étages, rose, galeries, baies, profil de la flèche | photographie ancienne « Münster von Strassburg, Gesammtansicht » (Gallica et Wikimedia Commons, btv1b10219218c), mise à l'échelle sur 66 et 142 m | relevé sur l'image, à 50 cm près |
 | Tour de croisée neuve de 1879, toit de cuivre | ticket #800 | forme et hauteur (60 m) plausibles |
-| Dessin des réseaux, statues, couleurs du vitrail, teinte du grès et du cuivre | | plausible |
+| Teinte du grès, « rose ancien » (`ROSE` dans `textures.py`) | choisie par le porteur le 02/01/2027 parmi quatre | plausible |
+| Dessin des réseaux, statues, couleurs du vitrail, teinte du cuivre | | plausible |
 | Ville | bâtiments d'aujourd'hui, sol plat, aucune retouche vers 1880 | décor d'échelle |

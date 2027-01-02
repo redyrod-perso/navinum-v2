@@ -21,37 +21,58 @@ OMBRE = (118, 78, 68)
 NOIR = (46, 34, 36)
 
 
+# Teinte « rose ancien », choisie par le porteur (02/01/2027) : couleur finale de la pierre, une fois multipliée par celle du modèle (cathedrale.PIERRE)
+ROSE = np.array([176., 134., 117.])
+MODELE = np.array([.80, .70, .67])
+DESSIN = np.array([163., 109., 94.])  # couleur finale des pierres telles que la dentelle est dessinée plus bas
+
+
+def bruit(rng, l, h):
+    """Bruit qui se répète sans couture."""
+    g = np.tile(rng.normal(size=(h, l)), (3, 3)).astype('f4')
+    return np.asarray(Image.fromarray(g).resize((3 * T, 3 * T), Image.BICUBIC))[T:2 * T, T:2 * T]
+
+
 def gres(chemin):
-    """Grès rose des Vosges en assises : pierres de tailles et de teintes inégales. 1 024 px = 8 m."""
+    """Grès des Vosges en assises : pierres roses, quelques-unes ocre, grises ou plus rouges, et légères coulures de pluie. 1 024 px = 8 m."""
     rng = np.random.default_rng(7)
     im = Image.new('RGB', (T, T))
     d = ImageDraw.Draw(im)
-    y = 0
+    y, clarte = 0, ROSE.mean()
     hauteurs = [51, 47, 55, 50, 53, 48, 52, 50, 54, 49, 51, 52, 47, 53, 50, 49, 52, 51, 50]
     for h in hauteurs + [T - sum(hauteurs)]:
-        x = int(rng.integers(-120, 0))
-        premier = x
+        x = premier = int(rng.integers(-120, 0))
         while x < T + premier:
             l = int(rng.integers(75, 165))
             if T + premier - (x + l) < 70:
                 l = T + premier - x
-            teinte = np.array([204, 156, 140]) * rng.uniform(.93, 1.06) + rng.uniform(-5, 5) * np.array([1, .2, -.6])
-            if rng.random() < .09:
-                teinte = np.array([196, 160, 136])
+            r, teinte = rng.random(), ROSE
+            if r < .14:
+                teinte = ROSE * .72 + np.array([1.16, 1, .80]) * clarte * .28
+            elif r < .22:
+                teinte = ROSE * .68 + np.array([1.08, 1, .93]) * clarte * .29
+            elif r < .32:
+                teinte = ROSE * np.array([1, .945, .93])
+            teinte = np.clip(teinte * rng.normal(1, .045) / MODELE, 0, 255)
+            ton = lambda k: tuple(int(min(255, c * k)) for c in teinte)
             for dx in (0, T):
-                d.rectangle([x + dx, y, x + dx + l, y + h], fill=tuple(int(c) for c in teinte))
-                d.line([(x + dx, y), (x + dx + l, y)], fill=tuple(int(c * 1.05) for c in teinte), width=3)
-                d.line([(x + dx, y + h - 2), (x + dx + l, y + h - 2)], fill=tuple(int(c * .78) for c in teinte), width=4)
-                d.line([(x + dx, y), (x + dx, y + h)], fill=tuple(int(c * .82) for c in teinte), width=3)
+                d.rectangle([x + dx, y, x + dx + l, y + h], fill=ton(1))
+                d.line([(x + dx, y), (x + dx + l, y)], fill=ton(1.05), width=2)
+                d.line([(x + dx, y + h - 2), (x + dx + l, y + h - 2)], fill=ton(.80), width=3)
+                d.line([(x + dx, y), (x + dx, y + h)], fill=ton(.84), width=2)
             x += l
         y += h
-    a = np.asarray(im).astype(float)
-    grain = np.zeros((T, T))
-    for n, p in ((8, 5), (32, 4), (128, 5), (512, 6)):  # bruit qui se répète sans couture
-        g = np.tile(rng.normal(size=(n, n)), (3, 3))
-        g = np.asarray(Image.fromarray(g.astype('f4')).resize((3 * T, 3 * T), Image.BICUBIC))[T:2 * T, T:2 * T]
-        grain += g * p
-    Image.fromarray(np.clip(a + grain[..., None], 0, 255).astype('u1')).save(chemin, quality=78, optimize=True)
+    grain = sum(bruit(rng, n, n) * p for n, p in ((32, 3), (128, 4), (512, 5)))
+    coulures = bruit(rng, 48, 4) * .6 + bruit(rng, 8, 6) * .4
+    a = (np.asarray(im).astype(float) + grain[..., None]) * (1 - .10 * np.clip(coulures, 0, 1.6))[..., None]
+    Image.fromarray(np.clip(a, 0, 255).astype('u1')).save(chemin, quality=80, optimize=True)
+
+
+def rosir(rgb):
+    """Pierres de la dentelle à la teinte du grès ; ni les verrières, ni les creux noirs."""
+    k = rgb.astype('f4')
+    pierre = np.clip((k[..., 0] - k[..., 2] - 12) / 25, 0, 1) * np.clip((k.mean(2) - 55) / 30, 0, 1)
+    return k + (k * (ROSE / DESSIN * .97) - k) * pierre[..., None]
 
 
 class Case:
@@ -290,7 +311,7 @@ def dentelle(chemin):
         poids = bloc(m)
         rgb[y:y + h, x:x + l] = np.where(poids > .02, bloc(k * m[..., None]) / np.maximum(poids, .02), PIERRE)
         alpha[y:y + h, x:x + l] = poids[..., 0]
-    a = np.dstack([rgb, alpha * 255]).clip(0, 255).astype('u1')
+    a = np.dstack([rosir(rgb), alpha * 255]).clip(0, 255).astype('u1')
     # 255 teintes : deux fois plus léger, sans différence visible
     Image.fromarray(a, 'RGBA').quantize(255, method=Image.Quantize.FASTOCTREE).save(chemin, optimize=True)
     reduites(a.astype('f4'), chemin.replace('.png', '-reduites.png'))
