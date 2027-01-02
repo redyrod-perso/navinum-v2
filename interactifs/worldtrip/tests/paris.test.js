@@ -977,7 +977,7 @@ test('départ du niveau 1 (#848) : Félix est à l\'écran dès la prise en main
     assert.ok(ecart > 0.1, 'caché par le joueur');
 });
 
-test('photo de fin du niveau 2 (#848) : près d\'Ernest, la tour Saint-Jacques est derrière le groupe et le photographe a sa place', { skip: lieuPhoto ? false : 'terrains absents (hors Git)' }, () => {
+test('photo de fin du niveau 2 (#848) : près d\'Ernest, la tour Saint-Jacques est derrière le groupe et le photographe a sa place', { skip: lieuPhoto ? false : 'terrains absents (voir tests/terrains.test.js)' }, () => {
     const ernest = plan.emplacements.find((e) => e.id === 'place-du-chatelet');
     const fond = plan.photo.fonds['place-du-chatelet'];
     for (const n of [1, 2, 5, 8]) {

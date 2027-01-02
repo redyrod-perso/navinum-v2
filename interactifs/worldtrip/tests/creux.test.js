@@ -2,7 +2,7 @@
  * Creux du relief d'aujourd'hui (#512, #522) : loin du bassin portuaire, des points de la grille RGE ALTI sont sous le
  * niveau de la mer (fouilles derrière la Bourse, abords du bassin de carénage…). Le modèle y montrait des trous d'eau
  * et le personnage y butait sur la « mer ». Les règles `relief` d'outils/ign/1880.json les relèvent au sol de 1880.
- * Sur les vrais terrains (ressources hors Git, tests sautés s'ils sont absents).
+ * Sur les vrais terrains (tests ignorés s'ils sont absents).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ const plan = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plan.json'
 const bassin = JSON.parse(readFileSync(new URL('../outils/ign/vieux-port.json', import.meta.url))).bassin
     .reduce((a, b) => (b.length > a.length ? b : a));
 const terrains = terrainsDe(plan);
-const absent = !terrains && 'ressources/terrains absent (python3 outils/ign/terrain.py)';
+const absent = !terrains && 'terrains absents (voir tests/terrains.test.js)';
 
 test('relief (terrains générés) : aucun creux sous le niveau de la mer hors du bassin, sauf au ras de l\'eau (#522)', { skip: absent }, () => {
     const { x0, z0, pas, nx, nz, altitudes } = terrains.relief;

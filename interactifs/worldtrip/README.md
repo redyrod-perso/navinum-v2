@@ -36,6 +36,8 @@ blender -b -P outils/blender/objets.py              # formes des objets    → p
 
 Et pour toutes :
 
+- **Terrains dans Git** (#794) : `python3 outils/ign/terrain.py <ville>` écrit `ressources/terrains/<ville>-q*.bin`, que `git status` montre : les commiter avec le
+  plan et les manifestes publiés. Un terrain oublié, ou différent de celui du manifeste, fait échouer `tests/terrains.test.js` en CI. Les modèles restent hors Git.
 - **Trajets dès le terrain, sans attendre les missions** : `tests/lieux-a-pied.test.js` (#785) lit toutes les scènes et vérifie que chaque lieu et chaque emplacement
   s'atteint à pied, depuis le départ ou un arrêt de véhicule, sans détour de plus de `GRAND_DETOUR` (360 m). Une zone reliée plus tard par un véhicule
   s'écrit dans `EN_ATTENTE`, avec le numéro de son ticket et son futur arrêt : ses lieux sont vérifiés depuis cet arrêt, et le test demande de la retirer une fois reliée.
@@ -502,7 +504,7 @@ Cette partie rend la chaîne de l'essai reproductible et produit ses ressources 
 - **Chaîne** (détail : `outils/README.md`) : `outils/ign/extraire.py` (Géoplateforme → `outils/ign/vieux-port.json`,
   extrait versionné de 1,2 Mo), puis `blender -b -P outils/blender/marseille.py` (22 s) écrit, pour chacun des trois
   quartiers de `outils/ign/quartiers.json` (q1 fond du port et Noailles, q2 Panier et entrée du port, q3 rive sud), un
-  modèle détaillé, un modèle allégé et un terrain binaire dans `ressources/` (hors Git). Deux lancements donnent les
+  modèle détaillé, un modèle allégé et un terrain binaire dans `ressources/` (modèles hors Git ; terrains dans Git depuis #794). Deux lancements donnent les
   mêmes octets (tirages au sort à graine fixe, export glTF déterministe).
 - **Modèles** : détaillé = façades texturées, toits à débord, quais, barques, voiliers, marché du quai des Belges ;
   allégé = murs unis, toits sans débord, voiliers seuls, relief à 10 m (silhouettes au loin, #488). Un objet par case
@@ -4249,7 +4251,7 @@ angle de la flèche, côté, chevron, mode et place de Lou, phrases. Le relevé 
 - **Un test échoue** : le chemin, un côté ou une phrase a changé. Changement non voulu : le corriger. Voulu : `TEMOINS=ecrire node --test tests/temoins*.test.js`,
   puis relire la différence du fichier et la montrer dans la PR.
 - **Une ville nouvelle** : ajouter son fichier `tests/temoins-<ville>.test.js` (trois lignes, comme les autres) et écrire son relevé. Un terrain régénéré : l'écrire de nouveau.
-- **Ignorés sans les terrains** (hors Git), donc en CI : à lancer sur un poste qui les a, à jour. `tests/cotes-limites.test.js` (45°, 110°, 135°, tout près du but, sans
+- **Joués en CI** depuis que les terrains sont dans Git (#794). `tests/cotes-limites.test.js` (45°, 110°, 135°, tout près du but, sans
   chemin, en véhicule) tourne partout.
 - **Limites** : ce qui relie les décisions dans `src/main.js` et la caméra sont refaits en plus simple dans `tests/aide-temoins.js`, sans passants ni panneaux.
 - **Relire une différence voulue** : comparer image par image, pas seulement les fixtures. La flèche, ses mètres, les chevrons et les phrases de distance ne
@@ -4999,3 +5001,20 @@ Bordeaux, niveau 2, « Les jambes du sonneur » : entre Pierrot et Baptiste, deu
   1 % lent 38 à 49 ms contre 38 ; 263 000 triangles au plus fort contre 238 000.
 - **Tests** : `tests/mini-jeu.test.js`, `tests/progression-bordeaux.test.js`, trajets témoins de Bordeaux réécrits, `JeuWorldTripBordeauxMissionsTest`, `JeuWorldTripGamificationTest`.
   Manifeste **0.168.0**, puis jeu de données à recharger. Socle et librairie : rien.
+
+## Terrains dans Git, tests des villes joués en CI (#794)
+
+Les terrains (`ressources/terrains/*.bin`, 1,3 Mo pour cinq villes) sont dans Git ; les modèles et les images de `ressources/` restent dehors (#485). Avant, la CI
+ignorait plus de 140 tests (guidage, trajets témoins, caméra dans les pentes, foule, photo) et pouvait laisser passer une régression de Lou.
+
+- **`tests/terrains.test.js`** : chaque quartier de chaque grande ville a son terrain, identique à celui du manifeste (SHA-256). En CI, un terrain absent fait échouer ;
+  sur un poste, le test est ignoré et dit quoi faire. Une ville nouvelle est vérifiée sans rien ajouter.
+- **Restent ignorés dans un clone neuf** : les tests qui lisent les modèles 3D, avec leur raison. La CI n'a pas non plus Pillow ni numpy (4 tests d'outils Python).
+- **Durée** : la CI répartit les fichiers de tests en quatre tâches (`docs/projet/environnements.md`). Un fichier de tests n'est pas coupé : en garder les plus longs
+  sous une minute de calcul sur un ordinateur, en les partageant par ville (`foule-instants-2.test.js`, `-3`…).
+- **Dossier qui avait déjà des terrains** : ils étaient ignorés par Git, donc `git pull` les **remplace sans prévenir** par ceux du dépôt (vérifié le 02/01/2027).
+  Terrains retouchés et pas encore publiés : les mettre de côté avant de tirer, `mv interactifs/worldtrip/ressources/terrains /tmp/terrains-avant-794 && git pull`.
+- **Revenir à une branche d'avant #794** retire les terrains du dossier (Git ne les y connaît pas). Les reprendre :
+  `git restore --source=origin/main --worktree interactifs/worldtrip/ressources/terrains`, une fois #794 dans `main`.
+
+Jeu, manifeste et build : inchangés. Socle et librairie : rien.

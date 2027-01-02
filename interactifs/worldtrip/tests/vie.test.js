@@ -222,7 +222,7 @@ test('Marseille : trajets des passants libres d\'obstacles, vapeurs dans l\'eau 
     assert.equal(vie.mouettes.length, 3);
     const terrains = terrainsDe(MARSEILLE);
     if (!terrains) {
-        t.skip('terrains de Marseille non générés (outils/README.md)');
+        t.skip('terrains absents (voir tests/terrains.test.js)');
         return;
     }
     const obstacles = indexer(obstaclesAuSol([...terrains.obstacles, { nom: 'mer', mer: terrains.relief }]));

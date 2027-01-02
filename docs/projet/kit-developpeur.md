@@ -1806,7 +1806,9 @@ toujours l'historique du dépôt public. Il vit **hors Git** et Navinum le sert 
    } } }
    ```
 
-   Commitez les deux manifestes (pas les fichiers) et montez la `version`. `--sec` affiche sans rien écrire ;
+   Commitez les deux manifestes (pas les fichiers) et montez la `version`. Exception : un petit fichier que les tests
+   lisent (terrains de WorldTrip, 1,3 Mo en tout, #794) est **aussi** dans Git, rouvert dans `.gitignore` ; un test
+   vérifie qu'il est celui du manifeste. Sinon la CI ignore ces tests en silence. `--sec` affiche sans rien écrire ;
    `--cible <dossier>` copie ailleurs (serveur local d'un musée) ; `--cible r2` envoie au stockage objet
    (`docs/projet/environnements.md`).
 
@@ -3186,6 +3188,9 @@ les quatre interactifs actuels. Un jeu à moteur ajoute environ 12 s de `npm ci`
 dépendances) et 2 à 3 s de build : huit jeux Phaser ≈ 2 min sans cache. Parade en place : le cache npm de la CI couvre
 les `package-lock.json` de tous les interactifs (`npm ci` tombe à 1 s par jeu), soit moins de 30 s pour huit jeux. Si
 cela ne suffit plus : ne reconstruire que les jeux dont le dossier a changé (moteurs partagés compris).
+
+Les tests d'un jeu s'allongent de plusieurs minutes ? Ne les ignorez pas en CI : répartissez-les en tâches parallèles,
+comme WorldTrip (#794 : `node --test --test-shard=1/4 …`, job `worldtrip` de `ci.yml`).
 
 ## Jeu multijoueur : sa partie automatique à 2 joueurs (#456)
 

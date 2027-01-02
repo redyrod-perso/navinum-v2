@@ -2,7 +2,7 @@
  * Murs et caméra (#518) : on ne passe jamais derrière un mur, ni avec le personnage ni avec la caméra, et le recul de
  * la caméra ne fait plus d'aller-retour contre les obstacles. Cas unitaires (mur de biais, coin, pas de temps long,
  * arrivée dans un obstacle, faisceau, hystérésis), puis parcours le long des façades des vrais terrains de Marseille
- * (ressources hors Git : tests sautés s'ils sont absents).
+ * (tests ignorés s'ils sont absents).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -232,7 +232,7 @@ test('téléportation dans un obstacle : le personnage est posé sur le point li
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plan.json', import.meta.url)));
 const terrains = terrainsDe(plan);
-const absent = !terrains && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py)';
+const absent = !terrains && 'terrains absents (voir tests/terrains.test.js)';
 
 test('Marseille : en longeant les façades (quai des Belges, Canebière, halles), jamais dans un mur ni caméra derrière', { skip: absent }, () => {
     const camera = indexer(terrains.obstacles);

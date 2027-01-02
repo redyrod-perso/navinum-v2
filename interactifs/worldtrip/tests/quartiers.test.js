@@ -116,7 +116,7 @@ test('passages : une barrière au milieu de chaque rue qui entre dans un quartie
 
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plan.json', import.meta.url)));
 const terrains = terrainsDe(plan);
-const absent = !terrains && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py)';
+const absent = !terrains && 'terrains absents (voir tests/terrains.test.js)';
 
 test('Marseille : Q1 ouvert au départ, Q2 après la 1re mission, Q3 après la 2e ; polygones de outils/ign/quartiers.json', () => {
     const quartiers = lireQuartiers(plan);

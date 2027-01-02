@@ -1,4 +1,4 @@
-// Calculs du chemin animé du portail (#599) : node --test tests/Portail/*.test.mjs (CI, job « Librairie JS et quiz »)
+// Calculs du chemin animé du portail (#599) : node --test tests/Portail/*.test.mjs (CI, job « Librairie et interactifs construits »)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cadrer, densite, placerCamera, projeter, versLeSol } from '../../assets/portail/chemin/camera.js';

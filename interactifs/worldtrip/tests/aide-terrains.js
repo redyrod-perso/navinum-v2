@@ -1,6 +1,6 @@
 /*
- * Aide aux tests : terrains d'une grande scène (ressources hors Git, #485), lus s'ils sont générés
- * (blender -b -P outils/blender/marseille.py, voir outils/README.md).
+ * Aide aux tests : terrains d'une grande scène, dans Git depuis #794 (les modèles 3D restent hors Git, #485). Absents, les tests
+ * qui en ont besoin sont ignorés ; en CI, terrains.test.js échoue alors.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { obstaclesAuSol } from '../src/logique/deplacement.js';
@@ -10,7 +10,7 @@ import { lireVie, obstaclesDesPostes } from '../src/logique/vie.js';
 
 const releves = JSON.parse(readFileSync(new URL('../src/scenes/relief.json', import.meta.url), 'utf8'));
 
-/** { relief, obstacles } des quartiers de `scene`, ou null (petite scène, ou terrains non générés). */
+/** { relief, obstacles } des quartiers de `scene`, ou null (petite scène, ou terrains absents). */
 export function terrainsDe(scene) {
     if (!scene.quartiers) return null;
     const fichiers = scene.quartiers.map((q) => new URL(`../ressources/${q.terrain}`, import.meta.url));

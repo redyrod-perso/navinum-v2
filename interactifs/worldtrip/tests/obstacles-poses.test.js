@@ -4,7 +4,7 @@
  * relief d'une grande scène, ils restaient « sous terre » pour elle : elle traversait un étal du quai des Belges ou un
  * pilier des halles. obstaclesPourCamera() les pose sur le relief ; les polygones des terrains (bâtiments, bords des
  * quais) ont déjà un haut absolu. Cas unitaires, extrait versionné du quai des Belges, puis vrais terrains de Marseille
- * (ressources hors Git : tests sautés s'ils sont absents).
+ * (tests ignorés s'ils sont absents).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ const essai = JSON.parse(readFileSync(new URL('./fixtures/terrain-essai.json', i
 const marche = JSON.parse(readFileSync(new URL('../outils/ign/marche.json', import.meta.url)));
 const plan = JSON.parse(readFileSync(new URL('../src/scenes/marseille/plan.json', import.meta.url)));
 const terrains = terrainsDe(plan);
-const absent = terrains ? false : 'terrains de Marseille non générés (ressources hors Git)';
+const absent = terrains ? false : 'terrains absents (voir tests/terrains.test.js)';
 
 /** Le point { x, y, z } est-il dans l'obstacle (prisme, cylindre ou boîte) ? */
 function dedans(p, o) {

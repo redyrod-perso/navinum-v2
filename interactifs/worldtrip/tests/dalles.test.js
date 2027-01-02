@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { DALLE_PROCHE, DIRECTIONS, carreauDe, carreauxEnDetail, champHorizontal } from '../src/logique/dalles.js';
 import { BUDGETS, CRANS, cran } from '../src/logique/qualite.js';
 
@@ -101,7 +101,7 @@ test('le budget de la ville laisse de la place aux personnes et aux objets, au s
     assert.ok(dalles.appels <= BUDGETS.basse.appels - 50 && dalles.triangles <= BUDGETS.basse.triangles - 50000);
 });
 
-test('modèles des villes : les deux versions d’un quartier ont la même grille', { skip: !readdirSync(new URL('../', import.meta.url)).includes('ressources') }, () => {
+test('modèles des villes : les deux versions d’un quartier ont la même grille', { skip: !existsSync(new URL('../ressources/modeles/', import.meta.url)) && 'modèles absents (hors Git)' }, () => {
     const dossier = new URL('../ressources/modeles/', import.meta.url);
     const noms = (fichier) => {
         const d = readFileSync(new URL(fichier, dossier));

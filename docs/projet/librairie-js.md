@@ -303,7 +303,7 @@ lien, avant `pagehide` (mesuré) ; Chrome les garde en attente avec la page.
 
 Pas de hook git à installer (l'ancien rappel `.git-hooks/` a été retiré, #444) : les contrôles sont automatiques.
 
-- **CI** (« Librairie JS et quiz ») : tests sur le bundle construit, `public/build/navinum-api.js` identique au build
+- **CI** (« Librairie et interactifs construits ») : tests sur le bundle construit, `public/build/navinum-api.js` identique au build
   des sources, `public/docs/librairie` identique à `npm run doc`.
 - **`bin/verifier-pr.sh`** (avant chaque relecture) : version de la librairie montée et entrée correspondante dans le
   `CHANGELOG.md` dès que `src/` ou `package.json` change, avertissement si un module change sans

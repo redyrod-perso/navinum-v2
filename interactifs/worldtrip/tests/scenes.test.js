@@ -69,7 +69,7 @@ test('catalogue : le marché, le village et Marseille, chacun avec son plan et s
         assert.equal(s.id, id);
         assert.ok(s.titre && s.texte && s.limites && s.depart, id);
         if (s.quartiers) {
-            // Grande scène : modèles et terrains hors Git, déclarés au manifeste (tests/terrain.test.js)
+            // Grande scène : modèles (hors Git) et terrains déclarés au manifeste (tests/terrain.test.js)
             assert.ok(!s.modele && s.quartiers.length > 0, id);
             for (const q of s.quartiers) assert.ok(q.id && q.nom && q.modele && q.allege && q.terrain, `${id}/${q.id}`);
         } else {
@@ -86,7 +86,7 @@ for (const id of ids) {
 
     if (scene.quartiers) {
         test(`${id} : terrains des quartiers chargés pour les tests de circulation`, {
-            skip: !terrainsDe(scene) && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py) : obstacles du plan seuls',
+            skip: !terrainsDe(scene) && 'terrains absents (voir tests/terrains.test.js) : obstacles du plan seuls',
         }, () => assert.ok(sol.length > 800));
     }
 

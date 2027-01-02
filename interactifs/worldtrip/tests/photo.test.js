@@ -145,7 +145,7 @@ test('fond demandé (#809) : l’appareil recule pour montrer le haut du monumen
 
 for (const plan of plansAvecPhoto) {
     const scene = lieuDePhoto(plan);
-    test(`${plan.id} : la photo d’une mission qui finit un niveau a son monument derrière le groupe, bien dans le cadre (#809)`, { skip: scene ? false : 'terrains absents (hors Git)' }, () => {
+    test(`${plan.id} : la photo d’une mission qui finit un niveau a son monument derrière le groupe, bien dans le cadre (#809)`, { skip: scene ? false : 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const demiChamp = Math.atan(Math.tan(CHAMP_PHOTO / 2) * (NEGATIF.largeur / NEGATIF.hauteur));
         for (const [id, fond] of Object.entries(plan.photo.fonds ?? {})) {
             const centre = plan.emplacements.find((e) => e.id === id);
@@ -162,7 +162,7 @@ for (const plan of plansAvecPhoto) {
 // L'après-midi aussi (#680) : le soleil choisit la place, et cette lumière reste disponible dans le plan
 for (const [plan, ambiance] of plansAvecPhoto.flatMap((p) => [...new Set([p.ambiance, 'apres-midi'])].map((a) => [p, a]))) {
     const scene = lieuDePhoto(plan, ambiance);
-    test(`${plan.id}, ${ambiance} : une place pour la photo près de chaque emplacement, seul ou à huit`, { skip: scene ? false : 'terrains absents (hors Git)' }, () => {
+    test(`${plan.id}, ${ambiance} : une place pour la photo près de chaque emplacement, seul ou à huit`, { skip: scene ? false : 'terrains absents (voir tests/terrains.test.js)' }, () => {
         for (const e of plan.emplacements) {
             for (const n of [1, 8]) {
                 const p = choisirPlace({ centre: e, n, photographe: PHOTOGRAPHE, ...scene });

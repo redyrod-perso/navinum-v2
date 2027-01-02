@@ -166,10 +166,10 @@ test('reliefs des quartiers : assemblés sur la même grille, marges communes, t
     assert.throws(() => fusionnerReliefs([a, { ...b, pas: 5 }]), /pas différents/);
 });
 
-// Terrains produits par outils/blender/marseille.py (hors Git) : vérifiés seulement s'ils ont été générés ici
+// Terrains produits par outils/blender/marseille.py
 const reels = ['q1', 'q2', 'q3'].map((q) => new URL(`../ressources/terrains/marseille-${q}.bin`, import.meta.url));
-test('terrains des quartiers de Marseille (si générés) : lisibles, reliefs alignés, quai des Belges au sec', {
-    skip: !reels.every((u) => existsSync(u)) && 'ressources/terrains absent (blender -b -P outils/blender/marseille.py)',
+test('terrains des quartiers de Marseille : lisibles, reliefs alignés, quai des Belges au sec', {
+    skip: !reels.every((u) => existsSync(u)) && 'terrains absents (voir tests/terrains.test.js)',
 }, () => {
     const terrains = reels.map((u) => lireTerrain(readFileSync(u)));
     for (const t of terrains) assert.ok(t.obstacles.length > 100);
@@ -219,7 +219,7 @@ test('pieds sur le sol dessiné, à tous les crans : le monde n’a qu’un sol,
 for (const ville of ['bordeaux', 'marseille', 'nantes', 'paris']) {
     const plan = JSON.parse(readFileSync(new URL(`../src/scenes/${ville}/plan.json`, import.meta.url)));
     const terrains = terrainsDe(plan);
-    test(`${ville} : le sol dessiné est praticable, sans marche que le sol lissé n’a pas`, { skip: !terrains && 'terrains non générés' }, () => {
+    test(`${ville} : le sol dessiné est praticable, sans marche que le sol lissé n’a pas`, { skip: !terrains && 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const { relief } = terrains;
         const { minX, maxX, minZ, maxZ } = plan.limites;
         const pas = 0.25;

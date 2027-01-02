@@ -178,7 +178,7 @@ export function temoinsDeLaVille(ville) {
     const releves = {};
     for (const p of parcours.filter((x) => x.d.scene.id === ville)) {
         const terrains = terrainsDe(p.d.plan);
-        test(`trajets témoins (#792) : ${p.nom}, rien n'a changé dans le chemin, la distance, le côté, les chevrons, Lou et ses phrases`, { skip: p.d.plan.quartiers && !terrains && 'terrains non générés' }, () => {
+        test(`trajets témoins (#792) : ${p.nom}, rien n'a changé dans le chemin, la distance, le côté, les chevrons, Lou et ses phrases`, { skip: p.d.plan.quartiers && !terrains && 'terrains absents (voir tests/terrains.test.js)' }, () => {
             const obtenus = Object.fromEntries(partieTemoin(p, terrains).map(({ nom, empreinte, lisibles }) => [nom, { empreinte, lisibles }]));
             releves[p.nom] = obtenus;
             if (ecrire) return writeFileSync(fichier, `${JSON.stringify(releves, null, 1)}\n`);

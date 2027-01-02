@@ -31,4 +31,6 @@
 /public/medias/
 # Ressources lourdes des interactifs (#485) : publiées par bin/publier-ressources, jamais dans Git
 /public/ressources/
-/interactifs/*/ressources/
+/interactifs/*/ressources/*
+# … sauf les terrains de WorldTrip (#794) : 1,3 Mo, lus par ses tests, en CI aussi
+!/interactifs/worldtrip/ressources/terrains/

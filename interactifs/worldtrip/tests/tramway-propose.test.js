@@ -198,7 +198,7 @@ test('au conducteur, l’arrêt conseillé pour l’objectif est signalé, même
 test('mètres mesurés sur le vrai chemin, un peu à chaque image, et arrondis vers le bas', (t) => {
     assert.deepEqual([1153, 1099, 540, 499, 130, 20].map((m) => insecables(metresDits(m))), ['1 100 m', '1 000 m', '500 m', '450 m', '100 m', '50 m']);
     const terrains = terrainsDe(nantes.plan);
-    if (!terrains) return t.skip('terrains non générés');
+    if (!terrains) return t.skip('terrains absents (voir tests/terrains.test.js)');
     // Personnages et passeurs compris, comme dans le jeu : on ne s'approche pas d'eux à moins de 2 m
     const gens = obstaclesDesPoints([...nantes.points, ...pointsDuFerry(tram)]);
     assert.ok(gens.length > 5);
