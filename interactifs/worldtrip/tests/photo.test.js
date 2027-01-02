@@ -121,6 +121,8 @@ test('fond demandé (#724) : le groupe se place devant, sinon la place habituell
         for (const [id, f] of Object.entries(plan.photo.fonds ?? {})) {
             assert.ok(plan.emplacements.some((e) => e.id === id) && Number.isFinite(f.x) && Number.isFinite(f.z), `${plan.id}, ${id}`);
             assert.deepEqual(lirePhoto(null, plan).fonds[id], f);
+            // Photo prise ailleurs (#869) : là où l'on voit vraiment le fond, donc tout près, et dans la ville
+            if (f.depuis) assert.ok(Math.hypot(f.depuis.x - f.x, f.depuis.z - f.z) < 40 && plan.lieux.some((l) => l.id === f.lieu), `${plan.id}, ${id} : depuis`);
         }
     }
 });
@@ -148,7 +150,7 @@ for (const plan of plansAvecPhoto) {
     test(`${plan.id} : la photo d’une mission qui finit un niveau a son monument derrière le groupe, bien dans le cadre (#809)`, { skip: scene ? false : 'terrains absents (voir tests/terrains.test.js)' }, () => {
         const demiChamp = Math.atan(Math.tan(CHAMP_PHOTO / 2) * (NEGATIF.largeur / NEGATIF.hauteur));
         for (const [id, fond] of Object.entries(plan.photo.fonds ?? {})) {
-            const centre = plan.emplacements.find((e) => e.id === id);
+            const centre = fond.depuis ?? plan.emplacements.find((e) => e.id === id);
             for (const n of [1, 2, 6]) {
                 const p = choisirPlace({ centre, n, photographe: PHOTOGRAPHE, ...scene, fond });
                 const l = Math.hypot(fond.x - p.oeil.x, fond.z - p.oeil.z);

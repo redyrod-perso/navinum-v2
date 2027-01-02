@@ -62,7 +62,13 @@ sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import galeries  # noqa: E402
+import immeubles_hauts  # noqa: E402
 import immeubles_zinc  # noqa: E402
+import passages  # noqa: E402
+import passages_couverts  # noqa: E402
+import paysage  # noqa: E402
+import pont_suspendu  # noqa: E402
+import portes  # noqa: E402
 import retouches  # noqa: E402
 import terrain  # noqa: E402
 import villes  # noqa: E402
@@ -82,6 +88,7 @@ GRAINE = 7
 VILLE = villes.courante()
 FACADES = VILLE['facades']
 ZINC = VILLE.get('immeubles') == 'zinc'  # immeubles de pierre à toit de zinc (#751) ; sinon façades enduites et toits de tuiles
+HAUTS = VILLE.get('immeubles') == 'hauts'  # immeubles hauts et étroits, une texture pour deux sortes de façades (#860)
 D, QUARTIERS = terrain.charger()
 R = D['relief']
 BASSIN = max(D['bassin'], key=len)
@@ -97,6 +104,7 @@ BORDS = [(a, b, None) for a, b in RIVES] + [(a, b, n) for n in NAPPES for a, b i
 SORTIE = os.path.join(DOSSIER_JEU, 'ressources')
 CONTOUR = D.get('contour')
 PONTS = D.get('ponts', [])
+PAYSAGE = paysage.charger(VILLE) if D.get('paysage') else None  # relief autour de la ville (#859)
 # Rives en pente (#552) : (cale, ligne du bord de l'eau)
 CALES = [(c, terrain.bord_de_cale(c, BASSIN)) for c in D.get('cales', [])]
 SOLS = [(s, terrain.boite(s['zone'])) for s in D.get('sols', [])]
@@ -370,7 +378,7 @@ class Lots:
     def creer(self, matieres):
         for (cle, matiere), geo in self.lots.items():
             obj = bpy.data.objects.new(f'{cle}-{matiere}', geo.maillage(f'{cle}-{matiere}', matieres[matiere],
-                                                                        matiere not in ('couleurs', 'eau', 'vase')))
+                                                                        matiere not in ('couleurs', 'eau', 'vase', 'flamme')))
             bpy.context.collection.objects.link(obj)
         maillages = {nom: geo.maillage(nom, matieres['couleurs'], False) for nom, geo in self.pieces.items()}
         for n, (nom, x, y, z, angle) in enumerate(self.poses):
@@ -767,16 +775,18 @@ def ports(lots, detail):
 
 
 DECOR_BAS = 2.0      # m : pied des murs du décor léger, sous le niveau des `terres`
+DECOR_PIED = 6.0     # m : sur un `paysage` en pente, pied des murs sous le sol du milieu du bâtiment (#859)
+TOITS_DECOR = ('#9a6a55', '#8d5f4d', '#a37560')  # tuiles ; une ville à toits de zinc a ses propres façades
 DECOR_SIMPLE = 1.5   # m : détail oublié dans le contour d'un bâtiment du décor léger
 DECOR_AIRE = 60      # m² : au-dessous, un bâtiment du décor léger n'est pas dessiné
 
 
 def decor_leger(lots, detail):
     """Bâtiments hors du contour (`decor` de quartiers.json, #750) : murs et toit sans détail, un seul objet par quartier, sans obstacle ni
-    occlusion (couleurs assombries, sinon ils paraissent plus clairs que les vrais). Le sol est celui des `terres`."""
+    occlusion (couleurs assombries, sinon ils paraissent plus clairs que les vrais). Le sol est celui des `terres`, ou du `paysage` sous chacun."""
     if not D.get('decor'):
         return 0
-    sol_ = max(t['hauteur'] for t in D['terres'])
+    plat = None if PAYSAGE else max(t['hauteur'] for t in D['terres'])
     n = 0
     for b in D['decor']:
         e = [tuple(p) for p in b['emprise']]
@@ -789,13 +799,16 @@ def decor_leger(lots, detail):
             poly = poly[::-1]
         cx, cz = terrain.centre(poly)
         graine = int(abs(cx * 7.3 + cz * 3.1))
+        sol_ = paysage.altitude(PAYSAGE, cx, cz) if PAYSAGE else plat
         haut = sol_ + (b.get('hauteur') or terrain.HAUTEUR_DEFAUT)
         if ZINC:
             immeubles_zinc.immeuble(sys.modules[__name__], lots, f'{quartier(cx, cz)}-loin', poly, sol_, haut, graine, detail, 0.82, False, cote_vu)
             n += 1
             continue
-        cle, toit = f'{quartier(cx, cz)}-loin', rgb(('#7f868d', '#767c84', '#8a8f94')[graine % 3], 0.9)
-        murs(lots, cle, poly, DECOR_BAS, haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
+        cle, toit = f'{quartier(cx, cz)}-loin', rgb(TOITS_DECOR[graine % 3], 0.9)
+        if HAUTS and detail:  # de vraies façades : on passe devant, au bord de la promenade (#860)
+            immeubles_hauts.decor(sys.modules[__name__], lots, cle, poly, sol_, haut, graine, 0.8 + (graine % 5) / 40)
+        murs(lots, cle, poly, sol_ - DECOR_PIED if PAYSAGE else DECOR_BAS, sol_ if HAUTS and detail else haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
         k = len(poly)
         if convexe(poly) and k <= 6 and largeur_min(poly) > 5:  # comble à pans coupés
             faite = decaler(poly, -min(0.3 * largeur_min(poly), 3.5))
@@ -984,8 +997,31 @@ def arbre(geo, sorte, detail):
     geo.ajouter(teintes[3], s, [(3 * n + 1, 1 + 2 * n + (i + 1) % n, 1 + 2 * n + i) for i in range(n)])
 
 
+def arbre_nu(geo, sorte, detail):
+    """Le même arbre en hiver (`nu`, #863) : tronc, cinq branches maîtresses, rameaux. De loin : tronc et trois branches."""
+    pc, couleur = Pieces(geo), rgb('#6b5a45')
+    haut = 6.6 + sorte * 0.8
+    pc.cylindre(0, 0, 0, 0.2, haut * 0.4, couleur, cotes=5 if detail else 3, r_haut=0.15)
+    n = 5 if detail else 3
+    for k in range(n):
+        t = 2 * math.pi * (k + 0.5 * _bruit(k, sorte, 31)) / n
+        r, y = haut * (0.17 + 0.05 * _bruit(k, sorte, 32)), haut * (0.66 + 0.1 * _bruit(k, sorte, 33))
+        coude = (r * math.cos(t), y, r * math.sin(t))
+        branches = [((0, haut * 0.36, 0), coude, 0.11, 0.07)]
+        for d in (-0.5, 0.45) if detail else (0.0,):
+            branches.append((coude, (1.75 * r * math.cos(t + d), haut * (0.9 + 0.1 * _bruit(k, sorte, 34 + int(d > 0))), 1.75 * r * math.sin(t + d)), 0.06, 0.02))
+        for p, q, r0, r1 in branches:
+            d = [b - a for a, b in zip(p, q)]
+            cote, devant = (-d[2], 0.0, d[0]), (0.0, 1.0, 0.0)
+            lg = math.hypot(cote[0], cote[2]) or 1.0
+            axes = [tuple(v / lg for v in cote), devant, tuple(-v / lg - w for v, w in zip(cote, devant))]
+            s = [tuple(c + e * u for c, u in zip(o_, axe)) for o_, e in ((p, r0), (q, r1)) for axe in axes]
+            for f in ((0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)):
+                geo.ajouter(couleur, s, [f])
+
+
 def arbres(lots, obstacles, detail):
-    """Rangs d'arbres (`arbres` de 1880.json) ; le tronc est un obstacle (`obstacles` en détaillé)."""
+    """Rangs d'arbres (`arbres` de 1880.json ; `nu` : sans feuilles) ; le tronc est un obstacle (`obstacles` en détaillé)."""
     n = 0
     for groupe in D.get('arbres', []):
         (xa, za), (xb, zb) = groupe['de'], groupe['a']
@@ -1001,7 +1037,8 @@ def arbres(lots, obstacles, detail):
                 t += groupe['pas']
                 if eau(x, z) or not degage(x, z, 0.3):
                     continue
-                lots.poser(f"arbre-{sorte}{'' if detail else '-allege'}", lambda g, s_=sorte: arbre(g, s_, detail),
+                nu = groupe.get('nu')
+                lots.poser(f"arbre-{'nu-' if nu else ''}{sorte}{'' if detail else '-allege'}", lambda g, s_=sorte, dessin=arbre_nu if nu else arbre: dessin(g, s_, detail),
                            x, sol(x, z) - 0.1, z, angle)
                 if detail:
                     cercle_obstacle(obstacles, f"arbre-{groupe['id']}-{n}", x, z, 0.3, 3.0)
@@ -1016,7 +1053,7 @@ def ponts_decor(lots, detail, obstacles):
     Saint-André, piles et culées de pierre."""
     fer, pierre = rgb('#4d4a48'), rgb(PIERRE)
     for pont in D.get('ponts_decor', []):
-        if 'arches' in pont:  # arches : voir ponts()
+        if 'arches' in pont or pont.get('style') == 'suspendu':  # voir ponts()
             continue
         xa, za, ux, uz, lg = terrain.repere_pont(pont)
         travee, demi, haut = lg / pont['travees'], pont['largeur'] / 2, pont['poutre']
@@ -1069,9 +1106,12 @@ def ponts(lots, detail):
     """Ponts praticables (`ponts` de 1880.json) : tablier au niveau du relief (terrain.poser_ponts()), arches en plein
     ou anse de panier, piles et parapets. Un dessin simple, qu'un monument fait à la main peut remplacer."""
     pierre, sombre = rgb(PIERRE, 1.12), rgb(PIERRE, 0.8)
-    au_loin = [dict(p, ferme=None) for p in D.get('ponts_decor', []) if 'arches' in p]  # hors de la promenade (#751)
+    au_loin = [dict(p, ferme=None) for p in D.get('ponts_decor', []) if 'arches' in p or p.get('style') == 'suspendu']  # hors de la promenade (#751)
     for pont in PONTS + au_loin:
         if pont.get('monument'):  # dessiné par le script de son monument (#553)
+            continue
+        if pont.get('style') == 'suspendu':
+            pont_suspendu.dessiner(sys.modules[__name__], lots, pont, detail)
             continue
         if pont.get('style'):
             pont_soigne(lots, pont, detail)
@@ -1449,7 +1489,7 @@ def murs(lots, cle, poly, y0, y1, matiere, couleur, pas_v, largeur_motif=1, vu=N
     lots.ajouter(cle, matiere, couleur, sommets, faces, uvs if matiere != 'couleurs' else None)
 
 
-def batiment(lots, b, centres, tuiles, stats, detail):
+def batiment(lots, b, centres, tuiles, stats, detail, voisins=None):
     poly = galeries.simplifier(b['emprise'])
     if len(poly) < 3:
         return
@@ -1473,6 +1513,12 @@ def batiment(lots, b, centres, tuiles, stats, detail):
         return
     tuile = tuiles[min(range(len(centres)), key=lambda g: sum((a - c) ** 2 for a, c in zip(b['toit'], centres[g])))] \
         if b.get('toit') else tuiles[0]
+    if HAUTS:
+        poly = immeubles_zinc.contour_simple(b['emprise'], 0.2) or poly
+        pentu = immeubles_hauts.immeuble(sys.modules[__name__], lots, cle, poly, bas + 0.6, haut, graine, detail, tuile, voisins, b['emprise'], b.get('aspect') == 'pierre',
+                                         immeubles_zinc.contour_simple(b['emprise'], 0.8))
+        stats['pentes' if pentu else 'plats'] += 1
+        return
     # Murs : rez-de-chaussée, puis étages (sauf construction basse) ; murs unis en allégé
     if not detail:
         murs(lots, cle, poly, bas, haut, 'couleurs', facade, None)
@@ -1591,7 +1637,7 @@ class Atelier:
         self.cle = 'lointain' if 'lointain' in monument else None if monument.get('reparti') or not pts else \
             lot(sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
         self.rgb = rgb
-        self.sol = sol
+        self.sol, self.dessus_du_sol = sol, dessus_du_sol
         self.reparti = monument.get('reparti', False)
         # Monument qui est un pont : son entrée de `ponts`, le relief et les outils de terrain.py (#553)
         self.pont = next((p for p in PONTS if p['id'] == monument.get('pont')), None)
@@ -1634,6 +1680,30 @@ def silhouettes():
             script.construire(Silhouette(lots, m))
     if lots.lots:
         lots.creer({'couleurs': matiere_couleurs('silhouettes')})
+
+
+def interieurs(lus, batiments, matieres):
+    """Objets des passages couverts (#864), créés après la cuisson de l'occlusion : leur lumière est calculée à part. Matières à une seule face."""
+    if not lus:
+        return
+    lots = Lots()
+    passages_couverts.dessiner(sys.modules[__name__], lots, lus, batiments)
+    images = {nom: next(n.image for n in matieres[nom].node_tree.nodes if n.type == 'TEX_IMAGE') for nom in ('paves', 'pierre')}
+    propres = {nom: matiere_couleurs(f'passage-{nom}', images.get(nom)) for nom in {m for _, m in lots.lots}}
+    for nom, m in propres.items():
+        m.use_backface_culling = True
+        if nom == 'flamme':
+            bsdf = m.node_tree.nodes.get('Principled BSDF')
+            bsdf.inputs['Emission Color'].default_value = (1.0, 0.6, 0.22, 1)
+            bsdf.inputs['Emission Strength'].default_value = 1.0
+    lots.creer(propres)
+    for obj in bpy.context.scene.objects:          # un sommet par coin de carreau, pas quatre
+        if obj.name.startswith('passage-') and obj.name.endswith(('-paves', '-pierre')):
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
+            bm.to_mesh(obj.data)
+            bm.free()
 
 
 def materiau_or():
@@ -2265,6 +2335,8 @@ def construire(detail, habiller, amarres=()):
     nappes(lots)
     vases(lots, detail)
     terres(lots)
+    if PAYSAGE:
+        paysage.dessiner(sys.modules[__name__], lots, PAYSAGE)
     ports(lots, detail)
     nb_decor = decor_leger(lots, detail) + horizon(lots, detail)
     obstacles = []
@@ -2272,15 +2344,23 @@ def construire(detail, habiller, amarres=()):
     nb_rails = rails(lots, detail)
     batiments = [b for b in D['batiments'] if len(b['emprise']) >= 3]
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b.get('toit')], PALETTE_TOITS)
+    tuiles = immeubles_hauts.tuiles(tuiles) if HAUTS else tuiles
     stats = {'pentes': 0, 'plats': 0}
+    lus = passages.lire(D)  # passages sous les maisons (#864) : leurs portes percent les façades
+    immeubles_hauts.PERCEES[:] = [(p['x'], p['z'], passages.PORTE_LARGE / 2, sol(p['x'], p['z']) + passages.PORTE_HAUTE) for l in lus for p in l['portes']]
+    immeubles_hauts.MURS.clear()
+    voisins = immeubles_hauts.Voisins(sys.modules[__name__], [b for b in batiments if not b.get('monument')]) if HAUTS else None
     for b in batiments:
         if not b.get('monument'):  # dessiné par le script de son monument
-            batiment(lots, b, centres, tuiles, stats, detail)
+            batiment(lots, b, centres, tuiles, stats, detail, voisins)
+    nb_portes = portes.dessiner(sys.modules[__name__], lots, D.get('passages', []), batiments) if detail else 0
     barques, voiliers = bateaux(lots, detail, amarres) if VILLE['bateaux'] else (0, 0)
     nb_arbres = arbres(lots, obstacles, detail)
     habillage = habiller(lots, obstacles, detail)
     if nb_rails or nb_arbres:
         habillage += f', {nb_rails} lignes de rails, {nb_arbres} arbres'
+    if nb_portes or lus:
+        habillage += f', {nb_portes} portes fermées, {len(lus)} passages ouverts'
     if nb_decor:
         habillage += f', {nb_decor} bâtiments de décor'
     if detail:
@@ -2292,10 +2372,13 @@ def construire(detail, habiller, amarres=()):
     if detail and ZINC:
         matieres['facade'] = matiere_couleurs('facade', immeubles_zinc.image_facade(bpy))
         matieres['zinc'] = matiere_couleurs('zinc', texture('zinc', 128, immeubles_zinc.dessin_zinc))
+    if detail and HAUTS:
+        matieres['facade'] = matiere_couleurs('facade', immeubles_hauts.image_facade(sys.modules[__name__], bpy))
     if detail:
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
-        matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
-        matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
+        if not HAUTS:
+            matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
+            matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
         # Quais et toits (#520, partie 3) : mêmes textures que les monuments (partagées, pas de mémoire en plus)
         matieres['pierre'] = matiere_couleurs('pierre', texture('pierre', 128, dessin_pierre))
         matieres['tuiles'] = matiere_couleurs('tuiles', texture('tuiles', 128, dessin_tuiles))
@@ -2305,6 +2388,7 @@ def construire(detail, habiller, amarres=()):
     cuits = cuire_occlusion()
     if detail:
         silhouettes()
+        interieurs(lus, batiments, matieres)
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
           f"{barques} barques, {voiliers} voiliers, {habillage}, "
           f"{nb_ponts} pont(s), {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances, "
@@ -2323,23 +2407,25 @@ def construire(detail, habiller, amarres=()):
         tailles[q['id']] = os.path.getsize(chemin)
         print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles[q["id"]]} octets')
     if detail and any('lointain' in m or m.get('silhouette') for m, _ in MONUMENTS):
-        exporter_lointain(tailles)
+        exporter_a_part(tailles, 'lointain')
+    if detail and lus:
+        exporter_a_part(tailles, 'passages', 'passage-')
     return tailles
 
 
-def exporter_lointain(tailles):
-    """Monuments lointains (Notre-Dame-de-la-Garde) et silhouettes des monuments de la ville (#554) : un modèle à part, montré
-    par le jeu au-delà de la distance d'affichage (« lointain » du plan de la scène)."""
+def exporter_a_part(tailles, nom, prefixe='lointain-'):
+    """Objets d'un `prefixe` dans leur propre modèle, <ville>-<nom>.glb : monuments lointains et silhouettes (#554), montrés au-delà de la distance
+    d'affichage (« lointain » du plan de la scène) ; intérieur des passages couverts (#864), montré de près (« modelePassages »)."""
     for obj in bpy.context.scene.objects:
-        obj.select_set(obj.name.startswith('lointain-'))
-    chemin = os.path.join(SORTIE, 'modeles', f"{VILLE['nom']}-lointain.glb")
+        obj.select_set(obj.name.startswith(prefixe))
+    chemin = os.path.join(SORTIE, 'modeles', f"{VILLE['nom']}-{nom}.glb")
     bpy.ops.export_scene.gltf(filepath=chemin, export_format='GLB', use_selection=True, export_yup=True,
                               export_apply=False, export_texcoords=True, export_normals=True,
                               export_cameras=False, export_lights=False, export_extras=False,
                               export_draco_mesh_compression_enable=False, export_image_format='AUTO')
     quantifier(chemin)
-    tailles['lointain'] = os.path.getsize(chemin)
-    print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles["lointain"]} octets')
+    tailles[nom] = os.path.getsize(chemin)
+    print(f'  {os.path.relpath(chemin, DOSSIER_JEU)} : {tailles[nom]} octets')
 
 
 def sans_habillage(lots, obstacles, detail):

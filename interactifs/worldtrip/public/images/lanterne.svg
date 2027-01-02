@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : une lanterne de métal à grosse poignée">
+  <!-- WorldTrip (#868) : dessin de la forme « lanterne », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="80" cy="108" rx="42" ry="7" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M50 36 q0 -28 30 -28 q30 0 30 28" fill="none" stroke="#8a5a34" stroke-width="6"/>
+    <path d="M62 46 h36 v44 h-36 z" fill="#ffd774"/>
+    <path d="M80 82 q-9 -9 0 -24 q9 15 0 24 z" fill="#e76f51"/>
+    <path d="M52 46 l16 -16 h24 l16 16 z" fill="#6a6e72"/>
+    <path d="M56 90 h48 l6 16 h-60 z" fill="#6a6e72"/>
+    <path d="M62 46 v44 M98 46 v44" fill="none" stroke-width="4"/>
+  </g>
+</svg>

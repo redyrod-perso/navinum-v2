@@ -773,7 +773,7 @@ export const coequipiersVus = () => (groupe.actif ? groupe.vus : []);
 export function apresImage(monde, ecran) {
     if (!groupe.actif) return;
     groupe.positions.envoyer(encoderPosition(monde.etat, groupe.jeu.destination(), groupe.jeu.scene()));
-    ecran.noms(groupe.vus.map((v) => ({
+    ecran.noms(groupe.vus.filter((v) => !v.parti).map((v) => ({ // `parti` : dans un aller-retour (#866, main.js passagersABord())
         nom: v.nom, initiale: v.initiale, couleur: v.rang, estompe: v.estompe, ecran: monde.projeter({ x: v.x, y: (v.y ?? monde.sol(v.x, v.z)) + HAUTEUR_NOM, z: v.z }),
     })));
 }

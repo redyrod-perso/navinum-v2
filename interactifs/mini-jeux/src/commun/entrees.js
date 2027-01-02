@@ -3,10 +3,22 @@
  * État lu par la logique à chaque pas : `gauche`, `droite` (touches tenues) et `glisse` (déplacement du doigt depuis le
  * pas d'avant, en pixels du jeu). Avec des boutons à l'écran (`commandes`), les doigts tiennent les boutons au lieu de glisser, et `saut`
  * est vrai au pas qui suit un appui : un par appui, même tenu.
+ * Jeu où l'on touche des cases (`appuis`) : chaque appui est gardé dans l'ordre, dans la liste `appuis`, au lieu de glisser ou de tenir :
+ * `{ x, y }` (pixels du jeu, doigt ou souris), `{ numero }` (touches 1 à 9), `{ cote: -1 | 1 }` (flèches), `{ choisir: true }` (espace, flèche du
+ * haut ou du bas), `{ valider: true }` (Entrée).
  */
 const GAUCHE = ['ArrowLeft', 'q', 'a'];
 const DROITE = ['ArrowRight', 'd'];
 const SAUT = ['ArrowUp', ' ', 'z', 'w'];
+/** Un appui au clavier → ce qu'il veut dire, ou null. Les chiffres se lisent à leur place : sans majuscule sur un clavier français. */
+function appuiDe(e, t) {
+    const chiffre = /^(?:Digit|Numpad)([1-9])$/.exec(e.code ?? '')?.[1] ?? (/^[1-9]$/.test(t) ? t : null);
+    if (chiffre) return { numero: Number(chiffre) };
+    if (GAUCHE.includes(t)) return { cote: -1 };
+    if (DROITE.includes(t)) return { cote: 1 };
+    if (t === ' ' || t === 'ArrowUp' || t === 'ArrowDown') return { choisir: true };
+    return t === 'Enter' ? { valider: true } : null;
+}
 const touche = (e) => (e.key?.length === 1 ? e.key.toLowerCase() : e.key);
 
 /**
@@ -20,11 +32,11 @@ export const desLAppui = (action) => ({
 
 /**
  * @param {HTMLElement} zone où l'on pose le doigt (les boutons gardent le leur)
- * @param {{ actif: () => boolean, echelle: () => number, surPause: () => void, commandes?: object }} options `echelle` : pixels de l'écran
+ * @param {{ actif: () => boolean, echelle: () => number, surPause: () => void, commandes?: object, appuis?: boolean }} options `echelle` : pixels de l'écran
  *   par pixel du jeu ; `surPause` : Échap, P, ou page quittée des yeux ; `commandes` : voir commandes.js
  */
-export function ecouterEntrees(zone, { actif, echelle, surPause, commandes = null }) {
-    const etat = { gauche: false, droite: false, glisse: 0, saut: false };
+export function ecouterEntrees(zone, { actif, echelle, surPause, commandes = null, appuis = false }) {
+    const etat = { gauche: false, droite: false, glisse: 0, saut: false, appuis: [] };
     const clavier = { gauche: false, droite: false };
     let doigt = null;
     /** Avec des boutons : la commande tenue par chaque doigt. */
@@ -37,7 +49,7 @@ export function ecouterEntrees(zone, { actif, echelle, surPause, commandes = nul
         commandes?.allumer(tenues);
     };
     const relacher = () => {
-        Object.assign(etat, { glisse: 0, saut: false });
+        Object.assign(etat, { glisse: 0, saut: false, appuis: [] });
         Object.assign(clavier, { gauche: false, droite: false });
         doigt = null;
         doigts.clear();
@@ -47,7 +59,10 @@ export function ecouterEntrees(zone, { actif, echelle, surPause, commandes = nul
     // Un seul doigt compte : le premier posé. Un autre doigt posé pendant ce temps ne fait pas sauter le personnage.
     ecouter(zone, 'pointerdown', (e) => {
         if (!actif() || e.target.closest?.('button')) return;
-        if (commandes) {
+        if (appuis) {
+            const { left, top } = zone.getBoundingClientRect();
+            etat.appuis.push({ x: (e.clientX - left) / echelle(), y: (e.clientY - top) / echelle() });
+        } else if (commandes) {
             const commande = commandes.lire(e);
             if (!commande) return;
             doigts.set(e.pointerId, commande);
@@ -75,7 +90,10 @@ export function ecouterEntrees(zone, { actif, echelle, surPause, commandes = nul
     ecouter(window, 'keydown', (e) => {
         if (!actif() || e.ctrlKey || e.metaKey || e.altKey) return;
         const t = touche(e);
-        if (GAUCHE.includes(t)) clavier.gauche = true;
+        if (appuis && e.target?.closest?.('button') && [' ', 'Enter'].includes(t)) return; // « Pause » ou « Son » choisi au clavier
+        const appui = appuis ? appuiDe(e, t) : null;
+        if (appui) { if (!e.repeat || appui.cote) etat.appuis.push(appui); }
+        else if (GAUCHE.includes(t)) clavier.gauche = true;
         else if (DROITE.includes(t)) clavier.droite = true;
         else if (commandes && SAUT.includes(t)) etat.saut ||= !e.repeat;
         else if (t === 'Escape' || t === 'p') surPause();

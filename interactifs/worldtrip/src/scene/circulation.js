@@ -1,5 +1,5 @@
 /*
- * Véhicules de la vie de la ville en 3D (#558) : fiacres, charrettes, omnibus à impériale (#757), gabares, voiliers et bateaux plats sur leurs circuits. Les boucles, les
+ * Véhicules de la vie de la ville en 3D (#558) : fiacres, charrettes, omnibus à impériale (#757), gabares, voiliers, vapeurs à voyageurs (#865) et bateaux plats sur leurs circuits. Les boucles, les
  * positions et les nombres par cran de qualité sont dans src/logique/vie.js (FORMES_CIRCUIT), testés ; ici, seulement
  * l'affichage. L'avant est vers +z, comme le personnage.
  *
@@ -26,6 +26,7 @@ export const PORTEE_ANIMATION = 70;
 const TEINTES = {
     fiacre: [38, 40, 48], fiacreCapote: [24, 24, 26], charrette: [128, 98, 66], roue: [92, 66, 42], fer: [44, 42, 42], cheval: [120, 82, 54],
     crin: [38, 30, 26], cuir: [40, 30, 24], banquette: [104, 62, 42], barrique: [122, 86, 54], coqueGabare: [74, 58, 43], pont: [150, 118, 82], voile: [214, 200, 172], coqueVoilier: [52, 50, 54], mat: [109, 85, 59],
+    coqueVapeur: [40, 44, 48], vapeurCabine: [232, 226, 210], vapeurBande: [150, 52, 42], vapeurVitre: [70, 84, 96], vapeurToit: [188, 180, 160],
     coquePlate: [66, 54, 44], sac: [190, 172, 136], omnibus: [150, 112, 44], omnibusClair: [226, 212, 170], omnibusToit: [92, 84, 74],
 };
 
@@ -53,8 +54,8 @@ export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
     };
     /** Toile ou panneau mince vu des deux côtés : quadrilatère [a, b, c, d]. */
     const toile = (nom, [a, b, c, d]) => facettes(nom, [[a, b, c], [a, c, d], [a, c, b], [a, d, c]]);
-    /** Coque pontée : `couples` = [[z, demi-largeur au plat-bord, altitude du plat-bord, demi-largeur sous l'eau], …], de la poupe à la proue. */
-    const coque = (couples) => {
+    /** Coque pontée : `couples` = [[z, demi-largeur au plat-bord, altitude du plat-bord, demi-largeur sous l'eau], …], de la poupe à la proue. `endroit` : voir facettes(). */
+    const coque = (couples, endroit = false) => {
         const fond = -0.5; // sous l'eau
         const c = couples.map(([z, l, y, b]) => [[-b, fond, z], [-l, y, z], [l, y, z], [b, fond, z]]);
         const faces = [];
@@ -62,7 +63,7 @@ export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
         for (let i = 1; i < c.length; i++) for (let k = 0; k < 3; k++) quad(c[i - 1][k], c[i][k], c[i][k + 1], c[i - 1][k + 1]);
         quad(...c[0]);
         quad(...c.at(-1).slice().reverse());
-        return facettes('coque', faces);
+        return facettes('coque', faces, endroit);
     };
     /** Homme de conduite et voyageurs, figés dans le repère du véhicule. */
     const homme = (nom, ...gens) => {
@@ -159,6 +160,30 @@ export function creerFormes(scene, noms, { couleurs = {}, figurants }) {
                         ...[[12, 11.6], [9.4, 9.4]].map(([z, h]) => facettes('foc', [[[0, 2.6, z], [0, h, 3.9], [0.5, 2.8, z - 4.6]], [[0, 2.6, z], [0.5, 2.8, z - 4.6], [0, h, 3.9]]]))]],
                 ]),
                 homme: homme('barreur', { apparence: FORMES_CIRCUIT.voilier.homme, pose: 'debout', x: 0.4, y: 1.86, z: -7.4, angle: 0 }),
+            };
+        },
+        /** Petit vapeur à voyageurs de rivière, 22 m : coque effilée, cabine vitrée à l'arrière, tente sur le pont avant, cheminée au milieu. */
+        vapeur() {
+            const { cheminee, homme: matelot, voyageurs } = FORMES_CIRCUIT.vapeur;
+            return {
+                corps: modele([
+                    [teinte.coqueVapeur, [
+                        coque([[-10.8, 0.9, 1.3, 0.4], [-8.6, 1.75, 1, 1.2], [-2, 2, 1, 1.7], [4, 1.9, 1, 1.5], [7.4, 1.5, 1, 0.9], [11.2, 0.08, 1.7, 0.04]], true),
+                        fuseau('cheminee-coiffe', 0, [[cheminee.y - 0.5, cheminee.z, 0.3, 0.3], [cheminee.y, cheminee.z, 0.34, 0.34]], 8, true),
+                    ]],
+                    [teinte.vapeurBande, [
+                        ...[-1, 1].map((s) => boite('liston', [0.08, 0.16, 13], [s * 1.98, 0.9, -1.5])),
+                        fuseau('cheminee', 0, [[1.1, cheminee.z, 0.28, 0.28], [cheminee.y - 0.5, cheminee.z, 0.26, 0.26]], 8, true),
+                    ]],
+                    [teinte.pont, [boite('pont', [3.4, 0.08, 12.6], [0, 1.04, -2.2]), boite('pont', [2.9, 0.08, 3.2], [0, 1.04, 5.7]), ...[-1, 1].map((s) => boite('banc', [0.4, 0.42, 4], [s * 1.1, 1.29, 5]))]],
+                    [teinte.vapeurCabine, [boite('cabine', [3, 0.85, 7.4], [0, 1.5, -4.2]), boite('haut-cabine', [3, 0.28, 7.4], [0, 2.95, -4.2]),
+                        ...Array.from({ length: 6 }, (_, k) => boite('montant', [3.02, 0.95, 0.16], [0, 2.38, -7.82 + 1.448 * k]))]],
+                    [teinte.vapeurVitre, [boite('vitres', [2.9, 0.95, 7.2], [0, 2.38, -4.2])]],
+                    [teinte.vapeurToit, [boite('toit', [3.4, 0.1, 8], [0, 3.14, -4.2]), boite('tente', [3, 0.06, 5], [0, 3.1, 4.9])]],
+                    [teinte.mat, [...[-1, 1].flatMap((s) => [2.6, 7.2].map((z) => boite('poteau', [0.07, 2.05, 0.07], [s * 1.38, 2.08, z]))), boite('mat', [0.1, 2.4, 0.1], [0, 2.5, 9])]],
+                ]),
+                homme: homme('vapeur-gens', { apparence: matelot, pose: 'debout', x: 0, y: 1.08, z: 2.6, angle: 0 },
+                    ...voyageurs.map((apparence, i) => ({ apparence, pose: 'assis', x: i ? 1.05 : -1.05, y: 1.5, z: 4.2 + 1.3 * i, angle: i ? -Math.PI / 2 : Math.PI / 2 }))),
             };
         },
         /** Bateau plat de rivière, 12 m, sans mât ni voile (il passe sous les ponts) : sacs et barriques, un homme à la longue rame de l'arrière. */

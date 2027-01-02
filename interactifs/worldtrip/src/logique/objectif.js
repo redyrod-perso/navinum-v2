@@ -161,7 +161,7 @@ function monumentEnChemin({ enChemin = [] }, restants, { quartiers, fermes }) {
  * suivant (#684), le départ vers la destination suivante ; sinon une phrase qui le dit : la ligne n'est jamais vide.
  * - `suivi` : missions réussies et en cours (de l'équipe à plusieurs, suiviDesOffres()) ; `marques` : marquesDeMission() ;
  * - `monument` : choisirMonument(), ou null ; `suivant` : { nom, verrou } du niveau à proposer, ou null, `leader` : ce joueur peut le lancer ;
- * - `restants` : monumentsRestants() ; ceux que la mission conseillée veut voir découverts en chemin (`enChemin`, #759) passent avant son personnage ;
+ * - `restants` : monumentsRestants() ; ceux que la mission conseillée veut voir découverts en chemin (`enChemin`, #759) passent avant son personnage, celui où passe une étape (`passerPar`, #868), avant celui de l'étape ;
  * - `lieux` : lieux de la carte (ils disent où est la cible) ; `objets` : objets restant à trouver.
  * Rend { type, cle (change quand il faut faire autre chose : jamais pour un pas de plus), action, texte (l'action, et où si la ligne le
  * permet), lieu? (nom du lieu de la carte où elle se passe), cible (point d'intérêt, ou null), repere ('cible' | 'offre' | 'monument'), quoi? (objet cherché), mission?, rang?, pour? (mission dont ce monument est sur le chemin), examine? (nom de
@@ -174,7 +174,11 @@ export function objectifCourant({
     const enCours = suivi.enCours ? (destination.missions ?? []).find((m) => m.id === suivi.enCours.id) : null;
     if (enCours && suivi.enCours.etape < enCours.etapes.length) {
         const rang = suivi.enCours.etape;
-        return rendre({ ...objectifDeLEtape(destination, enCours, rang, marques), mission: enCours, rang });
+        const etape = objectifDeLEtape(destination, enCours, rang, marques);
+        // Un monument sur le chemin du personnage (`passerPar`, #868) : lui d'abord, tant que sa page n'est pas au carnet
+        const { passerPar } = enCours.etapes[rang];
+        const passage = etape.type === 'etape' && passerPar ? monumentEnChemin({ enChemin: [passerPar] }, restants, { quartiers, fermes }) : null;
+        return rendre({ ...(passage ? { ...decouvrir(passage), cle: `${etape.cle}|par` } : etape), mission: enCours, rang });
     }
     const mission = missionConseillee(destination, marques.offres, { quartiers, fermes, reussies: suivi.reussies.map((r) => r.id) });
     if (mission) {

@@ -10,6 +10,7 @@
  * partagé, bulles et panneaux n'y changent que de mots (`mots`), la voiture suit son tracé (`course`) et l'on choisit
  * son arrêt (`vers`). Un ferry n'a qu'un quai en face : `vers` y est facultatif.
  */
+import { lireAllerRetour, voyageAllerRetour } from './aller-retour.js';
 import { distance } from './proximite.js';
 import { quartierDe } from './quartiers.js';
 import { RienAEcrire } from './equipe.js';
@@ -72,15 +73,16 @@ export function lireFerry(plan) {
 
 /**
  * Véhicule de la scène : son ferry-boat (`plan.ferry`), sinon sa ligne (`plan.vehicule`, #555, lue pour le `niveau` de
- * difficulté), ou null. Une même forme pour les deux : { forme, mots, nom, passeur, histoire, embarcaderes… }.
+ * difficulté) ou son aller-retour à un seul arrêt (#866, aller-retour.js), ou null. Une même forme pour tous : { forme, mots, nom, passeur, histoire, embarcaderes… }.
  */
-export const lireVehicule = (plan, options) => lireFerry(plan) ?? lireLigne(plan, options);
+export const lireVehicule = (plan, options) => lireFerry(plan) ?? lireAllerRetour(plan, options) ?? lireLigne(plan, options);
 
 /** L'autre embarcadère que celui d'identifiant `id`. */
 export const enFace = (ferry, id) => ferry.embarcaderes.find((e) => e.id !== id);
 
-/** Où l'on va depuis `depuis` : l'embarcadère `vers`, ou celui d'en face s'il n'y en a que deux ; null sinon. */
+/** Où l'on va depuis `depuis` : l'embarcadère `vers`, ou celui d'en face s'il n'y en a que deux ; le même pour un aller-retour (#866) ; null sinon. */
 export function destinationDe(ferry, depuis, vers = null) {
+    if (ferry.allerRetour) return ferry.embarcaderes.find((e) => e.id === depuis && (vers ?? depuis) === depuis) ?? null;
     if (vers === null || vers === undefined) return ferry.embarcaderes.length === 2 ? enFace(ferry, depuis) : null;
     return vers === depuis ? null : ferry.embarcaderes.find((e) => e.id === vers) ?? null;
 }
@@ -141,6 +143,7 @@ export function destinationsDepuis(ferry, depuis, { quartiers = [], fermes = [] 
  * duree (s), angle (cap du bateau) } ; sur une ligne, `course` et `manoeuvre` en plus (trajetSurLigne() de ligne.js).
  */
 export function traversee(ferry, depuis, vers = null) {
+    if (ferry.allerRetour) return voyageAllerRetour(ferry);
     const depart = ferry.embarcaderes.find((e) => e.id === depuis);
     const arrivee = destinationDe(ferry, depuis, vers);
     if (ferry.trace) return trajetSurLigne(ferry, depart, arrivee);
@@ -174,10 +177,10 @@ export const dureeTrajet = (tr) => (tr.passage ? tr.passage.depuis + tr.passage.
 
 /**
  * « Passer » (#676), `secondes` après le départ : le même trajet, dont le reste est parcouru en DUREE_PASSAGE s (`passage` :
- * { depuis, duree } en s). null : arriver tout de suite (second appui, moins de DUREE_PASSAGE s à faire, mouvements réduits).
+ * { depuis, duree } en s). null : arriver tout de suite (second appui, moins de DUREE_PASSAGE s à faire, mouvements réduits, trajet dans le noir : rien à voir défiler, #866).
  */
 export function accelerer(tr, secondes, { reduit = false } = {}) {
-    if (reduit || tr.passage || tr.duree - secondes <= DUREE_PASSAGE) return null;
+    if (reduit || tr.noir || tr.passage || tr.duree - secondes <= DUREE_PASSAGE) return null;
     return { ...tr, passage: { depuis: Math.max(0, secondes), duree: DUREE_PASSAGE } };
 }
 
@@ -281,6 +284,13 @@ export const barreTraversee = (etat) => ({ visible: Boolean(etat), aBord: Boolea
 
 /** Texte de la barre en route : « Vers Saint-Michel · 18 s ». */
 export const texteEnRoute = (arrivee, reste) => `Vers ${arrivee.nom} · ${reste}\u00a0s`;
+
+/** Où mène le trajet `vers` (arrêt), dans une phrase après « vers » : le bout d'un aller-retour (#866), sinon le nom de l'arrêt. */
+export const nomDuBut = (ferry, vers) => (ferry.allerRetour ? ferry.bout : vers.nom);
+
+/** La barre `secondes` après le départ, encore `reste` s : un aller-retour (#866) dit d'abord son bout, puis « Retour ». */
+export const texteDuTrajet = (ferry, vers, { secondes, reste }) => (ferry.allerRetour && secondes >= ferry.duree / 2
+    ? `Retour : ${vers.nom} · ${reste}\u00a0s` : texteEnRoute({ nom: nomDuBut(ferry, vers) }, reste));
 
 /* ------------------------------------------------------------------------------------------------------------
  * Ferry-boat à plusieurs (#527) : un seul bateau pour l'équipe, décrit dans l'état partagé du voyage (`ferry`)
@@ -445,7 +455,7 @@ export function passerCommun(brut, { ferry, moi, maintenant, destination }) {
     const fc = lireFerryCommun(brut, ferry, destination);
     if (phaseFerry(fc, maintenant) === 'fini' || fc.par !== moi) throw new RienAEcrire();
     const depart = Math.min(fc.depart, maintenant);
-    if (fc.passe !== undefined || fc.fin - maintenant <= DUREE_PASSAGE * 1000) return { ...brut, ferry: { ...fc, depart, fin: maintenant } };
+    if (ferry.allerRetour || fc.passe !== undefined || fc.fin - maintenant <= DUREE_PASSAGE * 1000) return { ...brut, ferry: { ...fc, depart, fin: maintenant } };
     return { ...brut, ferry: { ...fc, depart, passe: maintenant, fin: maintenant + DUREE_PASSAGE * 1000 } };
 }
 
@@ -476,7 +486,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
             const autres = fc.passagers.length - 1;
             return {
                 role: 'passager',
-                texte: `Départ dans ${reste}\u00a0s vers ${vers.nom}${autres ? ` · ${autres + 1} à bord` : ''}`,
+                texte: `Départ dans ${reste}\u00a0s vers ${nomDuBut(ferry, vers)}${autres ? ` · ${autres + 1} à bord` : ''}`,
                 bouton: 'Partir',
                 action: lanceur ? 'partir' : null,
                 reste,
@@ -484,7 +494,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
         }
         return {
             role: 'passager',
-            texte: texteEnRoute(vers, reste),
+            texte: texteDuTrajet(ferry, vers, { secondes: (maintenant - fc.depart) / 1000, reste }),
             bouton: 'Passer',
             nom: ferry.mots.passer,
             action: lanceur ? 'passer' : null,
@@ -493,7 +503,7 @@ export function vueFerry(fc, { ferry, moi, maintenant, position = null }) {
     }
     const quai = ferry.embarcaderes.find((e) => e.id === fc.depuis);
     if (phase === 'quai' && position && distance(position, quai.passeur) <= PORTEE_INVITATION && fc.passagers.length < PASSAGERS_MAX) {
-        return { role: 'invite', texte: `${fc.par} part en ${sansArticle(ferry)} vers ${vers.nom} dans ${reste} s`, bouton: ferry.mots.monter, action: 'monter' };
+        return { role: 'invite', texte: `${fc.par} part en ${sansArticle(ferry)} vers ${nomDuBut(ferry, vers)} dans ${reste} s`, bouton: ferry.mots.monter, action: 'monter' };
     }
     return null;
 }
@@ -528,10 +538,13 @@ export function issueEmbarquement(issue, { choix, depuis, maintenant }) {
     return { etat: 'echec', depuis, jusqua: maintenant + DUREE_ECHEC };
 }
 
+/** « complet », « parti », accordés au nom du véhicule (« La ficelle », #866). */
+const accord = ({ nom }, feminin, masculin) => (/^la /i.test(nom) ? feminin : masculin);
+
 /** Raison d'un refus, à afficher et à annoncer. */
 export const texteRefus = (ferry, raison) => (raison === 'complet'
-    ? `Pas de place : ${leVehicule(ferry)} est complet.`
-    : `Trop tard : ${leVehicule(ferry)} est déjà parti. ${ferry.mots.retour.replace(/^a/, 'A')}.`);
+    ? `Pas de place : ${leVehicule(ferry)} est ${accord(ferry, 'complète', 'complet')}.`
+    : `Trop tard : ${leVehicule(ferry)} est déjà ${accord(ferry, 'partie', 'parti')}. ${ferry.mots.retour.replace(/^a/, 'A')}.`);
 
 /**
  * Bulle du ferry-boat à plusieurs (#535) : `vue` (vueFerry(), ou null) corrigée par l'embarquement en cours et par le

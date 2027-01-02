@@ -24,7 +24,8 @@ export function terrainsDe(scene) {
 /** Plans des grandes scènes où se prend la photo souvenir (`photo` du plan) : une ville nouvelle est parcourue sans rien ajouter. */
 export const plansAvecPhoto = readdirSync(new URL('../src/scenes/', import.meta.url))
     .map((id) => new URL(`../src/scenes/${id}/plan.json`, import.meta.url)).filter((f) => existsSync(f))
-    .map((f) => JSON.parse(readFileSync(f, 'utf8'))).filter((plan) => plan.quartiers && plan.photo);
+    .map((f) => JSON.parse(readFileSync(f, 'utf8'))).filter((plan) => plan.quartiers && plan.photo)
+    .map((plan, _, tous) => ({ ...plan, ambiances: { ...tous.find((p) => p.id === 'bordeaux').ambiances, ...plan.ambiances } })); // ambiances communes : src/scenes/index.js
 
 /** Ce que monde.js donne à choisirPlace() : obstacles (groupes à leur poste compris), sol (rampes comprises), limites ; null sans terrains. `ambiance` : celle du jeu, ou une autre du plan. */
 export function lieuDePhoto(plan, ambiance = plan.ambiance) {

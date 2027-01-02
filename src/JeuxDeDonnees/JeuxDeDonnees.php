@@ -459,6 +459,11 @@ final class JeuxDeDonnees
                     throw new JeuInvalide("$id : ordre : un nombre entier est attendu.");
                 }
                 $rangement = ['libelle' => $this->texte($v, 'libelle', $id), 'ordre' => $v['ordre'] ?? null, 'slug' => $this->slug($e, $v, $id)];
+                if (!\is_bool($v['enPreparation'] ?? false)) {
+                    throw new JeuInvalide("$id : enPreparation : true ou false est attendu.");
+                }
+                $rangement['enPreparation'] = $v['enPreparation'] ?? false; // #868 : cachée des visiteurs ; l'admin la montre quand il veut
+                $e->setEnPreparation($choisir('enPreparation', $e->isEnPreparation(), $rangement['enPreparation']));
                 $ordreActuel = $e->getOrdre();
                 $e->setLibelle($choisir('libelle', $nouveau ? null : $e->getLibelle(), $rangement['libelle']))
                     ->setOrdre($v['ordre'] ?? null)
@@ -527,6 +532,11 @@ final class JeuxDeDonnees
     {
         if ($nouveau || $this->remettre || $actuel === $fichier || (null !== $avant && \array_key_exists($champ, $avant) && $avant[$champ] === $actuel)) {
             return $fichier;
+        }
+        if (\is_bool($actuel)) { // « enPreparation »
+            $this->rapport['gardes'][] = \sprintf('%s : %s gardé (%s)', $id, $champ, $actuel ? 'oui' : 'non');
+
+            return $actuel;
         }
         $noms = ['libelle' => 'nom', 'titre' => 'titre', 'ordre' => 'ordre', 'slug' => 'adresse'];
         $this->rapport['gardes'][] = \sprintf('%s : %s gardé%s (%s)', $id, $noms[$champ], 'slug' === $champ ? 'e' : '', null === $actuel ? 'vide' : '« '.$actuel.' »');

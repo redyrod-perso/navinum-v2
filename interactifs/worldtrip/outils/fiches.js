@@ -19,7 +19,7 @@ const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept'
 /** « Neuf monuments » ; en chiffres au-delà de douze. */
 export const compterMonuments = (n) => `${NOMBRES[n] ?? n} monument${n > 1 ? 's' : ''}`;
 
-/** `sousTitre` (facultatif, sinon « vers 1880 ») ; `etapes` : une par niveau, [titre, texte] ; `du` : d'où à où vont les monuments ; `niveaux` : une phrase par niveau, autant que la ville en a (#760) ;
+/** `sousTitre` (facultatif, sinon « vers 1880 ») ; `etapes` : une par niveau, [titre, texte] ; `du` : d'où à où vont les monuments, ou ce qui les suit ; `avant` (facultatif) : ce qui vient avant eux ; `niveaux` : une phrase par niveau, autant que la ville en a (#760) ;
  * `noms` et `durees` (facultatifs) : ceux de ses niveaux à la place de ceux du manifeste, null pour les garder. */
 export const TEXTES = {
     bordeaux: {
@@ -87,6 +87,23 @@ export const TEXTES = {
             'Le palais du Trocadéro, vu du Champ-de-Mars'],
         sujets: ['notre-dame', 'felix', 'hotel-de-ville', 'bateau', 'arrivee'],
     },
+    lyon: { // textes validés le 01/01/2027 (#798)
+        sousTitre: 'décembre 1880',
+        affiche: 'Ce soir, des milliers de petites lumières vont briller. Suis le fil de la soie : sous les maisons, puis par-dessus la rivière. Au bout, un petit train t\'attend. On l\'appelle la ficelle !',
+        etapes: [
+            ['Sous les maisons', 'Benoîte a perdu un fil dans un passage tout noir. Philibert, lui, a perdu Guignol. Il ne reste pas beaucoup de temps avant le spectacle !'],
+            ['De l\'autre côté de la rivière', 'Claudius et Monsieur Vernay te racontent la révolte des canuts, chacun de son côté. Puis Marguerite te donne un peu de lumière.'],
+            ['Des trous et une ficelle', 'Perce des cartons pour dessiner un lion. Puis découvre le train qui monte quand un autre descend. Lou, elle, surveille le nœud.'],
+        ],
+        avant: 'Trois balades',
+        du: 'un lion en soie',
+        noms: ['1 · Le Vieux-Lyon', '2 · D\'une rive à l\'autre', '3 · Jusqu\'à la ficelle'],
+        niveaux: ['Dans le Vieux-Lyon, avec une apprentie et un montreur de marionnettes.', 'De la place du Change à Saint-Nizier, par-dessus la Saône.',
+            'De Saint-Nizier aux Terreaux, puis jusqu\'à la gare de la ficelle.'],
+        images: ['Le Vieux-Lyon au bord de la Saône, et l\'église en chantier sur la colline de Fourvière', 'Benoîte devant la cathédrale Saint-Jean',
+            'Le pont La Feuillée au-dessus de la Saône, les deux flèches de Saint-Nizier derrière les toits', 'La statue de Jacquard, place Sathonay', 'L\'hôtel de ville et la fontaine, place des Terreaux'],
+        sujets: ['fourviere', 'benoite', 'pont', 'jacquard', 'arrivee'],
+    },
     marche: {
         affiche: 'Le marché va bientôt ouvrir, au bord de la mer. Rosa a besoin d\'un coup de main derrière son étal.',
         images: ['Le marché, au bord de la mer'],
@@ -105,6 +122,8 @@ export function ficheDeLaScene(plan, textes, declares) {
     const image = (rang) => ({ fichier: `fiche/${plan.id}-${textes.sujets[rang]}.webp`, texteAlternatif: textes.images[rang] });
     const fiche = { texte: `${textes.affiche}\n${BUT}`, image: image(0) };
     if (!textes.etapes) return fiche;
+    // Ceux de tous ses niveaux : un niveau peut avoir les siens seulement, sans ceux d'avant (#869)
+    const nombre = compterMonuments(new Set(niveaux.flatMap((n) => lireMonuments(planDuNiveau(plan, n)).map((m) => m.id))).size);
     const complet = planDuNiveau(plan, niveaux.at(-1));
     return {
         sousTitre: textes.sousTitre ?? 'vers 1880',
@@ -112,7 +131,7 @@ export function ficheDeLaScene(plan, textes, declares) {
         etapes: textes.etapes.map(([titre, texte], i) => ({ titre, texte, image: image(i + 1), niveau: niveaux[i], ...(i ? { apres: niveaux[i - 1] } : {}) })),
         arrivee: {
             titre: 'Ton carnet complet',
-            texte: `${compterMonuments(lireMonuments(complet).length)}, ${textes.du}, et la médaille « ${medailleDuPlan(complet)} ».`,
+            texte: `${textes.avant ? `${textes.avant}, ${nombre.toLowerCase()}` : nombre}, ${textes.du}, et la médaille « ${medailleDuPlan(complet)} ».`,
             niveau: niveaux.at(-1),
             ...(textes.sujets[textes.etapes.length + 1] ? { image: image(textes.etapes.length + 1) } : {}),
         },

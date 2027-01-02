@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" role="img" aria-label="Dessin : une canette, petit tube entouré de fil de soie">
+  <!-- WorldTrip (#868) : dessin de la forme « canette », CC0 (voir LICENCE-GRAPHISMES.md) -->
+  <ellipse cx="82" cy="108" rx="44" ry="7" fill="#c4ad86"/>
+  <g stroke="#3a2a1a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M72 8 h16 v98 h-16 z" fill="#b98a5a"/>
+    <path d="M70 22 h20 q26 36 0 72 h-20 q-26 -36 0 -72 z" fill="#f0cc5a"/>
+    <path d="M62 34 l36 6 M58 46 l44 7 M57 58 l46 7 M59 70 l42 6 M64 82 l32 5" fill="none" stroke="#a87a10"/>
+    <path d="M92 88 q26 4 34 16" fill="none" stroke="#d9a520" stroke-width="3"/>
+  </g>
+</svg>

@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { lirePlan } from '../outils/ign/trajets.mjs';
 import { obstaclesAuSol } from '../src/logique/deplacement.js';
 import { lireVehicule } from '../src/logique/ferry.js';
 import { indexer } from '../src/logique/grille.js';
@@ -25,7 +26,7 @@ const EN_ATTENTE = {};
 
 const scenes = new URL('../src/scenes/', import.meta.url);
 const ign = new URL('../outils/ign/', import.meta.url).pathname;
-const plans = readdirSync(scenes).map((id) => new URL(`${id}/plan.json`, scenes)).filter((f) => existsSync(f)).map((f) => JSON.parse(readFileSync(f, 'utf8')));
+const plans = readdirSync(scenes).filter((id) => existsSync(new URL(`${id}/plan.json`, scenes))).map(lirePlan);
 const dossier = mkdtempSync(path.join(tmpdir(), 'lieux-'));
 after(() => rmSync(dossier, { recursive: true, force: true }));
 let absent = false;

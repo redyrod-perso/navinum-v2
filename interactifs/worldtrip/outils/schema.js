@@ -468,6 +468,9 @@ const etape = () => ({
         aVoir: lieuxTous('Lieu à voir avant de répondre (quiz, dialogue, facultatif)', 'Un lieu de la carte de cette destination : la ligne '
             + '« À faire », le repère et le compagnon y mènent d\'abord, puis au personnage une fois ce lieu découvert. À remplir quand la consigne '
             + 'dit « Va voir…, puis réponds ».'),
+        passerPar: lieuxTous('Passer par un monument (quiz, dialogue, mini-jeu, facultatif)', 'Un lieu de la carte de cette destination qui a sa page dans le carnet, sur le chemin '
+            + 'du personnage : la ligne « À faire », la flèche et le compagnon y mènent d\'abord, tant que sa page n\'est pas dans le carnet. Il évite d\'y revenir en fin de niveau. '
+            + 'Le joueur peut toujours aller droit au personnage.'),
         texte: chaine('Question ou réplique', 1, 400, {
             description: 'Quiz : la question. Dialogue, mini-jeu : ce que dit le personnage. Collecte : ce qu\'il dit quand le joueur revient le voir.',
             format: 'textarea',

@@ -1872,11 +1872,23 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   qu'aucune direction ne tombe dans le vide.
 - **Vérifier qu'on ne marche pas sur l'eau** (WorldTrip, Paris, #750) : regarder la carte ne suffit pas. Un test qui avance de mètre en mètre depuis chaque
   départ, partout où le personnage peut aller, a trouvé deux trous invisibles dans un mur de quai. Il tient en vingt lignes (`tests/paris.test.js`).
+- **Une ville entourée de collines** (WorldTrip, Lyon, #859) : un aplat autour de la scène suffit en plaine, pas ici. Un relief large (un point tous les 50 m, 30 Ko de données), sans
+  texture ni obstacle et coupé en secteurs, donne l'horizon pour quelques milliers de triangles.
+- **Une ville serrée : ne dessinez pas les murs mitoyens** (WorldTrip, Lyon, #860) : deux maisons collées cachent leur mur commun. Seul le haut du mur, au-dessus d'un voisin plus bas, se
+  dessine, en pignon uni. Tolérance de 15 cm : plus large, des fentes s'ouvrent entre les maisons.
 - **Une façade, une texture** (WorldTrip, Paris, #751) : boutiques, étages et comble dans une seule image, étirée à la hauteur de l'immeuble. Un quadrilatère
   par mur et par bande suffit, et chaque morceau de ville coûte un appel de rendu de moins qu'avec une matière par étage.
 - **Un détail dont dépend une question se vérifie depuis la place du joueur** (WorldTrip, Paris, #752) : les 28 rois de Notre-Dame sont comptés par un test, puis
   regardés à l'écran du téléphone depuis l'endroit où la question est posée. Les voir dans Blender ne prouve rien.
-- **Un monument haut se regarde de loin** (même ville, #753) : à 14 m d'une tour de 47 m, l'en-tête et le bloc « À faire » cachent son horloge. Placez le point de vue à deux
+- **Une façade large ne tient pas dans un téléphone debout** (WorldTrip, Lyon, #861) : un palais de 75 m demande plus de 150 m de recul. Calculez-le dans un test (largeur, champ de la caméra)
+  avant de choisir d'où la question se pose, puis comptez à l'écran.
+- **Un décor lointain se règle depuis la place du joueur** (WorldTrip, Lyon, #862) : une statue de 6 m à 740 m tient dans une dizaine de pixels, et une église ou les maisons du quai
+  peuvent la cacher. Calculez la ligne de vue dans un test, et donnez aux pièces fines au moins la taille d'un pixel (70 cm ici).
+- **Une vitre à 5 cm du mur clignote** (WorldTrip, Lyon, #863) : à 50 m, un téléphone ne sépare plus deux surfaces si proches et mélange la vitre et la pierre. Écartez-les d'au moins
+  10 cm (vitre à 24 cm), et faites les croisillons de 18 cm au moins. Le rendu de Blender ne montre pas ce défaut : regardez dans le jeu, au cran le plus bas.
+- **Des milliers de petites lumières sans une lampe** (WorldTrip, Lyon, #865) : une matière qui ignore le soleil et un halo transparent suffisent. Ne mettez pas les objets dans les modèles :
+  écrivez leurs places dans un fichier, et posez des copies des plus proches. Choisissez-les **devant la caméra** : triées par distance seule, la moitié sont dans le dos du joueur.
+- **Un monument haut se regarde de loin** (Paris, #753) : à 14 m d'une tour de 47 m, l'en-tête et le bloc « À faire » cachent son horloge. Placez le point de vue à deux
   fois la hauteur du détail à voir, au moins, et vérifiez-le sur téléphone, debout et couché, bloc déplié.
 - **Un décor qui entoure la scène se coupe en secteurs** (même ville, #754) : en un seul objet, il touche toujours le champ de la caméra et se dessine en entier, même
   dans le dos du joueur. Seize secteurs ont rendu 17 000 triangles à la pire vue.
@@ -2514,7 +2526,8 @@ import { creerCarte } from '@navinum/carte-moteur';   // dans le jeu, comme n'im
 (`monter(element, jeu, options)`), avec cadence fixe, entrées, sons, pause et cartes communs. À reprendre pour un petit jeu d'arcade en
 canvas 2D : ses règles se testent sans écran. Le moteur ne parle pas à Navinum ; la page commune (`interactifs/mini-jeux/src/page`, #851)
 montre l'essentiel d'un jeu solo sans partie : joueur, écran du musée, borne, en-tête, XP. Pour marcher et sauter, des boutons à l'écran déjà faits
-(`src/commun/commandes.js`, #644) : deux pouces à la fois, moitié d'écran sensible, place gardée sous la scène au téléphone debout. Le même cœur s'ouvre dans une mission de WorldTrip
+(`src/commun/commandes.js`, #644) : deux pouces à la fois, moitié d'écran sensible, place gardée sous la scène au téléphone debout. Pour
+toucher des cases (#867) : `appuis: true`, chaque appui du doigt ou du clavier arrive dans l'ordre (`src/cartons-perces`). Le même cœur s'ouvre dans une mission de WorldTrip
 (#850) : chargé par `import()` seulement quand l'étape arrive, dans un `<dialog>` plein écran.
 
 ## Règles à respecter (vérifiées par la CI)

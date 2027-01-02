@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VITESSE_COURSE, obstaclesAuSol } from '../src/logique/deplacement.js';
 import { suiviDirection } from '../src/logique/direction.js';
+import { dansCouloir } from '../src/logique/couloirs.js';
 import { indexer } from '../src/logique/grille.js';
 import { angleVers, distance } from '../src/logique/proximite.js';
 import { lireQuartiers, obstaclesFermes } from '../src/logique/quartiers.js';
@@ -36,7 +37,9 @@ export function guiderDansLesVilles(choisie) {
                         if (!vu && guide.etapes.length) {
                             vu = true;
                             assert.equal(guide.prochain, guide.etapes[0]);
-                            assert.ok(ligneLibre(position, guide.prochain, obstacles, plan.limites, -0.1), `à travers un mur : ${quoi}`);
+                            // Cette promenade n'a pas de collisions : à la porte d'un passage couvert, large de 1,50 m, elle mord un peu plus le chambranle
+                            const marge = dansCouloir(position, plan.couloirs ?? [], 1) ? -0.2 : -0.1;
+                            assert.ok(ligneLibre(position, guide.prochain, obstacles, plan.limites, marge), `à travers un mur : ${quoi}`);
                         }
                         const angle = angleVers(position, guide.prochain);
                         const c = suivi.pas({ maintenant: t, libre: true, position, vitesse: VITESSE_COURSE, angle, lacet: angle, guide });

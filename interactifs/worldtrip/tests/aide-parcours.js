@@ -15,6 +15,7 @@ import { obstaclesAuSol } from '../src/logique/deplacement.js';
 import { indexer } from '../src/logique/grille.js';
 import { chemin } from '../src/logique/trajet.js';
 import { lireVie, obstaclesDesPostes } from '../src/logique/vie.js';
+import { lirePlan } from '../outils/ign/trajets.mjs';
 import { terrainsDe } from './aide-terrains.js';
 import { lireVoyage } from '../src/logique/voyage.js';
 
@@ -23,7 +24,7 @@ export const NIVEAUX = JSON.parse(lire('../public/navinum.json')).configSchema['
 /** Niveaux d'une configuration, ceux qu'elle coche compris (troisième niveau, #760). */
 export const niveauxDe = (config) => config.niveauxProposes ?? NIVEAUX;
 export const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory())
-    .map((d) => [d.name, JSON.parse(lire(`../src/scenes/${d.name}/plan.json`))]));
+    .map((d) => [d.name, lirePlan(d.name)])); // avec les passages couverts, comme dans le jeu (#864)
 const jeu = parse(lire('../../../data/jeux/worldtrip/jeu.yaml'));
 export const configs = Object.values(jeu.parcours).map((p) => p.interactifs[0].config);
 

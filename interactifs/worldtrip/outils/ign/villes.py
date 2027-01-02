@@ -30,6 +30,11 @@ Clés d'une ville :
   mouillent ; absent : toute l'eau) ; None (#717) : aucun bateau tiré au sort ;
 - `carte` : { echelle } : pixels par mètre du plan de la mini-carte (carte.py, #556) ; absent : ECHELLE de carte.py ;
 - `photo` (#750) : largeur en pixels de la photo aérienne où se lit la couleur des toits ; absent : 2 400 ;
+- `paysage` (#859) : { zone : (x0, z0, x1, z1), pas } : vrai relief de tout ce qui entoure la ville, jusque dans la brume, en m du jeu
+  (extraire.py --paysage → paysage.json ; dessiné par blender/paysage.py) : collines, autre rive, fleuves. Remplace les `terres` ;
+- `immeubles` : 'zinc' (#751, blender/immeubles_zinc.py) ou 'hauts' (#860, blender/immeubles_hauts.py) ; absent : enduit, volets et tuiles ;
+- `rues_facades` (#860, avec 'hauts') : [{ style, zone, facades }] : sorte de façades ('ancien' ou 'classique') et couleurs dans une zone ; ailleurs,
+  'classique' et `facades` ;
 - `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
 """
 import os
@@ -130,6 +135,29 @@ VILLES = {
         # 5 km de large : la photo des toits en demande plus que les 2 400 px d'une ville ordinaire
         'photo': 5000,
         'carte': {'echelle': 1.25},
+    },
+    'lyon': {
+        'dossier': os.path.join(ICI, 'lyon'),
+        'extrait': 'extrait.json',
+        # De la cathédrale Saint-Jean (sud) à la rue Terme (nord), du pied de Fourvière (ouest) à l'hôtel de ville (est)
+        'zone': (45.7582, 4.8225, 45.7716, 4.8375),
+        'origine': (45.7607, 4.8273),  # cathédrale Saint-Jean, 30 m à l'est de son portail
+        'eau': 'Ecoulement naturel',
+        'niveau_eau': 162.1,  # la Saône du RGE ALTI, tenue par un barrage en aval ; niveau de 1880 non trouvé, hypothèse de dessin (#859)
+        'berges': True,
+        'bras_etroits': True,
+        'pointes': True,
+        'couleur_eau': (0.14, 0.16, 0.12),  # la Saône, lente et verte
+        # Immeubles de quatre à six étages, hautes fenêtres sans volets, longues cheminées : photographie des quais vers 1870 (#860)
+        'immeubles': 'hauts',
+        # Presqu'île : pierre et enduits clairs ; rive droite : ocres, roses et jaunes patinés. Teintes plausibles, sans source
+        'facades': ['#e9dfca', '#ded2ba', '#e4d6bb', '#d5c8b0', '#ece4d4', '#d9cdb9', '#e2d3b4', '#cfc3ad'],
+        'rues_facades': [{'style': 'ancien', 'zone': [[-400, 200], [-400, -820], [40, -760], [120, -637], [162, -480], [163, -300], [110, -40], [60, 200]],
+                          'facades': ['#e4c6a2', '#dbb09a', '#e6d4ae', '#d2ab8c', '#e6d0b8', '#dabf9c', '#dcb7a6', '#eadcc2']}],
+        'bateaux': None,
+        'carte': {'echelle': 2},
+        # Fourvière à l'ouest, la Croix-Rousse au nord, le Rhône à l'est ; au-delà de la brume (1 800 m) partout
+        'paysage': {'zone': (-2200, -3100, 2700, 2100), 'pas': 50},
     },
 }
 

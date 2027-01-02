@@ -131,7 +131,7 @@ test('mémoire : revérifiée, absente sans partie, bornée ; « Recommencer cet
     assert.equal(reunir(a, relu(seul()), voyage).carnetPartie.groupe, 'g1');
     // Trop de mémoire : la partie d'une ville qui n'est pas ouverte part la première, avant toute explication
     const reussies = [{ id: 'm', i: 0, e: ['é'.repeat(500)] }];
-    const autresVilles = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`v${i}`, { missions: { reussies: [{ id: 'x', i: 0, e: ['é'.repeat(480)] }] }, ...(i ? {} : { partie: { groupe: 'g'.repeat(100), objets: Array(40).fill('0/v0/un-objet-au-nom-long') } }) }]));
+    const autresVilles = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`v${i}`, { missions: { reussies: [{ id: 'x', i: 0, e: ['é'.repeat(Math.floor((TAILLE_MEMOIRE - 3840) / 42))] }] }, ...(i ? {} : { partie: { groupe: 'g'.repeat(100), objets: Array(40).fill('0/v0/un-objet-au-nom-long') } }) }]));
     const ecrite = memoireAEcrire({ ...a, missions: { reussies, enCours: null }, voyage, options: {}, autresVilles });
     assert.ok(tailleJson(ecrite) <= TAILLE_MEMOIRE);
     assert.equal(ecrite.villes.v0.partie, undefined);
