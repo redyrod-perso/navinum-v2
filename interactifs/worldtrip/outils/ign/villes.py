@@ -138,7 +138,7 @@ VILLES = {
         'extrait': 'extrait.json',
         # De la cathédrale Saint-Jean (sud) à la rue Terme (nord), du pied de Fourvière (ouest) à l'hôtel de ville (est)
         'zone': (45.7582, 4.8225, 45.7716, 4.8375),
-        'origine': (45.7607, 4.8273),  # portail de la cathédrale Saint-Jean
+        'origine': (45.7607, 4.8273),  # cathédrale Saint-Jean, 30 m à l'est de son portail
         'eau': 'Ecoulement naturel',
         'niveau_eau': 162.1,  # la Saône du RGE ALTI, tenue par un barrage en aval ; niveau de 1880 non trouvé, hypothèse de dessin (#859)
         'berges': True,
