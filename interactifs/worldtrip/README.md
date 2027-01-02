@@ -3825,7 +3825,7 @@ Partie 8/8. La scène n'est plus `enPreparation` : elle est proposée dans l'adm
 
 Durées calculées sur les vrais terrains, mêmes hypothèses que « Recette des niveaux et durées ». Tout le niveau 1 est côté port.
 
-- **Exposition** : « Villes de 1880 » (`villes-de-1880`), avec Marseille, Bordeaux et Nantes ; il reste une place (cinq parcours au plus, #598).
+- **Exposition** : « Villes de 1880 » (`villes-de-1880`), avec Marseille, Bordeaux et Nantes ; en carte depuis #879, 20 parcours au plus.
 - **Récompenses** : événement `monuments.decouverts.la-rochelle`, une règle et une médaille par niveau (« Premiers pas à La Rochelle », « La Rochelle 1880 »).
 - **Mission sobre** : `ton: sobre` sur une mission (champ « Ton » de l'admin). Lou n'y plaisante pas et ne crie pas de joie (situations `…Sobre` de
   `src/logique/repliques.js`), hoche la tête au lieu de sauter ou de danser. Sans `ton`, rien ne change. Mission d'Adèle seulement pour l'instant.
@@ -5207,6 +5207,5 @@ Textes validés par le porteur (#798), repris mot pour mot : douze personnages, 
   `TEXTES.lyon`, puis `node outils/schema.js`.
 - **Benoîte à l'entrée de la longue allée** : image voulue par les textes ; dans le jeu, elle attend place Saint-Jean. Elle n'a pas de rouleau de soie dans les mains : aucun modèle n'en a.
 - **Scène du portail** (`data/jeux/worldtrip/images/scene/`) : plan de la Saône (`lyon-carte.webp` recadrée), Saint-Nizier (`lyon-q2.glb`, seule) et la marionnette de Philibert (`objets.glb`), rendues dans Blender.
-- **Pour montrer Lyon** : mettre `expositions: ['@exposition:villes-de-1880']` au parcours `lyon-1880` et retirer l'exposition `lyon-en-preparation` du jeu de données. Attention : « Villes de 1880 » a déjà
-  cinq parcours, le nombre que #598 donne comme maximum.
+- **Pour montrer Lyon** : `data/jeux/README.md`, « Montrer Lyon » ; sa place sur la carte est prête (#879).
 - **Tests** : `fiche-ville` (toutes les villes, sans exception), `photo`, `lueurs-scene`. Manifeste **0.179.0**, puis jeu de données à recharger. Librairie et socle : rien.

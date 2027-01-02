@@ -1,14 +1,16 @@
 # Jeu « WorldTrip » (#373, missions #392) : l'interactif (importé de son manifeste), une exposition et quatre parcours,
 # quatre voyages réglés par la seule configuration de leur placement :
 # - « Marseille vers 1880 » (#493) : la grande scène et ses missions (deux au niveau « 1 · Premiers pas », deux autres au niveau « 2 · Toute la ville », #573, #697 ;
-#   voir plus bas), le premier parcours (ordre 1) et le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
+#   voir plus bas), le voyage par défaut de l'interactif ; ses pages de monuments viennent du plan de la scène, pas de la
 #   configuration ;
 # - « Bordeaux vers 1880 » (#557, #745) : l'autre grande scène, mêmes niveaux : trois missions au nord, puis trois au sud ;
 # - « Nantes vers 1880 » (#667) : la troisième grande scène, mêmes niveaux, deux missions puis trois ; textes validés avec le ticket, sources dans #658 ;
 # - « La Rochelle vers 1880 » (#724) : la quatrième, deux missions à chaque niveau ; textes validés par le porteur, sources dans #716.
 #   `ton: sobre` : la mission sur l'esclavage ;
 # - « Paris, juillet 1880 » (#759), puis « Lyon, décembre 1880 » (#868, dans une exposition en préparation) : trois niveaux de deux missions.
-# Exposition « Villes de 1880 » : 5 parcours au plus (#598). Les deux petits voyages des tests (Rosa, Marco) : data/jeux/voyages-test.
+# Exposition « Villes de 1880 » en carte (#879) : 20 parcours au plus. L'`ordre` des parcours est celui du tour (Paris d'abord) ; `phrase` validées par le
+# porteur le 02/01/2027, à ne pas changer sans lui ; `repere` : public/cartes/reperes. Un nouveau voyage a aussi `latitude`, `longitude`, `phrase` et `repere`.
+# Les deux petits voyages des tests (Rosa, Marco) : data/jeux/voyages-test.
 # La bonne réponse, les indices et l'explication de chaque étape sont des champs secrets : ils restent sur le serveur
 # (jamais dans le manifeste public ni dans la configuration envoyée au navigateur), le serveur juge chaque réponse. XP et
 # médailles : règles du manifeste (événements `mission.terminee`, et un événement de monuments par ville). Format : data/jeux/README.md.
@@ -167,6 +169,8 @@ exposition:
     libelle: Villes de 1880
     slug: villes-de-1880
     ordre: 1
+    affichage: carte
+    fondCarte: france
     synopsis: Pars en voyage en 1880, parle aux habitants et remplis ton carnet.
     description: Un voyage éducatif en 3D pour les 12-18 ans, sur ordinateur et sur téléphone. Explore Marseille, Bordeaux, Nantes, La Rochelle et Paris vers 1880, aide leurs habitants et remplis ton carnet des monuments.
     publics: De 12 à 18 ans
@@ -205,8 +209,12 @@ parcours:
   marseille-1880:
     libelle: Marseille vers 1880
     image: '@image:collioure'
-    ordre: 1
+    ordre: 5
     expositions: ['@exposition:villes-de-1880']
+    latitude: 43.2965
+    longitude: 5.3698
+    phrase: "Le Vieux-Port, et les navires de toute la Méditerranée."
+    repere: notre-dame-de-la-garde
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
@@ -519,8 +527,12 @@ parcours:
   bordeaux-1880:
     libelle: Bordeaux vers 1880
     image: '@image:carte-du-monde'
-    ordre: 2
+    ordre: 4
     expositions: ['@exposition:villes-de-1880']
+    latitude: 44.8378
+    longitude: -0.5792
+    phrase: "Les quais de la Garonne, et le vin qui part en bateau."
+    repere: grosse-cloche
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
@@ -930,8 +942,12 @@ parcours:
   nantes-1880:
     libelle: Nantes vers 1880
     image: '@image:nantes'
-    ordre: 3
+    ordre: 2
     expositions: ['@exposition:villes-de-1880']
+    latitude: 47.2184
+    longitude: -1.5536
+    phrase: "Les bras de la Loire, les chantiers navals et les navires."
+    repere: chateau-des-ducs
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
@@ -1323,8 +1339,12 @@ parcours:
   la-rochelle-1880:
     libelle: La Rochelle vers 1880
     image: '@image:carte-du-monde'
-    ordre: 4
+    ordre: 3
     expositions: ['@exposition:villes-de-1880']
+    latitude: 46.1603
+    longitude: -1.1511
+    phrase: "Deux tours gardent l'entrée du vieux port."
+    repere: tours-de-la-rochelle
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
@@ -1707,8 +1727,12 @@ parcours:
   paris-1880:
     libelle: Paris, juillet 1880
     image: '@image:carte-du-monde'
-    ordre: 5
+    ordre: 1
     expositions: ['@exposition:villes-de-1880']
+    latitude: 48.8566
+    longitude: 2.3522
+    phrase: "Juillet 1880 : la ville prépare sa première fête nationale du 14 juillet."
+    repere: notre-dame-de-paris
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
@@ -2214,12 +2238,17 @@ parcours:
   # Lyon, mercredi 8 décembre 1880 (#868) : la sixième scène, trois niveaux de deux missions, chacun avec son départ, dans un seul sens de marche. Textes validés par le porteur
   # le 01/01/2027 (#798) : ne pas les changer sans lui ; source de chaque fait et doutes : #798, premier et deuxième commentaires. Personnages, canette, cahier, gazette et carton
   # inventés. `ton: sobre` : la mission sur la révolte de 1831. Identifiants à ne plus changer (`drole-de-ficelle` ouvre le voyage en funiculaire, `apres` du plan).
-  # En préparation, hors des visiteurs, jusqu'à la fin du lot (#869) : dans son exposition à elle.
+  # En préparation, hors des visiteurs, jusqu'à l'accord du porteur : dans son exposition à elle. Sa place sur la carte est prête (#879) ; pour la montrer :
+  # data/jeux/README.md, « Montrer Lyon ».
   lyon-1880:
     libelle: Lyon, décembre 1880
     image: '@image:carte-du-monde'
-    ordre: 1
+    ordre: 6
     expositions: ['@exposition:lyon-en-preparation']
+    latitude: 45.764
+    longitude: 4.8357
+    phrase: "Le Rhône, la Saône, la soie et les traboules."
+    repere: saint-nizier
     interactifs:
       - interactif: '@interactif:worldtrip'
         ordre: 1
