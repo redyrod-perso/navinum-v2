@@ -20,7 +20,7 @@ const SCENES = Object.fromEntries(readdirSync(new URL('../src/scenes/', import.m
 // Les villes du portail et les deux petits voyages des tests
 const configs = ['voyages-test', 'worldtrip'].flatMap((j) => Object.values(parse(lire(`../../../data/jeux/${j}/jeu.yaml`)).parcours)).map((p) => p.interactifs[0].config);
 const villes = configs.map((config) => {
-    const voyage = voyageComplet(NIVEAUX.map((niveau) => lireVoyage(config, SCENES, { parDefaut: 'marche', niveau })));
+    const voyage = voyageComplet((config.niveauxProposes ?? NIVEAUX).map((niveau) => lireVoyage(config, SCENES, { parDefaut: 'marche', niveau })));
     const explications = Object.fromEntries(config.destinations.flatMap((d) => d.missions ?? []).map((m) => [m.id, m.etapes.map((e) => e.explication).filter(Boolean)]));
     return { voyage, cle: cleVille(voyage), explications };
 });
@@ -103,8 +103,9 @@ test('au-delà de la limite : aucune mission perdue, explications de la ville ou
     // Les explications cèdent la place dans l'autre ville d'abord, la plus ancienne en premier
     const [a, b] = grandes;
     const texte = (n) => ['é'.repeat(n)];
+    const n = Math.ceil((TAILLE_MEMOIRE / 24) * 1.1); // quatre explications, 6 octets par « é » : un dixième de trop
     const deux = (v, n) => ({ missions: { reussies: missionsDuVoyage(v.voyage).slice(0, 2).map((m) => ({ id: m.id, i: 0, e: texte(n) })), enCours: null } });
-    const memoire = jouer(jouer(null, a, deux(a, 1100)), b, deux(b, 1100));
+    const memoire = jouer(jouer(null, a, deux(a, n)), b, deux(b, n));
     assert.deepEqual(memoire.villes[a.cle].missions.reussies.map((r) => r.e.length), [0, 1]);
     assert.deepEqual(memoire.villes[b.cle].missions.reussies.map((r) => r.e.length), [1, 1]);
 });

@@ -1963,7 +1963,7 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Tutoriel, partie 2/2 (#581)** : tutoriel, puis niveau, puis « Entrer ». Chaque écran se montre une fois par joueur
   (`api.dejaVu`, premier jeu à l'employer) : « Ta mission » par scène, les commandes pour tout le jeu, « À plusieurs » à la première
   partie à plusieurs. « Revoir le tutoriel » sur l'écran de chargement. À plusieurs, personne n'attend : une ligne dit qui lit et qui
-  est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 24 000 octets (#700) : il reste de la place aux écrans vus. Captures et
+  est déjà sur place (signal éphémère `lecture`). Mémoire du jeu bornée à 31 000 octets (#700, #868) : il reste de la place aux écrans vus. Captures et
   portraits livrés avec le jeu (`outils/portraits/`). Tests : `tests/tutoriel.test.js`, `tests/lecture.test.js`. Manifeste 0.60.0.
   **Socle : rien.**
 - **Conseils dans le jeu (#582)** : des bulles, la première fois seulement (boussole, premier habitant à portée, première mission, premier objet, premier monument),

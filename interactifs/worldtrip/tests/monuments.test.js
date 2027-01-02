@@ -3,7 +3,7 @@
  * voyage découvertes avec leur lieu, événement de la médaille envoyé une seule fois par destination (quand sa dernière
  * page entre dans le carnet, #557), texte de la médaille ; Marseille : huit monuments, chacun sur un lieu nommé, une médaille par niveau ;
  * Bordeaux (#557) : neuf, dont trois en Découverte (#745) ; Nantes (#667) : dix, dont quatre en Découverte ; La Rochelle (#724) : huit, dont trois ;
- * Paris (#759) : dix, cinq puis huit puis dix, une médaille à chacun de ses trois niveaux.
+ * Paris (#759) : dix, cinq puis huit puis dix, une médaille à chacun de ses trois niveaux. Lyon (#868) : douze, quatre nouveaux à chaque niveau.
  * Voyage par défaut : Marseille vers 1880, sans mission (tous les quartiers ouverts).
  */
 import { test } from 'node:test';
@@ -21,7 +21,8 @@ const BORDEAUX = lire('../src/scenes/bordeaux/plan.json');
 const NANTES = lire('../src/scenes/nantes/plan.json');
 const LA_ROCHELLE = lire('../src/scenes/la-rochelle/plan.json');
 const PARIS = lire('../src/scenes/paris/plan.json');
-const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json'), bordeaux: BORDEAUX, nantes: NANTES, 'la-rochelle': LA_ROCHELLE, paris: PARIS };
+const LYON = lire('../src/scenes/lyon/plan.json');
+const SCENES = { marche: lire('../src/scenes/marche/plan.json'), marseille: lire('../src/scenes/marseille/plan.json'), bordeaux: BORDEAUX, nantes: NANTES, 'la-rochelle': LA_ROCHELLE, paris: PARIS, lyon: LYON };
 const manifeste = lire('../public/navinum.json');
 
 const PLAN = {
@@ -218,13 +219,35 @@ test('Paris (#759) : dix monuments, chacun sur son propre lieu et dans un quarti
     assert.deepEqual(Object.keys(attendus).map((n) => medailleDuPlan(planDuNiveau(PARIS, n))), ['Premiers pas à Paris', 'Paris se refait', 'Paris 1880']);
 });
 
+test('Lyon (#868) : quatre monuments à chaque niveau, jamais les mêmes, chacun sur son propre lieu et dans un quartier ouvert ; trois médailles', () => {
+    const [quartiers, lieux] = [lireQuartiers(LYON), lireLieux(LYON)];
+    const attendus = {
+        decouverte: ['cathedrale-saint-jean', 'palais-de-justice', 'longue-allee', 'temple-du-change'],
+        explorateur: ['cour-de-la-galerie', 'saint-paul', 'fourviere', 'saint-nizier'],
+        troisieme: ['hotel-de-ville', 'palais-saint-pierre', 'statue-de-jacquard', 'gare-de-la-ficelle'],
+    };
+    const ouverts = { decouverte: ['q1'], explorateur: ['q1', 'q2'], troisieme: ['q1', 'q2', 'q3'] };
+    for (const [niveau, siens] of Object.entries(attendus)) {
+        const monuments = lireMonuments(planDuNiveau(LYON, niveau));
+        assert.deepEqual(monuments.map((m) => m.id), siens, niveau);
+        for (const m of monuments) {
+            assert.ok(m.texte && m.saviez, m.id);
+            assert.ok(ouverts[niveau].includes(quartierDe(quartiers, lieux.find((l) => l.id === m.lieu))), `${niveau} : ${m.id}`);
+        }
+    }
+    const tous = lireMonuments(LYON);
+    assert.equal(new Set(tous.map((m) => m.lieu)).size, 12, 'un lieu par monument');
+    assert.equal(tous.find((m) => m.id === 'fourviere').depuis, 'le pont La Feuillée');
+    assert.deepEqual(Object.keys(attendus).map((n) => medailleDuPlan(planDuNiveau(LYON, n))), ['Premiers pas à Lyon', "D'une rive à l'autre", 'Lyon 1880']);
+});
+
 test('manifeste : un événement par ville, une médaille unique par ville et par niveau de difficulté', () => {
     const { regles, medailles } = manifeste.gamification;
     const tous = manifeste.configSchema['x-navinum'].difficultes.niveaux;
     // Un niveau optionnel (#760) ne vaut que pour la ville qui le prévoit dans son plan
     const niveauxDe = (v) => tous.filter((n) => !n.optionnel || v.niveaux?.some((x) => x.id === n.id));
     const villes = Object.values(SCENES).filter((plan) => lireMonuments(plan).length);
-    assert.deepEqual(villes.map((v) => v.id), ['marseille', 'bordeaux', 'nantes', 'la-rochelle', 'paris']);
+    assert.deepEqual(villes.map((v) => v.id), ['marseille', 'bordeaux', 'nantes', 'la-rochelle', 'paris', 'lyon']);
     const evenements = villes.map(evenementDuPlan);
     assert.equal(new Set(evenements).size, villes.length, 'jamais le même événement : une ville donnerait la médaille de l’autre');
     // #477 : les règles ne lisent que les valeurs contrôlées par le serveur, ici le niveau (#573) ; jamais la scène ni le compte

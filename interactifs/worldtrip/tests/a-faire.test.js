@@ -11,7 +11,7 @@ import { lireVoyage } from '../src/logique/voyage.js';
 import { NIVEAUX, SCENES, configs, lire, parcours, partie } from './aide-parcours.js';
 
 test('le jeu de données a toutes les grandes villes, à tous les niveaux', () => {
-    for (const ville of ['bordeaux', 'la-rochelle', 'marseille', 'nantes', 'paris']) for (const n of ville === 'paris' ? [...NIVEAUX, 'troisieme'] : NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);
+    for (const ville of ['bordeaux', 'la-rochelle', 'lyon', 'marseille', 'nantes', 'paris']) for (const n of ['lyon', 'paris'].includes(ville) ? [...NIVEAUX, 'troisieme'] : NIVEAUX) assert.ok(parcours.some((p) => p.nom.includes(`${ville}, ${n}`)), `${ville} ${n}`);
 });
 
 for (const { nom, d, equipe, niveau } of parcours) {
@@ -24,7 +24,7 @@ for (const { nom, d, equipe, niveau } of parcours) {
             const o = p.objectif();
             types.add(o.type);
             assert.ok(o.texte && o.texte.length <= LIGNE_MAX, `« ${o.texte} » : ${o.texte.length} caractères`);
-            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Continue|Relis|Compare|Sépare|Rallume|Monte|Tout est fait)/, 'un verbe d’abord');
+            assert.match(o.texte, /^(Va|Trouve|Cherche|Rapporte|Retourne|Montre|Réponds|Examine|Écoute|Aide|Raconte|Lis|Observe|Traverse|Découvre|Compte|Passe|Retrouve|Continue|Relis|Compare|Sépare|Rallume|Monte|Tout est fait)/, 'un verbe d’abord');
             assert.notEqual(o.cle, avant, `bloqué sur « ${o.texte} »`);
             avant = o.cle;
             const detail = detailDeLObjectif(o, d, p.suivi, null);

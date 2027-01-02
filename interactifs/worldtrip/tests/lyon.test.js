@@ -89,7 +89,7 @@ const pres = (x, z, r = 3) => {
     return false;
 };
 
-test('Lyon : les quartiers de quartiers.json, publiés, au plus 5 Mo en détail et 2,5 Mo en allégé ; cachée des visiteurs', () => {
+test('Lyon : les quartiers de quartiers.json, publiés, au plus 5 Mo en détail et 2,5 Mo en allégé ; proposée dans l\'admin (#868)', () => {
     assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
         decoupage.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })));
     const { ressources } = schema['x-navinum'];
@@ -98,8 +98,8 @@ test('Lyon : les quartiers de quartiers.json, publiés, au plus 5 Mo en détail 
         assert.ok(ressources[q.modele].taille <= 5e6, `${q.nom} : ${ressources[q.modele].taille} octets`);
         assert.ok(ressources[q.allege].taille <= 2.5e6, `${q.nom}, allégé : ${ressources[q.allege].taille} octets`);
     }
-    assert.equal(plan.enPreparation, true);
-    assert.ok(!schema.properties.destinations.items.properties.scene.enum.includes('lyon'));
+    assert.equal(plan.enPreparation, undefined);
+    assert.ok(schema.properties.destinations.items.properties.scene.enum.includes('lyon'));
 });
 
 test('on ne marche jamais sur la Saône ; on passe les deux ponts, pas au-delà de la barrière des passerelles, on descend aux deux bas-ports et on en remonte', { skip: absent }, () => {

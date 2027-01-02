@@ -2,7 +2,8 @@
 Formes des objets à ramasser (#373, #387) : cagette de citrons, amphore d'huile, panier en osier, filet de pêche roulé,
 jarre et grand coquillage, en low poly coloré ; pour Marseille vers 1880 (#493) : registre posé sur une caisse, caisse
 de poissons et rouleau de cordage ; pour Bordeaux vers 1880 (#557) : billet de tramway, baril de fruits secs, plan
-déroulé, fagot de merrain et barrique ; pour Nantes vers 1880 (#667) : feuilles de fer-blanc, maillet et ciseau.
+déroulé, fagot de merrain et barrique ; pour Nantes vers 1880 (#667) : feuilles de fer-blanc, maillet et ciseau ; pour
+Lyon en 1880 (#868) : canette de soie, deux marionnettes assises sur un banc, carton percé et lanterne.
 
     blender -b -P outils/blender/objets.py      # depuis interactifs/worldtrip → public/modeles/objets.glb
 
@@ -50,6 +51,17 @@ M = {
     'encre': c.materiau('encre', '#2f5d8a'),
     'billet': c.materiau('billet', '#e3b04b'),
     'pruneau': c.materiau('pruneau', '#3a2333', 0.5),
+    'soie': c.materiau('soie', '#d9a520', 0.35),
+    'soie-claire': c.materiau('soie-claire', '#f0cc5a', 0.35),
+    'peau': c.materiau('peau', '#e8b48c'),
+    'nez-rouge': c.materiau('nez-rouge', '#c8352b'),
+    'veste-marron': c.materiau('veste-marron', '#7a4a26'),
+    'chemise': c.materiau('chemise', '#5f7486'),
+    'tablier': c.materiau('tablier', '#b07a45'),
+    'cheveux': c.materiau('cheveux', '#2a211c'),
+    'carton': c.materiau('carton', '#d8b98a'),
+    'trou': c.materiau('trou', '#3a2c20'),
+    'flamme': c.materiau('flamme', '#ffd774', 0.4),
 }
 
 # --- cagette de citrons (60 × 40 cm, 45 cm de haut) ----------------------------------------------------------
@@ -260,5 +272,92 @@ parts.append(c.boite('cale-manche', (-0.23, 0.36, -0.08), (-0.18, 0.435, -0.02),
 parts.append(c.boite('ciseau', (-0.17, 0.36, 0.09), (0.13, 0.385, 0.12), M['fer']))
 parts.append(c.boite('tranchant', (0.13, 0.36, 0.08), (0.19, 0.375, 0.13), M['fer']))
 c.joindre('maillet', parts)
+
+# --- canette de soie debout sur une petite caisse, bien plus grande que nature (rayon 28 cm, 62 cm de haut) ----------------
+parts = [c.dalle('ombre-canette', -0.26, -0.2, 0.34, 0.28, M['ombre'], y=0.004)]
+parts.append(c.boite('caisse-canette', (-0.22, 0, -0.17), (0.22, 0.22, 0.17), M['bois']))
+parts.append(c.boite('dessus-canette', (-0.24, 0.22, -0.19), (0.24, 0.25, 0.19), M['bois-clair']))
+parts.append(c.cylindre('tube', 0, 0, 0.25, 0.62, 0.035, M['bois-clair'], cotes=10))
+# Le fil, en fuseau : des tours clairs et foncés
+fil = (0.05, 0.085, 0.105, 0.11, 0.1, 0.075, 0.045)
+for i in range(len(fil) - 1):
+    parts.append(c.cylindre(f'fil-{i}', 0, 0, 0.28 + i * 0.045, 0.325 + i * 0.045, fil[i], M['soie'] if i % 2 else M['soie-claire'], cotes=12, rayon_haut=fil[i + 1]))
+parts.append(c.boite('bout-de-fil', (0.04, 0.25, 0.08), (0.2, 0.26, 0.095), M['soie']))
+c.joindre('canette', parts)
+
+
+# --- deux marionnettes assises sur un banc, les jambes dans le vide (70 × 34 cm, 88 cm de haut) ------------------------------
+def marionnette(nom, veste, details):
+    """Un banc, et dessus une marionnette : corps, bras, jambes et tête ; `details` : ce qui la fait reconnaître."""
+    m = [c.dalle(f'ombre-{nom}', -0.35, -0.18, 0.43, 0.28, M['ombre'], y=0.004)]
+    m.append(c.boite(f'banc-{nom}', (-0.35, 0.32, -0.16), (0.35, 0.37, 0.16), M['bois-clair']))
+    for k, x in enumerate((-0.3, 0.24)):
+        m.append(c.boite(f'pied-{nom}-{k}', (x, 0, -0.13), (x + 0.06, 0.32, 0.13), M['bois']))
+    m.append(c.cylindre(f'corps-{nom}', 0, 0, 0.37, 0.6, 0.11, veste, cotes=10, rayon_haut=0.08))
+    for k, s in enumerate((-1, 1)):
+        m.append(c.boule(f'bras-{nom}-{k}', s * 0.125, 0.49, 0.03, 0.04, veste, echelle=(0.9, 2.2, 1.1)))
+        m.append(c.boule(f'main-{nom}-{k}', s * 0.14, 0.395, 0.05, 0.03, M['peau']))
+        m.append(c.boite(f'cuisse-{nom}-{k}', (s * 0.055 - 0.03, 0.37, 0.04), (s * 0.055 + 0.03, 0.425, 0.2), M['cheveux']))
+        m.append(c.boite(f'jambe-{nom}-{k}', (s * 0.055 - 0.028, 0.2, 0.165), (s * 0.055 + 0.028, 0.4, 0.205), M['cheveux']))
+        m.append(c.boite(f'chausse-{nom}-{k}', (s * 0.055 - 0.032, 0.17, 0.16), (s * 0.055 + 0.032, 0.21, 0.25), M['cuir']))
+        m.append(c.boule(f'oeil-{nom}-{k}', s * 0.04, 0.715, 0.1, 0.014, M['cheveux']))
+    m.append(c.boule(f'tete-{nom}', 0, 0.695, 0, 0.11, M['peau'], echelle=(0.95, 1.05, 0.95)))
+    m.extend(details)
+    c.joindre(nom, m)
+
+
+marionnette('marionnette', M['veste-marron'], [
+    c.boule('nez-natte', 0, 0.685, 0.108, 0.018, M['peau']),
+    c.boite('sourire-natte', (-0.035, 0.645, 0.09), (0.035, 0.655, 0.108), M['nez-rouge']),
+    # Boutons jaunes et noeud papillon rouge
+    *[c.boule(f'bouton-{k}', 0, 0.43 + k * 0.055, 0.108 - k * 0.009, 0.014, M['flotteur']) for k in range(3)],
+    *[c.boule(f'noeud-{k}', x, 0.592, 0.088, 0.024, M['nez-rouge'], echelle=(1.5, 1, 0.7)) for k, x in enumerate((-0.032, 0.032))],
+    # Chapeau noir, et la natte qui dépasse derrière, nouée de rouge
+    c.cylindre('bord-chapeau', 0, 0, 0.765, 0.785, 0.135, M['cheveux'], cotes=12),
+    c.cylindre('calotte', 0, 0, 0.785, 0.85, 0.095, M['cheveux'], cotes=12, rayon_haut=0.075),
+    *[c.boule(f'natte-{k}', 0, 0.68 - k * 0.05, -0.115 - 0.004 * k, 0.03, M['cheveux']) for k in range(5)],
+    c.boule('ruban-natte', 0, 0.44, -0.135, 0.032, M['nez-rouge'], echelle=(1.3, 0.6, 0.8)),
+])
+marionnette('marionnette-tablier', M['chemise'], [
+    c.boule('gros-nez', 0, 0.685, 0.12, 0.04, M['nez-rouge']),
+    # Barbe mal rasée : une ombre grise au menton
+    c.boule('barbe', 0, 0.64, 0.022, 0.085, M['fer'], echelle=(1.0, 0.65, 1.05)),
+    c.boite('tablier-haut', (-0.065, 0.4, 0.085), (0.065, 0.56, 0.118), M['tablier']),
+    c.boite('tablier-bas', (-0.1, 0.425, 0.05), (0.1, 0.44, 0.19), M['tablier']),
+    c.boule('bonnet', 0, 0.77, -0.02, 0.1, M['cuir'], echelle=(1.05, 0.6, 1.05)),
+])
+
+# --- carton percé d'un métier à tisser, dressé contre un pavé (56 cm de large, 42 cm de haut) ------------------------------------
+parts = [c.dalle('ombre-carton', -0.3, -0.16, 0.36, 0.24, M['ombre'], y=0.004)]
+parts.append(c.boite('pave-carton', (-0.14, 0, -0.16), (0.14, 0.2, -0.02), M['pierre']))
+plaque = [c.boite('carton-plaque', (-0.28, 0.14, 0.0), (0.28, 0.155, 0.38), M['carton'])]
+# Six rangées de trous, comme un dessin ; les coins gardent les trous du lacet
+motif = ('1011001101', '0110110010', '1100101101', '0011010110', '1010110011', '0101101100')
+for j, rang in enumerate(motif):
+    for i, v in enumerate(rang):
+        if v == '1':
+            x, z = -0.202 + i * 0.045, 0.07 + j * 0.048
+            plaque.append(c.boite(f'trou-{j}-{i}', (x - 0.013, 0.155, z - 0.013), (x + 0.013, 0.158, z + 0.013), M['trou']))
+for k, (x, z) in enumerate(((-0.25, 0.03), (0.25, 0.03), (-0.25, 0.35), (0.25, 0.35))):
+    plaque.append(c.boite(f'lacet-{k}', (x - 0.018, 0.155, z - 0.018), (x + 0.018, 0.158, z + 0.018), M['trou']))
+plaque = c.joindre('carton-penche', plaque)
+c.redresser(plaque, 68, (0, 0.14, 0.38), (0, 0.01, 0.14))
+c.joindre('carton', parts + [plaque])
+
+# --- lanterne de métal à grosse poignée (rayon 17 cm, 62 cm de haut) ------------------------------------------------------------
+parts = [c.disque('ombre-lanterne', 0.05, 0.05, 0.23, M['ombre'], y=0.004, cotes=12)]
+parts.append(c.cylindre('socle-lanterne', 0, 0, 0, 0.07, 0.16, M['fer'], cotes=12, rayon_haut=0.14))
+parts.append(c.cylindre('verre-lanterne', 0, 0, 0.07, 0.3, 0.105, M['flamme'], cotes=12))
+for k in range(4):
+    a = math.pi / 4 + k * math.pi / 2
+    x, z = 0.118 * math.cos(a), 0.118 * math.sin(a)
+    parts.append(c.boite(f'montant-{k}', (x - 0.011, 0.07, z - 0.011), (x + 0.011, 0.3, z + 0.011), M['fer']))
+parts.append(c.cylindre('toit-lanterne', 0, 0, 0.3, 0.4, 0.15, M['fer'], cotes=12, rayon_haut=0.05))
+parts.append(c.cylindre('cheminee-lanterne', 0, 0, 0.4, 0.45, 0.045, M['fer'], cotes=10))
+# La poignée : un demi-cercle de huit maillons
+for k in range(8):
+    a = math.pi * k / 7
+    parts.append(c.boule(f'poignee-{k}', 0.13 * math.cos(a), 0.42 + 0.18 * math.sin(a), 0, 0.034, M['bois-clair'] if 2 <= k <= 5 else M['fer'], echelle=(1.4, 1.4, 0.8)))
+c.joindre('lanterne', parts)
 
 c.exporter('objets.glb')

@@ -1,8 +1,7 @@
 {
   "id": "lyon",
   "titre": "Lyon, décembre 1880",
-  "enPreparation": true,
-  "description": "Grande scène « Lyon, décembre 1880 » (#798), terrain (#859), ville (#860), monuments des trois niveaux (#861 à #863), 8 décembre (#865) : d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Saône ramenée à ses murs de quai d'avant les voies sur berge, deux bas-ports, les ponts et passerelles de 1880 (dessin simple), des immeubles hauts et étroits, Fourvière et la Croix-Rousse au loin (outils/ign/lyon/1880.json). Cathédrale Saint-Jean, palais de justice, temple du Change, fontaine de la place Saint-Jean, Saint-Nizier, Saint-Paul, la gare, la galerie de la rue Juiverie, l’hôtel de ville, la fontaine des Terreaux, le palais Saint-Pierre, la statue de Jacquard et la gare de la ficelle faits à la main ; Fourvière et son chantier au loin. Vie du 8 décembre (#865) : lumignons, étals, vapeurs, fumées et passants, dessin plausible. Passages où l'on marche (#864). Encore à venir : missions. Départs et emplacements : provisoires, recopiés de outils/ign/lyon/niveaux.json (départs).",
+  "description": "Grande scène « Lyon, décembre 1880 » (#798), terrain (#859), ville (#860), monuments des trois niveaux (#861 à #863), 8 décembre (#865) : d'après les données de l'IGN (BD TOPO, RGE ALTI, BD ORTHO ; Licence Ouverte Etalab 2.0), la Saône ramenée à ses murs de quai d'avant les voies sur berge, deux bas-ports, les ponts et passerelles de 1880 (dessin simple), des immeubles hauts et étroits, Fourvière et la Croix-Rousse au loin (outils/ign/lyon/1880.json). Cathédrale Saint-Jean, palais de justice, temple du Change, fontaine de la place Saint-Jean, Saint-Nizier, Saint-Paul, la gare, la galerie de la rue Juiverie, l’hôtel de ville, la fontaine des Terreaux, le palais Saint-Pierre, la statue de Jacquard et la gare de la ficelle faits à la main ; Fourvière et son chantier au loin. Vie du 8 décembre (#865) : lumignons, étals, vapeurs, fumées et passants, dessin plausible. Passages où l'on marche (#864). Missions dans le jeu de données (#868). Départs recopiés de outils/ign/lyon/niveaux.json.",
   "texte": "Lyon, le 8 décembre 1880, en fin de matinée. Ton personnage est place Saint-Jean, devant la cathédrale. Derrière les maisons, la colline de Fourvière ; de l'autre côté de la cathédrale coule la Saône.",
   "quartiers": [
     {"id": "q1", "nom": "Le Vieux-Lyon", "modele": "modeles/lyon-q1.glb", "allege": "modeles/lyon-q1-allege.glb", "terrain": "terrains/lyon-q1.bin", "polygone": [[-2200, -300], [-60, -470], [60, -487], [118, -476], [240, -470], [240, -200], [262, -170], [262, 2100], [-2200, 2100]]},
@@ -18,6 +17,8 @@
   "ambiance": "matin-d-hiver",
   "ambiances": {"matin-d-hiver": {"titre": "Fin de matinée de décembre", "soleil": {"direction": [-0.354, -0.326, -0.877], "couleur": [1, 0.9, 0.75], "intensite": 2.8}, "hemisphere": 0.7, "environnement": 1.3, "ciel": {"teinte": [1, 1, 1], "clarte": 0.45, "nuages": 0.4}, "brume": 1, "ombres": {"obscurite": 0.3}, "tons": {"exposition": 1.4, "contraste": 1.1, "saturation": 20}}},
   "limites": {"minX": -140, "maxX": 680, "minZ": -1024, "maxZ": 90},
+  "photo": {"ville": "Lyon", "annee": "décembre 1880", "fonds": {"place-du-change": {"x": 61, "z": -421.6, "lieu": "place-du-change"}, "marche-aux-lumignons": {"x": 459.6, "z": -444, "lieu": "marche-aux-lumignons"}, "bas-de-la-pente": {"x": 300, "z": -985, "lieu": "gare-de-la-ficelle"}}},
+  "carte": {"image": "images/lyon-carte.webp", "minX": -140, "maxX": 680, "minZ": -1024, "maxZ": 90, "source": "Plan d’après l’IGN (BD TOPO, Licence Ouverte Etalab 2.0), retouché pour 1880 (tracés provisoires)."},
   "depart": {"x": -58, "z": -45, "angle": 0.73},
   "niveaux": [
     {"id": "explorateur", "depart": {"x": 93, "z": -431, "angle": -1.39}, "texte": "Lyon, le 8 décembre 1880, en fin de matinée. Ton personnage est place du Change, dans le Vieux-Lyon. La Saône est au bout de la place."},
@@ -31,12 +32,32 @@
   "lieux": [
     {"id": "place-saint-jean", "nom": "Place Saint-Jean", "x": -47, "z": -41, "angle": 0.73},
     {"id": "quai-du-palais", "nom": "Quai du palais de justice", "x": 120, "z": -126, "angle": -1.92},
+    {"id": "longue-allee", "nom": "Longue allée", "x": 8, "z": -146, "angle": -2.82},
     {"id": "place-du-change", "nom": "Place du Change", "x": 92, "z": -425, "angle": -1.57},
+    {"id": "cour-de-la-galerie", "nom": "Cour de la rue Juiverie", "x": -19, "z": -527, "angle": -1.62},
     {"id": "place-saint-paul", "nom": "Place Saint-Paul", "x": 14, "z": -577, "angle": 0.76},
     {"id": "pont-la-feuillee", "nom": "Pont La Feuillée", "x": 163, "z": -642, "angle": -0.59},
     {"id": "marche-aux-lumignons", "nom": "Saint-Nizier", "x": 434, "z": -442, "angle": 1.85},
+    {"id": "palais-saint-pierre", "nom": "Palais Saint-Pierre", "x": 448, "z": -738, "angle": 1.16},
     {"id": "place-des-terreaux", "nom": "Place des Terreaux", "x": 482, "z": -738, "angle": 1.94},
-    {"id": "place-sathonay", "nom": "Place Sathonay", "x": 236, "z": -924, "angle": 3.02}
+    {"id": "place-sathonay", "nom": "Place Sathonay", "x": 236, "z": -924, "angle": 3.02},
+    {"id": "gare-de-la-ficelle", "nom": "Gare de la ficelle", "x": 302, "z": -989, "angle": -2.2}
+  ],
+  "evenementMonuments": "monuments.decouverts.lyon",
+  "medailles": [{"nom": "Premiers pas à Lyon", "niveaux": ["decouverte"]}, {"nom": "D'une rive à l'autre", "niveaux": ["explorateur"]}, {"nom": "Lyon 1880", "niveaux": ["troisieme"]}],
+  "monuments": [
+    {"id": "cathedrale-saint-jean", "lieu": "place-saint-jean", "niveaux": ["decouverte"], "nom": "La cathédrale Saint-Jean", "texte": "On commence à la bâtir au XIIe siècle, et on la finit au XVe. Le fond est le plus ancien, la façade est la plus récente. Sur cette façade, des centaines de petites scènes sont sculptées dans la pierre.", "saviez": "À l'intérieur, une horloge très ancienne montre l'heure, la date, la Lune et les étoiles. Par moments, des personnages se mettent à bouger."},
+    {"id": "palais-de-justice", "lieu": "quai-du-palais", "niveaux": ["decouverte"], "nom": "Le palais de justice", "texte": "C'est ici que travaillent les juges. Il est construit au bord de la Saône entre 1835 et 1847. En 1880, il paraît encore presque neuf à côté des vieilles maisons.", "saviez": "Ses colonnes ont des feuilles sculptées tout en haut. Ce sont des feuilles d'acanthe, une plante du sud de l'Europe."},
+    {"id": "longue-allee", "lieu": "longue-allee", "niveaux": ["decouverte"], "nom": "La longue allée", "texte": "Elle part de la rue Saint-Jean et ressort rue du Bœuf. Elle passe sous plusieurs maisons et traverse plusieurs cours. C'est la plus longue traboule du Vieux-Lyon.", "saviez": "Des gens vivent toujours au-dessus. Si tu la visites un jour, parle tout bas : tu es un peu chez eux."},
+    {"id": "temple-du-change", "lieu": "place-du-change", "niveaux": ["decouverte"], "nom": "Le temple du Change", "texte": "Ce bâtiment du XVIIe siècle servait aux marchands et aux banquiers. L'architecte Soufflot l'agrandit vers 1750. Depuis 1803, c'est un temple, l'église des protestants.", "saviez": "Soufflot a beaucoup travaillé à Lyon. Ensuite, il est devenu célèbre en dessinant le Panthéon, dans la capitale."},
+    {"id": "cour-de-la-galerie", "lieu": "cour-de-la-galerie", "niveaux": ["explorateur"], "nom": "La galerie de la rue Juiverie", "texte": "Au fond d'une cour, une galerie semble accrochée dans le vide. Un jeune architecte lyonnais, Philibert Delorme, la dessine en 1536. Elle relie deux parties de la maison sans boucher la cour.", "saviez": "Philibert Delorme n'a pas trente ans. Plus tard, il travaillera pour le roi Henri II."},
+    {"id": "saint-paul", "lieu": "place-saint-paul", "niveaux": ["explorateur"], "nom": "L'église Saint-Paul", "texte": "C'est l'une des plus vieilles églises de la ville. Une grande partie date du XIIe et du XIIIe siècle. Sa tour-lanterne est percée de fenêtres : elle fait tomber la lumière au milieu de l'église.", "saviez": "En 1880, sa flèche n'a que cinq ans. L'ancienne, en pierre, avait été détruite en 1817."},
+    {"id": "fourviere", "lieu": "pont-la-feuillee", "niveaux": ["explorateur"], "depuis": "le pont La Feuillée", "nom": "La colline de Fourvière", "texte": "Tout en haut, une statue dorée brille sur le clocher de la vieille chapelle. C'est elle que l'on a fêtée en 1852. Juste à côté, un énorme chantier : depuis 1872, on construit une église bien plus grande.", "saviez": "Le chantier dure plus de vingt ans. La nouvelle église, la basilique de Fourvière, est ouverte au culte en 1896."},
+    {"id": "saint-nizier", "lieu": "marche-aux-lumignons", "niveaux": ["explorateur"], "nom": "L'église Saint-Nizier", "texte": "Au cœur du quartier des marchands, elle a deux flèches différentes. Celle du nord est en brique rose, et date du XVe siècle. Celle du sud est en pierre, et elle est toute jeune.", "saviez": "L'église elle-même a demandé plus de cent ans de travaux, aux XIVe et XVe siècles. Ici, on prend son temps."},
+    {"id": "hotel-de-ville", "lieu": "place-des-terreaux", "niveaux": ["troisieme"], "nom": "L'hôtel de ville", "texte": "Il est construit au milieu du XVIIe siècle par Simon Maupin. Un grand incendie l'abîme en 1674, et il est réparé plus tard. En novembre 1831, les canuts en colère y sont entrés.", "saviez": "Tu cherches la grande fontaine aux quatre chevaux ? Elle arrive en 1892. Son sculpteur, Bartholdi, a aussi fait la statue de la Liberté."},
+    {"id": "palais-saint-pierre", "lieu": "palais-saint-pierre", "niveaux": ["troisieme"], "nom": "Le palais Saint-Pierre", "texte": "Ce grand bâtiment au bord de la place était un couvent de religieuses. Après la Révolution, on y installe un musée. En 1880, on vient y voir des tableaux et des objets très anciens.", "saviez": "C'est toujours un musée, le musée des Beaux-Arts. Son jardin, au milieu, est un bon endroit pour se reposer."},
+    {"id": "statue-de-jacquard", "lieu": "place-sathonay", "niveaux": ["troisieme"], "nom": "La statue de Jacquard", "texte": "Joseph Marie Jacquard est né à Lyon en 1752. Sa machine permet à une seule personne de tisser des dessins compliqués. La ville lui offre cette statue en 1840.", "saviez": "Au début, des tisseurs ont eu peur que sa machine prenne leur travail. Quelques années plus tard, presque tous voulaient la leur."},
+    {"id": "gare-de-la-ficelle", "lieu": "gare-de-la-ficelle", "niveaux": ["troisieme"], "nom": "La gare de la ficelle", "texte": "D'ici part un petit train tiré par un câble. Il grimpe jusqu'à la Croix-Rousse, la colline des tisseurs, dans un tunnel. Il a ouvert en juin 1862. Le trajet fait presque 500 mètres.", "saviez": "En 1880, il transporte environ quatre millions de voyageurs dans l'année !"}
   ],
   "emplacements": [
     {"id": "place-saint-jean", "libelle": "place Saint-Jean, devant la cathédrale", "x": -52, "z": -28, "angle": -2.8, "pour": ["pnj", "objet"]},
@@ -60,6 +81,7 @@
     {"id": "banc-de-gnafron", "libelle": "rue de la Fronde, sur un banc", "x": 50, "z": -364, "angle": -1.19, "pour": ["pnj", "objet"]},
     {"id": "porche-de-saint-nizier", "libelle": "sous le porche de Saint-Nizier", "x": 450, "z": -462, "angle": 0.96, "pour": ["pnj", "objet"]},
     {"id": "lanterne-de-la-gare", "libelle": "rue Terme, un peu plus bas que la gare", "x": 323, "z": -951, "angle": -2.6, "pour": ["pnj", "objet"]},
+    {"id": "panier-de-marrons", "libelle": "rue Terme, à mi-pente", "x": 330, "z": -927, "angle": 1.2, "pour": ["pnj", "objet"]},
     {"id": "bas-de-la-pente", "libelle": "au bas de la pente, rue Terme", "x": 338, "z": -840, "angle": 2.97, "pour": ["pnj", "objet"]}
   ],
   "vehicule": {

@@ -37,10 +37,12 @@ const niveauxDe = (config, scenes, proposes = config.niveauxProposes ?? NIVEAUX)
 const VILLES = CONFIGS.filter((c) => c.destinations.length === 1).map((config) => ({
     id: config.destinations[0].scene, config, plan: SCENES[config.destinations[0].scene], niveaux: niveauxDe(config, SCENES),
 }));
-const GRANDES = VILLES.filter((v) => TEXTES[v.id].etapes);
+/** Sa fiche et ses images arrivent avec #869 : d'ici là, la fiche commune, et la ville n'est dans aucune exposition montrée. */
+const SANS_FICHE = ['lyon'];
+const GRANDES = VILLES.filter((v) => TEXTES[v.id]?.etapes);
 
 /** Noms propres d'une ville : son titre (« Le marché » et « Le village » sont des noms communs), ses personnages, ses monuments, ses médailles. */
-const EPOQUE = /(?: vers|, juillet) \d+$/;
+const EPOQUE = /(?: vers|, juillet|, décembre) \d+$/;
 const nomsDe = ({ id, plan, config, niveaux }) => new Set([
     id, EPOQUE.test(plan.titre) && plan.titre.replace(EPOQUE, ''), ...config.destinations[0].pnj.map((p) => p.nom),
     ...lireMonuments(plan).map((m) => m.nom), ...[...niveaux.voyages.values()].map(([d]) => medailleDuPlan(d.plan)),
@@ -76,7 +78,7 @@ function verifier(ville, fiche, villes) {
     assert.deepEqual([...cites].sort(), [...new Set([...lireMonuments(planDuNiveau(ville.plan, UN)), ...complet].map((m) => m.nom))].sort());
 }
 
-for (const ville of VILLES) {
+for (const ville of VILLES.filter((v) => !SANS_FICHE.includes(v.id))) {
     const fiche = FICHE.versions[ville.id];
     test(`${ville.id} : fiche, choix du niveau et tutoriel sans rien d'une autre ville, images livrées`, () => {
         assert.ok(fiche, 'une version par ville');
@@ -105,6 +107,10 @@ for (const ville of GRANDES) {
         });
     });
 }
+
+test('toute ville du jeu de données a sa fiche, sauf celles qui l’attendent', () => {
+    assert.deepEqual(VILLES.filter((v) => !TEXTES[v.id]).map((v) => v.id), SANS_FICHE);
+});
 
 test('manifeste à jour des plans ; une scène sans texte n’a pas de version', () => {
     const plans = Object.values(SCENES);
