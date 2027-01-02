@@ -3,5 +3,6 @@
  */
 import { cartonsPerces } from '@navinum/mini-jeux/cartons-perces';
 import { ouvrirLaPage } from '@navinum/mini-jeux/page';
+import { reglagesDuJeu } from './reglages.js';
 
-ouvrirLaPage({ jeu: cartonsPerces, reglages: (config) => config, evenement: 'etoffe.tissee', champ: 'dessin' });
+ouvrirLaPage({ jeu: cartonsPerces, reglages: reglagesDuJeu, evenement: 'etoffe.tissee', champ: 'dessin' });

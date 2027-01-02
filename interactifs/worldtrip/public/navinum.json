@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.179.0",
+  "version": "0.180.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -607,7 +607,7 @@
                 "texte": "Benoîte a perdu un fil dans un passage tout noir. Philibert, lui, a perdu Guignol. Il ne reste pas beaucoup de temps avant le spectacle !",
                 "image": {
                   "fichier": "fiche/lyon-benoite.webp",
-                  "texteAlternatif": "Benoîte à l'entrée de la longue allée, un passage sous les maisons"
+                  "texteAlternatif": "Benoîte devant la cathédrale Saint-Jean"
                 },
                 "niveau": "decouverte"
               },
@@ -616,7 +616,7 @@
                 "texte": "Claudius et Monsieur Vernay te racontent la révolte des canuts, chacun de son côté. Puis Marguerite te donne un peu de lumière.",
                 "image": {
                   "fichier": "fiche/lyon-pont.webp",
-                  "texteAlternatif": "Le pont La Feuillée et ses câbles, les deux flèches de Saint-Nizier au loin"
+                  "texteAlternatif": "Le pont La Feuillée vu de loin, et les deux flèches de Saint-Nizier au-dessus des toits"
                 },
                 "niveau": "explorateur",
                 "apres": "decouverte"
@@ -638,7 +638,7 @@
               "niveau": "troisieme",
               "image": {
                 "fichier": "fiche/lyon-arrivee.webp",
-                "texteAlternatif": "Des lumignons allumés aux fenêtres, près de la gare de la ficelle"
+                "texteAlternatif": "L'hôtel de ville et la fontaine, place des Terreaux"
               }
             },
             "niveaux": {
@@ -647,7 +647,7 @@
                 "texte": "Dans le Vieux-Lyon, avec une apprentie et un montreur de marionnettes.",
                 "image": {
                   "fichier": "fiche/lyon-benoite.webp",
-                  "texteAlternatif": "Benoîte à l'entrée de la longue allée, un passage sous les maisons"
+                  "texteAlternatif": "Benoîte devant la cathédrale Saint-Jean"
                 }
               },
               "explorateur": {
@@ -655,7 +655,7 @@
                 "texte": "De la place du Change à Saint-Nizier, par-dessus la Saône.",
                 "image": {
                   "fichier": "fiche/lyon-pont.webp",
-                  "texteAlternatif": "Le pont La Feuillée et ses câbles, les deux flèches de Saint-Nizier au loin"
+                  "texteAlternatif": "Le pont La Feuillée vu de loin, et les deux flèches de Saint-Nizier au-dessus des toits"
                 }
               },
               "troisieme": {

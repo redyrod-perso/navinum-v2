@@ -10,14 +10,17 @@ export const TEMPS = ['bis', 'tan', 'claque'];
 const LIGNE = { premiere: 5.7, derniere: 3.9 };
 export const PASSAGE = 0.5;
 export const FINAL = 2.8;
+/** L'image fine remplace l'étoffe, de haut en bas : ce temps s'ajoute à FINAL (voir `revelation`). */
+export const REVELATION = 1.6;
 
 /** Cinq cases d'un carton → les dix fils de la ligne, en miroir. */
 export const enMiroir = (cases) => [...cases, ...[...cases].reverse()];
 
 /**
- * @param {{ reglages: object, douce?: boolean, annoncer?: (type: string, details: object) => void }} options `douce` : le métier attend la navette
+ * @param {{ reglages: object, douce?: boolean, revelation?: number, annoncer?: (type: string, details: object) => void }} options `douce` : le métier attend la navette ;
+ *   `revelation` : secondes de plus à la réussite, pour montrer l'image fine
  */
-export function creerPartie({ reglages, douce = false, annoncer = () => {} }) {
+export function creerPartie({ reglages, douce = false, revelation = 0, annoncer = () => {} }) {
     const modele = reglages.motif.map((ligne) => [...ligne].map((c) => c === '1'));
     const total = modele.length;
     const partie = {
@@ -108,7 +111,7 @@ export function creerPartie({ reglages, douce = false, annoncer = () => {} }) {
         partie.temps += dt;
         if (partie.phase === 'carton') carton();
         else if (partie.phase === 'passage') suivante();
-        else if (partie.temps >= FINAL && !partie.final.dit) {
+        else if (partie.temps >= FINAL + (partie.final.gagne ? revelation : 0) && !partie.final.dit) {
             partie.final.dit = true;
             annoncer('fini', partie.final);
         }

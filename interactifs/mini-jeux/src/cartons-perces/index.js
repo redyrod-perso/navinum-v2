@@ -2,12 +2,23 @@
  * « Cartons percés » : percer les cartons d'un métier à tisser, ligne après ligne, pour qu'un dessin apparaisse dans l'étoffe.
  * Un mini-jeu décrit ses textes et rend une partie ; le cadre (`../commun/cadre.js`) s'occupe du reste.
  */
+import { chargerImage, creerImage } from '../commun/dessin.js';
 import { creerDessin } from './dessin.js';
+import { lignesDuLion, paletteDuLion } from './lion.js';
 import { mesurerAtelier, sousLeDoigt } from './plan.js';
 import { normaliser } from './reglages.js';
-import { creerPartie } from './regles.js';
+import { REVELATION, creerPartie } from './regles.js';
 
 const GAMME = [392, 440, 523, 587, 659];
+
+/** Image fine de la réussite, { ouvert, clin } (clin : null si elle ne cligne pas) : celle des réglages, sinon le lion du jeu, sinon null. */
+function imageDeFin(reglages, charge) {
+    if (charge?.ouvert) return charge;
+    if (reglages.dessinFin !== 'lion') return null;
+    const { ouvert, clin } = lignesDuLion();
+    const palette = paletteDuLion(reglages);
+    return { ouvert: creerImage(ouvert, palette), clin: creerImage(clin, palette) };
+}
 
 export const cartonsPerces = {
     id: 'cartons-perces',
@@ -21,7 +32,12 @@ export const cartonsPerces = {
         anecdote: reglages.anecdote,
         scene: 'Un métier à tisser : en haut le modèle, au milieu l’étoffe qui se tisse, et un carton de cinq cases à percer.',
     }),
-    creer({ ctx, taille, reglages, douce, reduit, sons, eclats, dire, finir }) {
+    /** Image de fin de la configuration ; absente ou illisible : voir imageDeFin(). */
+    async charger({ imageFin, imageFinClin }) {
+        const [ouvert, clin] = await Promise.all([chargerImage(imageFin), chargerImage(imageFin && imageFinClin)]);
+        return { ouvert, clin };
+    },
+    creer({ ctx, taille, reglages, charge, douce, reduit, sons, eclats, dire, finir }) {
         let prevenu = false;
         const reactions = {
             percer({ rang, perce, juste }) {
@@ -48,8 +64,9 @@ export const cartonsPerces = {
                 ? { gagne, titre: reglages.bravo, texte: parfait ? 'Pas un seul fil de travers : bravo !' : `${Math.floor(part * 100)} % de cases justes.` }
                 : { gagne, titre: 'Des fils de travers…', texte: `${Math.floor(part * 100)} % de cases justes, il en faut ${Math.ceil(reglages.part)}. ${reglages.rate}` }),
         };
-        const partie = creerPartie({ reglages, douce, annoncer: (type, details) => reactions[type](details) });
-        const dessin = creerDessin({ ctx, partie, reglages, eclats, reduit });
+        const fin = imageDeFin(reglages, charge);
+        const partie = creerPartie({ reglages, douce, revelation: fin && !reduit ? REVELATION : 0, annoncer: (type, details) => reactions[type](details) });
+        const dessin = creerDessin({ ctx, partie, reglages, eclats, reduit, fin });
         let plan;
         const mesurer = (nouvelle) => { plan = mesurerAtelier(nouvelle, partie.total); dessin.changerPlan(plan); };
         mesurer(taille);

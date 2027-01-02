@@ -1,5 +1,5 @@
 /* Réglages de « Cartons percés » : valeurs par défaut (un lion) et mise en forme de ceux reçus. */
-import { nombre, texte } from '../commun/valeurs.js';
+import { adresse, nombre, texte } from '../commun/valeurs.js';
 
 /** Cases d'un carton ; le métier recopie la ligne en miroir, donc deux fois plus de fils. */
 export const CASES = 5;
@@ -17,6 +17,11 @@ export const DEFAUTS = {
     motif: LION,
     oeilLigne: 5,
     oeilCase: 4,
+    /** Image plus fine qui remplace l'étoffe à la réussite, et la même quand elle cligne (adresses, facultatives). */
+    imageFin: '',
+    imageFinClin: '',
+    /** Sans image : le lion fin du jeu (lion.js), seulement pour son propre motif ; '' : l'étoffe reste telle quelle. */
+    dessinFin: 'lion',
     soie: '#f0b93c',
     fond: '#8e2440',
     rythme: 1,
@@ -37,6 +42,9 @@ export function normaliser(recus = {}) {
         motif,
         oeilLigne: oeil('oeilLigne', motif.length),
         oeilCase: oeil('oeilCase', CASES),
+        imageFin: adresse(r.imageFin),
+        imageFinClin: adresse(r.imageFinClin),
+        dessinFin: motif.join() === LION.join() ? 'lion' : '',
         soie: couleur(r.soie, DEFAUTS.soie),
         fond: couleur(r.fond, DEFAUTS.fond),
         rythme: nombre(r.rythme, DEFAUTS.rythme, 0.5, 1.5),

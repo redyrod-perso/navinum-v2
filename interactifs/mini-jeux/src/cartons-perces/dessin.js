@@ -4,7 +4,7 @@
  */
 import { creerDegrade, creerToile, disque, rectangle } from '../commun/dessin.js';
 import { creerImages } from './images.js';
-import { CASES, PASSAGE, TEMPS, enMiroir } from './regles.js';
+import { CASES, PASSAGE, REVELATION, TEMPS, enMiroir } from './regles.js';
 
 const BOIS = { clair: '#c98a52', moyen: '#95592f', sombre: '#5d3520' };
 const CARTON = { clair: '#f0dcae', moyen: '#dcc08a', sombre: '#a98a55', trou: '#1a1016' };
@@ -14,7 +14,8 @@ const BOUTON = { moyen: '#2a9d8f', clair: '#7fd6c9', sombre: '#17584f' };
 
 const teinter = (hexa, force) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hexa.slice(i, i + 2), 16) * force))).toString(16).padStart(2, '0')).join('')}`;
 
-export function creerDessin({ ctx, partie, reglages, eclats, reduit }) {
+/** `fin` : image fine montrée à la réussite, { ouvert, clin } (images ou toiles ; clin : null si elle ne cligne pas), ou null. */
+export function creerDessin({ ctx, partie, reglages, eclats, reduit, fin = null }) {
     const { navette, mots } = creerImages();
     const soie = { moyen: reglages.soie, clair: teinter(reglages.soie, 1.08), sombre: teinter(reglages.soie, 0.84) };
     const fond = { moyen: reglages.fond, clair: teinter(reglages.fond, 1.14), sombre: teinter(reglages.fond, 0.8) };
@@ -178,6 +179,42 @@ export function creerDessin({ ctx, partie, reglages, eclats, reduit }) {
         R('#fbf7ee', cx - 2, bas - 7, 5, 8);
     }
 
+    /** L'image fine à la taille de l'étoffe, entière sur le fond, avec sa trame de fils. Gardée : elle ne change qu'avec l'écran. */
+    const fines = new Map();
+    function enSoie(nom, l, h) {
+        const cle = `${nom}-${l}-${h}`;
+        if (fines.has(cle)) return fines.get(cle);
+        const image = fin[nom];
+        const [largeur, hauteur] = [image.naturalWidth || image.width, image.naturalHeight || image.height];
+        const rapport = Math.min(l / largeur, h / hauteur);
+        const [il, ih] = [Math.round(largeur * rapport), Math.round(hauteur * rapport)];
+        const toile = creerToile(l, h);
+        const g = toile.getContext('2d');
+        rectangle(g, fond.moyen, 0, 0, l, h);
+        g.imageSmoothingEnabled = false;
+        g.drawImage(image, (l - il) >> 1, (h - ih) >> 1, il, ih);
+        for (let y = 2; y < h; y += 3) rectangle(g, 'rgba(0, 0, 0, 0.13)', 0, y, l, 1);
+        fines.set(cle, toile);
+        return toile;
+    }
+
+    /** Réussite : la navette repasse une fois, de haut en bas, et l'image fine remplace les grandes cases ; puis elle cligne. */
+    function dessinerFine(x, y, l, h) {
+        const passe = reduit ? 1 : Math.min(1, partie.temps / REVELATION);
+        const t = partie.temps - (reduit ? 0 : REVELATION);
+        const nom = fin.clin && clinDOeil(t) ? 'clin' : 'ouvert';
+        const fait = Math.round(h * passe);
+        if (fait) ctx.drawImage(enSoie(nom, l, h), 0, 0, l, fait, x, y, l, fait);
+        if (passe === 1) return;
+        R(soie.clair, x, y + fait - 1, l, 1);
+        // Quatre allers et retours d'un bord à l'autre
+        const large = Math.abs(((passe * 8 + 1) % 2) - 1);
+        ctx.drawImage(navette, Math.round(x + large * l - navette.width / 2), y + fait - 4);
+    }
+
+    /** Deux clins d'œil ; un seul, qui dure, si les mouvements sont réduits. */
+    const clinDOeil = (t) => (reduit ? t > 0.8 : (t > 0.7 && t < 1.15) || (t > 1.6 && t < 2.1));
+
     /** L'étoffe finie, en grand, à gauche ou en haut : la carte de fin arrive de l'autre côté. */
     function dessinerFinal() {
         const { largeur: L, hauteur: H, couche, haut } = plan;
@@ -192,8 +229,8 @@ export function creerDessin({ ctx, partie, reglages, eclats, reduit }) {
         cadrer(bord[1], x - 5, y - 5, l + 10, h + 10);
         tisser(x, y, s);
         if (!partie.final.gagne) return;
-        const t = partie.temps;
-        if (reduit ? t > 0.8 : (t > 0.7 && t < 1.15) || (t > 1.6 && t < 2.1)) cligner(x, y, s);
+        if (fin) dessinerFine(x, y, l, h);
+        else if (clinDOeil(partie.temps)) cligner(x, y, s);
     }
 
     return {

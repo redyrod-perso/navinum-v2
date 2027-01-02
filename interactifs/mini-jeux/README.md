@@ -85,7 +85,10 @@ Douze cartons de cinq cases. La ligne à faire est au-dessus des cases, colonne 
 tissée telle que le joueur l'a percée, en miroir sur dix fils. Une erreur laisse un fil de travers, sans arrêter le jeu. Réussi à 80 % de cases justes (`part`).
 
 - **Réglages** : `motif` (6 à 14 lignes de cinq `0` ou `1`, moitié gauche du dessin, du bord vers le milieu), `oeilLigne` et `oeilCase` (case qui cligne à la
-  réussite, 0 : aucune), `soie`, `fond` (#rrggbb), `rythme`, `part`, `consigne`, `anecdote`, `bravo`, `rate`.
+  réussite, 0 : aucune), `imageFin` et `imageFinClin` (voir ci-dessous), `soie`, `fond` (#rrggbb), `rythme`, `part`, `consigne`, `anecdote`, `bravo`, `rate`.
+- **Image de fin** : à la réussite, la navette repasse une fois de haut en bas (1,6 s) et une image plus fine remplace les grandes cases, puis cligne deux fois. Ce sont `imageFin`
+  et `imageFinClin` (facultatives, 80 × 96 pixels conseillés) ; sans elles, le lion fin du jeu (`lion.js`) si le motif est le sien, sinon le motif seul, dont une case cligne.
+  Mouvements réduits : l'image finale tout de suite.
 - **Temps** : 5,7 s pour la première ligne, 3,9 s pour la dernière ; rien ne bat avant le premier geste. Une partie laissée au métier dure 68 s, 15 s au plus vite avec « Tisser ».
 - **Vitesse douce** : le métier attend que le joueur lance la navette.
 - **Jamais la couleur seule** : case à percer, un losange ; case percée, un trou et un losange ; erreur, un trait en travers.
@@ -97,6 +100,7 @@ tissée telle que le joueur l'a percée, en miroir sur dix fils. Une erreur lais
 
 ## Versions
 
+- **0.6.0** (#867) : « Cartons percés », image fine à la réussite (`imageFin`, `imageFinClin`, lion du jeu).
 - **0.5.0** (#867) : « Cartons percés », cases à toucher (`appuis`), `taille.haut` et `taille.doigt`.
 - **0.4.0** (#644) : « La tour du sonneur », boutons à l'écran, saut au clavier ; une touche encore tenue ne valide plus la carte qui s'ouvre ;
   « Pause » répond même si l'autre pouce joue encore.

@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { PAS } from '../src/commun/boucle.js';
 import { echelleDe } from '../src/commun/cadre.js';
 import { mesurerAtelier, sousLeDoigt } from '../src/cartons-perces/plan.js';
+import { lignesDuLion, paletteDuLion } from '../src/cartons-perces/lion.js';
 import { CASES, DEFAUTS, normaliser } from '../src/cartons-perces/reglages.js';
-import { FINAL, creerPartie, enMiroir } from '../src/cartons-perces/regles.js';
+import { FINAL, REVELATION, creerPartie, enMiroir } from '../src/cartons-perces/regles.js';
 
 const nouvelle = (options = {}) => {
     const journal = [];
-    const partie = creerPartie({ reglages: normaliser(options.reglages), douce: options.douce, annoncer: (type, d) => journal.push([type, { ...d }]) });
+    const partie = creerPartie({ reglages: normaliser(options.reglages), douce: options.douce, revelation: options.revelation, annoncer: (type, d) => journal.push([type, { ...d }]) });
     return { partie, journal };
 };
 const passer = (partie, secondes) => { for (let t = 0; t < secondes; t += PAS) partie.avancer(PAS); };
@@ -118,6 +119,36 @@ test('réglages : valeurs fausses remplacées ; un autre motif ne garde pas l’
     const sien = normaliser({ motif, soie: '#112233' });
     assert.deepEqual([sien.motif, sien.oeilLigne, sien.soie], [motif, 0, '#112233']);
     assert.equal(normaliser({ motif, oeilLigne: 40, oeilCase: 2 }).oeilLigne, 6);
+});
+
+test('image de fin : le lion fin pour le dessin du jeu seulement, ou l’image des réglages', () => {
+    assert.equal(normaliser({ motif: [...DEFAUTS.motif], soie: '#112233' }).dessinFin, 'lion', 'le manifeste redonne le même dessin');
+    const sien = normaliser({ motif: Array(6).fill('10101'), imageFin: '/medias/chat.png', imageFinClin: 12 });
+    assert.deepEqual([sien.dessinFin, sien.imageFin, sien.imageFinClin], ['', '/medias/chat.png', '']);
+    assert.equal(normaliser({ dessinFin: 'lion', motif: sien.motif }).dessinFin, '');
+});
+
+test('lion fin : 80 × 96 fils, tous d’une couleur connue ; seul son œil droit change quand il cligne', () => {
+    const { ouvert, clin } = lignesDuLion();
+    const palette = paletteDuLion(DEFAUTS);
+    for (const lignes of [ouvert, clin]) {
+        assert.equal(lignes.length, 96);
+        assert.ok(lignes.every((l) => l.length === 80 && [...l].every((c) => palette[c])));
+    }
+    const changes = ouvert.flatMap((ligne, y) => [...ligne].flatMap((c, x) => (c === clin[y][x] ? [] : [[x, y]])));
+    assert.ok(changes.length > 10 && changes.every(([x, y]) => x >= 42 && x <= 54 && y >= 40 && y <= 50), JSON.stringify(changes));
+    assert.deepEqual([palette.f, palette.s], [DEFAUTS.fond, DEFAUTS.soie]);
+});
+
+test('image fine : la carte de fin attend qu’elle soit tissée, à la réussite seulement', () => {
+    for (const [fautes, attente] of [[0, FINAL + REVELATION], [CASES, FINAL]]) {
+        const { partie, journal } = nouvelle({ revelation: REVELATION });
+        while (partie.phase !== 'final') { if (partie.phase !== 'passage') { percer(partie, fautes); partie.lancer(); } partie.avancer(PAS); }
+        passer(partie, attente - 0.1);
+        assert.equal(journal.some(([type]) => type === 'fini'), false);
+        passer(partie, 0.2);
+        assert.equal(journal.at(-1)[0], 'fini');
+    }
 });
 
 test('aux vraies tailles d’écran : tout tient, rien ne se recouvre, cases et navette d’au moins 44 px', () => {

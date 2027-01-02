@@ -100,8 +100,8 @@ export const TEXTES = {
         noms: ['1 · Le Vieux-Lyon', '2 · D\'une rive à l\'autre', '3 · Jusqu\'à la ficelle'],
         niveaux: ['Dans le Vieux-Lyon, avec une apprentie et un montreur de marionnettes.', 'De la place du Change à Saint-Nizier, par-dessus la Saône.',
             'De Saint-Nizier aux Terreaux, puis jusqu\'à la gare de la ficelle.'],
-        images: ['Le Vieux-Lyon au bord de la Saône, et l\'église en chantier sur la colline de Fourvière', 'Benoîte à l\'entrée de la longue allée, un passage sous les maisons',
-            'Le pont La Feuillée et ses câbles, les deux flèches de Saint-Nizier au loin', 'La statue de Jacquard, place Sathonay', 'Des lumignons allumés aux fenêtres, près de la gare de la ficelle'],
+        images: ['Le Vieux-Lyon au bord de la Saône, et l\'église en chantier sur la colline de Fourvière', 'Benoîte devant la cathédrale Saint-Jean',
+            'Le pont La Feuillée vu de loin, et les deux flèches de Saint-Nizier au-dessus des toits', 'La statue de Jacquard, place Sathonay', 'L\'hôtel de ville et la fontaine, place des Terreaux'],
         sujets: ['fourviere', 'benoite', 'pont', 'jacquard', 'arrivee'],
     },
     marche: {
