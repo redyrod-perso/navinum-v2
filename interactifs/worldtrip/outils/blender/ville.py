@@ -62,11 +62,13 @@ sys.path.insert(0, os.path.join(ICI, 'monuments'))
 from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import galeries  # noqa: E402
+import immeubles_combles  # noqa: E402
 import immeubles_hauts  # noqa: E402
 import immeubles_zinc  # noqa: E402
 import passages  # noqa: E402
 import passages_couverts  # noqa: E402
 import paysage  # noqa: E402
+import pont_levis  # noqa: E402
 import pont_suspendu  # noqa: E402
 import portes  # noqa: E402
 import retouches  # noqa: E402
@@ -89,6 +91,7 @@ VILLE = villes.courante()
 FACADES = VILLE['facades']
 ZINC = VILLE.get('immeubles') == 'zinc'  # immeubles de pierre à toit de zinc (#751) ; sinon façades enduites et toits de tuiles
 HAUTS = VILLE.get('immeubles') == 'hauts'  # immeubles hauts et étroits, une texture pour deux sortes de façades (#860)
+COMBLES = VILLE.get('immeubles') == 'combles'  # maisons à grands toits et à lucarnes, façades enduites ou à bois visibles (#886)
 D, QUARTIERS = terrain.charger()
 R = D['relief']
 BASSIN = max(D['bassin'], key=len)
@@ -861,6 +864,10 @@ def decor_leger(lots, detail):
             n += 1
             continue
         cle, toit = f'{quartier(cx, cz)}-loin', rgb(TOITS_DECOR[graine % 3], 0.9)
+        if COMBLES:
+            immeubles_combles.decor(sys.modules[__name__], lots, cle, poly, sol_, sol_ - DECOR_PIED if PAYSAGE else DECOR_BAS, haut, graine, 0.8 + (graine % 5) / 40, toit, detail)
+            n += 1
+            continue
         if HAUTS and detail:  # de vraies façades : on passe devant, au bord de la promenade (#860)
             immeubles_hauts.decor(sys.modules[__name__], lots, cle, poly, sol_, haut, graine, 0.8 + (graine % 5) / 40)
         murs(lots, cle, poly, sol_ - DECOR_PIED if PAYSAGE else DECOR_BAS, sol_ if HAUTS and detail else haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
@@ -1168,6 +1175,9 @@ def ponts(lots, detail):
         if pont.get('style') == 'suspendu':
             pont_suspendu.dessiner(sys.modules[__name__], lots, pont, detail)
             continue
+        if pont.get('style') == 'levis':
+            pont_levis.dessiner(sys.modules[__name__], lots, pont, detail)
+            continue
         if pont.get('style'):
             pont_soigne(lots, pont, detail)
             continue
@@ -1251,7 +1261,7 @@ def decoupe(t0, t1, pas):
 def au_dessus_de_l_eau(pont):
     """(début, fin) de la partie du pont qui passe au-dessus de l'eau : c'est elle que ses arches se partagent."""
     lg = terrain.repere_pont(pont)[4]
-    ts = [t for t in decoupe(0, lg, 0.5) if dans_bassin(*terrain.point_pont(pont, t, 0)[:2])]
+    ts = [t for t in decoupe(0, lg, 0.5) if sur_l_eau(*terrain.point_pont(pont, t, 0)[:2])]
     return (ts[0], ts[-1]) if ts else (0, lg)
 
 
@@ -1544,7 +1554,7 @@ def murs(lots, cle, poly, y0, y1, matiere, couleur, pas_v, largeur_motif=1, vu=N
     lots.ajouter(cle, matiere, couleur, sommets, faces, uvs if matiere != 'couleurs' else None)
 
 
-def batiment(lots, b, centres, tuiles, stats, detail, voisins=None):
+def batiment(lots, b, centres, tuiles, stats, detail, voisins=None, rues=None):
     poly = galeries.simplifier(b['emprise'])
     if len(poly) < 3:
         return
@@ -1573,6 +1583,12 @@ def batiment(lots, b, centres, tuiles, stats, detail, voisins=None):
         pentu = immeubles_hauts.immeuble(sys.modules[__name__], lots, cle, poly, bas + 0.6, haut, graine, detail, tuile, voisins, b['emprise'], b.get('aspect') == 'pierre',
                                          immeubles_zinc.contour_simple(b['emprise'], 0.8))
         stats['pentes' if pentu else 'plats'] += 1
+        return
+    if COMBLES:
+        poly = immeubles_zinc.contour_simple(b['emprise'], 0.45 if detail else 1.0) or poly
+        stats['lucarnes'] = stats.get('lucarnes', 0) + immeubles_combles.maison(sys.modules[__name__], lots, cle, poly, bas + 0.6, haut, graine, detail, tuile, voisins,
+                                                                                 rues, b['emprise'], b.get('aspect') == 'pierre')
+        stats['pentes'] += 1
         return
     # Murs : rez-de-chaussée, puis étages (sauf construction basse) ; murs unis en allégé
     if not detail:
@@ -1667,8 +1683,19 @@ def cuire_occlusion():
     for o in cuits:
         col = o.data.color_attributes['Col']
         ao = o.data.color_attributes['AO']
-        for c, a in zip(col.data, ao.data):
-            f = AO_PLANCHER + (1 - AO_PLANCHER) * a.color[0]
+        ombres = [a.color[0] for a in ao.data]
+        if VILLE.get('ombre_par_sommet'):  # les deux triangles d'un rectangle ont la même ombre à leurs sommets communs (#886)
+            groupes = {}
+            for t in o.data.polygons:
+                n = tuple(round(x, 2) for x in t.normal)
+                for k in t.loop_indices:
+                    groupes.setdefault((o.data.loops[k].vertex_index, n), []).append(k)
+            for g in groupes.values():
+                m = sum(ombres[k] for k in g) / len(g)
+                for k in g:
+                    ombres[k] = m
+        for c, ombre in zip(col.data, ombres):
+            f = AO_PLANCHER + (1 - AO_PLANCHER) * ombre
             r, g, b, al = c.color
             c.color = (r * f, g * f, b * f, al)
         o.data.color_attributes.remove(ao)
@@ -2400,15 +2427,16 @@ def construire(detail, habiller, amarres=()):
     nb_rails = rails(lots, detail)
     batiments = [b for b in D['batiments'] if len(b['emprise']) >= 3]
     centres, tuiles = palette_toits([b['toit'] for b in batiments if b.get('toit')], PALETTE_TOITS)
-    tuiles = immeubles_hauts.tuiles(tuiles) if HAUTS else tuiles
+    tuiles = immeubles_hauts.tuiles(tuiles) if HAUTS or COMBLES else tuiles
     stats = {'pentes': 0, 'plats': 0}
     lus = passages.lire(D)  # passages sous les maisons (#864) : leurs portes percent les façades
     immeubles_hauts.PERCEES[:] = [(p['x'], p['z'], passages.PORTE_LARGE / 2, sol(p['x'], p['z']) + passages.PORTE_HAUTE) for l in lus for p in l['portes']]
     immeubles_hauts.MURS.clear()
-    voisins = immeubles_hauts.Voisins(sys.modules[__name__], [b for b in batiments if not b.get('monument')]) if HAUTS else None
+    voisins = immeubles_hauts.Voisins(sys.modules[__name__], [b for b in batiments if not b.get('monument')]) if HAUTS or COMBLES else None
+    rues = immeubles_combles.Rues(sys.modules[__name__], [b['emprise'] for b in batiments]) if COMBLES else None
     for b in batiments:
         if not b.get('monument'):  # dessiné par le script de son monument
-            batiment(lots, b, centres, tuiles, stats, detail, voisins)
+            batiment(lots, b, centres, tuiles, stats, detail, voisins, rues)
     nb_portes = portes.dessiner(sys.modules[__name__], lots, D.get('passages', []), batiments) if detail else 0
     barques, voiliers = bateaux(lots, detail, amarres) if VILLE['bateaux'] else (0, 0)
     nb_arbres = arbres(lots, obstacles, detail)
@@ -2430,14 +2458,16 @@ def construire(detail, habiller, amarres=()):
         matieres['zinc'] = matiere_couleurs('zinc', texture('zinc', 128, immeubles_zinc.dessin_zinc))
     if detail and HAUTS:
         matieres['facade'] = matiere_couleurs('facade', immeubles_hauts.image_facade(sys.modules[__name__], bpy))
+    if detail and COMBLES:
+        matieres['facade'] = matiere_couleurs('facade', immeubles_combles.image_facade(sys.modules[__name__], bpy))
     if detail:
         matieres['paves'] = matiere_couleurs('paves', texture('paves', 128, dessin_paves))
-        if not HAUTS:
+        if not HAUTS and not COMBLES:
             matieres['etages'] = matiere_couleurs('etages', texture('etage', 128, dessin_etage))
             matieres['rdc'] = matiere_couleurs('rdc', texture('rdc', 128, dessin_rdc))
         # Quais et toits (#520, partie 3) : mêmes textures que les monuments (partagées, pas de mémoire en plus)
         matieres['pierre'] = matiere_couleurs('pierre', texture('pierre', 128, dessin_pierre))
-        matieres['tuiles'] = matiere_couleurs('tuiles', texture('tuiles', 128, dessin_tuiles))
+        matieres['tuiles'] = matiere_couleurs('tuiles', texture('tuiles', 128, immeubles_combles.dessin_tuiles if COMBLES else dessin_tuiles))
         matieres['ecume'] = matiere_couleurs('ecume')
     nb_monuments = monuments(lots, matieres, detail)
     lots.creer(matieres)
@@ -2446,6 +2476,7 @@ def construire(detail, habiller, amarres=()):
         silhouettes()
         interieurs(lus, batiments, matieres)
     print(f"{'détaillé' if detail else 'allégé'} : {stats['pentes']} toits en pente, {stats['plats']} toits plats, "
+          f"{str(stats['lucarnes']) + ' lucarnes, ' if 'lucarnes' in stats else ''}"
           f"{barques} barques, {voiliers} voiliers, {habillage}, "
           f"{nb_ponts} pont(s), {nb_monuments} monuments, {len(lots.lots)} lots, {len(lots.poses)} instances, "
           f"{cuits} maillages à l'occlusion cuite")

@@ -488,3 +488,12 @@ Mêmes fichiers et mêmes commandes, avec `strasbourg`. Ce que les scripts commu
 - **Rive coupée par la limite de la ville** : posez un point de `rives` à l'endroit exact où le `contour` la coupe, sinon on marche sur un liseré d'eau.
 - **Limite de quartier le long d'un quai** : faites-la passer dans l'épaisseur du mur, sinon la barrière du quartier fermé se dresse au milieu de l'eau.
 - **`paysage`** : il suit aussi le bord des `nappes`. Au pas de 50 m, il pesait trop pour le premier quartier ; 100 m suffisent en plaine.
+
+Ajouté par #886, pour toute ville (les six autres restent identiques à l'octet près) :
+
+- **`immeubles: 'combles'`** (`ign/villes.py`, `blender/immeubles_combles.py`) : maisons à grand toit de tuiles plates. Le plan de la maison est coupé en ailes à ses angles rentrants, chaque aile a son
+  toit à deux pans. `part_bois` : part de façades à bois visibles ; `facades_bois` : leurs teintes. Un volume de pierre de plus de 40 m reçoit un toit plat.
+- **Rue ou cour** : `Rues` remplit la ville depuis le départ du plan. Un mur qui ne donne sur aucun endroit atteignable reste nu : c'est ce qui fait tenir un quartier sous 5 Mo.
+- **`ombre_par_sommet`** : l'ombre précalculée est la même pour les faces qui partagent un sommet. Modèle plus léger, ombres un peu plus douces.
+- **Pont `style: 'levis'`** (`portique`, `volee`, `contrepoids` en mètres depuis le début du pont, `blender/pont_levis.py`) : pont-levis baissé, praticable.
+- **`flottants`** (`1880.json`, format en tête de `ign/retouches.py`) : ce qui flotte sur l'eau. Le lanceur de la ville dit comment le dessiner (`FORMES`).

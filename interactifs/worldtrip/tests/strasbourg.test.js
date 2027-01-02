@@ -242,3 +242,77 @@ test('soleil de fin de matinée : possible à cette latitude en mai', () => {
     const declinaison = (Math.asin(Math.sin(latitude) * Math.sin(hauteur) + Math.cos(latitude) * Math.cos(hauteur) * Math.cos(azimut)) * 180) / Math.PI;
     assert.ok(declinaison > 15 && declinaison < 22, `${declinaison}`); // du 1er au 31 mai
 });
+
+// ---------- la ville de 1880 (#886) ----------
+
+test('retraits et ajouts datés : plus d\'église de 1882 ni de 1905, la maison de la Craie face à l\'écluse, rien de récent sur les îles', { skip: absent }, () => {
+    for (const cle of ['retirer', 'remplacer', 'aspects', 'ajouter', 'flottants', 'ponts']) {
+        assert.ok(retouches[cle].length, cle);
+        for (const r of retouches[cle]) assert.ok(r.raison && r.sources.every((s) => retouches.sources[s]), `${cle} : ${r.id}`);
+    }
+    const ici = (x, z) => ville.batiments.filter((b) => dansPolygone(x, z, b.emprise));
+    assert.deepEqual(ici(-598, 38).map((b) => b.retouche), ['maison-de-la-craie']);
+    assert.ok(!ville.batiments.some((b) => b.nature === 'Eglise' && dansPolygone(...b.emprise[0], [[-620, 10], [-570, 10], [-570, 60], [-620, 60]])));
+    assert.deepEqual(ici(-553, 206).map((b) => b.retouche), ['ilot-du-pont-saint-martin']);
+    assert.equal(ici(-838, 138).length + ici(-675, 100).length, 0);
+    // Une rue d'au moins 3 m reste ouverte autour de la maison, et elle ne mord pas sur l'eau
+    const craie = retouches.ajouter[0].emprise;
+    for (const [x, z] of craie) assert.ok(!surLEau(x, z) && eaux().every((e) => auBord([x, z], e) > 3), `${x}, ${z}`);
+    assert.ok(Math.max(...ville.batiments.filter((b) => b.remplace).map((b) => b.hauteur)) < 25);
+});
+
+test('pont-levis baissé et praticable, portique et bras dans la longueur du pont ; une seule arche au pont du Corbeau', { skip: absent }, () => {
+    const pont = (id) => retouches.ponts.find((p) => p.id === id);
+    const levis = pont('pont-du-faisan');
+    const lg = Math.hypot(levis.a[0] - levis.de[0], levis.a[1] - levis.de[1]);
+    assert.equal(levis.style, 'levis');
+    assert.ok(levis.ferme === undefined && !levis.decor);
+    assert.ok(levis.contrepoids < levis.portique && levis.portique + levis.volee < lg, 'bras hors du pont');
+    assert.deepEqual([pont('pont-du-corbeau').style, pont('pont-du-corbeau').arches], ['fer', 1]);
+    assert.ok(!retouches.ponts.some((p) => /matthis|abreuvoir/i.test(p.id)));
+});
+
+test('les bains flottent tout entiers sur l\'eau, loin des ponts', { skip: absent }, () => {
+    for (const { id, x, z, angle, taille: [long, large] } of retouches.flottants) {
+        const [s, c] = [Math.sin(angle), Math.cos(angle)];
+        for (const u of [-0.5, -0.25, 0, 0.25, 0.5]) for (const w of [-0.5, 0, 0.5]) {
+            const p = [x + s * u * long + c * w * large, z + c * u * long - s * w * large];
+            assert.ok(surLEau(...p) && !surTablier(...p), `${id} : ${p.map(Math.round)}`);
+        }
+    }
+});
+
+test('grands combles : ailes sans perte ni recouvrement, murs montés jusqu\'au toit, une façade à bois sur deux', { skip: absent }, () => {
+    const r = python(`sys.path[:0] = [${JSON.stringify(new URL('../outils/blender/', import.meta.url).pathname)}, ${JSON.stringify(new URL('../outils/blender/monuments/', import.meta.url).pathname)}]
+import types, villes
+villes.choisir('strasbourg')
+import immeubles_combles as ic, immeubles_zinc as iz, terrain
+L = [(0, 0), (0, 20), (8, 20), (8, 8), (24, 8), (24, 0)]
+L = L if ic.aire(L) < 0 else L[::-1]
+v = types.SimpleNamespace(VILLE=villes.courante())
+ecarts, creux, styles = [], [], []
+for b in terrain.charger()[0]['batiments']:
+    p = iz.contour_simple(b['emprise'], 0.45) if len(b['emprise']) >= 3 else None
+    if not p: continue
+    ailes = ic.ailes(p)
+    ecarts.append(abs(sum(ic.aire(a) for a in ailes) - ic.aire(p)))
+    cx, cz = terrain.centre(p)
+    styles.append(ic.sorte(v, int(abs(cx * 7.3 + cz * 3.1))))
+    for a in ailes:
+        c = ic.comble(a, lambda p, q: True, 1, 12)
+        surfaces = sum(abs(ic.aire(q)) for s0, s1 in c.bandes() for q in [ic.couper(ic.couper(a, lambda p: c.s(p) - s0), lambda p: s1 - c.s(p))] if len(q) > 2)
+        ecarts.append(abs(surfaces + ic.aire(a)))
+        creux.append(min(c.h(p) for p in a))
+print(json.dumps({'L': [round(-ic.aire(a)) for a in ic.ailes(L)], 'ecart': max(ecarts), 'creux': min(creux), 'bois': styles.count('bois') / len(styles)}))`);
+    assert.equal(r.L.length, 2);
+    assert.equal(r.L.reduce((a, b) => a + b), 288);
+    assert.ok(r.ecart < 0.5, `un toit ne couvre pas sa maison : ${r.ecart} m²`);
+    assert.ok(r.creux >= 0);
+    assert.ok(r.bois > 0.42 && r.bois < 0.58, `${r.bois}`);
+});
+
+test('aucun nom de ville dans les scripts communs ajoutés', () => {
+    for (const f of ['immeubles_combles.py', 'pont_levis.py']) {
+        assert.doesNotMatch(readFileSync(new URL(`../outils/blender/${f}`, import.meta.url), 'utf8'), /strasbourg|lyon|paris/i, f);
+    }
+});

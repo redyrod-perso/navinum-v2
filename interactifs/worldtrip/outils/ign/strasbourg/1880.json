@@ -1,5 +1,5 @@
 {
- "description": "Retouches de « Strasbourg, mai 1880 » (#885) : eau à deux hauteurs, écluse, chutes des moulins, ponts où l'on marche. Encore à venir : bâti, rues, toits et façades de 1880 (#886), monuments (#887 à #890), vie de la ville (#891). Format : outils/ign/retouches.py. Les rives de l'IGN sont gardées : comparées en quatorze points, celles du plan de 1880 passent au même endroit (écart médian 5 m, celui de la lecture du plan). Le fossé des tanneurs est une rue, comme aujourd'hui et sur le plan de 1881 : il n'y a pas d'eau à y mettre.",
+ "description": "Retouches de « Strasbourg, mai 1880 » : eau à deux hauteurs, écluse, chutes des moulins (#885) ; bâti, ponts, pont-levis et bains de 1880 (#886). Encore à venir : monuments (#887 à #890), vie de la ville (#891). Format : outils/ign/retouches.py. Les rives de l'IGN sont gardées : comparées en quatorze points, celles du plan de 1880 passent au même endroit (écart médian 5 m, celui de la lecture du plan). Le fossé des tanneurs est une rue, comme aujourd'hui et sur le plan de 1881 : il n'y a pas d'eau à y mettre.",
  "sources": {
   "ign": {
    "titre": "BD TOPO, RGE ALTI et BD ORTHO",
@@ -35,6 +35,41 @@
    "date": "1897",
    "lien": "https://numistral.bnf.fr/ark:/12148/btv1b10225884p",
    "licence": "Référence seulement, aucune image copiée (BNU de Strasbourg, Numistral)"
+  },
+  "quartier-moulins": {
+   "titre": "Petite France (Strasbourg)",
+   "auteur": "Wikipédia",
+   "date": "2026",
+   "lien": "https://fr.wikipedia.org/wiki/Petite_France_(Strasbourg)",
+   "licence": "Faits et dates seulement, aucun texte copié"
+  },
+  "moulins-histoire": {
+   "titre": "Les moulins de Strasbourg",
+   "auteur": "Antoine Wendling",
+   "date": "consulté en 2027",
+   "lien": "https://www.antoinewendling.eu/les-moulins-de-strasbourg/",
+   "licence": "Référence seulement, aucune image copiée"
+  },
+  "craie": {
+   "titre": "Place Benjamin-Zix",
+   "auteur": "Archi-Wiki, d'après A. Seyboth (1890)",
+   "date": "consulté en 2027",
+   "lien": "https://www.archi-wiki.org/Adresse:Place_Benjamin_Zix_(Strasbourg)",
+   "licence": "Référence seulement, aucune image copiée"
+  },
+  "douane-1858": {
+   "titre": "Ancienne douane, photographies de 1848 et 1858",
+   "auteur": "Archi-Wiki",
+   "date": "1848 et 1858",
+   "lien": "https://www.archi-wiki.org/Adresse:Ancienne_douane_(Strasbourg)",
+   "licence": "Référence seulement, aucune image copiée"
+  },
+  "rue-1890": {
+   "titre": "Rue du Bain-aux-Plantes",
+   "auteur": "Photographie conservée à la BNU de Strasbourg",
+   "date": "vers 1890",
+   "lien": "https://numistral.bnf.fr/ark:/12148/btv1b102029706",
+   "licence": "Référence seulement, aucune image copiée (Numistral)"
   }
  },
  "rives": [
@@ -1599,11 +1634,280 @@
    ]
   }
  ],
+ "retirer": [
+  {
+   "id": "eglise-de-la-place-zix",
+   "raison": "Église bâtie en 1882. À sa place, l'îlot de la maison de la Craie (`ajouter`).",
+   "sources": [
+    "ign",
+    "quartier-moulins"
+   ],
+   "zone": [
+    [
+     -604,
+     16
+    ],
+    [
+     -580,
+     24
+    ],
+    [
+     -580,
+     42
+    ],
+    [
+     -604,
+     42
+    ]
+   ],
+   "sans_annee": true
+  },
+  {
+   "id": "eglise-saint-martin",
+   "raison": "Église bâtie en 1905 au pied du pont Saint-Martin, sur un îlot déjà bâti en 1880 (`ajouter`).",
+   "sources": [
+    "ign",
+    "quartier-moulins",
+    "plan-1880"
+   ],
+   "zone": [
+    [
+     -570,
+     190
+    ],
+    [
+     -540,
+     190
+    ],
+    [
+     -535,
+     222
+    ],
+    [
+     -570,
+     222
+    ]
+   ],
+   "annee_min": 1881
+  },
+  {
+   "id": "iles-aujourd-hui",
+   "raison": "Constructions de la fin du XXe siècle sur les îles, entre les canaux.",
+   "sources": [
+    "ign"
+   ],
+   "zone": [
+    [
+     -895,
+     190
+    ],
+    [
+     -842,
+     218
+    ],
+    [
+     -700,
+     186
+    ],
+    [
+     -640,
+     192
+    ],
+    [
+     -600,
+     160
+    ],
+    [
+     -640,
+     60
+    ],
+    [
+     -680,
+     55
+    ],
+    [
+     -850,
+     120
+    ]
+   ],
+   "annee_min": 1960,
+   "hauteur_max": 10
+  },
+  {
+   "id": "petites-constructions",
+   "raison": "Édicules, abris et manège d'aujourd'hui, de 4 m au plus, que l'IGN ne date pas.",
+   "sources": [
+    "ign"
+   ],
+   "hauteur_max": 4,
+   "sans_annee": true,
+   "garder": {
+    "natures": [
+     "Eglise",
+     "Chapelle",
+     "Tour, donjon",
+     "Château"
+    ]
+   }
+  }
+ ],
+ "remplacer": [
+  {
+   "id": "apres-1880",
+   "raison": "Immeuble construit ou refait après 1880, plus haut que ses voisins d'alors : la parcelle est gardée, à la hauteur des maisons d'avant 1881 les plus proches. Les rues percées après 1880 restent à leur place d'aujourd'hui.",
+   "sources": [
+    "ign"
+   ],
+   "provisoire": true,
+   "annee_min": 1881,
+   "voisins": 80,
+   "garder": {
+    "natures": [
+     "Eglise",
+     "Chapelle",
+     "Tour, donjon",
+     "Château"
+    ]
+   }
+  }
+ ],
+ "aspects": [
+  {
+   "id": "futurs-monuments",
+   "aspect": "pierre",
+   "raison": "Volumes simples en attendant les monuments (#887 à #890) : tours et grande écluse, Saint-Thomas, palais Rohan, cathédrale, et les autres églises.",
+   "sources": [
+    "ign"
+   ],
+   "provisoire": true,
+   "natures": [
+    "Eglise",
+    "Chapelle",
+    "Tour, donjon",
+    "Château"
+   ],
+   "points": [
+    [
+     -927,
+     233
+    ]
+   ]
+  }
+ ],
+ "ajouter": [
+  {
+   "id": "maison-de-la-craie",
+   "nom": "Maison de la Craie",
+   "raison": "Îlot encore bâti sur le plan de 1880, face à l'écluse ; démoli dans l'année, mois inconnu : debout en mai, plausible. Emprise lue sur le plan, à 3 m près ; hauteur plausible. Volume simple, modèle à venir (#887).",
+   "sources": [
+    "plan-1880",
+    "craie"
+   ],
+   "provisoire": true,
+   "emprise": [
+    [
+     -614.3,
+     45.6
+    ],
+    [
+     -604.8,
+     56.6
+    ],
+    [
+     -582.3,
+     28.4
+    ],
+    [
+     -594.0,
+     19.9
+    ]
+   ],
+   "hauteur": 10.5,
+   "toit": [
+    150,
+    92,
+    70
+   ]
+  },
+  {
+   "id": "ilot-du-pont-saint-martin",
+   "raison": "Îlot bâti au pied du pont Saint-Martin sur les plans de 1880 et 1881 ; emprise d'aujourd'hui, hauteur des maisons voisines : plausible.",
+   "sources": [
+    "plan-1880",
+    "plan-1881"
+   ],
+   "provisoire": true,
+   "emprise": [
+    [
+     -566.7,
+     211.1
+    ],
+    [
+     -561.5,
+     196.3
+    ],
+    [
+     -556.9,
+     192.0
+    ],
+    [
+     -540.0,
+     206.0
+    ],
+    [
+     -545.0,
+     219.7
+    ]
+   ],
+   "hauteur": 11.5,
+   "toit": [
+    150,
+    92,
+    70
+   ]
+  }
+ ],
+ "flottants": [
+  {
+   "id": "bains-du-canal",
+   "nom": "Bains du canal",
+   "forme": "bain",
+   "raison": "Bains de bois sur l'eau depuis 1804, entre le canal de navigation et celui du moulin Spitz. Place exacte et dessin : plausibles.",
+   "sources": [
+    "moulins-histoire"
+   ],
+   "provisoire": true,
+   "x": -741.6,
+   "z": 107.0,
+   "angle": 1.98,
+   "taille": [
+    24,
+    6
+   ]
+  },
+  {
+   "id": "bains-d-aval",
+   "nom": "Bains d'aval",
+   "forme": "bain",
+   "raison": "Autres bains de bois, en aval des moulins. Place exacte et dessin : plausibles.",
+   "sources": [
+    "moulins-histoire"
+   ],
+   "provisoire": true,
+   "x": -527.5,
+   "z": 257.0,
+   "angle": 1.1,
+   "taille": [
+    20,
+    6
+   ]
+  }
+ ],
  "ponts": [
   {
    "id": "pont-couvert-1",
    "nom": "Pont couvert du nord",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887). Pont de pierre de 1865.",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. À reprendre avec les tours (#887).",
    "sources": [
     "ign",
     "plan-1880",
@@ -1633,12 +1937,15 @@
      6.3
     ]
    ],
-   "arches": 1
+   "arches": 1,
+   "style": "pierre",
+   "pile": 2.0,
+   "naissance": 2.6
   },
   {
    "id": "pont-couvert-2",
    "nom": "Pont couvert du milieu",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887). Pont de pierre de 1865.",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. À reprendre avec les tours (#887).",
    "sources": [
     "ign",
     "plan-1880",
@@ -1668,12 +1975,15 @@
      5.3
     ]
    ],
-   "arches": 2
+   "arches": 2,
+   "style": "pierre",
+   "pile": 2.0,
+   "naissance": 2.6
   },
   {
    "id": "pont-couvert-3",
    "nom": "Pont couvert du sud",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887). Pont de pierre de 1865.",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Pont de pierre de 1865, sans toit ; nombre d'arches plausible. À reprendre avec les tours (#887).",
    "sources": [
     "ign",
     "plan-1880",
@@ -1703,17 +2013,21 @@
      4.1
     ]
    ],
-   "arches": 1
+   "arches": 1,
+   "style": "pierre",
+   "pile": 2.0,
+   "naissance": 2.6
   },
   {
    "id": "pont-du-faisan",
    "nom": "Pont du Faisan",
-   "raison": "Pont mobile à la place du pont tournant d'aujourd'hui ; pont-levis de bois sur une photographie de 1871, son état en 1880 reste à confirmer. Baissé. Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887).",
+   "raison": "Pont-levis de bois de 1869, remplacé en 1888 : baissé, on le passe. Portique côté rue du Bain-aux-Plantes, deux bras et leurs chaînes d'après la photographie de 1871 ; cotes plausibles. Tracé d'aujourd'hui, le même que sur les plans.",
    "sources": [
     "ign",
     "plan-1880",
     "plan-1881",
-    "eckert-1871"
+    "eckert-1871",
+    "moulins-histoire"
    ],
    "provisoire": true,
    "de": [
@@ -1739,12 +2053,16 @@
      3.4
     ]
    ],
-   "arches": 1
+   "arches": 1,
+   "style": "levis",
+   "portique": 5.2,
+   "volee": 6.6,
+   "contrepoids": 4.6
   },
   {
    "id": "pont-du-moulin-spitz",
    "nom": "Pont du moulin Spitz",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Dessin plausible.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1774,12 +2092,15 @@
      3.8
     ]
    ],
-   "arches": 1
+   "arches": 1,
+   "style": "pierre",
+   "pile": 1.2,
+   "naissance": 1.9
   },
   {
    "id": "pont-du-moulin-duntz",
    "nom": "Pont du moulin Düntz",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Dessin plausible.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1809,12 +2130,15 @@
      3.7
     ]
    ],
-   "arches": 1
+   "arches": 1,
+   "style": "pierre",
+   "pile": 1.2,
+   "naissance": 1.9
   },
   {
    "id": "pont-saint-martin",
    "nom": "Pont Saint-Martin",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Dessin plausible.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1844,12 +2168,15 @@
      4.3
     ]
    ],
-   "arches": 3
+   "arches": 3,
+   "style": "pierre",
+   "pile": 1.8,
+   "naissance": 1.2
   },
   {
    "id": "pont-saint-thomas",
    "nom": "Pont Saint-Thomas",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887). Pont de métal de 1841.",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Dessin plausible. Pont de métal de 1841.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1885,7 +2212,7 @@
   {
    "id": "pont-saint-nicolas",
    "nom": "Pont Saint-Nicolas",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Dessin plausible.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1915,16 +2242,20 @@
      3.4
     ]
    ],
-   "arches": 3
+   "arches": 3,
+   "style": "pierre",
+   "pile": 1.8,
+   "naissance": 1.2
   },
   {
    "id": "pont-du-corbeau",
    "nom": "Pont du Corbeau",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887). Vieux pont de pierre, remplacé vers 1892.",
+   "raison": "Une seule arche très plate et un garde-corps à jour, d'allure métallique, sur les photographies de 1848 et 1858. Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881 ; hauteurs : sol d'aujourd'hui.",
    "sources": [
     "ign",
     "plan-1880",
-    "plan-1881"
+    "plan-1881",
+    "douane-1858"
    ],
    "provisoire": true,
    "de": [
@@ -1950,12 +2281,15 @@
      3.7
     ]
    ],
-   "arches": 3
+   "arches": 1,
+   "style": "fer",
+   "pile": 0.6,
+   "naissance": 1.7
   },
   {
    "id": "pont-sainte-madeleine",
    "nom": "Pont Sainte-Madeleine",
-   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Premier dessin simple, à reprendre (#886, #887).",
+   "raison": "Tracé d'aujourd'hui, le même que sur les plans de 1880 et 1881. Hauteurs : sol d'aujourd'hui. Dessin plausible.",
    "sources": [
     "ign",
     "plan-1880",
@@ -1985,7 +2319,10 @@
      3.2
     ]
    ],
-   "arches": 3
+   "arches": 3,
+   "style": "pierre",
+   "pile": 1.8,
+   "naissance": 1.2
   },
   {
    "id": "pont-de-l-abattoir",

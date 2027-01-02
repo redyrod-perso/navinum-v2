@@ -115,6 +115,11 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   `dessous` (#756) : true si un bateau passe sous ce pont à arches ; la caméra passe alors sous les arches, comme lui.
   `refuges` (#753) : { t : [m depuis `de`, …], rayon } : demi-lunes à banc au-dessus des piles, des deux côtés, où l'on entre (`t` : l'axe
   de chaque pile) ; `consoles` : pas (m) des consoles à tête sculptée sous la corniche. Pour un pont de pierre à `style`.
+  `style: 'levis'` (#886) : pont-levis de bois, baissé (blender/pont_levis.py) ; `portique` (m depuis `de`), `volee` et `contrepoids` (m de part et
+  d'autre du portique).
+- `flottants` (#886) : [{ id, nom, forme, raison, sources, provisoire?, x, z, angle, taille }] : constructions de bois amarrées sur l'eau (bains…), de
+  `taille` [longueur, largeur] m, leur long côté sur le cap `angle` (direction (sin, cos)) ; `forme` : un dessin du lanceur de la ville. Sans obstacle :
+  tout entières sur l'eau, où l'on ne marche pas.
 - `horizon` (#751) : { raison, sources, provisoire?, angle, ilots : [[long, large], …], distances : [[min, max], …], hauteur, vides } : îlots sans
   détail sur les `terres` hautes, à telle distance du contour, jamais dans le contour, le `decor` ni les `vides`. Tirage à graine fixe.
 - `paysage` (#859) : { raison, sources, provisoire?, plaine, pente, rive } : couleurs du relief qui entoure la ville (`paysage` de villes.py,
@@ -679,7 +684,7 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'chutes', 'vases', 'terres', 'horizon', 'paysage', 'passages'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'chutes', 'vases', 'terres', 'horizon', 'paysage', 'passages', 'flottants'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
             bilan[cle] = len(retouches[cle]) if cle not in ('horizon', 'paysage') else 1

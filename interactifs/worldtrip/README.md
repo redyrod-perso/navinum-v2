@@ -5214,7 +5214,7 @@ Textes validés par le porteur (#798), repris mot pour mot : douze personnages, 
 ## Strasbourg, mai 1880 : l'eau à deux hauteurs (#885)
 
 Septième ville de la chaîne (lot #800). Premier ticket : terrain, canaux, quais, trois quartiers. Scène `src/scenes/strasbourg/plan.json`, `enPreparation` : on la voit avec `?scene=strasbourg`,
-elle n'est proposée nulle part. **Maisons, tours et monuments sont encore ceux de l'IGN d'aujourd'hui**, en volume simple (#886 à #890). Pas de carte ni de plaques de rue.
+elle n'est proposée nulle part. La ville de 1880 : § ci-dessous (#886). **Tours et monuments restent en volume simple** (#887 à #890). Pas de carte ni de plaques de rue.
 
 - **Origine** : la cathédrale. **Limite** : 1 160 × 560 m, des ponts couverts au quai des Bateliers.
 - **Trois quartiers** : `q1` Les canaux, `q2` Saint-Thomas et Gutenberg (avec le pont du Corbeau et le quai des Bateliers, où finit le niveau 2), `q3` La cathédrale (niveau 3). Les limites passent
@@ -5223,7 +5223,7 @@ elle n'est proposée nulle part. **Maisons, tours et monuments sont encore ceux 
   tombe à l'écluse et aux moulins, par les `chutes` de `1880.json` : portes, déversoir, trois sorties de moulin. Dessin des portes et du seuil, place des sorties : plausibles.
 - **Quatre bras** : canal de navigation, Spitz, Düntz, Zorn. Rives de l'IGN gardées : en quatorze points, l'écart médian avec le plan de 1880 est de 5 m, celui de la lecture du plan. Le fossé des
   tanneurs est une rue : comblé sur le plan de 1881.
-- **Douze ponts**, dessin simple et `provisoire` : onze se traversent, celui de l'Abattoir est un décor. **Non dessinés** : la passerelle des Moulins et les portes d'aval du sas.
+- **Douze ponts** : onze se traversent, celui de l'Abattoir est un décor. **Non dessinés** : la passerelle des Moulins et les portes d'aval du sas.
 - **Alentours** : la plaine, en vrai relief (`paysage`, un point tous les 100 m).
 
 **Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs strasbourg`, ordre dans `outils/ign/strasbourg/niveaux.json`) :
@@ -5239,12 +5239,26 @@ l'autre côté du sas, le retour faisait 174 m.
 
 | Quartier | Détaillé | Allégé | Terrain |
 |---|---|---|---|
-| `q1` Les canaux (et tout le paysage) | 4,38 Mo | 1,60 Mo | 39 Ko |
-| `q2` Saint-Thomas et Gutenberg | 4,46 Mo | 1,52 Mo | 53 Ko |
-| `q3` La cathédrale | 1,42 Mo | 0,42 Mo | 15 Ko |
+| `q1` Les canaux (et tout le paysage) | 4,53 Mo | 1,72 Mo | 39 Ko |
+| `q2` Saint-Thomas et Gutenberg | 4,30 Mo | 1,54 Mo | 52 Ko |
+| `q3` La cathédrale | 1,42 Mo | 0,44 Mo | 15 Ko |
 
-Mesures du 02/01/2027, téléphone simulé sur un ordinateur, cran « basse », pire vue dans 12 directions : couché (812 × 375, douze lieux), 142 appels et 173 k triangles au plus (quai des Bateliers) ; debout
-(375 × 812, six lieux), 107 appels et 148 k. 30 à 31 images par seconde (plafond : 30). Visé : 180 et 180 k. Il reste 77 k triangles avant la limite (250 k), pour la ville, les monuments et la vie
-des rues (#886 à #891). Essai sur un vrai téléphone à faire.
+Mesures du 02/01/2027 (#886), téléphone simulé sur un ordinateur, cran « basse », pire vue dans 12 directions et douze lieux : couché (812 × 375), 119 appels (parvis) et 169 k triangles (ponts
+couverts) au plus ; debout (375 × 812), 104 appels et 169 k (place du Château). 29 à 31 images par seconde (plafond : 30). Visé : 180 et 180 k. Il reste 81 k triangles avant la limite (250 k) et, sous
+les 5 Mo par quartier, 0,47 Mo dans `q1` et 0,7 Mo dans `q2`, pour les monuments et la vie des rues (#887 à #891). Essai sur un vrai téléphone à faire.
 
-- **Tests** : `tests/strasbourg.test.js` (eau, chutes, murs invisibles, trajets, départs, données de 1880). Manifeste **0.181.0**. Librairie et socle : rien.
+- **Tests** : `tests/strasbourg.test.js` (eau, chutes, murs invisibles, trajets, départs, données de 1880, toits, pont-levis, bains). Manifeste **0.182.0**. Librairie et socle : rien.
+
+### Strasbourg, la ville de 1880 (#886)
+
+Les règles et leurs sources sont dans `outils/ign/strasbourg/1880.json` ; les modèles, dans `outils/blender/immeubles_combles.py` et `pont_levis.py`, utilisables par toute ville.
+
+- **Retirés** : les églises de 1882 et de 1905, les constructions récentes des îles, les abris et édicules d'aujourd'hui. **Ramenés à une hauteur de 1880** : les immeubles plus récents (`remplacer`).
+- **Ajoutés**, en volume simple : la maison de la Craie face à l'écluse (modèle dans #887) et l'îlot bâti près du pont Saint-Martin.
+- **Toits** : tuiles plates, très raides, avec des rangs de lucarnes. **Façades** : une sur deux à bois visibles, étages en saillie ; les autres enduites, à volets. Une seule texture pour les deux. Le
+  détail n'est dessiné que **côté rue** ; à plus de 90 m de la limite de la ville, les maisons sont de simples rectangles.
+- **Pont du Faisan** : pont-levis de bois, baissé, on le traverse. **Pont du Corbeau** : une seule arche très plate, garde-corps à jour. Pont Saint-Thomas en fer, les
+  autres en pierre. Tous restent `provisoire` : tracé des plans de 1880 et 1881, dessin plausible.
+- **Deux bains de bois** flottent sur l'eau, sans inscription. Leur place et leur dessin sont plausibles.
+- **Plausible, sans source précise** : hauteurs exactes, part de façades à bois, couleurs. **Encore d'aujourd'hui** : les rues percées après 1880 et les immeubles qui les bordent.
+- **Place** : `banc-du-cuir-epais` est passé rue du Fossé-des-Tanneurs (son ancien point tombait contre la maison de la Craie).

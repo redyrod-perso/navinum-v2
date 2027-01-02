@@ -33,9 +33,12 @@ Clés d'une ville :
 - `photo` (#750) : largeur en pixels de la photo aérienne où se lit la couleur des toits ; absent : 2 400 ;
 - `paysage` (#859) : { zone : (x0, z0, x1, z1), pas } : vrai relief de tout ce qui entoure la ville, jusque dans la brume, en m du jeu
   (extraire.py --paysage → paysage.json ; dessiné par blender/paysage.py) : collines, autre rive, fleuves. Remplace les `terres` ;
-- `immeubles` : 'zinc' (#751, blender/immeubles_zinc.py) ou 'hauts' (#860, blender/immeubles_hauts.py) ; absent : enduit, volets et tuiles ;
+- `immeubles` : 'zinc' (#751, blender/immeubles_zinc.py), 'hauts' (#860, blender/immeubles_hauts.py) ou 'combles' (#886, blender/immeubles_combles.py) ; absent : enduit, volets et tuiles ;
 - `rues_facades` (#860, avec 'hauts') : [{ style, zone, facades }] : sorte de façades ('ancien' ou 'classique') et couleurs dans une zone ; ailleurs,
   'classique' et `facades` ;
+- `part_bois`, `facades_bois` (#886, avec 'combles') : part des façades à bois visibles (0 à 1 ; 0,5 si absente) et leurs couleurs ;
+- `ombre_par_sommet` (#886) : vrai pour que les triangles d'une même face partagent l'ombre précalculée de leurs sommets communs : un quart de sommets
+  en moins dans les modèles, sans différence visible ;
 - `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
 """
 import os
@@ -173,8 +176,13 @@ VILLES = {
         'bras_etroits': True,
         'pointes': True,
         'couleur_eau': (0.12, 0.16, 0.12),  # l'Ill, lente et verte : teinte plausible, sans source
-        # Enduits clairs, ocres et verts pâles : teintes plausibles, sans source (#885) ; façades et toits de 1880 : #886
+        # Enduits clairs, ocres et verts pâles : teintes plausibles, sans source (#885)
         'facades': ['#ece2cc', '#e3d3b0', '#d9c39a', '#dfe0c8', '#efe8d8', '#d8cdb6', '#e8d5bd', '#cfd3bb'],
+        'immeubles': 'combles',  # grands toits de tuiles plates à lucarnes (#886, blender/immeubles_combles.py)
+        # Une façade sur deux a ses bois visibles : mélange vu sur les photographies de 1871 et de 1890 (`rue-1890` de 1880.json), part plausible
+        'part_bois': 0.5,
+        'ombre_par_sommet': True,
+        'facades_bois': ['#f0e6d2', '#eadcc0', '#e6d2b0', '#efe3d0', '#e2d3b8', '#ead5bf'],
         'bateaux': None,
         'carte': {'echelle': 2},
         # La plaine, jusqu'au-delà de la brume (1 800 m) ; un point tous les 100 m suffit à un sol plat

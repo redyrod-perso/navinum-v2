@@ -3357,6 +3357,8 @@ hauteur manque le plus.
   un zoom.
 - **Deux eaux à des hauteurs différentes** (WorldTrip, Strasbourg, #885) : dessinez la marche (seuil, portes, chute et son écume), sinon l'œil voit une erreur de niveau. Le joueur ne marche sur
   aucune des deux : le calcul du relief n'a pas à les connaître. Vérifiez par un test qu'aucun mur de quai ne barre la chute.
+- **Une ville entière dans un petit fichier** (WorldTrip, #886) : ne dessinez le détail des façades que du côté où l'on peut marcher. Les cours et les arrières, que
+  personne ne voit, restent des murs nus, et le décor lointain des volumes simples : les modèles ont perdu plus d'un tiers de leur poids.
 - **Tester tôt dans le bac à sable** (« Aperçu ») puis dans un parcours lancé depuis le portail (`?nv=`), dans une
   exposition sur place (mode borne) et dans une exposition en ligne, à deux joueurs. Pour voir le mode borne dans « Aperçu »,
   activez-le dans la configuration de l'interactif.

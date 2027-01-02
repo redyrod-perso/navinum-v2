@@ -38,6 +38,9 @@ remonterletemps.ign.fr
 gallica.bnf.fr
 # Bibliothèque nationale et universitaire de Strasbourg, photographies citées comme sources (WorldTrip #885)
 numistral.bnf.fr
+# Archi-Wiki et histoire du quartier des moulins, pages citées comme sources (WorldTrip #886)
+archi-wiki.org
+antoinewendling.eu
 # Table des voies anciennes de Lyon, citée comme source (WorldTrip #860)
 archives-lyon.fr
 
