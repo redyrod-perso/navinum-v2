@@ -30,6 +30,8 @@ Clés d'une ville :
   mouillent ; absent : toute l'eau) ; None (#717) : aucun bateau tiré au sort ;
 - `carte` : { echelle } : pixels par mètre du plan de la mini-carte (carte.py, #556) ; absent : ECHELLE de carte.py ;
 - `photo` (#750) : largeur en pixels de la photo aérienne où se lit la couleur des toits ; absent : 2 400 ;
+- `paysage` (#859) : { zone : (x0, z0, x1, z1), pas } : vrai relief de tout ce qui entoure la ville, jusque dans la brume, en m du jeu
+  (extraire.py --paysage → paysage.json ; dessiné par blender/paysage.py) : collines, autre rive, fleuves. Remplace les `terres` ;
 - `halles` : vrai si carte.py ajoute les halles de halles.py, dessinées par le lanceur de la ville.
 """
 import os
@@ -130,6 +132,25 @@ VILLES = {
         # 5 km de large : la photo des toits en demande plus que les 2 400 px d'une ville ordinaire
         'photo': 5000,
         'carte': {'echelle': 1.25},
+    },
+    'lyon': {
+        'dossier': os.path.join(ICI, 'lyon'),
+        'extrait': 'extrait.json',
+        # De la cathédrale Saint-Jean (sud) à la rue Terme (nord), du pied de Fourvière (ouest) à l'hôtel de ville (est)
+        'zone': (45.7582, 4.8225, 45.7716, 4.8375),
+        'origine': (45.7607, 4.8273),  # portail de la cathédrale Saint-Jean
+        'eau': 'Ecoulement naturel',
+        'niveau_eau': 162.1,  # la Saône du RGE ALTI, tenue par un barrage en aval ; niveau de 1880 non trouvé, hypothèse de dessin (#859)
+        'berges': True,
+        'bras_etroits': True,
+        'pointes': True,
+        'couleur_eau': (0.14, 0.16, 0.12),  # la Saône, lente et verte
+        # Enduits ocres, roses et jaunes patinés, pierre claire : teintes plausibles, sans source (#859)
+        'facades': ['#e6cfa6', '#dcb98c', '#e3c3a4', '#ead9b8', '#d9b79a', '#cfae84', '#e9dcc4', '#d8c3a0'],
+        'bateaux': None,
+        'carte': {'echelle': 2},
+        # Fourvière à l'ouest, la Croix-Rousse au nord, le Rhône à l'est ; au-delà de la brume (1 800 m) partout
+        'paysage': {'zone': (-2200, -3100, 2700, 2100), 'pas': 50},
     },
 }
 

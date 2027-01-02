@@ -63,6 +63,7 @@ from commun import DOSSIER_JEU, bl  # noqa: E402
 from quantifier import quantifier  # noqa: E402
 import galeries  # noqa: E402
 import immeubles_zinc  # noqa: E402
+import paysage  # noqa: E402
 import retouches  # noqa: E402
 import terrain  # noqa: E402
 import villes  # noqa: E402
@@ -97,6 +98,7 @@ BORDS = [(a, b, None) for a, b in RIVES] + [(a, b, n) for n in NAPPES for a, b i
 SORTIE = os.path.join(DOSSIER_JEU, 'ressources')
 CONTOUR = D.get('contour')
 PONTS = D.get('ponts', [])
+PAYSAGE = paysage.charger(VILLE) if D.get('paysage') else None  # relief autour de la ville (#859)
 # Rives en pente (#552) : (cale, ligne du bord de l'eau)
 CALES = [(c, terrain.bord_de_cale(c, BASSIN)) for c in D.get('cales', [])]
 SOLS = [(s, terrain.boite(s['zone'])) for s in D.get('sols', [])]
@@ -767,16 +769,18 @@ def ports(lots, detail):
 
 
 DECOR_BAS = 2.0      # m : pied des murs du décor léger, sous le niveau des `terres`
+DECOR_PIED = 6.0     # m : sur un `paysage` en pente, pied des murs sous le sol du milieu du bâtiment (#859)
+TOITS_DECOR = ('#9a6a55', '#8d5f4d', '#a37560')  # tuiles ; une ville à toits de zinc a ses propres façades
 DECOR_SIMPLE = 1.5   # m : détail oublié dans le contour d'un bâtiment du décor léger
 DECOR_AIRE = 60      # m² : au-dessous, un bâtiment du décor léger n'est pas dessiné
 
 
 def decor_leger(lots, detail):
     """Bâtiments hors du contour (`decor` de quartiers.json, #750) : murs et toit sans détail, un seul objet par quartier, sans obstacle ni
-    occlusion (couleurs assombries, sinon ils paraissent plus clairs que les vrais). Le sol est celui des `terres`."""
+    occlusion (couleurs assombries, sinon ils paraissent plus clairs que les vrais). Le sol est celui des `terres`, ou du `paysage` sous chacun."""
     if not D.get('decor'):
         return 0
-    sol_ = max(t['hauteur'] for t in D['terres'])
+    plat = None if PAYSAGE else max(t['hauteur'] for t in D['terres'])
     n = 0
     for b in D['decor']:
         e = [tuple(p) for p in b['emprise']]
@@ -789,13 +793,14 @@ def decor_leger(lots, detail):
             poly = poly[::-1]
         cx, cz = terrain.centre(poly)
         graine = int(abs(cx * 7.3 + cz * 3.1))
+        sol_ = paysage.altitude(PAYSAGE, cx, cz) if PAYSAGE else plat
         haut = sol_ + (b.get('hauteur') or terrain.HAUTEUR_DEFAUT)
         if ZINC:
             immeubles_zinc.immeuble(sys.modules[__name__], lots, f'{quartier(cx, cz)}-loin', poly, sol_, haut, graine, detail, 0.82, False, cote_vu)
             n += 1
             continue
-        cle, toit = f'{quartier(cx, cz)}-loin', rgb(('#7f868d', '#767c84', '#8a8f94')[graine % 3], 0.9)
-        murs(lots, cle, poly, DECOR_BAS, haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
+        cle, toit = f'{quartier(cx, cz)}-loin', rgb(TOITS_DECOR[graine % 3], 0.9)
+        murs(lots, cle, poly, sol_ - DECOR_PIED if PAYSAGE else DECOR_BAS, haut, 'couleurs', rgb(FACADES[graine % len(FACADES)], 0.72 + (graine % 5) / 40), None)
         k = len(poly)
         if convexe(poly) and k <= 6 and largeur_min(poly) > 5:  # comble à pans coupés
             faite = decaler(poly, -min(0.3 * largeur_min(poly), 3.5))
@@ -2265,6 +2270,8 @@ def construire(detail, habiller, amarres=()):
     nappes(lots)
     vases(lots, detail)
     terres(lots)
+    if PAYSAGE:
+        paysage.dessiner(sys.modules[__name__], lots, PAYSAGE)
     ports(lots, detail)
     nb_decor = decor_leger(lots, detail) + horizon(lots, detail)
     obstacles = []

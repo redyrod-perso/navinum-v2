@@ -1871,6 +1871,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   qu'aucune direction ne tombe dans le vide.
 - **Vérifier qu'on ne marche pas sur l'eau** (WorldTrip, Paris, #750) : regarder la carte ne suffit pas. Un test qui avance de mètre en mètre depuis chaque
   départ, partout où le personnage peut aller, a trouvé deux trous invisibles dans un mur de quai. Il tient en vingt lignes (`tests/paris.test.js`).
+- **Une ville entourée de collines** (WorldTrip, Lyon, #859) : un aplat autour de la scène suffit en plaine, pas ici. Un relief large (un point tous les 50 m, 30 Ko de données), sans
+  texture ni obstacle et coupé en secteurs, donne l'horizon pour quelques milliers de triangles.
 - **Une façade, une texture** (WorldTrip, Paris, #751) : boutiques, étages et comble dans une seule image, étirée à la hauteur de l'immeuble. Un quadrilatère
   par mur et par bande suffit, et chaque morceau de ville coûte un appel de rendu de moins qu'avec une matière par étage.
 - **Un détail dont dépend une question se vérifie depuis la place du joueur** (WorldTrip, Paris, #752) : les 28 rois de Notre-Dame sont comptés par un test, puis

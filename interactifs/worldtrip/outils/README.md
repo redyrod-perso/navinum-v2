@@ -11,7 +11,8 @@ Scripts lancés à la main par le développeur, jamais par le jeu ni par la CI.
   #519 : installation et licences dans le README du jeu) → `ressources/modeles/` et `src/personnages.json` ;
   `immeubles_zinc.py` (#751) : façades et toits de zinc, appelé par `ville.py` ;
   `robe.py` (#728) : robe de 1880 et os de la jupe, appelé par `humains.py` (réglage `robe`) ;
-  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py` et `paris.py` → `ressources/` (modèles hors Git, terrains dans Git, ci-dessous) : cinq lanceurs de `ville.py`, le
+  `paysage.py` (#859) : relief autour d'une ville, appelé par `ville.py` ;
+  `marseille.py`, `bordeaux.py`, `nantes.py`, `la-rochelle.py`, `paris.py` et `lyon.py` → `ressources/` (modèles hors Git, terrains dans Git, ci-dessous) : six lanceurs de `ville.py`, le
   constructeur commun des grandes scènes (#551) ; `port.py`, formes communes aux ports (#660). `ville.py` appelle les scripts des monuments faits à la main
   (`monuments/<script>.py`, #490).
 - `ign/` : données des grandes scènes « Marseille vers 1880 » (#486) et, dans `ign/bordeaux/`, « Bordeaux vers 1880 »
@@ -443,3 +444,18 @@ partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : repr
 **Trajets d'une ville** : `node outils/ign/trajets.mjs <ville>` lit `ign/<ville>/niveaux.json` (départ de chaque niveau, puis les emplacements dans l'ordre
 conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
 modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.
+
+## Lyon, décembre 1880 : des collines autour de la ville (#859)
+
+Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs savent faire de plus (les cinq autres villes sont identiques à l'octet près) :
+
+- **`paysage`** (`ign/villes.py` : zone et pas ; `1880.json` : couleurs) : le vrai relief de tout ce qui entoure la ville, jusque dans la brume, à la place des `terres`
+  plates. `python3 outils/ign/extraire.py <ville> --paysage` (40 s, réseau) écrit `paysage.json` ; `blender/paysage.py` le dessine en suivant la limite de la
+  ville et le bord des fleuves. Prenez une zone qui dépasse la brume (1 800 m) depuis tout point du `contour`. Décor seulement : aucun obstacle, pas de texture.
+- **`decor` sur une pente** : avec un `paysage`, chaque bâtiment du décor léger est posé sur son propre sol, et ses murs descendent 6 m plus bas. Toits de tuile si
+  la ville n'a pas d'`immeubles` de zinc.
+- **`passages`** (`1880.json`) : tracé et entrées d'un passage réservé, sans rien construire. Les scripts l'ignorent ; un test vérifie que le détour par les rues existe.
+- **Photographie de 1950-1965** : elle montre les murs de quai d'avant les voies sur berge et les parkings. Plus nette que la carte de l'état-major, qui sert de contrôle.
+- **Point de la limite sur un mur de quai** : calculez-le (croisement de la trace de `rives` et du `contour`), puis mettez le même point dans les deux fichiers.
+- **Objet à rapporter et retour sur ses pas** : trois allers-retours dans la même rue s'additionnent, même courts (164 m ici). Décaler un personnage de 12 m, de l'autre
+  côté de la rue, a suffi (84 m).

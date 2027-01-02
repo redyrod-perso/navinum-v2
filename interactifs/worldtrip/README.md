@@ -5018,3 +5018,42 @@ ignorait plus de 140 tests (guidage, trajets témoins, caméra dans les pentes, 
   `git restore --source=origin/main --worktree interactifs/worldtrip/ressources/terrains`, une fois #794 dans `main`.
 
 Jeu, manifeste et build : inchangés. Socle et librairie : rien.
+
+## Lyon, décembre 1880 : la Saône, le pied de Fourvière et trois niveaux (#859)
+
+Sixième ville de la chaîne (lot #798), premier ticket. Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
+l'admin. Encore à venir : ville et ponts de 1880 (#860), monuments (#861 à #863), 8 décembre (#865), missions (#868). Aujourd'hui, ce sont les bâtiments de l'IGN.
+
+- **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
+  bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
+  (143 m : sur la BD TOPO, le passage s'ouvre rue Lanterne, bien plus à l'ouest que le point donné).
+- **Limite** : 820 × 1 090 m, de la place Saint-Jean à la place Sathonay. Au nord, elle coupe la rue Terme juste après la gare de la ficelle ; à l'est, elle prend l'hôtel de
+  ville en entier (40 m de plus que la spécification). La presqu'île au sud de la rue Dubois, les pentes et le quai Saint-Vincent sont un décor.
+- **Trois quartiers** : `q1` Le Vieux-Lyon, `q2` Saint-Paul et Saint-Nizier (dès le niveau 2), `q3` Les Terreaux (niveau 3).
+- **La Saône** : eau à 162,1 m NGF, quais hauts 5 à 7 m au-dessus. Aujourd'hui, parkings et voies basses avancent de 10 à 30 m sur l'eau ; les murs sont ramenés à leur
+  place de la photographie de 1950. **Deux bas-ports**, à 1,80 m de l'eau, chacun au bout d'une rampe. **Places de 1880, niveau de l'eau et hauteurs : non trouvés, dessin plausible.**
+- **Ponts où l'on marche** : La Feuillée (7 m de large) et le Change, en premier dessin simple, à reprendre dans #860. Les passerelles ne sont pas encore là.
+- **Collines** : Fourvière (120 m au-dessus du quai), la Croix-Rousse et le Rhône, en vrai relief (`outils/blender/paysage.py`). On ne monte pas à Fourvière : la promenade s'arrête au pied.
+- **Longue allée** : tracé et deux entrées réservés (`longue-allee-saint-jean`, `rue-du-boeuf`), rien de construit. Le détour par les rues fait 160 m. La canette, prévue dans la
+  cour, attend la décision sur les traboules.
+- **Lumière** : fin de matinée du 8 décembre (soleil au sud-sud-est, 19° de haut). La façade de la cathédrale est alors à l'ombre : le ciel l'éclaire davantage.
+
+**Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs lyon`, ordre dans `outils/ign/lyon/niveaux.json`), sans la longue allée :
+
+| Niveau | Départ | À pied | Durée estimée | Déjà parcouru dans le niveau | Aux niveaux d'avant | Plus long retour |
+|---|---|---|---|---|---|---|
+| 1. Le Vieux-Lyon | place Saint-Jean | 884 m | 15 min | 14 % | 0 % | 56 m |
+| 2. D'une rive à l'autre | place du Change | 1 030 m | 15 min | 17 % | 1 % | 84 m |
+| 3. Jusqu'à la ficelle | Saint-Nizier | 1 132 m | 16 min | 19 % | 4 % | 94 m |
+
+| Quartier | Détaillé | Allégé | Terrain |
+|---|---|---|---|
+| `q1` Le Vieux-Lyon (et tout le paysage) | 3,42 Mo | 1,77 Mo | 25 Ko |
+| `q2` Saint-Paul et Saint-Nizier | 2,44 Mo | 0,90 Mo | 49 Ko |
+| `q3` Les Terreaux | 2,19 Mo | 0,86 Mo | 25 Ko |
+
+Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de douze lieux dans 12 directions : 118 appels et 142 k triangles (visé : 180 et 180 k), 30 images
+par seconde (plafond). Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
+
+- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil). Manifeste **0.169.0**. Jeu de données, socle et
+  librairie : rien.

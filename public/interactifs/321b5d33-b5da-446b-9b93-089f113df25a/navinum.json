@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.168.0",
+  "version": "0.169.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -701,6 +701,11 @@
           "taille": 237126,
           "sha256": "deb361be5313d3148f5901c7a65fa009e508cde82ca2d71ac9ee6fce4cb12d2f"
         },
+        "images/lyon-carte.webp": {
+          "fichier": "lyon-carte-af0997a6.webp",
+          "taille": 160036,
+          "sha256": "af0997a68d337f810be9aa39010066d188740a034b53ab6fd700025758e48bd7"
+        },
         "images/marseille-carte.webp": {
           "fichier": "marseille-carte-f68b0890.webp",
           "taille": 658008,
@@ -835,6 +840,36 @@
           "fichier": "la-rochelle-q2-384b2c90.glb",
           "taille": 7979460,
           "sha256": "384b2c90f1935ee68df9f49f2b820b5fdbd9e6cbab1ecf95fbbca166dd3213e2"
+        },
+        "modeles/lyon-q1-allege.glb": {
+          "fichier": "lyon-q1-allege-6dd9cfbf.glb",
+          "taille": 1772040,
+          "sha256": "6dd9cfbf2a0b95b21361a9ff605ee6441a36d931d8dea9808a3353990df27cbc"
+        },
+        "modeles/lyon-q1.glb": {
+          "fichier": "lyon-q1-bc89f7fb.glb",
+          "taille": 3415512,
+          "sha256": "bc89f7fb5d28555eee3fc8d70e9db93ba0bfb75378dba50087297c6c7316b4f7"
+        },
+        "modeles/lyon-q2-allege.glb": {
+          "fichier": "lyon-q2-allege-1c125eaa.glb",
+          "taille": 896444,
+          "sha256": "1c125eaad47c076d6bacd932c8e9d4bc3acd3e0c5be9a8a8fec1e95903ddae1f"
+        },
+        "modeles/lyon-q2.glb": {
+          "fichier": "lyon-q2-b89479c1.glb",
+          "taille": 2436572,
+          "sha256": "b89479c1b3bf4e9ddce67d72ad138420742d5390fc570008f2313ae47a4e1859"
+        },
+        "modeles/lyon-q3-allege.glb": {
+          "fichier": "lyon-q3-allege-49d00faf.glb",
+          "taille": 863744,
+          "sha256": "49d00faf4ca143511f8ff26214984cee2c99f035b14a95da98b46ffb91dfd819"
+        },
+        "modeles/lyon-q3.glb": {
+          "fichier": "lyon-q3-8191bef5.glb",
+          "taille": 2191936,
+          "sha256": "8191bef5d9d7e0a7708b50f8cbc9ca240310a3943e5ce6813cdbffd462385320"
         },
         "modeles/marseille-lointain.glb": {
           "fichier": "marseille-lointain-b924e31d.glb",
@@ -1005,6 +1040,21 @@
           "fichier": "la-rochelle-q2-fa1c46c3.bin",
           "taille": 51477,
           "sha256": "fa1c46c36ef56392d3e955f7a371348b8c8c6bbbe394141e855dc0bb474ca1c9"
+        },
+        "terrains/lyon-q1.bin": {
+          "fichier": "lyon-q1-659f9dc5.bin",
+          "taille": 25411,
+          "sha256": "659f9dc5eec43d55b7c7c7112bd4f964c5bf89d335efb989a5d1f7bd88c7ce18"
+        },
+        "terrains/lyon-q2.bin": {
+          "fichier": "lyon-q2-066775ff.bin",
+          "taille": 49480,
+          "sha256": "066775ff86c4f279806be7ed5c4ce2255801c0033ff851be905c4ddec9868ba2"
+        },
+        "terrains/lyon-q3.bin": {
+          "fichier": "lyon-q3-9a6fd2e8.bin",
+          "taille": 25389,
+          "sha256": "9a6fd2e8cfa8139640d8a3291959d840a0a08bc0c3711654374f0a1809950337"
         },
         "terrains/marseille-q1.bin": {
           "fichier": "marseille-q1-f0113038.bin",

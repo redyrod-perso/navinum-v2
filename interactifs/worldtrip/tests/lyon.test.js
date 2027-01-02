@@ -1,0 +1,227 @@
+/*
+ * Grande scène « Lyon, décembre 1880 » (#859) : la Saône entre ses murs de quai, deux bas-ports, les ponts, le pied de Fourvière et le relief autour
+ * de la ville, trajets des trois niveaux prévus. Les terrains sont écrits ici par Python à partir de l'extrait versionné (sans Blender ni
+ * ressources hors Git), puis on y marche comme dans le jeu.
+ */
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { terrainDeMarche, trajetsDesNiveaux } from '../outils/ign/trajets.mjs';
+import { directionRecul, obstaclesPourCamera, reculLibre, visee } from '../src/logique/camera.js';
+import { RAYON, libre } from '../src/logique/deplacement.js';
+import { cercleDuTour } from '../src/logique/drone.js';
+import { indexer } from '../src/logique/grille.js';
+import { dansPolygone, hauteurSol, lireTerrain } from '../src/logique/terrain.js';
+import { chemin } from '../src/logique/trajet.js';
+
+const lire = (chemin_) => JSON.parse(readFileSync(new URL(chemin_, import.meta.url), 'utf8'));
+const plan = lire('../src/scenes/lyon/plan.json');
+const decoupage = lire('../outils/ign/lyon/quartiers.json');
+const retouches = lire('../outils/ign/lyon/1880.json');
+const niveaux = lire('../outils/ign/lyon/niveaux.json');
+const paysage = lire('../outils/ign/lyon/paysage.json');
+const schema = lire('../public/navinum.json').configSchema;
+const ign = new URL('../outils/ign/', import.meta.url).pathname;
+const python = (script) => JSON.parse(execFileSync('python3', ['-c', `import json, sys\nsys.path.insert(0, ${JSON.stringify(ign)})\n${script}`], { encoding: 'utf8', maxBuffer: 1e8 }));
+
+let absent = false;
+let ville = null;
+let octets = null;
+let terrain = null;
+const dossier = mkdtempSync(path.join(tmpdir(), 'lyon-'));
+after(() => rmSync(dossier, { recursive: true, force: true }));
+try {
+    execFileSync('python3', ['--version']);
+} catch {
+    absent = 'python3 absent';
+}
+if (!absent) {
+    ville = python(`import villes
+villes.choisir('lyon')
+import terrain
+d, q = terrain.charger()
+terrain.ecrire_terrains(d, q, ${JSON.stringify(dossier)})
+print(json.dumps({'bassin': max(d['bassin'], key=len), 'batiments': d['batiments'],
+    'tabliers': [[terrain.point_pont(p, t, v)[:2] for t, v in ((-2, -p['largeur'] / 2 - 1), (terrain.repere_pont(p)[4] + 2, -p['largeur'] / 2 - 1),
+        (terrain.repere_pont(p)[4] + 2, p['largeur'] / 2 + 1), (-2, p['largeur'] / 2 + 1))] for p in d['ponts'] + d['ports']]}))`);
+    octets = plan.quartiers.map((q) => readFileSync(path.join(dossier, path.basename(q.terrain))));
+    terrain = terrainDeMarche(plan, octets);
+}
+const { limites, depart } = plan;
+const sol = (x, z) => hauteurSol(terrain.relief, x, z);
+const surTablier = (x, z) => ville.tabliers.some((t) => dansPolygone(x, z, t));
+const cotes = (p) => p.map((a, k) => [a, p[(k + 1) % p.length]]);
+const distance = (x, z, [[ax, az], [bx, bz]]) => {
+    const l2 = (bx - ax) ** 2 + (bz - az) ** 2;
+    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)) : 0;
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+};
+
+/** Partout où l'on va à pied depuis le premier départ, de proche en proche (pas de 1 m). */
+let promenade_ = null;
+function promenade() {
+    if (promenade_) return promenade_;
+    const vus = new Set([`${depart.x},${depart.z}`]);
+    const pile = [[depart.x, depart.z]];
+    while (pile.length) {
+        const [x, z] = pile.pop();
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const [a, b] = [x + dx, z + dz];
+            const cle = `${a},${b}`;
+            if (vus.has(cle) || a < limites.minX + 1 || a > limites.maxX - 1 || b < limites.minZ + 1 || b > limites.maxZ - 1) continue;
+            if (![0.25, 0.5, 0.75, 1].every((t) => libre(x + dx * t, z + dz * t, RAYON, terrain.obstacles))) continue;
+            vus.add(cle);
+            pile.push([a, b]);
+        }
+    }
+    promenade_ = vus;
+    return vus;
+}
+const pres = (x, z, r = 3) => {
+    for (let a = Math.floor(x - r); a <= x + r; a += 1) for (let b = Math.floor(z - r); b <= z + r; b += 1) if (promenade().has(`${a},${b}`)) return true;
+    return false;
+};
+
+test('Lyon : les quartiers de quartiers.json, publiés, au plus 5 Mo en détail et 2,5 Mo en allégé ; cachée des visiteurs', () => {
+    assert.deepEqual(plan.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })),
+        decoupage.quartiers.map(({ id, nom, polygone }) => ({ id, nom, polygone })));
+    const { ressources } = schema['x-navinum'];
+    for (const q of plan.quartiers) {
+        for (const r of [q.modele, q.allege, q.terrain]) assert.ok(ressources[r], `${r} non déclarée`);
+        assert.ok(ressources[q.modele].taille <= 5e6, `${q.nom} : ${ressources[q.modele].taille} octets`);
+        assert.ok(ressources[q.allege].taille <= 2.5e6, `${q.nom}, allégé : ${ressources[q.allege].taille} octets`);
+    }
+    assert.equal(plan.enPreparation, true);
+    assert.ok(!schema.properties.destinations.items.properties.scene.enum.includes('lyon'));
+});
+
+test('on ne marche jamais sur la Saône ; on passe les deux ponts, on descend aux deux bas-ports et on en remonte', { skip: absent }, () => {
+    assert.ok(promenade().size > 100000, `${promenade().size} m² seulement`);
+    for (const cle of promenade()) {
+        const [x, z] = cle.split(',').map(Number);
+        assert.ok(!dansPolygone(x, z, ville.bassin) || surTablier(x, z), `sur la Saône en ${cle}`);
+    }
+    for (const p of retouches.ponts) assert.ok(pres((p.de[0] + p.a[0]) / 2, (p.de[1] + p.a[1]) / 2), p.id);
+    for (const p of retouches.ports) {
+        const au = (t) => [p.de[0] + (p.a[0] - p.de[0]) * t, p.de[1] + (p.a[1] - p.de[1]) * t];
+        assert.ok(pres(...au(0.9)), `${p.id} : bas du quai`);
+        assert.ok(Math.abs(sol(...au(0.9)) - 1.8) < 0.01, p.id);
+    }
+    for (const e of [...plan.emplacements, ...plan.lieux, plan.sortie]) assert.ok(pres(e.x, e.z, 1.5), e.id ?? 'sortie');
+});
+
+test('les bas-ports du plan sont ceux du terrain, et leur haut est au niveau de la rue ; hauteurs et rives notées plausibles', { skip: absent }, () => {
+    assert.deepEqual(plan.rampes, retouches.ports.map(({ de, a, largeur, profil }) => ({ de, a, largeur, profil })));
+    for (const p of [...retouches.ports, ...retouches.rives, ...retouches.ponts]) assert.equal(p.provisoire, true, p.id);
+    for (const p of retouches.ports) {
+        const lg = Math.hypot(p.a[0] - p.de[0], p.a[1] - p.de[1]);
+        const [ux, uz] = [(p.a[0] - p.de[0]) / lg, (p.a[1] - p.de[1]) / lg];
+        const rue = [-1, 1].map((c) => [p.de[0] + ux * 3 - uz * c * (p.largeur / 2 + 2), p.de[1] + uz * 3 + ux * c * (p.largeur / 2 + 2)])
+            .filter(([x, z]) => !dansPolygone(x, z, ville.bassin));
+        assert.equal(rue.length, 1, p.id);
+        assert.ok(Math.abs(sol(...rue[0]) - p.profil[0][1]) < 0.6, `${p.id} : marche de ${Math.abs(sol(...rue[0]) - p.profil[0][1]).toFixed(2)} m`);
+    }
+});
+
+test('aucun mur invisible : seuls arrêtent un bâtiment, le bord de l\'eau, un parapet et la limite de la ville', { skip: absent }, () => {
+    const bords = [...cotes(ville.bassin), ...cotes(decoupage.contour), ...ville.batiments.flatMap((b) => cotes(b.emprise)), ...ville.tabliers.flatMap(cotes)];
+    const mobilier = lire('../outils/ign/lyon/marche.json').map((o) => o.polygone).filter(Boolean);
+    for (let x = limites.minX; x < limites.maxX; x += 5) for (let z = limites.minZ; z < limites.maxZ; z += 5) {
+        if (!dansPolygone(x, z, decoupage.contour) || dansPolygone(x, z, ville.bassin) || libre(x, z, RAYON, terrain.obstacles)) continue;
+        assert.ok(ville.batiments.some((b) => dansPolygone(x, z, b.emprise)) || bords.some((b) => distance(x, z, b) < 1.6)
+            || mobilier.some((o) => cotes(o).some((c) => distance(x, z, c) < RAYON + 0.05)), `arrêté par rien en ${x}, ${z}`);
+    }
+});
+
+test('les pentes se montent sans saccade : aucune marche de plus de 25 cm par demi-mètre sur les trajets', { skip: absent }, () => {
+    for (const { id, points } of trajetsDesNiveaux(niveaux, plan, terrain)) {
+        for (let i = 1; i < points.length; i += 1) {
+            const [a, b] = [points[i - 1], points[i]];
+            const lg = Math.hypot(b.x - a.x, b.z - a.z);
+            if (lg > 4) continue; // début d'un autre tronçon
+            const n = Math.max(1, Math.ceil(lg / 0.5));
+            for (let k = 0; k < n; k += 1) {
+                const [h0, h1] = [k, k + 1].map((m) => sol(a.x + ((b.x - a.x) * m) / n, a.z + ((b.z - a.z) * m) / n));
+                assert.ok(Math.abs(h1 - h0) < 0.25, `${id} : ${Math.abs(h1 - h0).toFixed(2)} m en ${a.x.toFixed(0)}, ${a.z.toFixed(0)}`);
+            }
+        }
+    }
+});
+
+test('trajets des trois niveaux : jamais plus de 100 m sur ses pas, rien des niveaux d\'avant, durées proches', { skip: absent }, () => {
+    const res = trajetsDesNiveaux(niveaux, plan, terrain);
+    assert.deepEqual(res.map((r) => r.id), ['decouverte', 'explorateur', 'troisieme']);
+    for (const r of res) {
+        assert.ok(r.retour <= 100, `${r.id} : retour de ${r.retour} m`);
+        assert.ok(r.dejaAvant < 0.06, `${r.id} : ${r.dejaAvant}`);
+        assert.ok(r.minutes >= 12 && r.minutes <= 18, `${r.id} : ${r.minutes.toFixed(1)} min`);
+    }
+    const minutes = res.map((r) => r.minutes);
+    assert.ok(Math.max(...minutes) - Math.min(...minutes) < 3, minutes.join(' '));
+});
+
+test('chaque niveau se fait sans sortir des quartiers qu\'il ouvre', { skip: absent }, () => {
+    for (const { id, points } of trajetsDesNiveaux(niveaux, plan, terrain)) {
+        const ouverts = plan.quartiers.filter((q) => !q.niveaux || q.niveaux.includes(id));
+        for (const p of points) {
+            assert.ok(ouverts.some((q) => dansPolygone(p.x, p.z, q.polygone)), `${id} : quartier fermé en ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+        }
+    }
+});
+
+test('longue allée : deux entrées réservées, qu\'on rejoint l\'une l\'autre par les rues', { skip: absent }, () => {
+    const [allee] = retouches.passages;
+    const [de, a] = allee.entrees.map((id) => plan.emplacements.find((e) => e.id === id));
+    allee.entrees.forEach((id, k) => {
+        const e = plan.emplacements.find((p) => p.id === id);
+        assert.ok(Math.hypot(e.x - allee.trace.at(-k)[0], e.z - allee.trace.at(-k)[1]) < 5, id);
+    });
+    const suite = [de, ...chemin(de, a, { obstacles: terrain.obstacles, limites, portee: 2 })];
+    const metres = suite.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - suite[i].x, p.z - suite[i].z), 0);
+    assert.ok(metres > 100 && metres < 220, `${metres.toFixed(0)} m`);
+});
+
+test('trois départs dégagés, tour de drone compris ; ceux du plan sont ceux de niveaux.json', { skip: absent }, () => {
+    const [un, ...autres] = niveaux.niveaux;
+    assert.deepEqual(un.depart, depart);
+    assert.deepEqual(plan.niveaux.map(({ id, depart: d }) => ({ id, depart: d })), autres.map(({ id, depart: d }) => ({ id, depart: d })));
+    const obstacles = indexer(obstaclesPourCamera(octets.flatMap((o) => lireTerrain(o).obstacles), sol));
+    for (const { id, depart: d } of niveaux.niveaux) {
+        assert.ok(libre(d.x, d.z, 1.5, terrain.obstacles), `${id} : gêné`);
+        const joueur = { ...d, y: sol(d.x, d.z) };
+        const cercle = cercleDuTour(joueur, obstacles, { sol });
+        assert.ok(cercle.distance >= 7, `${id} : ${JSON.stringify(cercle)}`);
+        for (let a = 0; a < 2 * Math.PI; a += 0.05) {
+            const dir = directionRecul({ lacet: d.angle + a, tangage: cercle.tangage });
+            assert.ok(reculLibre(visee(joueur), dir, cercle.distance, obstacles) > cercle.distance - 0.6, `${id} : mur à ${a.toFixed(2)} rad`);
+        }
+    }
+});
+
+test('paysage : plus loin que la brume dans toutes les directions, Fourvière domine le quai d\'une centaine de mètres', () => {
+    const brume = Math.max(...Object.values(plan.brume).map(([, fin]) => fin));
+    const [x1, z1] = [paysage.x0 + (paysage.nx - 1) * paysage.pas, paysage.z0 + (paysage.nz - 1) * paysage.pas];
+    assert.equal(paysage.altitudes.length, paysage.nx * paysage.nz);
+    for (const [x, z] of decoupage.contour) {
+        assert.ok(x - paysage.x0 >= brume && x1 - x >= brume && z - paysage.z0 >= brume && z1 - z >= brume, `${x}, ${z}`);
+    }
+    const altitude = (x, z) => paysage.altitudes[Math.round((z - paysage.z0) / paysage.pas) * paysage.nx + Math.round((x - paysage.x0) / paysage.pas)];
+    assert.ok(altitude(-379, -188) > 100 && altitude(-379, -188) < 140, `${altitude(-379, -188)}`);
+    assert.ok(!dansPolygone(-379, -188, decoupage.contour), 'on n\'y monte pas');
+    const eau = (x, z) => paysage.eaux.some((e) => dansPolygone(x, z, e));
+    assert.ok([800, 850, 900, 950, 1000, 1050, 1100].some((x) => eau(x, -400)), 'le Rhône coule à l\'est de la ville');
+    assert.ok(!decoupage.contour.some(([x, z]) => eau(x, z)), 'la Saône de la ville est celle de l\'extrait');
+});
+
+test('soleil de fin de matinée : possible à cette latitude un 8 décembre', () => {
+    const { direction } = plan.ambiances[plan.ambiance].soleil;
+    const lg = Math.hypot(...direction);
+    const hauteur = Math.asin(-direction[1] / lg);
+    const azimut = Math.atan2(-direction[0], direction[2]); // depuis le nord, vers l'est
+    const latitude = (45.76 * Math.PI) / 180;
+    const declinaison = Math.asin(Math.sin(latitude) * Math.sin(hauteur) + Math.cos(latitude) * Math.cos(hauteur) * Math.cos(azimut));
+    assert.ok(Math.abs((declinaison * 180) / Math.PI + 22.7) < 2, `${(declinaison * 180) / Math.PI}`);
+});

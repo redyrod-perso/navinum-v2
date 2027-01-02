@@ -105,6 +105,10 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
   de chaque pile) ; `consoles` : pas (m) des consoles à tête sculptée sous la corniche. Pour un pont de pierre à `style`.
 - `horizon` (#751) : { raison, sources, provisoire?, angle, ilots : [[long, large], …], distances : [[min, max], …], hauteur, vides } : îlots sans
   détail sur les `terres` hautes, à telle distance du contour, jamais dans le contour, le `decor` ni les `vides`. Tirage à graine fixe.
+- `paysage` (#859) : { raison, sources, provisoire?, plaine, pente, rive } : couleurs du relief qui entoure la ville (`paysage` de villes.py,
+  outils/blender/paysage.py) : sol plat, versant, bord des fleuves. Remplace `terres`.
+- `passages` (#859) : [{ id, nom, raison, sources, provisoire?, trace, entrees }] : tracé réservé d'un passage sous les maisons, `entrees` : les deux
+  emplacements du plan. Rien n'est construit : les scripts l'ignorent.
 - `rampes` (#665) : [{ id, nom, raison, sources, provisoire?, monument, de, a, largeur, profil, creux? }] : escalier ou galerie où l'on
   marche, de `de` à `a`, large de `largeur` m, à l'altitude `profil` (comme un pont). Le relief au pas de 10 m ne sait faire ni un
   palier ni une volée étroite : recopiez la rampe dans `rampes` de src/scenes/<ville>/plan.json, le jeu y suit le profil exact.
@@ -620,10 +624,10 @@ def appliquer(donnees, retouches):
     if 'voies' in donnees:
         res['rues'] = rues_1880(donnees['voies'], retouches.get('rues'), ajoutes)
         bilan['rues'] = len(res['rues'])
-    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres', 'horizon'):
+    for cle in ('ponts', 'cales', 'rails', 'sols', 'arbres', 'abris', 'rampes', 'ports', 'nappes', 'vases', 'terres', 'horizon', 'paysage'):
         if retouches.get(cle):
             res[cle] = retouches[cle]
-            bilan[cle] = len(retouches[cle]) if cle != 'horizon' else 1
+            bilan[cle] = len(retouches[cle]) if cle not in ('horizon', 'paysage') else 1
     if retouches.get('pontons', {}).get('retirer'):
         bilan['pontons'] = -len(donnees.get('quais', []))
         res['quais'] = []

@@ -1,0 +1,53 @@
+{
+ "description": "Les trois niveaux prévus de « Lyon, décembre 1880 » (#859), d'après la spécification validée : départ, puis ce que l'on fait, dans l'ordre conseillé. La longue allée n'est pas construite : ici, on en fait le tour par les rues (trajet de repli). `vers` : un emplacement de src/scenes/lyon/plan.json ; `fait` : etape (étape de mission), rencontre, monument ou trajet ; `mots` : mots à lire, estimés d'après les textes validés. Le jeu ne lit pas ce fichier : les départs sont recopiés dans `depart` et `niveaux` du plan (égalité vérifiée par tests/lyon.test.js). Lu par outils/ign/trajets.mjs et tests/lyon.test.js.",
+ "niveaux": [
+  {"id": "decouverte", "titre": "Le Vieux-Lyon", "depart": {"x": -58, "z": -45, "angle": 0.73}, "mots": 980, "etapes": [
+    {"vers": "place-saint-jean", "fait": "rencontre"},
+    {"vers": "place-saint-jean", "fait": "monument"},
+    {"vers": "place-saint-jean", "fait": "etape"},
+    {"vers": "quai-du-palais", "fait": "monument"},
+    {"vers": "quai-du-palais", "fait": "etape"},
+    {"vers": "longue-allee-saint-jean", "fait": "monument"},
+    {"vers": "rue-du-boeuf", "fait": "etape"},
+    {"vers": "rue-du-boeuf", "fait": "etape"},
+    {"vers": "petit-college", "fait": "rencontre"},
+    {"vers": "petit-college", "fait": "etape"},
+    {"vers": "banc-de-guignol", "fait": "trajet"},
+    {"vers": "petit-college", "fait": "etape"},
+    {"vers": "place-du-change", "fait": "monument"},
+    {"vers": "place-du-change", "fait": "etape"}
+  ]},
+  {"id": "explorateur", "titre": "D'une rive à l'autre", "depart": {"x": 93, "z": -431, "angle": -1.39}, "mots": 960, "etapes": [
+    {"vers": "place-du-change", "fait": "rencontre"},
+    {"vers": "place-du-change", "fait": "etape"},
+    {"vers": "cour-de-la-galerie", "fait": "monument"},
+    {"vers": "place-saint-paul", "fait": "etape"},
+    {"vers": "place-saint-paul", "fait": "monument"},
+    {"vers": "pont-la-feuillee", "fait": "monument"},
+    {"vers": "caisse-de-verres", "fait": "trajet"},
+    {"vers": "maison-de-soie", "fait": "etape"},
+    {"vers": "porche-de-saint-nizier", "fait": "trajet"},
+    {"vers": "maison-de-soie", "fait": "etape"},
+    {"vers": "marche-aux-lumignons", "fait": "etape"},
+    {"vers": "caisse-de-verres", "fait": "trajet"},
+    {"vers": "marche-aux-lumignons", "fait": "etape"},
+    {"vers": "marche-aux-lumignons", "fait": "monument"},
+    {"vers": "marche-aux-lumignons", "fait": "etape"}
+  ]},
+  {"id": "troisieme", "titre": "Jusqu'à la ficelle", "depart": {"x": 431, "z": -448, "angle": 1.57}, "mots": 960, "etapes": [
+    {"vers": "maison-de-soie", "fait": "etape"},
+    {"vers": "passage-des-terreaux", "fait": "trajet"},
+    {"vers": "place-des-terreaux", "fait": "etape"},
+    {"vers": "place-des-terreaux", "fait": "monument"},
+    {"vers": "place-des-terreaux", "fait": "etape"},
+    {"vers": "place-des-terreaux", "fait": "monument"},
+    {"vers": "place-sathonay", "fait": "monument"},
+    {"vers": "place-sathonay", "fait": "etape"},
+    {"vers": "gare-de-la-ficelle", "fait": "monument"},
+    {"vers": "gare-de-la-ficelle", "fait": "etape"},
+    {"vers": "lanterne-de-la-gare", "fait": "trajet"},
+    {"vers": "gare-de-la-ficelle", "fait": "etape"},
+    {"vers": "bas-de-la-pente", "fait": "etape"}
+  ]}
+ ]
+}
