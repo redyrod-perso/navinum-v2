@@ -18,6 +18,7 @@ mapeditor.org
 
 # Sources de médias libres
 commons.wikimedia.org
+clevelandart.org          # œuvres CC0 du musée de Cleveland (scènes du portail, #870)
 wikipedia.org
 # Livre du domaine public sur les noms des rues de Nantes (WorldTrip #663)
 wikisource.org

@@ -18,6 +18,9 @@ WebP. Les mêmes informations sont dans `jeu.yaml` et affichées sur la page « 
 | `images/scene/tortue.webp` | Tortue imbriquée (2017), détourée | Gabrial Ji | Domaine public | <https://commons.wikimedia.org/wiki/File:0922_seaturtle_flying_3_tf_(37263669761).jpg> |
 | `images/scene/vampire.webp` | Vampire des abysses (1910), détouré | Carl Chun | Domaine public | <https://commons.wikimedia.org/wiki/File:Vampyroteuthis_infernalis_Chun_1910.jpg> |
 | `images/scene/dumbo.webp` | Pieuvre Dumbo, détourée | NOAA Okeanos Explorer | Domaine public | <https://commons.wikimedia.org/wiki/File:Dumbo-hires.jpg> |
+| `images/scene/poisson-clown.webp` | Poisson-clown dans son anémone (2006), détouré | Dwayne Meadows, NOAA | Domaine public | <https://commons.wikimedia.org/wiki/File:Reef0528_-_Flickr_-_NOAA_Photo_Library.jpg> |
+| `images/scene/poisson-ange.webp` | Le poisson-ange royal, détouré | Dwayne Meadows, NOAA | Domaine public | <https://commons.wikimedia.org/wiki/File:Reef0544_-_Flickr_-_NOAA_Photo_Library.jpg> |
+| `images/scene/recif.webp` | Récif de Pohnpei, détail | David Burdick, NOAA | Domaine public | <https://commons.wikimedia.org/wiki/File:Reef1445_-_Flickr_-_NOAA_Photo_Library.jpg> |
 | `images/devoilement/tortue.webp` | Tortue imbriquée (2017) | Gabrial Ji | Domaine public | <https://commons.wikimedia.org/wiki/File:0922_seaturtle_flying_3_tf_(37263669761).jpg> |
 | `images/devoilement/requin.webp` | Requin aux îles Palaos (2010) | David Burdick, NOAA | Domaine public | <https://commons.wikimedia.org/wiki/File:Reef1372_-_Flickr_-_NOAA_Photo_Library.jpg> |
 | `images/devoilement/dumbo.webp` | Pieuvre Dumbo (2014) | NOAA Okeanos Explorer | Domaine public | <https://commons.wikimedia.org/wiki/File:Dumbo-hires.jpg> |

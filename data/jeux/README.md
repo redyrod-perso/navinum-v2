@@ -75,6 +75,7 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 | `passion-cuisine` | Passion « Cuisine » (#409) : les jeux existants déclinés sur un thème, sans changement de code. Exposition « Cuisine » et un parcours « À table ! » : le quiz (3 thèmes de 10 questions, une anecdote par question), Dévoilement (8 tableaux et photos du domaine public ou CC0) et les 7 différences (*La Laitière* de Vermeer, facile ; *La Marchande de fruits* de Louise Moillon, difficile ; en équipe, 4 minutes) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` ; toutes les images sont dans ce jeu de données (`@image:cle` dans la configuration des étapes, #631) | dev, prod, test |
 | `passion-faune-marine` | Passion « Faune marine » (#738), sur le modèle de `passion-cuisine` : exposition « Faune marine » et un parcours « Sous la surface » : le quiz (5 thèmes de 10 questions, de la plus facile à la plus difficile), Dévoilement (15 images : gravures, estampes, mosaïque et photos du domaine public ou CC0) et les 7 différences (6 scènes, 3 faciles et 3 difficiles ; en équipe, 4 minutes) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` ; toutes les images sont dans ce jeu de données | dev, prod, test |
 | `passion-peintres` | Passion « Peintres » (#739), sur le même modèle : exposition « Peintres » (ordre 2) et un parcours « Les chefs-d'œuvre » : le quiz (5 thèmes de 10 questions), Dévoilement (15 tableaux, de Raphaël à Kandinsky, objectif de 75 % à 90 %) et les 7 différences (7 scènes, 4 faciles et 3 difficiles : cinq tableaux retouchés, annoncés comme tels, et les deux scènes de L'atelier du peintre reprises de `sept-differences`, à garder identiques) ; source de chaque fait en commentaire, textes à valider ; licences dans `LICENCE.md` | dev, prod, test |
+| `secrets-du-musee` | Scènes du portail pour « Les secrets du musée » (#870), exposition créée dans l'admin : la scène de l'exposition et de cinq de ses étapes, avec leurs images (section `scene`, « Scènes d'un contenu créé dans l'admin »). Ne crée ni exposition, ni parcours, ni étape | dev, prod, test |
 | `test-minimal` | Une exposition, un parcours avec le quiz, deux médailles, une image | test, dev |
 | `parties-test` | Parties automatiques à 2 joueurs (#456, `bin/parties-test`) : un parcours où Dévoilement (2 manches de 20 s), 7 différences (une scène, course de 90 s) et la Malle à ranger (un entrepôt de 30 s) sont placés en configuration courte, et le quiz deux fois avec un thème différent (#591) ; interactifs partagés, jamais modifiés | dev, test |
 
@@ -133,7 +134,7 @@ les réutilise alors et ne les retire jamais. `--dry-run` montre la liste avant 
 ## Format de `jeu.yaml`
 
 Sections chargées dans cet ordre (une référence pointe vers une section précédente) : `image`, `typologie`,
-`organisateur`, `interactif`, `exposition`, `parcours`, `medaille`. Chaque élément a une **clé stable** (minuscules,
+`organisateur`, `interactif`, `exposition`, `parcours`, `medaille`, `scene`. Chaque élément a une **clé stable** (minuscules,
 chiffres, tirets) ; ne pas la changer, sinon l'élément est recréé. Références : `@type:cle`.
 
 ```yaml
@@ -204,6 +205,10 @@ medaille:
     image: '@image:medaille-lumiere'
     exposition: '@exposition:impressionnistes'
     interactif: '@interactif:quiz'
+scene:                                # facultative (#870) : sur une exposition ou une étape créée dans l'admin
+  accueil:
+    adresse: mon-exposition           # ou mon-exposition/mon-parcours/mon-etape
+    scene: { objets: [ … ] }          # même format que celle de l'exposition
 ```
 
 Titre d'une étape (#464) : clé `titre` du placement, à côté de `config`. Une ancienne `config.titre` est encore
@@ -256,6 +261,21 @@ Crédits (#447) : `titre`, `auteur`, `source` et `licence` de chaque image sont 
 déclarent dans son manifeste, clé `credits` (`docs/projet/kit-developpeur.md`, « Le manifeste »), pas ici. Auteur ou
 licence incertains : ne pas deviner, ne pas utiliser l'image.
 
+### Scènes d'un contenu créé dans l'admin (#870)
+
+La section `scene` donne sa scène à une exposition ou à une étape que le jeu n'a pas créée, trouvée par son **adresse dans le
+portail** : `<exposition>` ou `<exposition>/<parcours>/<étape>`. Les mêmes images arrivent ainsi en local et en production.
+
+- **Seule la scène change** : ni nom, ni ordre, ni réglage, ni logo. Rien n'est créé ; rien à cette adresse : un avertissement, et le
+  reste est chargé.
+- **Une scène réglée dans l'admin est gardée** : déjà composée avant le premier chargement, modifiée ou rendue automatique depuis.
+  Le rapport le dit (« Gardés ») ; `--remettre` pose celle du fichier.
+- **Recharger** met à jour les scènes posées. L'exposition ou l'étape est suivie par son identifiant : changer son adresse dans
+  l'admin ne casse rien.
+- **Retirer** le jeu, ou enlever une scène du fichier : retour à la scène automatique, sauf si l'admin l'a changée. L'exposition et
+  ses étapes restent.
+- Pour un contenu livré par un jeu de données, écrire la `scene` dans ce jeu : sinon son rechargement la remplace.
+
 ### Objets détourés des scènes (#605)
 
 Les expositions « Impressionnistes », « Le monde marin », « Œil de lynx au musée », « Villes de 1880 », « Les entrepôts
@@ -270,7 +290,9 @@ du monde », « Monuments du monde », « Cuisine », « Faune marine » et « P
 - **Le premier objet est devant** : y mettre le plus petit ou le plus parlant, les grands derrière. `sol` reprend une zone
   calme de l'œuvre (l'eau, un mur uni) avec `cadrage` ; un objet du même ton que son sol disparaît.
 - `balance` et `flotte` conviennent à ce qui a un sens (un navire, un animal) ; `traverse` et `tourne` le retournent.
-- Un jeu ne se sert que de ses propres images : le navire de Signac est donc dans deux jeux.
+- Un jeu ne se sert que de ses propres images : la Grande Vague est donc dans trois jeux. D'un tableau qui ne sert qu'au sol, livrer
+  seulement la zone montrée, avec un `cadrage` de l'image entière (`x: 0, y: 0, largeur: 100, hauteur: 100`).
+- **Image retirée du fichier** : le rechargement la laisse dans la médiathèque, sans usage ; la supprimer dans l'admin.
 - **Étapes** : « Impressionnistes », « Le monde marin », « Œil de lynx au musée », WorldTrip, « Cuisine », « Faune
   marine » et « Peintres » donnent une `scene` à chaque placement, car le même interactif y sert plusieurs fois. Un jeu à un seul thème (Dévoilement, La malle à
   ranger, Les Archives oubliées) la porte dans son manifeste (`x-navinum.scene`, `docs/projet/kit-developpeur.md`) : rien à

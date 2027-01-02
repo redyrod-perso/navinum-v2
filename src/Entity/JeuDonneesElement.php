@@ -8,6 +8,7 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Suivi des jeux de données (#84) : chaque ligne relie un élément d'un jeu (`exposition:impressionnistes`, `etape:lumiere/accueil`) à
  * l'entité qu'il a créée. Le chargement ne modifie que ces entités, et le retrait les supprime toutes, rien d'autre.
+ * Exception : `scene:…` (#870) désigne une exposition ou une étape créée dans l'admin, dont le jeu ne règle que la scène.
  */
 #[ORM\Entity]
 #[ORM\HasLifecycleCallbacks]
@@ -19,7 +20,7 @@ class JeuDonneesElement
 
     /**
      * Nom, ordre, adresse et expositions que le fichier donnait au dernier chargement (#778). Une valeur différente en base a
-     * été changée dans l'admin : le rechargement la garde. Null : élément sans rangement, ou chargé avant ce suivi.
+     * été changée dans l'admin : le rechargement la garde. Pour `scene:…` : l'adresse visée et la scène posée. Null : élément sans rangement, ou chargé avant ce suivi.
      *
      * @var array<string, mixed>|null
      */

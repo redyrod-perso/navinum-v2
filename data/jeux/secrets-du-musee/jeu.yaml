@@ -1,0 +1,179 @@
+# Scènes de l'exposition « Les secrets du musée » (#870), créée dans l'admin : ce jeu n'apporte que ses images et ses scènes
+# (section `scene`, voir data/jeux/README.md). L'exposition, ses parcours et ses étapes ne sont ni créés ni modifiés autrement.
+titre: Scènes des Secrets du musée
+description: Les images du portail pour l'exposition « Les secrets du musée » et cinq de ses jeux. L'exposition doit déjà exister.
+environnements: [dev, prod, test]
+
+image:
+  scene-casque:
+    fichier: images/scene/casque.webp
+    titre: 'Casque corinthien (vers 625-550 av. J.-C.), détouré'
+    texteAlternatif: 'Un casque grec en bronze verdi, avec ses deux yeux et son nasal.'
+    auteur: 'Artiste grec inconnu (musée d''art de Cleveland)'
+    source: https://clevelandart.org/art/2024.63
+    licence: CC0
+  scene-amphore:
+    fichier: images/scene/amphore.webp
+    titre: 'Amphore à figures noires (vers 530-520 av. J.-C.), détourée'
+    texteAlternatif: 'Une amphore grecque noire et orange, décorée de personnages.'
+    auteur: 'Peintre de Lysippidès, groupe de Bateman (musée d''art de Cleveland)'
+    source: https://clevelandart.org/art/1927.433
+    licence: CC0
+  scene-chat-egyptien:
+    fichier: images/scene/chat-egyptien.webp
+    titre: 'Cercueil de chat (305-30 av. J.-C.), détouré'
+    texteAlternatif: 'Un chat égyptien assis, en métal sombre.'
+    auteur: 'Artiste égyptien inconnu (musée d''art de Cleveland)'
+    source: https://clevelandart.org/art/1917.998
+    licence: CC0
+  scene-bois:
+    fichier: images/scene/bois.webp
+    titre: 'Le cabinet de curiosités, détail du bois'
+    texteAlternatif: 'Une planche de bois brun.'
+    auteur: 'Navinum (illustration générée par IA, FLUX.2 Klein)'
+    licence: Création Navinum
+  scene-loupe:
+    fichier: images/scene/loupe.webp
+    titre: 'Loupe'
+    texteAlternatif: 'Une loupe cerclée de laiton, au manche en bois.'
+    auteur: 'Navinum'
+    licence: Création Navinum
+  scene-chouette:
+    fichier: images/scene/chouette.webp
+    titre: 'Le cabinet de curiosités, la chouette détourée'
+    texteAlternatif: 'Une chouette au plumage brun et blanc.'
+    auteur: 'Navinum (illustration générée par IA, FLUX.2 Klein)'
+    licence: Création Navinum
+  scene-chouette-papillon:
+    fichier: images/scene/chouette-papillon.webp
+    titre: 'Le cabinet de curiosités, la chouette et un papillon détourés'
+    texteAlternatif: 'La même chouette, un papillon orange posé sur la tête.'
+    auteur: 'Navinum (illustration générée par IA, FLUX.2 Klein)'
+    licence: Création Navinum
+  scene-sablier:
+    fichier: images/scene/sablier.webp
+    titre: 'Le cabinet de curiosités, le sablier détouré'
+    texteAlternatif: 'Un sablier dans sa monture en bois.'
+    auteur: 'Navinum (illustration générée par IA, FLUX.2 Klein)'
+    licence: Création Navinum
+  scene-chat:
+    fichier: images/scene/chat.webp
+    titre: 'L''atelier du peintre, le chat détouré'
+    texteAlternatif: 'Un chat roux endormi sur un tabouret.'
+    auteur: 'Navinum (illustration générée par IA, FLUX.2 Klein)'
+    licence: Création Navinum
+  scene-chat-papillon:
+    fichier: images/scene/chat-papillon.webp
+    titre: 'L''atelier du peintre et le cabinet de curiosités, le chat et un papillon détourés'
+    texteAlternatif: 'Le même chat, un papillon orange posé sur le dos.'
+    auteur: 'Navinum (illustration générée par IA, FLUX.2 Klein)'
+    licence: Création Navinum
+  scene-port-du-havre:
+    fichier: images/scene/port-du-havre.webp
+    titre: 'Impression, soleil levant (1872), détail de l''eau'
+    texteAlternatif: 'L''eau bleutée du port et le reflet orange du soleil.'
+    auteur: 'Claude Monet'
+    source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
+    licence: Domaine public
+  scene-canot:
+    fichier: images/scene/canot.webp
+    titre: 'Impression, soleil levant, le canot détouré'
+    texteAlternatif: 'Un canot sombre et ses deux passagers, peints en quelques touches.'
+    auteur: 'Claude Monet'
+    source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
+    licence: Domaine public
+  scene-soleil:
+    fichier: images/scene/soleil.webp
+    titre: 'Impression, soleil levant, le soleil détouré'
+    texteAlternatif: 'Un soleil rond et rouge, peint en quelques touches.'
+    auteur: 'Claude Monet'
+    source: https://commons.wikimedia.org/wiki/File:Monet_-_Impression,_Sunrise.jpg
+    licence: Domaine public
+  scene-eau:
+    fichier: images/scene/eau.webp
+    titre: 'Tortue imbriquée (2017), un pan d''eau'
+    texteAlternatif: 'Une eau bleue et calme.'
+    auteur: 'Gabrial Ji'
+    source: https://commons.wikimedia.org/wiki/File:0922_seaturtle_flying_3_tf_(37263669761).jpg
+    licence: Domaine public
+  scene-poulpe:
+    fichier: images/scene/poulpe.webp
+    titre: 'Formes artistiques de la nature (1904), un poulpe détouré'
+    texteAlternatif: 'Un poulpe doré aux huit bras enroulés, vu de face.'
+    auteur: 'Ernst Haeckel'
+    source: https://commons.wikimedia.org/wiki/File:Haeckel_Gamochonia.jpg
+    licence: Domaine public
+  scene-mer:
+    fichier: images/scene/mer.webp
+    titre: 'La Grande Vague de Kanagawa, détail de la mer'
+    texteAlternatif: 'La mer bleue et blanche de Hokusai.'
+    auteur: 'Katsushika Hokusai'
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  scene-barque:
+    fichier: images/scene/barque.webp
+    titre: 'La Grande Vague de Kanagawa, une barque détourée'
+    texteAlternatif: 'Une longue barque de pêcheurs, penchée par la houle.'
+    auteur: 'Katsushika Hokusai'
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+  scene-grande-vague:
+    fichier: images/scene/grande-vague.webp
+    titre: 'La Grande Vague de Kanagawa, la vague détourée'
+    texteAlternatif: 'La grande vague de Hokusai et son écume en forme de griffes.'
+    auteur: 'Katsushika Hokusai'
+    source: https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+    licence: Domaine public
+
+scene:
+  exposition:
+    adresse: les-secrets-du-musee
+    scene:
+      sol: { image: '@image:scene-bois', cadrage: { x: 0, y: 0, largeur: 100, hauteur: 100 } }
+      couleur: '#b98cf0'
+      objets:
+        - { image: '@image:scene-casque', taille: 0.85, animation: aucune }
+        - { image: '@image:scene-amphore', taille: 1.45, animation: aucune }
+        - { image: '@image:scene-chat-egyptien', taille: 1.45, animation: aucune }
+  differences-en-equipe:
+    adresse: les-secrets-du-musee/l-enqueteur/7-differences-en-equipe
+    scene:
+      sol: { image: '@image:scene-bois', cadrage: { x: 0, y: 0, largeur: 100, hauteur: 100 } }
+      couleur: '#e9a05a'
+      objets:
+        - { image: '@image:scene-loupe', taille: 0.9, animation: flotte }
+        - { image: '@image:scene-chouette', taille: 1.3, animation: aucune }
+        - { image: '@image:scene-chouette-papillon', taille: 1.3, animation: aucune }
+  differences-la-course:
+    adresse: les-secrets-du-musee/l-explorateur/7-differences-la-course
+    scene:
+      sol: { image: '@image:scene-bois', cadrage: { x: 0, y: 0, largeur: 100, hauteur: 100 } }
+      couleur: '#e9c46a'
+      objets:
+        - { image: '@image:scene-sablier', taille: 0.8, animation: aucune }
+        - { image: '@image:scene-chat', taille: 1.3, animation: aucune }
+        - { image: '@image:scene-chat-papillon', taille: 1.3, animation: aucune }
+  quiz-impressionnistes:
+    adresse: les-secrets-du-musee/le-connaisseur/quiz-les-peintres-impressionnistes
+    scene:
+      sol: { image: '@image:scene-port-du-havre', cadrage: { x: 0, y: 0, largeur: 100, hauteur: 100 } }
+      forme: globe
+      couleur: '#f0835f'
+      objets:
+        - { image: '@image:scene-canot', taille: 1.1, animation: traverse }
+        - { image: '@image:scene-soleil', taille: 0.6, animation: flotte }
+  quiz-faune-marine:
+    adresse: les-secrets-du-musee/l-explorateur/quiz-la-faune-marine
+    scene:
+      sol: { image: '@image:scene-eau' }
+      couleur: '#f0a060'
+      objets:
+        - { image: '@image:scene-poulpe', taille: 1.5, animation: balance }
+  quiz-mer:
+    adresse: les-secrets-du-musee/l-explorateur/quiz-la-mer-dans-l-art
+    scene:
+      sol: { image: '@image:scene-mer', cadrage: { x: 0, y: 0, largeur: 100, hauteur: 100 } }
+      couleur: '#6fb2ef'
+      objets:
+        - { image: '@image:scene-barque', taille: 1.4, animation: balance }
+        - { image: '@image:scene-grande-vague', taille: 1.6, animation: balance }

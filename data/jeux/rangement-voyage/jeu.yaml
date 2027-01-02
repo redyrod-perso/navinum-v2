@@ -31,20 +31,6 @@ image:
     source: https://commons.wikimedia.org/wiki/File:Marseille,_le_vieux_port_ZIEM.F%C3%A9lix_Huile_sur_toile.JPG
     licence: Domaine public
   # Objets détourés de la scène du portail (#605)
-  scene-navire:
-    fichier: images/scene/navire.webp
-    titre: Entrée du port de Marseille (1898), le trois-mâts détouré
-    texteAlternatif: Un trois-mâts aux voiles bleutées, peint en petites touches.
-    auteur: Paul Signac
-    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
-    licence: Domaine public
-  scene-fort:
-    fichier: images/scene/fort-saint-jean.webp
-    titre: Entrée du port de Marseille (1898), le fort Saint-Jean détouré
-    texteAlternatif: La tour carrée du fort Saint-Jean et les maisons du quai.
-    auteur: Paul Signac
-    source: https://commons.wikimedia.org/wiki/File:Signac_-_Entr%C3%A9e_du_port_de_Marseille,_1898,_KM_103.185.jpg
-    licence: Domaine public
   scene-caisse:
     fichier: images/scene/caisse.webp
     titre: Caisse de marchandises
@@ -67,13 +53,6 @@ image:
     source: https://commons.wikimedia.org/wiki/File:Jacopo_de%27_Barbari_-_View_of_Venice_-_Google_Art_Project.jpg
     licence: Domaine public
   # Objets détourés de la scène du portail (#605)
-  scene-tour:
-    fichier: images/scene/tour.webp
-    titre: Le Retour des ambassadeurs (vers 1495), la tour détourée
-    texteAlternatif: Une haute tour carrée en brique, au toit de tuiles sombres.
-    auteur: Vittore Carpaccio
-    source: https://commons.wikimedia.org/wiki/File:Vittore_Carpaccio_-_Sant%27Orsola_polyptich_-_Ritorno_Degli_ambasciatori-detail.jpeg
-    licence: Domaine public
   scene-galere:
     fichier: images/scene/galere.webp
     titre: Galère marchande
@@ -85,6 +64,19 @@ image:
     titre: Sac de poivre et bâtons de cannelle
     texteAlternatif: Un sac de toile plein de grains de poivre, à côté de deux bâtons de cannelle.
     auteur: Navinum
+    licence: Création Navinum
+  scene-coffre:
+    fichier: images/scene/coffre.webp
+    titre: 'Coffre de marin, musée d''Ostrobotnie du Nord, détouré et éclairci'
+    texteAlternatif: 'Un coffre de marin ouvert, un voilier peint à l''intérieur du couvercle.'
+    auteur: 'Estormiz'
+    source: https://commons.wikimedia.org/wiki/File:Seaman%27s_Chest_Northern_Ostrobothnia_Museum_Oulu_20230707.jpg
+    licence: CC0
+  scene-plancher:
+    fichier: images/scene/plancher.webp
+    titre: 'Plancher d''entrepôt'
+    texteAlternatif: 'Un plancher en larges planches de bois brun.'
+    auteur: 'Navinum'
     licence: Création Navinum
 
 interactif:
@@ -105,15 +97,12 @@ exposition:
     fin: '2027-12-31'
     logo: '@image:port-de-marseille'
     scene:
-      sol: { image: '@image:port-de-marseille', cadrage: { x: 7.5, y: 70, largeur: 85, hauteur: 30 } }
-      forme: globe
-      couleur: '#d9a0e0'
+      sol: { image: '@image:scene-plancher' }
+      couleur: '#e0a04a'
       objets:
-        - { image: '@image:scene-caisse', taille: 0.6, animation: aucune }
-        - { image: '@image:scene-sac', taille: 0.9, animation: aucune }
-        - { image: '@image:scene-tour', taille: 1.1, animation: aucune }
-        - { image: '@image:scene-fort', taille: 1.6, animation: aucune }
-        - { image: '@image:scene-navire', taille: 2, animation: balance }
+        - { image: '@image:scene-sac', taille: 1.2, animation: aucune }
+        - { image: '@image:scene-coffre', taille: 1.5, animation: aucune }
+        - { image: '@image:scene-galere', taille: 1.5, animation: balance }
 
 parcours:
   entrepots-du-port:
