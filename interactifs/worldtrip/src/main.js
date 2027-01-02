@@ -1243,7 +1243,8 @@ function entrer(exploration, monde, place) {
     exploration.canvas.setAttribute('aria-label', destination.plan.texte); // du niveau joué (#760)
     jeu.monde = monde;
     monde.retirerObjets(ramassesDe(carnetDuJeu(), destination)); // groupe arrêté pendant le chargement (#840) : la scène était celle de la partie
-    jeu.noir = null; // trajet dans le noir (#866)
+    if (jeu.noir?.son) sons.couper(jeu.noir.son); // trajet dans le noir (#866), quitté en route
+    jeu.noir = null;
     jeu.ferryCommun = null; // bateau de l'équipe suivi (#527) : celui de la destination d'avant ne vaut plus
     jeu.embarquement = null; // embarquement envoyé (#535) : idem
     jeu.bulleFerry = false;
@@ -3455,7 +3456,7 @@ function majNoir(secondes) {
     const { noir, parole } = dansLeNoir(jeu.traversee, secondes);
     const ferry = vehiculeIci();
     if (noir && !jeu.noir) {
-        jeu.noir = { dit: false };
+        jeu.noir = { dit: false, son: ferry.son };
         jeu.ecran.noir(true);
         if (ferry.son) sons.jouer(ferry.son);
     }
@@ -3465,9 +3466,9 @@ function majNoir(secondes) {
         if (mots) annoncer(mots.trim());
     }
     if (noir || !jeu.noir) return;
+    if (jeu.noir.son) sons.couper(jeu.noir.son);
     jeu.noir = null;
     jeu.ecran.noir(false);
-    if (ferry?.son) sons.couper(ferry.son);
     const mots = direAuCompagnon(ferry?.louRetour.find((l) => !jeu.compagnon.aBord.includes(l)) ?? null);
     if (mots) annoncer(mots.trim());
 }
