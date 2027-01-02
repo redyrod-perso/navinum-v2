@@ -55,6 +55,7 @@ export default class extends PageDExposition {
         if (this.ecouteur.signal.aborted) return;
         this.depart = depart;
         await this.dessiner();
+        if (this.ecouteur.signal.aborted) return;
         this.suivreParties({ exposition: this.idValue });
     }
 
@@ -129,7 +130,8 @@ export default class extends PageDExposition {
                 cible: () => this.cible(), auDessin: (etat) => this.suivre(etat), auRepos: () => this.auRepos(), abandonner: () => this.passerEnFixe(),
             }).catch((erreur) => { console.warn('Carte en relief indisponible', erreur); return null; });
             if (this.ecouteur.signal.aborted) return maquette?.arreter();
-            this.maquette = maquette;
+            if (this.calme.matches) maquette?.arreter(); // réglage changé pendant le chargement
+            else this.maquette = maquette;
         }
         if (this.maquette) {
             this.tour = this.maquette.tour;
@@ -368,7 +370,8 @@ export default class extends PageDExposition {
         document.documentElement.style.overflow = 'hidden'; // le défilement ne change plus de lieu
         const arrivee = await this.maquette.plonger();
         document.documentElement.style.overflow = '';
-        if (arrivee) this.application.getControllerForElementAndIdentifier(this.element, 'portail--presentation').presenter(lien);
+        // Carte fixe prise en route (appareil trop lent, 3D perdue) : le jeu demandé s'ouvre quand même
+        if (arrivee || (this.fixe && !this.ecouteur.signal.aborted)) this.application.getControllerForElementAndIdentifier(this.element, 'portail--presentation').presenter(lien);
     }
 
     /** La plongée remplace l'anneau qui s'ouvre et se referme. */

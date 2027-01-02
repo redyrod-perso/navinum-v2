@@ -530,7 +530,7 @@ ranger ailleurs ou le supprimer : dans « Programmation ». Les réglages d'un j
   pleine. Seul un **nouveau** lien est refusé : une exposition à 5 parcours, ou qui en avait déjà plus avant la règle, et
   ses parcours restent modifiables. Expositions au-dessus du maximum :
   `SELECT e.libelle, COUNT(*) FROM exposition e JOIN exposition_parcours ep ON ep.exposition_id = e.id GROUP BY e.id HAVING COUNT(*) > 5;`
-- **Exposition en carte (#875)** : « Affichage » (`affichage`, « En chemin » ou « En carte ») et « Fond de la carte » (`fondCarte`), dans la fiche. En carte : 20 parcours
+- **Exposition en carte (#875)** : « Affichage dans le portail » (`affichage`, « Un chemin » ou « Une carte ») et « Fond de la carte » (`fondCarte`), dans la fiche. En carte : 20 parcours
   au plus (`Exposition::parcoursMax()`, aussi dans l'arbre, `parcours_max` de chaque exposition). Un fond est obligatoire ; revenir au chemin avec plus de
   5 parcours est refusé, avec le nombre. Chaque parcours a sa place, sa phrase et son repère : section « Sur la carte » de sa page (toucher la carte ou coller
   « latitude, longitude ») ou sa fiche. Sans place, ou hors du fond : signalé dans la fiche de l'exposition, dans l'arbre (`hors_carte`) et sur la page du

@@ -258,7 +258,12 @@ class Exposition
         return $this;
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * Hors de l'API des expositions : le catalogue du portail ne le donne que pour une carte.
+     *
+     * @return array<string, mixed>|null
+     */
+    #[Ignore]
     public function getBientot(): ?array
     {
         return $this->bientot;

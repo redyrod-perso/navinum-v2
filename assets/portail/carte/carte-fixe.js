@@ -32,11 +32,12 @@ export function creerCarteFixe(boite, { tour, carte, image, noms, choisir }) {
     });
     boite.classList.add('carte-vue-fixe');
     boite.replaceChildren(Object.assign(new Image(), { src: image, alt: '', draggable: false }), svg, ol);
+    const ecouteur = new AbortController();
     boite.addEventListener('click', (event) => {
         const r = boite.getBoundingClientRect(), x = (event.clientX - r.left) / r.width, y = (event.clientY - r.top) / r.height;
         const d = places.map((p) => Math.hypot(p.x - x, p.y - y)), i = d.indexOf(Math.min(...d));
         if (d[i] < PORTEE) choisir(i);
-    });
+    }, { signal: ecouteur.signal });
 
     let courant = 0;
     const placerNoms = () => {
@@ -62,6 +63,6 @@ export function creerCarteFixe(boite, { tour, carte, image, noms, choisir }) {
         approcher(i) { elements[i].bouton.scrollIntoView({ block: 'nearest', behavior: 'instant' }); },
         /** État d'un lieu : `etat` pour son dessin, `intitule` pour un lecteur d'écran. */
         decrire(i, etat, intitule) { elements[i].bouton.dataset.etat = etat; elements[i].bouton.setAttribute('aria-label', intitule); },
-        arreter() { observateur.disconnect(); boite.replaceChildren(); },
+        arreter() { ecouteur.abort(); observateur.disconnect(); boite.replaceChildren(); },
     };
 }

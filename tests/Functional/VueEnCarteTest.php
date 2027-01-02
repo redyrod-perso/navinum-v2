@@ -355,6 +355,9 @@ final class VueEnCarteTest extends WebTestCase
         $this->assertNull($expo()['bientot']);
         $this->assertStringNotContainsString('Le phare', (string) $this->client->request('GET', $page)->html());
         $this->assertNotNull($this->relire($e)->getBientot());
+        $this->client->request('GET', '/api/expositions/'.$e->getId(), server: ['HTTP_ACCEPT' => 'application/ld+json']);
+        $this->assertResponseIsSuccessful();
+        $this->assertStringNotContainsString('Le phare', (string) $this->client->getResponse()->getContent(), 'ni par l\'API des expositions');
         $saisir(['nom' => '', 'latitude' => '', 'longitude' => '', 'phrase' => '', 'repere' => '']);
         $this->assertNull($this->relire($e)->getBientot());
     }
