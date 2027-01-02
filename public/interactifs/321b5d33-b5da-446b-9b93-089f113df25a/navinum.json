@@ -8,7 +8,7 @@
     "source": "https://commons.wikimedia.org/wiki/File:Houghton_Typ_815.74.8682_-_Le_tour_du_monde_en_quatre-vingts_jours.jpg",
     "licence": "Domaine public"
   },
-  "version": "0.178.0",
+  "version": "0.179.0",
   "editeur": "Navinum",
   "description": "Voyage dans le temps et explore une ville en 3D. Parle aux habitants, aide-les dans leurs missions et remplis ton carnet de monuments et d'objets. En solo, ou jusqu'à 8 voyageurs.",
   "source_type": "html5",
@@ -590,6 +590,80 @@
                 "image": {
                   "fichier": "fiche/la-rochelle-hotel-de-ville.webp",
                   "texteAlternatif": "L'hôtel de ville et son mur crénelé"
+                }
+              }
+            }
+          },
+          "lyon": {
+            "sousTitre": "décembre 1880",
+            "texte": "Ce soir, des milliers de petites lumières vont briller. Suis le fil de la soie : sous les maisons, puis par-dessus la rivière. Au bout, un petit train t'attend. On l'appelle la ficelle !\nAide les habitants, retrouve leurs objets perdus et remplis ton carnet de voyage.",
+            "image": {
+              "fichier": "fiche/lyon-fourviere.webp",
+              "texteAlternatif": "Le Vieux-Lyon au bord de la Saône, et l'église en chantier sur la colline de Fourvière"
+            },
+            "etapes": [
+              {
+                "titre": "Sous les maisons",
+                "texte": "Benoîte a perdu un fil dans un passage tout noir. Philibert, lui, a perdu Guignol. Il ne reste pas beaucoup de temps avant le spectacle !",
+                "image": {
+                  "fichier": "fiche/lyon-benoite.webp",
+                  "texteAlternatif": "Benoîte à l'entrée de la longue allée, un passage sous les maisons"
+                },
+                "niveau": "decouverte"
+              },
+              {
+                "titre": "De l'autre côté de la rivière",
+                "texte": "Claudius et Monsieur Vernay te racontent la révolte des canuts, chacun de son côté. Puis Marguerite te donne un peu de lumière.",
+                "image": {
+                  "fichier": "fiche/lyon-pont.webp",
+                  "texteAlternatif": "Le pont La Feuillée et ses câbles, les deux flèches de Saint-Nizier au loin"
+                },
+                "niveau": "explorateur",
+                "apres": "decouverte"
+              },
+              {
+                "titre": "Des trous et une ficelle",
+                "texte": "Perce des cartons pour dessiner un lion. Puis découvre le train qui monte quand un autre descend. Lou, elle, surveille le nœud.",
+                "image": {
+                  "fichier": "fiche/lyon-jacquard.webp",
+                  "texteAlternatif": "La statue de Jacquard, place Sathonay"
+                },
+                "niveau": "troisieme",
+                "apres": "explorateur"
+              }
+            ],
+            "arrivee": {
+              "titre": "Ton carnet complet",
+              "texte": "Trois balades, douze monuments, un lion en soie, et la médaille « Lyon 1880 ».",
+              "niveau": "troisieme",
+              "image": {
+                "fichier": "fiche/lyon-arrivee.webp",
+                "texteAlternatif": "Des lumignons allumés aux fenêtres, près de la gare de la ficelle"
+              }
+            },
+            "niveaux": {
+              "decouverte": {
+                "nom": "1 · Le Vieux-Lyon",
+                "texte": "Dans le Vieux-Lyon, avec une apprentie et un montreur de marionnettes.",
+                "image": {
+                  "fichier": "fiche/lyon-benoite.webp",
+                  "texteAlternatif": "Benoîte à l'entrée de la longue allée, un passage sous les maisons"
+                }
+              },
+              "explorateur": {
+                "nom": "2 · D'une rive à l'autre",
+                "texte": "De la place du Change à Saint-Nizier, par-dessus la Saône.",
+                "image": {
+                  "fichier": "fiche/lyon-pont.webp",
+                  "texteAlternatif": "Le pont La Feuillée et ses câbles, les deux flèches de Saint-Nizier au loin"
+                }
+              },
+              "troisieme": {
+                "nom": "3 · Jusqu'à la ficelle",
+                "texte": "De Saint-Nizier aux Terreaux, puis jusqu'à la gare de la ficelle.",
+                "image": {
+                  "fichier": "fiche/lyon-jacquard.webp",
+                  "texteAlternatif": "La statue de Jacquard, place Sathonay"
                 }
               }
             }

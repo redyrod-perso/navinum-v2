@@ -2960,7 +2960,9 @@ function prendreLaPhoto(mission) {
     jeu.photo = null;
     if (!reglage || !monde) return null;
     const point = pointDe(lieuDeLEtape(mission, mission.etapes.length - 1, ramassesDe(carnetDuJeu(), ici()))) ?? pointDe(personnageDeLEtape(mission, mission.etapes.length - 1)) ?? monde.etat;
-    const centre = { x: point.x, z: point.z };
+    const fond = reglage.fonds?.[point.id];
+    const { x, z } = fond?.depuis ?? point; // le fond voulu peut être trop loin de la fin de la mission (#869)
+    const centre = { x, z };
     const personne = (tenue, reglages) => {
         const r = reglages && api.avatar ? api.avatar.reglagesDepuis(reglages) : null;
         return { tenue, reglages: r, apparence: apparenceDe(r) };
@@ -2971,8 +2973,8 @@ function prendreLaPhoto(mission) {
             ? modelesDeLaPhoto().map((m) => ({ ...(m.moi ? personne(tenue, mesReglages()) : personne(lireTenue(m.tenue), m.avatar)), moi: m.moi, nom: m.nom }))
             : [{ ...personne(tenue, mesReglages()), moi: true }];
         const personnes = avecCompagnon(joueurs, monde.compagnon ? { ...personne(TENUE_COMPAGNON, null), nom: jeu.compagnon.reglage.nom } : null);
-        const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence, fond: reglage.fonds?.[point.id] });
-        const textes = texteDuCarton(reglage, lireLieux(plan), seance.position, reglage.fonds?.[point.id]?.lieu);
+        const seance = await monde.photo.photographier(personnes, centre, { sequence: reglage.sequence, fond });
+        const textes = texteDuCarton(reglage, lireLieux(plan), seance.position, fond?.lieu);
         let rangee = false;
         const ranger = () => {
             rangee = true;

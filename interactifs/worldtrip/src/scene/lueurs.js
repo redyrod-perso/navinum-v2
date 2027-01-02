@@ -87,6 +87,8 @@ export function creerLueurs(scene, { plan, sol, lineaire, babylon }) {
     const fumees = []; // { x, y, z } des cheminées montrées
     const regard = () => {
         const { position: p } = scene.activeCamera;
+        // Sans ce calcul, getTarget() rend ce que regardait l'image d'avant : faux pour une photo, prise en une seule image (#869)
+        scene.activeCamera.getViewMatrix(true);
         const cible = scene.activeCamera.getTarget();
         const lg = Math.hypot(cible.x - p.x, cible.z - p.z) || 1;
         return { x: p.x, z: p.z, dx: (cible.x - p.x) / lg, dz: (cible.z - p.z) / lg };

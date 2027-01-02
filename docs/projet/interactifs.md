@@ -2141,6 +2141,9 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
 - **Lyon (#868) : missions, trois niveaux et médailles** : six missions (deux par niveau, une au ton sobre, une avec le mini-jeu « Cartons percés »), 12 personnages, 9 objets, 12 monuments,
   événement `monuments.decouverts.lyon` et trois médailles. Réglage générique `passerPar` d'une étape : un monument à découvrir sur le chemin du personnage. Mémoire du jeu bornée à 31 000 octets.
   Scène proposée dans l'admin, parcours dans une exposition en préparation jusqu'à #869. Manifeste 0.178.0, puis jeu de données à recharger. **Socle : `enPreparation` d'une exposition dans un jeu de données.**
+- **Lyon, dernier ticket (#869) : photos, fiche et scène du portail** : trois photos de fin aux lumignons allumés, fiche et noms des niveaux, scène du portail. Réglages génériques : `photo.fonds.<emplacement>.depuis`
+  (photo prise ailleurs qu'à la fin de la mission) et `avant` d'une fiche. Corrigé : fenêtres éteintes sur la photo. Images de la fiche à choisir par le porteur, Lyon reste cachée. Manifeste 0.179.0, puis jeu de
+  données à recharger. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
 - **Étape « mini-jeu » (#850)** : un personnage propose un mini-jeu du paquet `interactifs/mini-jeux`, ouvert par-dessus la ville arrêtée, sans son accueil ni partie

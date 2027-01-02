@@ -3565,8 +3565,9 @@ La fiche, le choix du niveau et le tutoriel parlaient des trois villes à la foi
 ### Recette d'une ville : la fiche et le choix du niveau
 
 1. Ajouter la scène à `TEXTES` : affiche, une étape et une phrase par niveau, d'où à où vont les monuments (`du`), textes alternatifs et sujets
-   des trois images (une quatrième, facultative, illustre l'arrivée). Ne pas y écrire de nombre de monuments ni de nom de médaille.
+   des images : l'affiche, une par niveau, l'arrivée. Ne pas y écrire de nombre de monuments ni de nom de médaille.
 2. Prendre les images dans le jeu (`outils/vues/prendre.mjs`, `outils/README.md`). Poser les images dans `public/fiche/` : `<scène>-<sujet>.webp`, 600 Ko au plus (viser 200 Ko). Le titre d'une étape correspond à son image.
+   Deux propositions par image, prises d'avance dans le même fichier : le porteur choisit. Regarder ensuite la vraie fiche, debout et couchée (« Images des fiches »).
 3. `node outils/schema.js`, puis `npm test` : la ville est vérifiée d'office (noms des autres villes, nombres, médailles, personnages présents
    au niveau dit, images livrées). Sans texte, elle garde la fiche commune, qui ne cite aucune ville.
 
@@ -4350,6 +4351,8 @@ Clavier inchangé. Tests : `tests/commandes.test.js`, `tests/deplacement.test.js
   `place-de-la-comedie` garde son nom, le jeu de données ne change pas, le repère, Lou et la flèche suivent.
 - **Tests** : `tests/bordeaux.test.js` (la façade entière dans l'écran), `tests/photo.test.js` (le monument dans le cadre), `PhotoDeFinDeNiveauTest` (chaque
   fin de niveau a son fond). Trajets témoins de Bordeaux réécrits.
+- **Regarder la photo d'une vraie fin de niveau**, sur téléphone, et pas seulement une photo lancée à la main : c'est là que les fenêtres de Lyon étaient éteintes (#869). Le fond est trop loin de la
+  dernière mission (plus de 70 m) : `depuis` dit d'où prendre la photo, et `lieu` ce que dit la légende.
 
 ## Caméra : rues étroites, lever les yeux, dézoomer (#810)
 
@@ -5041,10 +5044,10 @@ Tous facultatifs : une ville qui ne les écrit pas ne change pas. Logique dans `
 Rangées de lumignons et cheminées fumantes affichées : 220 et 12 (`haute`), 180 et 8 (`moyenne`), 140 et 5 (`basse`), 40 et 0 (`minimale`), choisies **devant la caméra**. Les lumignons sont
 des copies d'un même petit modèle : trois appels de dessin. En mouvements réduits, vapeurs et fumées s'arrêtent ; lumignons et brume ne bougent jamais.
 
-## Lyon, décembre 1880 : la Saône, la ville, ses passages, ses missions et trois niveaux (#859 à #868)
+## Lyon, décembre 1880 : la Saône, la ville, ses passages, ses missions, trois niveaux et sa fiche (#859 à #869)
 
 Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments des niveaux 1 (#861), 2 (#862) et 3 (#863), vie du 8 décembre (#865), passages (#864). Scène `src/scenes/lyon/plan.json`, proposée dans l'admin depuis #868. Les
-visiteurs ne la voient pas : son parcours est dans une exposition « en préparation » jusqu'à #869 (fiche, images, recette).
+visiteurs ne la voient pas : son parcours est dans une exposition « en préparation », jusqu'à la décision du porteur (#869).
 
 - **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
   bougent de moins de 20 m. Plus loin : `place-saint-jean`, `quai-du-palais`, `place-saint-paul` et `bas-de-la-pente` (20 à 35 m, pour dégager la vue), et `passage-des-terreaux`
@@ -5095,6 +5098,7 @@ visiteurs ne la voient pas : son parcours est dans une exposition « en prépara
   cheminées des maisons qui fument, brume basse sur l'eau (0,3 m, sous les jambes de qui passe un pont). **Plausible, sans source** : part des maisons illuminées, dessin des vapeurs et des étals,
   couleurs des verres, cheminées allumées. Aucun texte du jeu ne doit les présenter comme des faits. Pas faits : bateaux-lavoirs et vitrines décorées ; personne ne marche sur le pont La Feuillée.
 - **Photo** : vérifiée place du Change, à Saint-Nizier, au bas de la pente, à la gare de la ficelle et aux Terreaux. Ces trois derniers lieux sont dans `q3`, fermé avant le niveau 3.
+  Fonds des trois fins de niveau : voir « Photos, fiche et scène du portail (#869) ».
 
 **Trois niveaux prévus**, sur le vrai terrain (`node outils/ign/trajets.mjs lyon`, ordre dans `outils/ign/lyon/niveaux.json`), par la longue allée :
 
@@ -5114,6 +5118,7 @@ visiteurs ne la voient pas : son parcours est dans une exposition « en prépara
 Mesures du 02/01/2027 avec la vie du 8 décembre (#865), téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 127 appels
 (Terreaux) et 208 k triangles (quai du palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 28 à 31 images par seconde (plafond : 30). Debout : 101 appels, 174 k triangles. Pour faire la place (240 k
 avant #865), le sol et les façades lointaines sont allégés plus tôt sur téléphone (`dalles.basse` du plan : 110 k triangles). Le survol d'arrivée, vu de haut, monte à 136 appels et 229 k.
+Mesure refaite à la fin du lot (#869), six lieux dans 12 directions : 131 appels et 205 k triangles au plus couché, 99 et 186 k debout, 29 à 31 images par seconde.
 Il reste donc **environ 20 k triangles** avant la limite.
 **`q1` est plein** (4 994 996 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, un peu adouci par la brume (#865).
 
@@ -5188,3 +5193,20 @@ Textes validés par le porteur (#798), repris mot pour mot : douze personnages, 
 - **Exposition cachée** : `enPreparation: true` d'une exposition du jeu de données (`data/jeux/README.md`) ; l'admin la montre quand il veut, un rechargement garde son choix.
 - **Tests** : `en-chemin`, `temoins-lyon`, `monuments`, `memoire-villes`, `missions` ; `JeuWorldTripLyonMissionsTest`, `JeuWorldTripGamificationTest`, `JeuxDeDonneesRangementTest`. Manifeste **0.178.0**, puis
   jeu de données à recharger. Librairie : rien.
+
+### Photos, fiche et scène du portail (#869)
+
+- **Trois photos de fin, lumignons allumés** : le temple du Change et les façades de la place ; Saint-Nizier et l'étal allumé ; la gare de la ficelle et la maison voisine.
+- **Photo prise ailleurs : `depuis`** (`photo.fonds.<emplacement>.depuis`, `{ "x", "z" }`, facultatif, générique). Le niveau 3 finit au bas de la pente, à 150 m de la gare : la photo se prend
+  devant la gare, le joueur ne bouge pas.
+- **Corrigé** : sur la photo, les fenêtres pouvaient être éteintes. Les lumignons affichés étaient choisis d'après ce que la caméra regardait à l'image d'avant (`tests/lueurs-scene.test.js`).
+- **Fiche** : textes validés (#798), noms des trois niveaux compris. L'arrivée compte les monuments de **tous** les niveaux : à Lyon, un niveau n'a que les siens. `avant` (`outils/fiches.js`) ajoute
+  ce qui vient avant ce nombre (« Trois balades, douze monuments… »). Pas de durée écrite par niveau : aucune n'est dans les textes validés, celles du manifeste restent.
+- **Images de la fiche** : deux vues par image dans `outils/vues/lyon.json`. **Le porteur n'a pas encore choisi** ; en attendant, la fiche montre les premières : `fourviere`, `benoite`, `pont`, `jacquard`,
+  `arrivee`. Les autres : `place-du-change`, `benoite-cathedrale`, `pont-de-loin`, `jacquard-etal`, `hotel-de-ville`. Pour en changer : la prendre, la convertir, changer `sujets` et `images` de
+  `TEXTES.lyon`, puis `node outils/schema.js`.
+- **Benoîte à l'entrée de la longue allée** : image voulue par les textes ; dans le jeu, elle attend place Saint-Jean. Elle n'a pas de rouleau de soie dans les mains : aucun modèle n'en a.
+- **Scène du portail** (`data/jeux/worldtrip/images/scene/`) : plan de la Saône (`lyon-carte.webp` recadrée), Saint-Nizier (`lyon-q2.glb`, seule) et la marionnette de Philibert (`objets.glb`), rendues dans Blender.
+- **Pour montrer Lyon** : mettre `expositions: ['@exposition:villes-de-1880']` au parcours `lyon-1880` et retirer l'exposition `lyon-en-preparation` du jeu de données. Attention : « Villes de 1880 » a déjà
+  cinq parcours, le nombre que #598 donne comme maximum.
+- **Tests** : `fiche-ville` (toutes les villes, sans exception), `photo`, `lueurs-scene`. Manifeste **0.179.0**, puis jeu de données à recharger. Librairie et socle : rien.

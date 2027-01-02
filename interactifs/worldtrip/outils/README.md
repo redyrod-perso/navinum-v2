@@ -221,6 +221,7 @@ prend chaque vue de `outils/vues/<scène>.json`, couchée (1 600 × 1 000) et de
 chargés, et les paquets de `tests/parties` installés. Le format du fichier est en tête du script. Regarder chaque image avant de la convertir : personne coupé, tour entière ;
 `attente` (s) laisse un passant s'éloigner.
 `bord` : `{ "de", "vers", "secondes" }` montre le véhicule de la ville arrêté à cet instant de sa traversée (Paris).
+`lueurs` : `true` allume toutes les lumières de la ville, comme pendant la photo. `habitant` : `{ "nom", "x", "z", "angle" }` déplace un habitant le temps de la vue (Lyon, #869).
 
 ## Nantes vers 1880 : une eau que l'IGN n'a plus (#659)
 
