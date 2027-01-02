@@ -305,7 +305,7 @@ test('rues de 1880 : chaque voie d\'aujourd\'hui classée ; une source ou l\'ave
     for (const recent of ['Pradel', 'Juin', 'Neyret', 'Herriot', 'Blandan', 'Chenavard']) assert.ok(!plaques.includes(recent), recent);
 });
 
-test('monuments du premier niveau : 24 colonnes et cinq arcades dans les deux versions, deux matières, dans leur emprise, sans une face fautive', { skip: absent }, () => {
+test('monuments : 24 colonnes, cinq arcades et deux flèches différentes dans les deux versions, deux matières, dans leur emprise, sans une face fautive', { skip: absent }, () => {
     const r = python(`sys.path.insert(0, ${JSON.stringify(ign.replace(/ign\/$/, 'blender/monuments/'))})
 import importlib, villes
 villes.choisir('lyon')
@@ -321,27 +321,33 @@ class Atelier:
         s.triangles += sum(len(x) - 2 for x in faces)
         s.matieres.add(matiere)
         s.pts += sommets
+        teintes = couleur if isinstance(couleur[0], (tuple, list)) else [couleur] * len(sommets)
+        s.teintes += [(t[0] - t[2], matiere, p) for t, p in zip(teintes, sommets)]
         s.fautes += any(max(x) >= len(sommets) for x in faces) + (uvs is not None and [len(u) for u in uvs] != [len(x) for x in faces])
 for m in d['monuments']:
     script = importlib.import_module(m['script'])
-    emprises = [b['emprise'] for b in d['batiments'] if b.get('monument') == m['id']]
+    emprises = [b['emprise'] for b in d['batiments'] if b.get('monument') == m['id']] + [v['emprise'] for v in m.get('voutes', [])]
     res[m['id']] = {'textures': list(script.TEXTURES)}
-    for detail in (True, False):
+    for detail in (True,) if m.get('lointain') else (True, False):
         a = Atelier()
-        a.monument, a.detail, a.triangles, a.matieres, a.pts, a.fautes, motifs = m, detail, 0, set(), [], 0, []
-        nom = {'palais_des_colonnes': 'colonne', 'temple_du_change': 'etages'}.get(m['script'])
+        a.monument, a.detail, a.triangles, a.matieres, a.pts, a.teintes, a.fautes, motifs = m, detail, 0, set(), [], [], 0, []
+        nom = {'palais_des_colonnes': 'colonne', 'temple_du_change': 'etages', 'eglise_saint_nizier': 'octogone'}.get(m['script'])
         if nom:
             vrai = getattr(script, nom)
-            setattr(script, nom, lambda *x: (motifs.append(x[-1] if nom == 'colonne' else len(x[2])), vrai(*x))[1])
+            setattr(script, nom, lambda *x: (motifs.append({'colonne': x[-1], 'octogone': x[1]}[nom] if nom != 'etages' else len(x[2])), vrai(*x))[1])
         script.construire(a)
         if nom:
             setattr(script, nom, vrai)
-        loin = max(min(0 if terrain.dans(x, z, e) else terrain.distance_ligne((x, z), e + e[:1])[0] for e in emprises) for x, _, z in a.pts)
+        sols = [m['repere']['cour']] if 'cour' in m['repere'] else []
+        loin = 0 if m.get('lointain') else max(min(0 if terrain.dans(x, z, e) else terrain.distance_ligne((x, z), e + e[:1])[0] for e in emprises + sols) for x, _, z in a.pts)
         res[m['id']]['detaille' if detail else 'allege'] = {'triangles': a.triangles, 'matieres': sorted(a.matieres), 'fautes': a.fautes, 'loin': loin, 'motifs': motifs,
-            'haut': max(p[1] for p in a.pts) - a.sol(*m['repere']['centre'])}
+            'haut': max(p[1] for p in a.pts) - a.sol(*m['repere']['centre']),
+            'dore': [p for _, matiere, p in a.teintes if matiere == 'or'], 'brique': [p for t, _, p in a.teintes if t > 0.26 and p[1] > 50 and m['id'] == 'saint-nizier']}
 print(json.dumps(res))`);
-    assert.deepEqual(Object.keys(r), ['cathedrale-saint-jean', 'fontaine-saint-jean', 'palais-de-justice', 'temple-du-change']);
-    for (const [id, m] of Object.entries(r)) {
+    assert.deepEqual(Object.keys(r), ['cathedrale-saint-jean', 'fontaine-saint-jean', 'palais-de-justice', 'temple-du-change',
+        'cour-de-la-galerie', 'saint-paul', 'gare-saint-paul', 'saint-nizier', 'fourviere']);
+    const { fourviere, ...deLaVille } = r;
+    for (const [id, m] of Object.entries(deLaVille)) {
         assert.deepEqual(m.textures, ['pierre-claire'], id);
         for (const [version, budget] of [['detaille', 12000], ['allege', 1500]]) {
             const v = m[version];
@@ -358,7 +364,19 @@ print(json.dumps(res))`);
         assert.equal(places.length, 24, 'le joueur compte les colonnes');
         assert.ok(ecarts(places).every((e) => Math.abs(e - ecarts(places)[0]) < 1e-9 && e > 3), 'régulières');
         assert.deepEqual(r['temple-du-change'][version].motifs, [5, 2, 2], 'cinq arcades devant, deux sur chaque côté');
+        // Saint-Nizier : la flèche de brique au nord, celle de pierre claire au sud (le nord est vers les z négatifs)
+        const { brique, haut } = r['saint-nizier'][version];
+        const axe = retouches.monuments.find(({ id }) => id === 'saint-nizier').repere.centre[1];
+        assert.ok(brique.length > 8 && brique.every(([, , z]) => z < axe - 3), `brique au nord seulement : ${axe}, ${JSON.stringify(brique.filter((p) => p[2] >= axe - 3))}`);
+        assert.ok(haut > 55 && haut < 60, `flèches : ${haut}`);
     }
+    // La colline est un décor lointain : un seul modèle, sans texture, dont seule la statue brille, tout en haut
+    assert.deepEqual(fourviere.textures, []);
+    assert.deepEqual(fourviere.detaille.matieres, ['couleurs', 'or']);
+    assert.equal(fourviere.detaille.fautes, 0);
+    assert.ok(fourviere.detaille.triangles < 3500, fourviere.detaille.triangles);
+    const statue = fourviere.detaille.dore.map(([, y]) => y - retouches.monuments.find(({ id }) => id === 'fourviere').lointain.sol);
+    assert.ok(Math.min(...statue) > 42 && Math.max(...statue) < 50, 'statue sur son clocher');
 });
 
 test('monuments : sources connues, repérés plausibles, aucun bâtiment ordinaire ne reste dedans ; les 24 colonnes tiennent dans un téléphone tenu debout', { skip: absent }, () => {
@@ -367,6 +385,11 @@ test('monuments : sources connues, repérés plausibles, aucun bâtiment ordinai
         for (const s of m.sources) assert.ok(retouches.sources[s], `${m.id} : ${s}`);
         const [cx, cz] = m.repere.centre;
         const [ax, az] = m.repere.axe;
+        if (m.lointain) continue;
+        if (m.repere.cour) { // cour à ciel ouvert : vide, plate, et ses dalles au ras du sol où l'on marche
+            const hauteurs = m.repere.cour.map(([x, z]) => sol(x, z));
+            assert.ok(Math.max(...hauteurs) - Math.min(...hauteurs) < 0.45, `${m.id} : cour en pente ${hauteurs}`);
+        }
         for (const u of [3, 8]) assert.ok(!ville.batiments.some((b) => b.monument !== m.id && dansPolygone(cx + ax * u, cz + az * u, b.emprise)), m.id);
     }
     // Du bout de la passerelle, recul ordinaire de la caméra : champ vertical de 0,9 rad (CHAMP de monde.js), écran de 375 × 812
@@ -381,4 +404,28 @@ test('monuments : sources connues, repérés plausibles, aucun bâtiment ordinai
     const vu = Math.abs(Math.atan2(Math.sin(angles[0] - angles[1]), Math.cos(angles[0] - angles[1])));
     const champ = 2 * Math.atan(Math.tan(0.45) * (375 / 812));
     assert.ok(vu < champ, `${vu.toFixed(3)} rad pour un champ de ${champ.toFixed(3)}`);
+});
+
+test('du pont La Feuillée, la statue dorée de Fourvière dépasse les toits et le chevet en chantier', { skip: absent }, () => {
+    const f = retouches.monuments.find(({ id }) => id === 'fourviere');
+    assert.equal(plan.lointain, 'modeles/lyon-lointain.glb');
+    assert.ok(!f.pieces?.length, 'on n\'y monte pas : rien à heurter');
+    const [cx, cz] = f.repere.centre;
+    const n = Math.hypot(...f.repere.axe);
+    const [ux, uz] = f.repere.axe.map((v) => v / n);
+    const place = (u, v) => [cx + ux * u - uz * v, cz + uz * u + ux * v];
+    const [sx, sz] = place(22.5, 36.5); // CLOCHER de basilique_en_chantier.py
+    const pont = retouches.ponts.find(({ id }) => id === 'pont-la-feuillee');
+    const oeil = [0, 1].map((i) => pont.de[i] + (pont.a[i] - pont.de[i]) * 0.75);
+    const yeux = 13;
+    const loin = Math.hypot(sx - oeil[0], sz - oeil[1]);
+    const pente = (f.lointain.sol + 42.8 + 2.8 - yeux) / loin; // mi-hauteur de la statue
+    for (let d = 2; d < loin - 60; d += 1) {
+        const x = oeil[0] + ((sx - oeil[0]) * d) / loin;
+        const z = oeil[1] + ((sz - oeil[1]) * d) / loin;
+        const b = ville.batiments.find(({ emprise }) => dansPolygone(x, z, emprise));
+        if (b) assert.ok((sol(x, z) + b.hauteur - yeux) / d < pente, `caché par une maison en ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    const chevet = Math.min(...[0, 1, 2, 3, 4, 5, 6].map((k) => { const p = place(64.5 + 10.5 * Math.sin((Math.PI * k) / 6), -10.5 * Math.cos((Math.PI * k) / 6)); return Math.hypot(p[0] - oeil[0], p[1] - oeil[1]); }));
+    assert.ok((f.lointain.sol + 31 - yeux) / chevet < pente, 'chevet plus bas que la statue');
 });

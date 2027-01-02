@@ -2127,6 +2127,8 @@ enseignants). Détails, organisation et mesures : `interactifs/worldtrip/README.
   passages, monuments en volume simple. Toujours cachée. Manifeste 0.170.0. **Socle : rien.**
 - **Lyon, troisième ticket (#861) : monuments du niveau 1** : cathédrale Saint-Jean, palais de justice (24 colonnes, comptées par un test), temple du Change, fontaine de la place. Passerelle du
   palais ouverte jusqu'à 124 m, pour voir les 24 colonnes ensemble, téléphone debout. Toujours cachée. Manifeste 0.171.0. **Socle : rien.**
+- **Lyon, quatrième ticket (#862) : monuments du niveau 2** : Saint-Nizier et ses deux flèches différentes, Saint-Paul, gare de 1876, galerie de Philibert Delorme dans sa cour (fermée jusqu'à
+  #864). Fourvière en décor lointain, avec sa statue dorée et la grande église en chantier, vue du pont La Feuillée. Toujours cachée. Manifeste 0.172.0. **Socle : rien.**
 - **Félix à côté de sa caisse (#848)** : à Paris, le personnage du départ est à 6 m de l'affiche à trouver, sans la grille d'Henri IV entre les deux ; consigne plus précise. Règle pour toutes les
   villes : un objet dit « tout près » d'un personnage est à moins de 15 m, sans obstacle (`tests/indices-pres.test.js`) ; Ernest, place du Châtelet, en est rapproché. Le départ regarde Félix. Manifeste 0.163.1, puis jeu de données à recharger. **Socle : rien.**
 - **Étape « mini-jeu » (#850)** : un personnage propose un mini-jeu du paquet `interactifs/mini-jeux`, ouvert par-dessus la ville arrêtée, sans son accueil ni partie

@@ -1881,6 +1881,8 @@ Retour d'expérience (WorldTrip, Marseille, #487) :
   regardés à l'écran du téléphone depuis l'endroit où la question est posée. Les voir dans Blender ne prouve rien.
 - **Une façade large ne tient pas dans un téléphone debout** (WorldTrip, Lyon, #861) : un palais de 75 m demande plus de 150 m de recul. Calculez-le dans un test (largeur, champ de la caméra)
   avant de choisir d'où la question se pose, puis comptez à l'écran.
+- **Un décor lointain se règle depuis la place du joueur** (WorldTrip, Lyon, #862) : une statue de 6 m à 740 m tient dans une dizaine de pixels, et une église ou les maisons du quai
+  peuvent la cacher. Calculez la ligne de vue dans un test, et donnez aux pièces fines au moins la taille d'un pixel (70 cm ici).
 - **Un monument haut se regarde de loin** (Paris, #753) : à 14 m d'une tour de 47 m, l'en-tête et le bloc « À faire » cachent son horloge. Placez le point de vue à deux
   fois la hauteur du détail à voir, au moins, et vérifiez-le sur téléphone, debout et couché, bloc déplié.
 - **Un décor qui entoure la scène se coupe en secteurs** (même ville, #754) : en un seul objet, il touche toujours le champ de la caméra et se dessine en entier, même

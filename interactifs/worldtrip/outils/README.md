@@ -96,7 +96,7 @@ fois sans rien changer ne crée aucun nouveau fichier. Après un changement de `
   retouche jamais à la main dans Blender. `terrain.charger()` l'applique par `ign/retouches.py` : modèles et terrains
   en tiennent compte tous deux. Règles : `retirer` (bâtiments ôtés selon une zone, le bassin, la distance à l'eau, une
   hauteur maximale ou minimale ; `garder` épargne églises, monuments et les bâtiments qui contiennent un point donné,
-  comme l'hôtel de ville), `pontons`, `relief` (#512 : points du relief d'une zone relevés à `sol_min`, hors du bassin,
+  comme l'hôtel de ville), `pontons`, `relief` (#512 : points du relief d'une zone relevés à `sol_min` ou abaissés à `sol_max` (#862, cour plate dans une pente), hors du bassin,
   là où un creux d'aujourd'hui serait pris pour de l'eau, comme au nord du quai des Belges ; #522 : derrière la
   Bourse, ouest du Panier, abords du bassin de carénage et quatre petits creux ; `tests/creux.test.js` vérifie qu'il
   ne reste aucun creux sous le niveau de la mer hors du bord du bassin), `tissus` (quartier redessiné : îlots de maisons tirés à graine fixe le long
@@ -445,7 +445,7 @@ partout depuis chaque départ et vérifie qu'on n'arrive jamais sur l'eau : repr
 conseillé) et calcule, sur le vrai terrain, la longueur, la durée, la part déjà parcourue et le plus long retour sur ses pas. À lancer **avant** de
 modeler les monuments : déplacer un personnage ne coûte alors qu'une ligne. Le jeu ne lit pas `niveaux.json`.
 
-## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859 à #861)
+## Lyon, décembre 1880 : des collines, des immeubles hauts, des ponts suspendus (#859 à #862)
 
 Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs savent faire de plus (les cinq autres villes sont identiques à l'octet près) :
 
@@ -462,6 +462,11 @@ Mêmes fichiers et mêmes commandes, avec `lyon`. Ce que les scripts communs sav
 - **`style: 'suspendu'`** d'un pont (`blender/pont_suspendu.py`) : piles, pylônes, câbles ancrés dans des massifs, suspentes, tablier de planches. `portees` relatives, `fleche` en mètres.
 - **Façade à l'ombre** (`blender/monuments/pierre_de_lyon.py`, #861) : avec la pierre de Paris, un mur à l'ombre devient brun sous des moulures blanches. Joints deux fois plus
   discrets, moulures à peine plus claires que le mur. À reprendre pour les autres monuments de la ville : une seule texture pour tous.
+- **Hauteur d'un monument** (#862) : le LiDAR HD de l'IGN (surface moins terrain, 50 cm) donne flèches, faîtes et murs d'un monument resté debout ; à lire avant de dessiner. Les
+  premières hauteurs, estimées sur photographie, étaient fausses de 2 à 12 m, et cachaient la statue de Fourvière derrière l'église.
+- **Décor lointain à 700 m** (`monuments/basilique_en_chantier.py`) : baies à 40 cm du mur et pièces de bois de 70 cm au moins, sinon elles scintillent ou se coupent en pointillés.
+- **Cour au pied d'une pente** : la grille du relief a un point tous les 10 m, elle y fait monter le sol de plus d'un mètre. Une règle `relief` avec `sol_max` l'aplanit ; vérifiez que les
+  maisons voisines ne changent pas de hauteur (leur base est le point le plus bas de leur emprise).
 - **`ferme` d'un pont** : distance de la barrière depuis `de`, en mètres. La passerelle du palais est ouverte sur 124 m : c'est le recul qu'il faut pour voir tout le palais, téléphone debout.
 - **Photographie de 1950-1965** : elle montre les murs de quai d'avant les voies sur berge et les parkings. Plus nette que la carte de l'état-major, qui sert de contrôle.
 - **Point de la limite sur un mur de quai** : calculez-le (croisement de la trace de `rives` et du `contour`), puis mettez le même point dans les deux fichiers.

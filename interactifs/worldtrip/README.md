@@ -5019,9 +5019,9 @@ ignorait plus de 140 tests (guidage, trajets témoins, caméra dans les pentes, 
 
 Jeu, manifeste et build : inchangés. Socle et librairie : rien.
 
-## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859 à #861)
+## Lyon, décembre 1880 : la Saône, la ville et trois niveaux (#859 à #862)
 
-Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments du niveau 1 (#861). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
+Sixième ville de la chaîne (lot #798), terrain (#859), ville (#860), monuments du niveau 1 (#861) et du niveau 2 (#862). Scène `src/scenes/lyon/plan.json`, `enPreparation` : ouverte par `?scene=lyon` seulement, jamais proposée dans
 l'admin. Encore à venir : autres monuments (#862, #863), passages (#864), 8 décembre (#865), missions (#868).
 
 - **Origine** : 45,7607 N, 4,8273 E. Sur la BD TOPO, le portail de la cathédrale est 30 m plus à l'ouest. La plupart des emplacements de la spécification, recalés,
@@ -5035,13 +5035,21 @@ l'admin. Encore à venir : autres monuments (#862, #863), passages (#864), 8 dé
   place de la photographie de 1950. **Deux bas-ports**, à 1,80 m de l'eau, chacun au bout d'une rampe. **Places de 1880, niveau de l'eau et hauteurs : non trouvés, dessin plausible.**
 - **Immeubles** (#860) : bâtiments de l'IGN, hauts et étroits, quatre à six étages, toits de tuiles. Deux sortes de façades : `ancien` rive droite (enduits colorés, arcs au
   rez-de-chaussée), `classique` ailleurs (hautes fenêtres, devantures). Teintes plausibles, sans source. 76 immeubles d'après 1880 ramenés à la hauteur de leurs voisins ;
-  édicules et petits bâtiments récents retirés. Autres églises et gare Saint-Paul : volumes de pierre sans fenêtre, en attendant leurs tickets.
+  édicules et petits bâtiments récents retirés.
 - **Ponts de 1880, tous `provisoire`** : **le Change** (pierre ; six arches plausibles, cinq visibles sur la photographie de 1870) et **La Feuillée** (suspendu : déduit de sa travée de
   67 m, aucune image d'avant 1910 trouvée) se traversent ; **passerelle du palais** ouverte sur 124 m, puis fermée par une barrière, pour voir le palais de loin (travées publiées : 88 m ; murs de quai : 157 m ; proportions gardées) ;
   **passerelle Saint-Vincent** vue de loin. Le pont au sud de la cathédrale, hors de la promenade, n'est pas dessiné.
 - **Monuments du niveau 1** (#861, `outils/blender/monuments/`, tous `provisoire`) : **cathédrale Saint-Jean** (quatre tours sans flèche, rose, horloge, trois portails ; 9 400 triangles,
   1 150 en allégé), **palais de justice** (**24 colonnes exactement, comptées par un test** ; 6 700 et 900), **temple du Change** (cinq arcades ; 4 300 et 260) et **fontaine de la place
   Saint-Jean** (1844 ; 800 et 170). Non dessinés, faute d'image ou de source : les grilles posées devant la cathédrale en 1879, les deux horloges du temple.
+- **Monuments du niveau 2** (#862, tous `provisoire`, hauteurs relevées dans le LiDAR HD de l'IGN) : **Saint-Nizier** (flèche de **brique rose au nord**, 54,6 m, de **pierre claire au
+  sud**, 57 m ; 7 700 triangles, 1 050 en allégé), **Saint-Paul** (clocher-porche à flèche d'ardoise, lanterne octogonale ; 5 000 et 700), **gare Saint-Paul** (1876, sur son vrai plan en
+  coin ; 3 400 et 660) et **galerie de Philibert Delorme** (1536 : trois arcades entre deux tourelles sur trompes ; 1 200 et 270). Cour de la galerie : vide, plate, dallée ; on n'y entre
+  pas encore (#864). Elle ne se voit ni de la rue ni du drone ordinaire. Cotes et orientation plausibles, aucun relevé trouvé. Un angle de la maison voisine (IGN) cache une arcade depuis le milieu de la cour.
+- **Fourvière** (#862) : décor lointain (`lyon-lointain.glb`, 137 Ko, 2 800 triangles), à sa vraie place. Ancienne chapelle, son clocher et la **statue dorée** de 1852, grande église en
+  chantier avec échafaudages et grue. **La hauteur des tours en décembre 1880 n'est pas établie** : elles s'arrêtent au niveau des murs, comme sur une photographie que Wikimedia Commons
+  date de 1875. La statue se voit de la **moitié est du pont La Feuillée** (vers 180, -649) ; plus près de Saint-Paul, les maisons du quai la cachent.
+- **Voir les deux flèches de Saint-Nizier ensemble** : depuis le pont du Change (200, -456), vers l'est.
 - **Voir les 24 colonnes ensemble** : couché, depuis le quai en face du palais ; debout, le quai est trop étroit, il faut aller au bout de la passerelle (239, -83). Ses deux pylônes y cachent
   presque deux colonnes : un pas de côté les découvre. Une question sur leur nombre doit donc laisser le joueur marcher.
 - **Passages** : cinq portes simples et fermées (longue allée, cour de la rue Juiverie, passage des Terreaux). Rien derrière avant #864.
@@ -5063,12 +5071,12 @@ l'admin. Encore à venir : autres monuments (#862, #863), passages (#864), 8 dé
 | Quartier | Détaillé | Allégé | Terrain |
 |---|---|---|---|
 | `q1` Le Vieux-Lyon (et tout le paysage) | 5,00 Mo | 2,05 Mo | 30 Ko |
-| `q2` Saint-Paul et Saint-Nizier | 3,25 Mo | 1,05 Mo | 54 Ko |
+| `q2` Saint-Paul et Saint-Nizier | 4,24 Mo | 1,15 Mo | 54 Ko |
 | `q3` Les Terreaux | 3,14 Mo | 0,95 Mo | 29 Ko |
 
-Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 120 appels (bas de la
-ficelle) et 205 k triangles (rue derrière le palais) ; visé : 180 et 180 k, limite : 250 et 250 k. 30 images par seconde (plafond). Debout : 95 appels, 178 k triangles.
-**`q1` est plein** (4 999 468 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
+Mesures du 02/01/2027, téléphone simulé 812 × 375 sur un ordinateur, cran « basse », pire vue de quatorze lieux dans 12 directions : 124 appels et 222 k triangles (bas de la
+ficelle) ; visé : 180 et 180 k, limite : 250 et 250 k. 30 images par seconde (plafond). Pont La Feuillée : 100 appels, 200 k triangles. Debout : 95 appels, 184 k triangles.
+**`q1` est plein** (4 999 348 octets pour 5 Mo) : tout ajout y demande d'alléger ailleurs. Essai sur un vrai téléphone à faire. Soleil bas : au ras de l'eau, vers le sud, le reflet est d'un blanc très fort, à revoir avec la lumière du 8 décembre (#865).
 
-- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments). Manifeste **0.171.0**. Jeu de données, socle et
+- **Tests** : `tests/lyon.test.js` (eau, murs invisibles, pentes sans saccade, trajets, départs et tour de drone, relief jusqu'à la brume, soleil, hauteurs d'après 1880, ponts, portes, noms de rues, monuments, statue de Fourvière vue du pont). Manifeste **0.172.0**. Jeu de données, socle et
   librairie : rien.

@@ -42,7 +42,8 @@ Contenu de 1880.json (coordonnées du jeu : m, x vers l'est, z vers le sud, orig
 - `pontons` : { retirer : true, raison } ôte les pontons de la BD TOPO (`quais` de l'extrait).
 - `relief` (#512) : [{ id, raison, sources, zone, sol_min }] : les points de la grille du relief dans `zone`
   (polygone) et hors du bassin sont relevés à `sol_min` m au moins (creux d'aujourd'hui pris pour de l'eau, alors que
-  le sol de 1880 y est à niveau). Le bassin n'est jamais touché : aucune eau n'est ouverte ni fermée.
+  le sol de 1880 y est à niveau). `sol_max` (#862), à la place : abaissés à cette altitude au plus (cour plate creusée dans une
+  pente, que la grille de l'IGN ne voit pas). Le bassin n'est jamais touché : aucune eau n'est ouverte ni fermée.
 - `tissus` : quartiers redessinés, faits de parcelles tirées le long d'une `facade` (ligne brisée, celle des maisons
   au bord du quai) : `cote` (gauche / droite de la ligne, vu du dessus, nord en haut) ; `rangees` (profondeur des
   îlots et largeur de la rue qui les suit, en s'éloignant de la façade ; un îlot profond est coupé en deux rangs de
@@ -503,7 +504,7 @@ def pieces_monument(m):
 
 
 def relief_1880(relief, regles, bassin):
-    """(relief retouché, bilan { règle : points relevés }) : règles `relief` (voir l'en-tête), hors du bassin."""
+    """(relief retouché, bilan { règle : points changés }) : règles `relief` (voir l'en-tête), hors du bassin."""
     altitudes = list(relief['altitudes'])
     bilan = {}
     for regle in regles:
@@ -516,9 +517,9 @@ def relief_1880(relief, regles, bassin):
             for i in range(relief['nx']):
                 x = relief['x0'] + i * relief['pas']
                 k = j * relief['nx'] + i
-                if (x0 <= x <= x1 and altitudes[k] < regle['sol_min'] and dans(x, z, regle['zone'])
-                        and not (bassin and dans(x, z, bassin))):
-                    altitudes[k] = regle['sol_min']
+                voulue = min(max(altitudes[k], regle.get('sol_min', -math.inf)), regle.get('sol_max', math.inf))
+                if x0 <= x <= x1 and voulue != altitudes[k] and dans(x, z, regle['zone']) and not (bassin and dans(x, z, bassin)):
+                    altitudes[k] = voulue
                     n += 1
         bilan[regle['id']] = n
     return dict(relief, altitudes=altitudes), bilan
