@@ -542,7 +542,8 @@ final class Portail
             $etat['fini'] = $etat['fini'] || $partie->isFini(); // ouvre le jeu suivant (#818)
             if ($terminee) {
                 $etat['etat'] = 'termine';
-                $etat['meilleurScore'] = max($etat['meilleurScore'] ?? 0, (int) $partie->getScore());
+                // Un jeu sans score n'a pas de « meilleur score : 0 » (#855)
+                $etat['meilleurScore'] = null === $partie->getScore() ? $etat['meilleurScore'] : max($etat['meilleurScore'] ?? 0, $partie->getScore());
             }
             $etapes[$etapeId] = $etat;
             // La plus récente partie non terminée, si elle date de moins de 7 jours

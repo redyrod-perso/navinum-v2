@@ -15,6 +15,7 @@ node outils/images.mjs                # logo, fiche et scène du portail, dessin
 - **Réglages** : étages (décor, nom, message, pigeons, gouttes, planches qui cèdent), jour par étage, consigne, fin, anecdote.
 - **XP** : 50 à la réussite (valeur provisoire, réglable dans Admin › Interactifs › 🏆), une fois par jour (`parJour`), sans classement ni
   médaille. Événement `cloche.sonnee`, déclaré comme découverte (`x-navinum.decouvertes`, champ `tour`).
+- **Fin de partie** (#855) : `cloche.sonnee`, ou `partie.terminee` si elle est perdue ; le portail montre alors le jeu « Exploré ».
 - **Essais** : `?debug` expose `window.miniJeu` (`etat`, `scene.partie`, `scene.camera`).
 - **Licence** : dessins et sons faits en code pour Navinum, aucune ressource tierce.
 - **Tests** : `interactifs/mini-jeux/tests/tour-du-sonneur.test.js`, `tests/Functional/JeuTourDuSonneurTest.php`. Jeu de données : `mini-jeux`.

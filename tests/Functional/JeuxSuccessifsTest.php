@@ -133,6 +133,34 @@ final class JeuxSuccessifsTest extends WebTestCase
         $this->assertTrue($progression['etapes'][$this->etapes['A']]['fini']);
     }
 
+    /** @return iterable<string, array{0: string, 1: bool, 2: bool}> événement, partie finie (#855), jeu suivant ouvert (#818) */
+    public static function finsDePartie(): iterable
+    {
+        yield 'suffixe' => ['essai.completed', true, true];
+        yield 'type commun' => ['partie.terminee', true, true];
+        yield 'type déclaré par le jeu' => ['epreuve.reussie', true, true];
+        yield 'une mission parmi d\'autres' => ['mission.terminee', false, true];
+        yield 'partie interrompue' => ['essai.started', false, false];
+        yield 'autre type qui y ressemble' => ['petite.partie.terminee', false, true];
+    }
+
+    /** #855 : une partie finie n'est plus « en cours » ni à reprendre ; interrompue, elle le reste. */
+    #[DataProvider('finsDePartie')]
+    public function testUnePartieFinieNEstPlusAReprendre(string $evenement, bool $finie, bool $ouvreLaSuite): void
+    {
+        $this->em()->find(Interactif::class, $this->jeu)->setVariable((string) json_encode(['type' => 'object', 'x-navinum' => ['finDePartie' => ['epreuve.reussie']]]));
+        $this->em()->flush();
+        [$lea] = $this->invite();
+        $lancement = $this->jouer('A', $lea, 'essai.started');
+        $this->appel('POST', "/api/launch/$lancement/events", ['type' => $evenement], $lea);
+
+        $progression = $this->appel('GET', '/api/visiteur/moi/progression', [], $lea)[1];
+        $etape = $progression['etapes'][$this->etapes['A']];
+        $this->assertSame([$finie ? 'termine' : 'en_cours', $ouvreLaSuite], [$etape['etat'], $etape['fini']]);
+        $this->assertSame($finie ? null : $this->etapes['A'], $progression['reprendre']['etape'] ?? null);
+        $this->assertNull($etape['meilleurScore'], 'un jeu sans score n\'en affiche pas');
+    }
+
     public static function fins(): iterable
     {
         yield 'anglais' => ['jeu.ended', true];

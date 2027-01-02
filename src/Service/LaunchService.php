@@ -14,6 +14,7 @@ use App\Entity\Poste;
 use App\Entity\Visiteur;
 use App\Entity\VisiteurAppareil;
 use App\Partie\ConfigurationPartie;
+use App\Partie\FinDePartie;
 use App\Portail\Fiches;
 use App\Portail\Portail;
 use App\Security\VisiteurUser;
@@ -376,8 +377,8 @@ final class LaunchService
     /**
      * Consigne un événement de l'interactif dans le LogVisite associé au jeton (créé au premier événement).
      * - `payload.score` (entier) met à jour le score ;
-     * - un type finissant par `.completed` ou `.ended` clôt la visite (end_at) ;
-     * - ceux-là et `.termine`, `.terminee` (jeu, niveau, mission) disent que le visiteur a fini (#818, {@see LogVisite::FIN}).
+     * - la fin de la partie ({@see FinDePartie}, #855) clôt la visite (end_at) ;
+     * - elle et les types en `.termine`, `.terminee` (jeu, niveau, mission) disent que le visiteur a fini (#818, {@see LogVisite::FIN}).
      */
     /**
      * @param array{visiteur: ?Visiteur}|null $autreJoueur événement envoyé par un autre joueur que le visiteur
@@ -408,10 +409,11 @@ final class LaunchService
             // Score déclaré par le jeu : gardé dans l'historique, jamais dans un classement (#477)
             $log->setScore($payload['score'])->setScoreControle($scoreControle);
         }
-        if (str_ends_with($type, '.completed') || str_ends_with($type, '.ended')) {
+        $finDePartie = FinDePartie::est($type, $token->getInteractif()->getConfigSchema());
+        if ($finDePartie) {
             $log->setEndAt(new \DateTime());
         }
-        if (1 === preg_match(LogVisite::FIN, $type)) {
+        if ($finDePartie || 1 === preg_match(LogVisite::FIN, $type)) {
             $log->setFini(true);
         }
 

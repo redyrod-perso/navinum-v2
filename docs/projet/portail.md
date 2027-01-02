@@ -176,7 +176,7 @@
   API utilisée par le portail via `api.portail` : `GET /api/portail/catalogue` (public, expositions en cours ou à venir qui ont un jeu → parcours → étapes, images
   absolues ; pour chaque interactif `synopsis`, `description` et `images` (image1 à 3), #317 ; `image` de chaque étape, #650, et sa `fiche`, #705, plus bas ; `scene` de chaque exposition et étape, #597 ; `joueurs` de chaque étape, #602 ; `ordre`, `question` et `reponse` de chaque exposition, #598 ; son `mode`, #313), `POST /api/portail/etapes/{id}/lancer` (jeton `?nv=`, rattaché au joueur si Bearer ; corps facultatif `{ exposition: <id> }`, #611, plus bas ; 60/min par IP),
   `GET /api/visiteur/moi/progression` (Bearer ; avec `?lancement=<jeton nv>`, aussi `gains` `{ xp, medailles }` de cette partie, #602 : XP, `xpParTypologie` (#150, bandeau), `niveau` d'après `App\Portail\Niveaux`, médailles, état par
-  étape `termine`/`en_cours`, partie à `reprendre` de moins de 7 jours),
+  étape `termine`/`en_cours` (`termine` : une fin de partie reçue, `App\Partie\FinDePartie`, #855), partie à `reprendre` de moins de 7 jours),
   `GET /api/visiteur/moi/medailles` (Bearer, sinon 401 `NON_IDENTIFIE` ; #603 : médailles du joueur, puis celles à gagner ; `interactif` null pour une médaille commune à plusieurs jeux, #502). Service `App\Portail\Portail`.
 - **Exposition ou parcours sans jeu (#775)** : une exposition dont aucun parcours n'a d'étape n'existe pas pour les visiteurs :
   ni sur le chemin, ni dans les listes, ni dans `GET /api/portail/catalogue`, ni dans `GET /api/expositions` ; son
@@ -198,7 +198,8 @@
   `lancer`, `lancerInteractif`, `POST /api/launch/{jeton}/visiteur` (409 `VERROUILLE`, `avant: { id, titre }`), partie d'une autre étape
   (`ETAPE_INACCESSIBLE`, `EtapePartie`). Tests : `JeuxSuccessifsTest`.
   - **Fini** : le jeu a envoyé un événement qui se termine par `.completed`, `.ended`, `.termine(s)` ou `.terminee(s)` (`LogVisite::FIN`,
-    colonne `fini`). Dans un jeu à niveaux, un niveau ou une mission suffit. Plus large que l'état `termine` de la progression.
+    colonne `fini`), ou une fin de partie déclarée par le jeu (`App\Partie\FinDePartie`, #855). Dans un jeu à niveaux, un niveau ou une mission suffit. Plus large que l'état `termine` de la progression,
+    qui attend la fin de la partie (#855) : un jeu à missions reste « En cours » et se reprend.
   - Un jeu **déjà commencé** reste ouvert, même si l'ordre ou le réglage change. Un jeu sans adresse ne bloque pas les suivants.
   - **Sans joueur**, seul le premier jeu s'ouvre : la présentation invite à se connecter ou à prendre un pseudo.
   - **Écran du musée réglé sur un jeu** : il l'ouvre toujours, l'organisateur l'a choisi.
