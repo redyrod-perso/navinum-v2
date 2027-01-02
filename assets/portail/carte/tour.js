@@ -20,8 +20,8 @@ const DETOURS = [
     [[0.25, -0.7], [0.45, -0.2], [0.58, 0.85], [0.8, 0.45]],
 ];
 
-/** Vue de la carte : distance, angle et lieux levés d'avance choisis par le porteur (caméra « haute », 02/01/2027). */
-export const VUE = { recul: 1.75, site: 7 * DEGRE, avance: 1, repere: 1.3 };
+/** Vue de la carte : distance, angle et lieux levés d'avance choisis par le porteur (caméra « haute », reculée de 20 % après essai au téléphone, 02/01/2027). */
+export const VUE = { recul: 2.1, site: 7 * DEGRE, avance: 1, repere: 1.3 };
 
 const distance = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
 

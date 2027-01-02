@@ -38,15 +38,10 @@ void main(){
   float px = distance(vP, uOeil)*uPixel*100.;            // km pour un pixel
   vec3 d = dist(uv);
   float doux = max(.35, px*.75);
-  // Mer : feuilles de papier découpées, de plus en plus sombres, chacune portant une ombre sur la suivante
-  vec2 e = vec2(.0011, .0005);                            // cinq relevés mêlés : des bords nets sans marches d'escalier
+  // Mer : un seul bleu qui fonce doucement vers le large, sans bande ni bord (demande du porteur, 02/01/2027)
+  vec2 e = vec2(.006, .0026);                             // relevés écartés et mêlés : un flou, sans pli là où deux côtes se font face
   float large = (dist(uv+e).r + dist(uv-e).r + dist(uv+vec2(-e.y,e.x)).r + dist(uv+vec2(e.y,-e.x)).r + d.r)*.2;
-  float m = -large + grain.x*.5;
-  vec3 mer = vec3(.50,.73,.69);
-  mer = mix(mer, vec3(.36,.62,.61), palier(m, 11., doux)); 
-  mer = mix(mer, vec3(.25,.50,.53), palier(m, 30., doux));
-  mer = mix(mer, vec3(.17,.39,.45), palier(m, 62., doux));
-  mer *= 1. - .24*palier(m,11.,doux)*exp(-max(m-11.,0.)/3.5) - .24*palier(m,30.,doux)*exp(-max(m-30.,0.)/5.) - .24*palier(m,62.,doux)*exp(-max(m-62.,0.)/7.);
+  vec3 mer = mix(vec3(.40,.65,.63), vec3(.24,.49,.53), 1. - exp(-max(-large, 0.)/38.));
   float ombre = dist(uv + vec2(-.62,-.5)*.0042).r;       // épaisseur de la côte
   mer *= 1. - .42*smoothstep(-1.5, 2.5, ombre);
   mer *= 1. + grain.x*.16;

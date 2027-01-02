@@ -125,7 +125,6 @@ np.diff(g, axis=1, prepend=0).astype('<i2').tofile(f'{sortie}/hauteurs.bin')
 # Carte fixe, vue de haut, avec les mêmes règles de couleur que la page
 def lisse(v, a, b): t = np.clip((v - a) / (b - a), 0, 1); return (t * t * (3 - 2 * t))[..., None]
 mer = np.array([92, 158, 156.]) * (1 - lisse(-terre_d, 0, 140)) + np.array([44, 105, 116.]) * lisse(-terre_d, 0, 140)
-mer = mer * (1 - .10 * np.clip(np.cos(np.clip(-terre_d, 0, 40) * 2 * np.pi / 10), 0, 1)[..., None] * (1 - lisse(-terre_d, 8, 42)))
 sol = rgb   # aucune frontière ni teinte par pays : choix du porteur, 02/01/2027
 sol = sol * (1 - lisse(eau_d, -1.3, -.5)) + np.array([62, 128, 136.]) * lisse(eau_d, -1.3, -.5)
 fixe = mer * (1 - lisse(terre_d, -.6, .6)) + sol * lisse(terre_d, -.6, .6)
